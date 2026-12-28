@@ -87,7 +87,7 @@
    <menu:menuitem menu:id=".uno:InputLineVisible" menu:label="~Formula Bar" menu:style="text"/>
    <menu:menuitem menu:id=".uno:StatusBarVisible" menu:label="~Status Bar" menu:style="text"/>
    <menu:menuseparator/>
-   <menu:menuitem menu:id=".uno:PageFormatDialog" menu:label="~Header and Footer..." menu:style="text"/>
+   <menu:menuitem menu:id="ment2k.office:HeaderFooter" menu:label="~Header and Footer..." menu:style="text"/>
    <menu:menuitem menu:id=".uno:ShowAnnotations" menu:label="~Comments" menu:style="text"/>
    <menu:menuseparator/>
    <menu:menuitem menu:id=".uno:FullScreen" menu:label="F~ull Screen" menu:style="text"/>
@@ -109,6 +109,7 @@
      <menu:menuitem menu:id=".uno:DefineName" menu:label="~Define..." menu:style="text"/>
      <menu:menuitem menu:id=".uno:InsertName" menu:label="~Paste..." menu:style="text"/>
      <menu:menuitem menu:id=".uno:CreateNames" menu:label="~Create..." menu:style="text"/>
+     <menu:menuitem menu:id=".uno:ApplyNames" menu:label="~Apply..." menu:style="text"/>
      <menu:menuitem menu:id=".uno:DefineLabelRange" menu:label="~Label..." menu:style="text"/>
     </menu:menupopup>
    </menu:menu>
@@ -140,10 +141,11 @@
    </menu:menu>
    <menu:menu menu:id=".uno:ColumnMenu" menu:label="~Column">
     <menu:menupopup>
-     <menu:menuitem menu:id=".uno:ColumnWidth" menu:label="W~idth..." menu:style="text"/>
+     <menu:menuitem menu:id=".uno:ColumnWidth" menu:label="~Width..." menu:style="text"/>
      <menu:menuitem menu:id=".uno:SetOptimalColumnWidth" menu:label="~AutoFit Selection" menu:style="text"/>
      <menu:menuitem menu:id=".uno:HideColumn" menu:label="~Hide" menu:style="text"/>
      <menu:menuitem menu:id=".uno:ShowColumn" menu:label="~Unhide" menu:style="text"/>
+     <menu:menuitem menu:id="ment2k.office:StandardWidth" menu:label="~Standard Width..." menu:style="text"/>
     </menu:menupopup>
    </menu:menu>
    <menu:menu menu:id=".uno:SheetMenu" menu:label="S~heet">
@@ -257,7 +259,7 @@
   <menu:menupopup>
    <menu:menuitem menu:id=".uno:HelpIndex" menu:label="Microsoft Excel ~Help"/>
    <menu:menuseparator/>
-   <menu:menuitem menu:id=".uno:ExtendedHelp" menu:label="What's ~This?"/>
+   <menu:menuitem menu:id="ment2k.office:WhatsThis" menu:label="What's ~This?"/>
    <menu:menuitem menu:id=".uno:NoOfficeWeb" menu:label="Office on the ~Web" menu:style="text"/>
    <menu:menuseparator/>
    <menu:menuitem menu:id=".uno:About" menu:label="~About Microsoft Excel" menu:style="text"/>

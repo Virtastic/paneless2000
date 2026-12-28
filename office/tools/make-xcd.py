@@ -116,7 +116,7 @@ ACC = {
         "M_MOD1": ".uno:IncrementIndent", "M_SHIFT_MOD1": ".uno:DecrementIndent",
         "SPACE_MOD1": ".uno:ResetAttributes", "Q_MOD1": ".uno:SetDefault",
         "L_SHIFT_MOD1": ".uno:DefaultBullet", "V_SHIFT_MOD1": "slot:5311",
-        "F1_SHIFT": ".uno:ExtendedHelp",
+        "F1_SHIFT": None,
         # keys Word 2000 does not show next to Go To, Page Setup, Ruler, Full Screen, Style
         "F5_SHIFT_MOD1": None, "P_SHIFT_MOD2": None, "R_SHIFT_MOD1": None,
         "J_SHIFT_MOD1": None, "F11": None,
@@ -129,15 +129,16 @@ ACC = {
         "F7": ".uno:SpellDialog", "F11": ".uno:InsertObjectChart",
         "F12": "slot:5502", "F12_SHIFT": "slot:5505", "F12_MOD1": "slot:5501",
         "R_MOD1": ".uno:FillRight", "9_MOD1": ".uno:HideRow", "0_MOD1": ".uno:HideColumn",
-        "F1_SHIFT": ".uno:ExtendedHelp", "J_SHIFT_MOD1": None,
+        "F1_SHIFT": None, "J_SHIFT_MOD1": None,
         "V_SHIFT_MOD1": "slot:5311", "SUBTRACT_MOD1": ".uno:DeleteCell?Ment2kKey:bool=true",
         "F8_MOD2": ".uno:MacroDialog", "F11_MOD2": ".uno:BasicIDEAppear",
     },
     "com.sun.star.presentation.PresentationDocument": {
         "F_MOD1": ".uno:SearchDialog", "H_MOD1": "slot:5961",
         "F7": ".uno:SpellDialog", "F12": "slot:5502", "F12_SHIFT": "slot:5505",
-        "F12_MOD1": "slot:5501", "M_MOD1": ".uno:InsertSlide", "D_MOD1": ".uno:CopyObjects",
-        "F1_SHIFT": ".uno:ExtendedHelp", "V_SHIFT_MOD1": "slot:5311",
+        "F12_MOD1": "slot:5501", "M_MOD1": ".uno:InsertPage",      # not InsertSlide: that is only a menu name for it, a key with it did nothing
+        "D_MOD1": ".uno:CopyObjects",
+        "F1_SHIFT": None, "V_SHIFT_MOD1": "slot:5311",
         "N_SHIFT_MOD1": None, "O_SHIFT_MOD1": None, "Q_MOD1": None, "F11": None,
         "R_SHIFT_MOD1": None, "F3_SHIFT": None,
         "F8_MOD2": ".uno:RunMacro", "F11_MOD2": ".uno:BasicIDEAppear",   # PowerPoint's Macros... = RunMacro
@@ -148,8 +149,8 @@ for d in ACC.values():                                         # the menu shows 
     d["N_MOD1"] = "ment2k.office:NewDialog"
 ACC["com.sun.star.frame.StartModule"] = dict(ACC["com.sun.star.text.TextDocument"], N_SHIFT_MOD1=None,
                                              O_SHIFT_MOD1=None, Q_MOD1=None, Y_SHIFT_MOD1=None)
-# global keys Office 2000 does not have or show (Save As, New..., Print Preview, Exit)
-GLOBAL_REMOVE = ["S_SHIFT_MOD1", "N_SHIFT_MOD1", "O_SHIFT_MOD1", "Q_MOD1", "C_MOD2"]         # Alt+C: LibreOffice's own for Font
+# global keys Office 2000 does not have or show (Save As, New..., Print Preview, Exit); Shift+F1: LibreOffice's What's This carries the clicked command out (Print prints)
+GLOBAL_REMOVE = ["F1_SHIFT", "S_SHIFT_MOD1", "N_SHIFT_MOD1", "O_SHIFT_MOD1", "Q_MOD1", "C_MOD2"]         # Alt+C: LibreOffice's own for Font
 
 def keys(d):
     return "".join(f'<node oor:name="{k}" oor:op="remove"/>' if c is None

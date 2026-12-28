@@ -1,0 +1,30 @@
+window	state	proof	grey and why, limits
+Zoom (Word, Excel, PowerPoint)	works	shared.py zoom in all three; compared with real pictures	-
+Spelling and Grammar (Word), Spelling (Excel, PowerPoint)	works	shared.py spelling in all three: Ignore, Ignore All, Change, Change All, Add, Undo, Cancel; compared with real pictures	Grey: Check grammar (LibreOffice has no checker here)
+Language (Word, PowerPoint)	works	shared.py language: chosen text, Undo, Default	Reached in Word by the status bar and the wish in INTEGRATION.md for the menu
+AutoCorrect (Word 4 pages, Excel and PowerPoint 1)	works	shared.py autocorrect, autotext: list, exceptions, switches, AutoText entry added, inserted, deleted	Grey: Formatted text, Automatically use suggestions, Other Corrections, some AutoFormat checks (LibreOffice has none). Bullets and numbers share one LibreOffice setting. Capitalize names of days starts unchecked
+Insert/Edit Hyperlink	works	shared.py hyperlink in all three: web page, place in the document, new document, mail, Remove Link, Undo	Grey: ScreenTip
+Object (Word, Excel), Insert Object (PowerPoint)	works	shared.py objects in all three: new sheet and file inside, Undo	Grey: Display as icon; Link to file in Word. The list of types is ours. No real picture found; laid out from descriptions
+Picture > From File	works as before	the file box, looked at	The title says "Insert Image" and the button "Open"; Office: "Insert Picture", "Insert" with an arrow (Link to File). The box belongs to filedlg/
+Properties (5 pages)	works	shared.py properties in all three: title, own properties, saved as .doc/.xls/.ppt and read again, Cancel	Grey: Hyperlink base, Save preview picture, templates in Summary. No real picture found; laid out from descriptions
+Macros	works	shared.py macros in all three: Run, Edit, Create, Delete	Grey: Step Into. Excel's name field has no reference button
+Paste Special (Word, PowerPoint)	works	shared.py paste: unformatted, formatted, picture, Undo	Grey: Display as icon. No real picture found; laid out from descriptions
+Links (Word, Excel, PowerPoint)	works	shared.py links in Word and Excel: update, change source, break link; PowerPoint by hand: linked picture shown, Break Link	Always "Manual"; Break Link grey for objects. Excel links inside formulas: LibreOffice's own box. Links in .xls/.ppt after saving not checked. No real picture found; laid out from descriptions
+Highlight Changes, Accept or Reject Changes (Word)	works	shared.py changes	Grey: highlight in printed document, the three view choices of Accept or Reject. No real picture found; laid out from descriptions
+Highlight Changes (Excel)	works	shared.py tracking	Grey: When, Who, Where, list on a new sheet. Accept or Reject and Compare/Merge are LibreOffice's. No real picture found; laid out from descriptions
+Protect Document, Unprotect (Word)	works	shared.py protect: password, wrong password, forms, changes	Grey: Comments, Sections; password for Forms (LibreOffice has none). No real picture found; laid out from descriptions
+Protect Sheet/Workbook (Excel)	part excel-boxes	-	-
+Compare Documents, Merge (Word, Excel)	open	looked at: the file box opens, titled "Compare to Original Document"	LibreOffice's title and its own list of changes (Manage Changes), not Office's
+Versions (Word)	open	-	Greyed: LibreOffice keeps versions only in its own file kind, not in .doc
+Comments	open	-	Stay LibreOffice's in the margin; Office 2000 had a pane at the bottom
+Menus and boxes inside an opened chart	open	looked at in Word, 2x: chart opens and its menus work	They are Excel's menus with much of it grey, in Word too; Word 2000 shows Microsoft Graph's. Boxes: part excel-boxes. Not looked at in PowerPoint
+Status bar	right	measured: 21 lines, light line on top, as in the real picture (closed in round 21)	-
+Word: status bar used a whole core with table cells chosen	works	four cells chosen: 8 of 500 ticks in 5 s, before all	ment2k_status.py
+Sheet tabs (Excel)	works	shared.py sheets at 1x and 2x: click, double click renames, drag moves; compare-tabs.png against the real picture; High Contrast Black at 1x and 2x	With more than about ten sheets some room stays free at the right end of the row; the arrows work
+Button pictures in High Contrast Black	works	looked at in Word, Excel, PowerPoint	White or green sets chosen when Office starts: Office must be started anew after a change of the scheme
+Words, tabs and previews of our boxes in High Contrast Black	works	looked at, also Borders and Shading, Table Properties (Word), Format AutoShape (PowerPoint): compare-highcontrast.png	The scheme's colours are used in window.py, boxes.py, wordboxes.py. NAVY stays a fixed value on purpose: wordformat.py compares with it
+Read-only file	works	shared.py readonly in all three: no bar, "(Read-Only)" in the title, typing works, Save asks for a name, the file stays as it was	Replacing the read-only file itself is refused with LibreOffice's message. Excel's and PowerPoint's title from memory. Bars for macros, repaired files and signatures stay
+Saving on a full disk	works	by hand in all three: new file and existing file; the document stays open and changed, the old file is not harmed	The words are written from memory. A new folder on another full disk than the one used can cause the message too (any full disk counts)
+Two answers of Office at once (window.py)	works	all tests of shared.py run over it	-
+View buttons left of the horizontal scroll bar (Word)	open	looked into: LibreOffice hides the whole row when the page fits in the window, and has no Normal and no Outline view	Needs a row of our own at the bottom of the page window, and two of the four would be grey
+An open box of ours after an update	not tested	A box is a program of its own that has its files loaded; it ends with Office	A new Office side starts only when Office is started anew

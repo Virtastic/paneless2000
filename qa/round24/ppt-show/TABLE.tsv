@@ -1,0 +1,31 @@
+window	state	proof	what is grey or open, and why	real picture
+Slide Transition	works	test transition, file: Apply, Apply to All, speed, seconds, sound, one Undo; .ppt keeps it; test more: a sound that loops	On mouse click (LibreOffice always goes on at a click)	yes
+Custom Animation	works	test animation: order, effect, start, after animation, sound, Preview, one Undo; .ppt keeps it	Chart Effects and Multimedia Settings pages (nothing behind them in LibreOffice)	yes; not for the pages Chart Effects, Multimedia Settings
+Preset Animation (menu)	works	test preset: tick stands at the effect in use; Off takes it away; one Undo		menu texts only
+Animation Preview	works	looked at; plays again at a click		no
+Action Settings, Hyperlink to Slide, Hyperlink to URL	works	test action: slide, macro, sound; test more: URL, program; .ppt keeps the action	Mouse Over page, Object action, Highlight click (LibreOffice has none); a click carries an action OR a sound	yes; not for the two small boxes
+Action Buttons (menu)	works	test insert: 12 buttons, Action Settings opens over the new button	Return: no 'last slide viewed' in LibreOffice, comes with None	no
+Set Up Show	works	test setup: kind of show, loop, animation, pen colour, range, custom show, timings; .ppt keeps the loop	Show scrollbar, Show without narration, Projector Wizard	no
+Custom Shows, Define Custom Show	works	test shows: New, Show, one Undo; test more: Copy, Remove, Edit; test setup: the chosen show removed, then saved (LibreOffice crashed there); 600 random changes with 40 saves; .ppt keeps them		yes
+Rehearse Timings, its toolbar and question	works	test show: times stand in the slides, one Undo		no
+Running show: keys, right-click menu, lower left button	works	test show and more: next/previous keys, number+Enter, B, W, H, A, S, Ctrl+P/A/H/U, both buttons 2 s, end with black slide; E looked at	Meeting Minder; Slide Meter is not in it	no
+Slide Navigator, Speaker Notes, Slide Show Help	works	test show, looked at 1x and 2x		no
+Header and Footer (both pages)	works	test header: Apply to All, not on title slide, one Undo; test more: Apply; .ppt keeps the footer	Language, Calendar type	yes; not for Notes and Handouts
+Page Setup	works	test page: size, own size, turned slides and notes, contents grow with it, one Undo	Number slides from (LibreOffice counts from 1)	yes
+Date and Time	works	test date: as text and updating itself, one Undo	Language, Calendar type	yes
+Insert Table	works	test table, one Undo		no
+Find, Replace	works	test find: Replace All with one Undo; test more: Match case and Find whole words only, alone and off; the box keeps the keyboard after a search		Find yes, Replace no
+Print	works	test print (PDF pages counted and read), and printed through CUPS to a listener: 2 queues, one added while PowerPoint ran; Properties opens our Printing Preferences	Include animations; Print hidden slides without a hidden slide	yes
+New Slide	works	test newslide: Ctrl+M, button, menu (N), Don't show again, one Undo; all 22 layouts arrive	grid is ppt-format's; chart, clip art, organization chart: LibreOffice gives its own general placeholder	yes (compare-newslide.png)
+Slide Finder (Slides from Files)	works	test insert: pictures, favorites, Insert, Insert All, clipboard kept, one Undo	slides take the look of this presentation, as in PowerPoint	no
+Slides from Outline	works	test insert (.txt with tabs), one Undo; .rtf and .doc go by their headings: written, NOT tested		uses the file window
+Movie/Sound from File, question 'play automatically?'	works	test insert: Yes and No, one Undo	No is lost in .ppt (the sound then plays by itself); .odp keeps it	no
+Insert ClipArt (Clip Art, Movie from Gallery, Sound from Gallery)	works	test clips: a drawing, a clip found by its name, a sound, one Undo each; Import Clips, 2x and High Contrast Black looked at	the clips are LibreOffice's own (10 categories), Microsoft's are not in the image; no motion clips come with it; Clips Online is left out	no: none found, layout is ours
+Record Sound	works	recorded, played, OK by mouse and key; sound stands on the slide		no
+Send To > Microsoft Word (Write-Up)	works	test insert (table with five slides); all five layouts looked at	Paste link	no
+Hide Slide	works	test insert, sorter: normal view too, tick, one Undo		
+Window > Arrange All, Cascade	works	looked at with two presentations		
+Save As, Mail Recipient (as Attachment)	as before	LibreOffice's command and the project's file window; not changed, not tested by me		
+LibreOffice's sidebar	gone	test clips: none of its six commands opens it; a profile that had it open: closed when the window opens (tried with a restart)		PowerPoint 2000 has none
+Menu bar	works	every menu opened; letters checked by program, none twice	Pack and Go, Paste as Hyperlink, Go to Property, Title Master, Slide Miniature, Organization Chart, CD track, Record Narration, Online Broadcast, Meeting Minder, Routing and Exchange	menu texts only
+Sounds of the lists (12)	works	office/tools/make-pptsounds.py makes the same bytes every time; NOT listened to by anybody, only spectra looked at		

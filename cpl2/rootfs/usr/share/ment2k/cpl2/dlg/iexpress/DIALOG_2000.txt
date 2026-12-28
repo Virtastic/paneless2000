@@ -1,0 +1,9 @@
+DIALOG 0,0 276x140 style=90c800c4 title='IExpress Wizard' font=MS Shell Dlg 8
+  STATIC             id=2100     0,   0   80x140  style=5000120e ex=00000000 '#2200'
+  STATIC             id=2101    92,   0  154x27   style=50020000 ex=00000000 'Welcome to IExpress 2.0'
+  STATIC             id=65535   92,  20  184x24   style=50020000 ex=00000000 'This wizard will help you create a self-extracting / self-installing package.'
+  STATIC             id=65535   92,  44  184x40   style=50020000 ex=00000000 'First, you need to create a Self Extraction Directive (SED) file to store information about your package.  If you have already done this, select Open existing one; otherwise, select Create New Self Extraction Directive file.'
+  BUTTON             id=2103    92,  84  175x15   style=50020009 ex=00000000 'Create new Self Extraction Directive file.'
+  BUTTON             id=2104    92,  99  175x15   style=50000009 ex=00000000 'Open existing Self Extraction Directive file:'
+  EDIT               id=2105   104, 117  115x12   style=50830080 ex=00000000 ''
+  BUTTON             id=2102   226, 116   50x14   style=50010000 ex=00000000 'B&rowse'

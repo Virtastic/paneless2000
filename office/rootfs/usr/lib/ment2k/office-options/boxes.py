@@ -12,9 +12,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE]
 from window import (Frame, Options, Tabs, rows, run, say, width, digits, w2kdlg, message, Gtk, Gdk, GLib, GdkPixbuf, Pango, PangoCairo, cairo,  # noqa: E402
                     fill, edge, rgb, FACE, SHADOW, DKSHADOW, HILIGHT, WINDOW)
+from ment2k_scheme import color  # noqa: E402
 from pages import head, text, check, radio, edit, combo, button, spin, lst, box, area, CHECK, RADIO, EDIT, COMBO, SPIN  # noqa: E402
 
-BLACK = (0, 0, 0)
+BLACK = color('WindowText', 255)                        # black in Windows Standard
 
 
 def group(y, t, x=4, w=170):
@@ -33,6 +34,8 @@ def fill_list(tv, items, at=0, high=13):
             if isinstance(r, Gtk.CellRendererPixbuf):
                 r.set_visible(False)
     tv.set_enable_search(False)                            # GTK's own little search field
+    if not getattr(tv, 'letters', False):
+        tv.letters = tv.connect('key-press-event', letters)
     rows(tv, high)
     m = tv.get_model()
     m.clear()
@@ -40,6 +43,20 @@ def fill_list(tv, items, at=0, high=13):
         m.append([None, t, None])
     if len(m):
         tv.set_cursor(Gtk.TreePath(max(0, at)))
+
+
+def letters(tv, ev):
+    """a letter chooses the next line that begins with it, as in every list of Windows"""
+    c = chr(Gdk.keyval_to_unicode(ev.keyval) or 0).lower()
+    if not c.strip() or not c.isprintable() or ev.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK):
+        return False
+    m, at = tv.get_model(), picked(tv)
+    for k in range(1, len(m) + 1):
+        i = (at + k) % len(m)
+        if (m[i][1] or '').lower().startswith(c):
+            tv.set_cursor(Gtk.TreePath(i))
+            break
+    return True
 
 
 def picked(tv):
@@ -338,9 +355,25 @@ class ChartLocation(Box):
 def main():
     sys.modules['boxes'] = sys.modules['__main__']                  # wordboxes.py asks for this file by its name
     import excelboxes
+    import excelcells
+    import excelpage
+    import pptformatboxes
     import wordboxes
-    BOXES = {c.__name__: c for m in (globals(), vars(wordboxes), vars(excelboxes)) for c in list(m.values()) if isinstance(c, type) and issubclass(c, Box) and c is not Box}
+    import sharedboxes
+    import wordformat
+    import wordindex
+    import wordlists
+    import wordmail
+    import wordmore
+    BOXES = {c.__name__: c for m in (globals(), vars(wordboxes), vars(excelboxes), vars(excelcells), vars(excelpage), vars(pptformatboxes), vars(wordformat), vars(wordmore), vars(wordlists), vars(wordindex), vars(wordmail), vars(sharedboxes)) for c in list(m.values()) if isinstance(c, type) and issubclass(c, Box) and c is not Box}
+    import xladd
+    import xlboxes
+    import xlcharts
+    import xlformat
+    BOXES.update(xlboxes.BOXES | xlcharts.BOXES | xlformat.BOXES | xladd.BOXES)
     GLib.set_prgname('ment2k-office-options')
+    import showboxes                                                # PowerPoint's show, Insert, File and Edit menus
+    BOXES.update({n: c for n, c in vars(showboxes).items() if isinstance(c, type) and issubclass(c, Box) and c is not Box})
     run(lambda data, xid, keys: BOXES[data['box']](data, xid, keys))
 
 

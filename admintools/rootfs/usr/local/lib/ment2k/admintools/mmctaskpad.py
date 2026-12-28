@@ -6,6 +6,7 @@ symbols from its symbol font (tools/make_symbols.py). A taskpad is a plain dict,
 A task: name desc symbol kind(menu|shell|favorite) and: source(list|tree) path command / command params dir run / favorite.
 """
 import os
+import ment2k_scheme
 import re
 import shlex
 import subprocess
@@ -187,7 +188,7 @@ class TaskButton(Gtk.EventBox):
     def _focus(self, _w, cr):
         if self.has_focus():
             a, o = self.lab.get_allocation(), self.get_allocation()
-            cr.set_source_rgb(0, 0, 0)
+            ment2k_scheme.paint(cr, "WindowText")
             cr.set_line_width(1)
             cr.set_dash([1, 1])
             cr.rectangle(a.x - o.x + 0.5, a.y - o.y + 0.5, a.width - 1, a.height - 13)
@@ -267,7 +268,7 @@ class Taskpad(Gtk.EventBox):
         v.pack_start(t, False, False, 0)
         line = Gtk.DrawingArea()
         line.set_size_request(-1, 1)
-        line.connect('draw', lambda _w, cr: (cr.set_source_rgb(0, 0, 0), cr.paint(), False)[2])
+        line.connect('draw', lambda _w, cr: (ment2k_scheme.paint(cr, "WindowText"), cr.paint(), False)[2])
         v.pack_start(line, False, False, 0)
         d = Gtk.Label(label=pad.get('desc', ''), xalign=0)
         d.set_ellipsize(Pango.EllipsizeMode.END)
@@ -329,7 +330,7 @@ class Tabs(Gtk.DrawingArea):
 
     def _draw(self, w, cr):
         W = w.get_allocated_width()
-        cr.set_source_rgb(0xD4 / 255, 0xD0 / 255, 0xC8 / 255)
+        ment2k_scheme.paint(cr, "ButtonFace")
         cr.paint()
         cr.set_line_width(1)
         cr.set_antialias(cairo.ANTIALIAS_NONE)
@@ -349,9 +350,9 @@ class Tabs(Gtk.DrawingArea):
             for p in pts[1:]:
                 cr.line_to(*p)
             cr.close_path()
-            cr.set_source_rgb(*((1, 1, 1) if on else (0xD4 / 255, 0xD0 / 255, 0xC8 / 255)))
+            ment2k_scheme.paint(cr, 'Window' if on else 'ButtonFace')
             cr.fill()
-            cr.set_source_rgb(0, 0, 0)
+            ment2k_scheme.paint(cr, "WindowText")
             cr.move_to(*pts[0])
             for p in pts[1:]:
                 cr.line_to(*p)
@@ -360,7 +361,7 @@ class Tabs(Gtk.DrawingArea):
             cr.set_antialias(cairo.ANTIALIAS_DEFAULT)
             PangoCairo.show_layout(cr, la)
             cr.set_antialias(cairo.ANTIALIAS_NONE)
-        cr.set_source_rgb(0, 0, 0)
+        ment2k_scheme.paint(cr, "WindowText")
         a, tw, _l = lay[self.current]
         for x0, x1 in ((0, a + 1), (a + tw - 1, W)):
             cr.move_to(x0, .5)
@@ -462,7 +463,7 @@ def arrow():
     a.set_valign(Gtk.Align.CENTER)
 
     def draw(_w, cr):
-        cr.set_source_rgb(0, 0, 0)
+        ment2k_scheme.paint(cr, "WindowText")
         for i in range(4):
             cr.rectangle(i, i, 1, 7 - 2 * i)
         cr.fill()

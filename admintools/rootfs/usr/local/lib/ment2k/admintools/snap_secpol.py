@@ -6,7 +6,7 @@ Names from wsecedit.dll and sceregvl.inf, dialogs by their templates (wsecedit 2
   User Rights Assignment  polkit's rules for the session's user, the capabilities only root has
   Security Options        the logon screen's settings, the kernel, swap, polkit, Samba (testparm)
 A policy nothing here stands behind is "Not defined".  The account policies, the settings of the logon screen (LOGON, MESSAGE), those of
-file sharing (SHARING) and the clearing of the paging file can be changed, with an administrator's password (ment2k-lusrmgr-helper, ment2k-admintools-helper,
+file sharing (SHARING), the auditing of files (auditing.py) and the clearing of the paging file can be changed, with an administrator's password (ment2k-lusrmgr-helper, ment2k-admintools-helper,
 ment2k-share-helper).  The others are read-only on purpose: a protection that is on stays on.
 """
 import configparser
@@ -20,7 +20,7 @@ import sys
 import gi
 
 gi.require_version('Gtk', '3.0')
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 sys.path.append('/usr/local/lib/ment2k/security')
 import acctpolicy  # noqa: E402
@@ -33,7 +33,9 @@ import w2kui  # noqa: E402
 
 if '/usr/lib/ment2k' not in sys.path:
     sys.path.append('/usr/lib/ment2k')
+import auditing  # noqa: E402
 import efs  # noqa: E402
+import sharing  # noqa: E402
 
 GREETER = '/etc/lightdm/ment2k-greeter.conf'
 CLEAR_PAGEFILE = '/etc/ment2k/clear-pagefile'
@@ -145,8 +147,17 @@ def set_account(values):
     return snap_users.ask_helper({'do': 'policy', 'values': values})
 
 
+def set_auditing(value):
+    """Audit object access: what is recorded about files that have auditing entries (Security > Advanced > Auditing) and about what AppArmor refused"""
+    try:
+        p = subprocess.run(['pkexec', auditing.HELPER], capture_output=True, text=True, timeout=300, input=json.dumps({'do': 'policy', 'value': value}))
+    except (OSError, subprocess.SubprocessError) as e:
+        return False, str(e)
+    return p.returncode == 0, '' if p.returncode in (0, 126, 127) else p.stderr.strip()
+
+
 def audit_policies():
-    return [Policy(n, v, 'audit') for n, v in AUDIT]
+    return [Policy(n, auditing.policy(), 'audit', change=set_auditing) if n == 'Audit object access' else Policy(n, v, 'audit') for n, v in AUDIT]
 
 
 def network_users():
@@ -159,10 +170,22 @@ def network_users():
         return []
 
 
+FORCE = 'Force shutdown from a remote system'
+
+
+def set_remote(names, password=None):
+    """Who may shut this computer down from another one (farpc.py there, ment2k-remote-shutdown here): kept by the helper of Sharing"""
+    job = {'do': 'remote-shutdown', 'accounts': names}
+    if password:
+        job['password'] = password
+    rc, text = sharing.helper([job])
+    return rc == 0, '' if rc in (0, 126, 127) else text
+
+
 def rights():
     admin, none = ['Administrators'], []
     both = ['Administrators', 'Users']
-    return [Policy(n, v, 'rights') for n, v in (
+    return [Policy(n, v, 'rights', change=set_remote if n == FORCE and sharing.installed() else None) for n, v in (
         ('Access this computer from the network', network_users()),
         ('Act as part of the operating system', none),
         ('Add workstations to domain', none),
@@ -179,7 +202,7 @@ def rights():
         ('Deny logon as a service', none),
         ('Deny logon locally', none),
         ('Enable computer and user accounts to be trusted for delegation', none),
-        ('Force shutdown from a remote system', none),
+        (FORCE, sharing.load()['remote']),
         ('Generate security audits', admin),
         ('Impersonate a client after authentication', admin),
         ('Increase quotas', admin),
@@ -379,13 +402,58 @@ def set_logon(key, value):
 
 
 class Rights(Gtk.DrawingArea):
-    """The list of a user right (window class CHECKLIST_SCE): a name and two boxes that only show"""
+    """The list of a user right (window class CHECKLIST_SCE): a name and two boxes; the first can be changed where `live`"""
 
-    def __init__(self, names):
+    def __init__(self, names, live=False):
         super().__init__()
-        self.names = names
+        self.names, self.live, self.on, self.now = names, live, {n: True for n in names}, set(names)
+        self.at = 0
         self.set_size_request(10, 18 * max(1, len(names)))
         self.connect('draw', self.draw)
+        if live:
+            self.set_can_focus(True)
+            self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.KEY_PRESS_MASK)
+            self.connect('button-press-event', self.press)
+            self.connect('key-press-event', self.key)
+            for s in ('focus-in-event', 'focus-out-event'):
+                self.connect(s, lambda *_: self.queue_draw())
+
+    def ticked(self):
+        return [n for n in self.names if self.on[n]]
+
+    def include(self, name):
+        if name not in self.on:
+            self.names.append(name)
+        self.on[name] = True
+        self.set_size_request(10, 18 * len(self.names))
+        self.queue_draw()
+
+    def flip(self, i):
+        if 0 <= i < len(self.names):
+            self.at = i
+            self.on[self.names[i]] = not self.on[self.names[i]]
+            self.queue_draw()
+
+    def press(self, _w, ev):
+        self.grab_focus()
+        x = int(self.get_allocated_width() * 0.576)
+        if x - 3 <= ev.x <= x + 16:
+            self.flip(int(ev.y // 18))
+        elif ev.y < 18 * len(self.names):
+            self.at = int(ev.y // 18)
+            self.queue_draw()
+        return True
+
+    def key(self, _w, ev):
+        step = {Gdk.KEY_Up: -1, Gdk.KEY_Down: 1}.get(ev.keyval)
+        if step and 0 <= self.at + step < len(self.names):
+            self.at += step
+            self.queue_draw()
+        elif ev.keyval == Gdk.KEY_space:
+            self.flip(self.at)
+        else:
+            return False
+        return True
 
     def draw(self, _w, cr):
         width = self.get_allocated_width()
@@ -397,14 +465,23 @@ class Rights(Gtk.DrawingArea):
             cr.move_to(4, 18 * i + 3)
             from gi.repository import PangoCairo
             PangoCairo.show_layout(cr, lay)
+            if self.live and self.has_focus() and i == self.at:
+                Gtk.render_focus(self.get_style_context(), cr, 1, 18 * i + 1, int(width * 0.576) - 8, 16)
             for x in (int(width * 0.576), int(width * 0.831)):
                 y = 18 * i + 3
+                mine = self.live and x < width * 0.7
+                if not mine:
+                    tick = n in self.now
+                else:
+                    tick = self.on[n]
                 for a, b, w, h, c in ((x, y, 13, 13, 0xffffff), (x, y, 12, 12, 0x808080), (x + 1, y + 1, 11, 11, 0xd4d0c8),
                                       (x + 1, y + 1, 10, 10, 0x404040), (x + 2, y + 2, 9, 9, 0xd4d0c8)):
                     cr.set_source_rgb((c >> 16) / 255, (c >> 8 & 255) / 255, (c & 255) / 255)
                     cr.rectangle(a, b, w, h)
                     cr.fill()
-                cr.set_source_rgb(.5, .5, .5)               # grey: it cannot be changed here
+                if not tick:
+                    continue
+                cr.set_source_rgb(*(0, 0, 0) if mine else (.5, .5, .5))         # grey: it cannot be changed here
                 for k, yy in enumerate((5, 6, 7, 6, 5, 4, 3)):
                     cr.rectangle(x + 3 + k, y + yy, 1, 3)
                 cr.fill()
@@ -501,7 +578,8 @@ def open_policy(win, p, done):
     number_ = {'number': 228, 'choice': 227, 'audit': 226, 'rights': 231, 'text': 230, 'list': 235}[p.kind]
     custom = {}
     if p.kind == 'rights':
-        custom[305] = lambda _c: w2kui.white_scroller(Rights(p.value))
+        box = Rights(list(p.value), bool(p.change))
+        custom[305] = lambda _c: w2kui.white_scroller(box)
     d = tpl.dlg(win, 'wsecedit', number_, title='Local Security Policy Setting', custom=custom)
     d.get_style_context().add_class('ment2k-no-letter-keys')
     g = d.page
@@ -549,6 +627,12 @@ def open_policy(win, p, done):
             g.w[343].set_active(p.value)
         lock = (343,)
     else:
+        def more(*_):
+            import aclui
+            for w in aclui.pick(d, 'Select Users or Groups', only=lambda w: w.startswith('user:')):
+                box.include(w.partition(':')[2])
+        if p.change:
+            g.click(246, more)
         lock = (246,)
     if not p.change:
         for cid in lock:
@@ -561,6 +645,10 @@ def open_policy(win, p, done):
             v = max(p.low, min(int(g.text(234)), p.top))
             g.text(234, str(v))
             return v
+        if p.kind == 'rights':
+            return box.ticked()
+        if p.kind == 'audit':
+            return bool(g.check(243)) + 2 * bool(g.check(244))
         if p.kind == 'text':
             return g.text(234).strip() or None
         if p.kind == 'list':
@@ -575,8 +663,16 @@ def open_policy(win, p, done):
         more = suggested(d, p, new) if p.key else {}
         if more is None:
             continue
+        extra = ()
+        if p.name == FORCE:
+            me, known = GLib.get_user_name(), sharing.load()
+            if me in new and me not in known['accounts']:
+                pw = sharing.ask_password(d, 'To let "%s" shut this computer down from another computer, type your Windows password.' % me)
+                if not pw:
+                    continue
+                extra = (pw,)
         d.set_sensitive(False)
-        ok, err = do(set_account, {**more, p.key: new}) if p.key else do(p.change, new)
+        ok, err = do(set_account, {**more, p.key: new}) if p.key else do(p.change, new, *extra)
         d.set_sensitive(True)
         if ok:
             break

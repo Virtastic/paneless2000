@@ -111,6 +111,20 @@ def playlist(uri):
     return out
 
 
+def captions(uri):
+    """Accessibility Options > Sound > "Use ShowSounds": a film shows the captions that lie beside it under its own name"""
+    try:
+        with open(os.path.join(GLib.get_user_config_dir(), "ment2k", "cues"), encoding="utf-8") as f:
+            if "sounds=1" not in f.read().split() or not uri.startswith("file:"):
+                return None
+        path = GLib.filename_from_uri(uri)[0]
+    except (OSError, ValueError, GLib.Error):
+        return None
+    base = os.path.splitext(path)[0]
+    got = next((base + e for e in (".smi", ".SMI", ".srt", ".vtt", ".sub") if os.path.isfile(base + e)), None)
+    return GLib.filename_to_uri(got) if got else None
+
+
 class MediaPlayer:
     def __init__(self, uri=None):
         self.ini = load_ini("mplayer2")
@@ -547,6 +561,10 @@ class MediaPlayer:
         self.uri = uri
         self.drop_copy()
         self.player.set_property("uri", uri)
+        text = captions(uri)
+        self.player.set_property("suburi", text)
+        if text:
+            self.player.set_property("subtitle-font-desc", "Arial Bold 24")
         name = os.path.basename(GLib.filename_from_uri(uri)[0]) if uri.startswith("file:") else unquote(uri)
         self.meta = {"Show": "", "Clip": name, "Author": "", "Copyright": ""}
         self.duration = self.position = self.played = self.bitrate = 0

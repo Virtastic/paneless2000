@@ -1,0 +1,13 @@
+DIALOG 0,0 290x174 style=800000c0 title='' font=MS Shell Dlg 8
+  BUTTON             id=1910     9,   5  276x44   style=50000007 ex=00000000 'When to trace'
+  BUTTON             id=1895    24,  19  121x20   style=50010000 ex=00000000 'Tracing start/stop'
+  BUTTON             id=1882   155,  19  121x20   style=50010000 ex=00000000 'Visual Studio Analyzer Start/Stop'
+  BUTTON             id=65535    9,  55  134x53   style=50000007 ex=00000000 '&Log file Path'
+  EDIT               id=1862    16,  68  119x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1863    80,  84   55x14   style=50010000 ex=00000000 '&Browse...'
+  BUTTON             id=65535  151,  55  134x53   style=50000007 ex=00000000 '&Custom Trace DLL'
+  EDIT               id=1865   156,  68  119x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1891   219,  84   55x14   style=50010000 ex=00000000 '&Select DLL...'
+  STATIC             id=65535   15, 127   21x20   style=50000003 ex=00000000 '#8706'
+  STATIC             id=65535   43, 122  232x39   style=50020000 ex=00000000 'ODBC tracing allows you to create logs of the calls to ODBC drivers for use by support personnel or to aid you in debugging your applications.   Visual studio tracing enables Microsoft Visual studio tracing for ODBC.'
+  BUTTON             id=65535    9, 111  276x52   style=50000007 ex=00000000 ''

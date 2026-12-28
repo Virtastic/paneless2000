@@ -1,0 +1,6 @@
+DIALOG 0,0 290x174 style=800000c0 title='' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  275x8    style=50020000 ex=00000000 '&ODBC Drivers that are installed on your system:'
+  SysListView32      id=1855     7,  19  276x111  style=50810004 ex=00000000 'List1'
+  STATIC             id=65535   45, 140  232x36   style=50020000 ex=00000000 'An ODBC driver allows ODBC-enabled programs to get information from ODBC data sources.  To install new drivers, use the driver\'s setup program.'
+  STATIC             id=65535   13, 143   18x20   style=50000003 ex=00000000 '#8706'
+  BUTTON             id=65535    7, 132  276x36   style=50000007 ex=00000000 ''

@@ -28,7 +28,13 @@ if [ -z "$MENT2K_REAL_APPS" ] && [ -d "$D" ]; then
     done < "$D/overlays/$name/map"
   fi
   MENT2K_LINUXAPP=$name; export MENT2K_LINUXAPP
-  [ -f "$D/css/$name.css" ] && { MENT2K_APP_CSS=$D/css/$name.css; export MENT2K_APP_CSS; }
+  if [ -f "$D/css/$name.css" ]; then
+    MENT2K_APP_CSS=$D/css/$name.css
+    # a colour scheme of Display > Appearance is in use: the same sheet in its colours
+    [ -s "${XDG_CONFIG_HOME:-$HOME/.config}/ment2k/color-scheme.json" ] && [ -x /usr/local/lib/ment2k/schemes/app-css ] &&
+      css=$(/usr/local/lib/ment2k/schemes/app-css "$MENT2K_APP_CSS" 2>/dev/null) && [ -r "$css" ] && MENT2K_APP_CSS=$css
+    export MENT2K_APP_CSS
+  fi
   [ -n "$ov" ] && { G_RESOURCE_OVERLAYS=$ov; export G_RESOURCE_OVERLAYS; }
   case "$name" in
     engrampa) MENT2K_TOOLBAR=both; export MENT2K_TOOLBAR ;;

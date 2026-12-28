@@ -2,9 +2,9 @@
 """merge-part.py FOLDER [--write] [--base COMMIT]: takes the files of FOLDER/rootfs/ (and FOLDER/update/) into the project, three ways: several parts change the same files.
 The base of a file is what its author started from: the version, among the project's own history (repository copy in /var/tmp/ment2k-repo) and today's file, that is nearest to the author's
 file. Without --write it only says what would happen. A conflict writes nothing at all."""
-import difflib, os, shutil, subprocess, sys, tempfile
+import difflib, glob, os, shutil, subprocess, sys, tempfile, time
 top = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); os.chdir(top)
-REPO, SINCE = '/var/tmp/ment2k-repo', '2026-12-26'
+REPO, SINCE, STATES = '/var/tmp/ment2k-repo', '2026-12-26', '/var/tmp/ment2k-update/merge-states'
 part, write = sys.argv[1].rstrip('/'), '--write' in sys.argv
 git = lambda *a: subprocess.run(['git', '-C', REPO, *a], capture_output=True)
 
@@ -16,6 +16,12 @@ def versions(f):
     for c in first + git('log', '--reverse', '--format=%H', '--since=' + SINCE, '--', f).stdout.decode().split():
         r = git('show', c + ':' + f)
         if r.returncode == 0 and r.stdout not in out: out.append(r.stdout)
+    # The project between two commits is not in that history: every part of this round carries the file as it was at its own merge, and --write keeps today's file in STATES.
+    # Without them the nearest version is today's file itself, and a part's older copy silently replaces what was merged since (Print Preview was lost that way on 2026-12-28).
+    for g in sorted(glob.glob('qa/round*/*/rootfs/' + f) + glob.glob(os.path.join(STATES, '*', f)), key=os.path.getmtime):
+        if not g.startswith(part + '/') and not os.path.islink(g):
+            v = open(g, 'rb').read()
+            if v not in out: out.append(v)
     now = open(f, 'rb').read()
     return [v for v in out if v != now] + [now]
 
@@ -38,7 +44,7 @@ for root in ('rootfs', 'update'):
             theirs = open(src, 'rb').read()
             if not os.path.lexists(dst): jobs.append(('new', src, dst, theirs)); continue
             ours = open(dst, 'rb').read()
-            if ours == theirs: continue
+            if ours == theirs or '--skip=' + n in sys.argv: continue      # --skip=NAME: settled by hand
             if b'\0' in theirs or b'\0' in ours:
                 jobs.append(('BINARY', src, dst, theirs)); continue
             b = nearest(versions(dst), theirs)
@@ -53,7 +59,9 @@ for root in ('rootfs', 'update'):
 for what, src, dst, _d in jobs: print('%-8s %s' % (what, dst))
 if not write: sys.exit(bool(bad))
 if bad: sys.exit('%d conflicts: nothing written; see /var/tmp/ment2k-update/conflicts' % bad)
+state = os.path.join(STATES, time.strftime('%Y%m%d-%H%M%S'))
 for what, src, dst, data in jobs:
+    if os.path.isfile(dst) and not os.path.islink(dst): os.makedirs(os.path.dirname(os.path.join(state, dst)), exist_ok=True); shutil.copy2(dst, os.path.join(state, dst))
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     if what == 'link':
         if os.path.lexists(dst): os.unlink(dst)
@@ -61,3 +69,5 @@ for what, src, dst, data in jobs:
     if os.path.islink(dst): os.unlink(dst)                    # a link that becomes a file: never write through it into its target
     open(dst, 'wb').write(data); shutil.copymode(src, dst)
 print('written:', len(jobs))
+for what, src, dst, data in jobs:                               # and as it is after the merge: what the next author starts from
+    if what in ('merged', 'changed', 'new'): f = os.path.join(state + 'b', dst); os.makedirs(os.path.dirname(f), exist_ok=True); shutil.copy2(dst, f)

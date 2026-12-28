@@ -1,0 +1,50 @@
+# made by office/tools/make-help.py
+Microsoft PowerPoint Help|start.htm
+Creating, Opening, and Saving Files
+  Create a new presentation|new.htm
+  Open a presentation|open.htm
+  Save a presentation|save.htm
+  Save a presentation as a Web page|web.htm
+  See or change the properties of a presentation|properties.htm
+Slides
+  Add a slide|newslide.htm
+  Change the order of slides|order.htm
+  Insert slides from another presentation or an outline|fromfile.htm
+  Use the views|views.htm
+Typing and Editing
+  Undo a mistake|undo.htm
+  Move or copy|copy.htm
+  Find and replace|find.htm
+  Check spelling|spelling.htm
+Text
+  Type and format text on a slide|text.htm
+  Change bullets and numbering|bullets.htm
+  Put the date, a slide number, or a footer on slides|headerfooter.htm
+Design
+  Change the design of a presentation|design.htm
+  Change all slides at once|master.htm
+  Change the color and lines of an object|colors.htm
+Tables and Charts
+  Put a table or a chart on a slide|table.htm
+Pictures and Objects
+  Insert a picture from the Clip Gallery|clipart.htm
+  Insert a picture from a file|picture.htm
+  Insert an object from another program|object.htm
+  Insert a hyperlink|hyperlink.htm
+Sounds, Movies, and Animation
+  Add a sound or a movie|sound.htm
+  Animate text and objects|animation.htm
+  Choose how one slide changes to the next|transition.htm
+  Jump to a slide, a file, or a Web page during a show|action.htm
+Showing and Printing
+  Run a slide show|show.htm
+  Set up a slide show|setup.htm
+  Print slides, handouts, and notes|print.htm
+  Show a presentation on another computer|packandgo.htm
+Changing the Way PowerPoint Works
+  Change menus, toolbars, and shortcut keys|customize.htm
+  Change settings in PowerPoint|options.htm
+  Run a macro|macros.htm
+  Shortcut keys|keys.htm
+Getting Help
+  Get help while you work|gethelp.htm

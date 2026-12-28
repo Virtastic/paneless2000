@@ -26,19 +26,19 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 140 | 16 | 16 | 3 | 1 | 0 |
-| [Administrative Tools](#consoles) | 171 | 10 | 10 | 0 | 14 | 5 |
-| [Explorer, network and sharing](#shellnet) | 124 | 7 | 12 | 4 | 8 | 3 |
-| [Programs and accessories](#programs) | 170 | 13 | 10 | 0 | 5 | 2 |
-| [Command Prompt](#cmdline) | 110 | 9 | 0 | 0 | 2 | 2 |
-| **All** | **729** | **55** | **48** | **7** | **30** | **12** |
+| [Control Panel](#controlpanel) | 154 | 15 | 4 | 3 | 1 | 0 |
+| [Administrative Tools](#consoles) | 177 | 13 | 10 | 0 | 6 | 4 |
+| [Explorer, network and sharing](#shellnet) | 130 | 7 | 9 | 4 | 6 | 3 |
+| [Programs and accessories](#programs) | 307 | 18 | 9 | 1 | 3 | 3 |
+| [Command Prompt](#cmdline) | 112 | 8 | 0 | 0 | 0 | 2 |
+| **All** | **894** | **61** | **32** | **8** | **16** | **12** |
 
 <a id="controlpanel"></a>
 
 ## Control Panel
 
 <details>
-<summary><b>176 functions</b></summary>
+<summary><b>177 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -49,9 +49,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | FilterKeys shortcut (right Shift 8 seconds), icon | keyboard | tray | yes |
 | ToggleKeys | Control Panel > Accessibility Options > Keyboard | tray plays a high or a low tone for Caps, Num and Scroll Lock | yes |
 | ToggleKeys shortcut (Num Lock 5 seconds) | keyboard | tray | yes |
-| Show extra keyboard help in programs | Control Panel > Accessibility Options > Keyboard |  | greyed out |
+| Show extra keyboard help in programs | Control Panel > Accessibility Options > Keyboard |  | yes |
 | SoundSentry and its settings | Control Panel > Accessibility Options > Sound | window manager flash | yes |
-| ShowSounds | Control Panel > Accessibility Options > Sound |  | greyed out |
+| ShowSounds | Control Panel > Accessibility Options > Sound |  | yes |
 | High Contrast and its settings | Control Panel > Accessibility Options > Display | colour scheme written for this user (schemes/apply) | yes |
 | High Contrast shortcut (left Alt + left Shift + Print Screen) | keyboard | tray, raw key events | yes |
 | MouseKeys and speeds | Control Panel > Accessibility Options > Mouse | X server XKB | yes |
@@ -59,8 +59,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Turn off accessibility features after idle for N minutes | Control Panel > Accessibility Options > General | X idle time, checked every 20 s | yes |
 | Give warning message / make a sound when turning a feature on | Control Panel > Accessibility Options > General | tray | yes |
 | SerialKey devices | Control Panel > Accessibility Options > General | none (serial input devices need a driver) | greyed out |
-| Apply all settings to logon desktop / to defaults for new users | Control Panel > Accessibility Options > General | greeter runs as another user | greyed out |
-| Accessibility Wizard, all pages | Start > Programs > Accessories > Accessibility | xfconf (AccessX, icon size, pointers), GTK scheme, marco, tray.conf | partly |
+| Apply all settings to logon desktop / to defaults for new users | Control Panel > Accessibility Options > General | greeter runs as another user | yes |
+| Accessibility Wizard, all pages | Start > Programs > Accessories > Accessibility | xfconf (AccessX, icon size, pointers), GTK scheme, marco, tray.conf | yes |
 | Utility Manager: status, Start, Stop | Start > Accessibility; Windows+U | our window; starts Magnifier and Narrator | yes |
 | Magnifier | Start > Accessibility | our magnifier window | yes |
 | Narrator | Start > Accessibility | speech output | yes |
@@ -82,10 +82,10 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Save As, Delete a scheme | Control Panel > Display > Appearance | file in the user's folder | yes |
 | Schemes in programs with their own colours (Internet Explorer, Outlook Express, Word, Excel, consoles' web pages) |  | Firefox, Thunderbird, LibreOffice | partly |
 | Colours of the log on box after a scheme change | log on | greeter | yes |
-| Active Desktop, web page as wallpaper | Control Panel > Display > Web |  | greyed out |
+| Active Desktop, web page as wallpaper | Control Panel > Display > Web |  | yes |
 | Effects: transition, large icons, smooth fonts, window contents | Control Panel > Display > Effects | animations module, settings service | yes |
-| Change Icon, all colours for icons | Control Panel > Display > Effects |  | greyed out |
-| Hide keyboard navigation indicators | Control Panel > Display > Effects |  | greyed out |
+| Change Icon, all colours for icons | Control Panel > Display > Effects |  | yes |
+| Hide keyboard navigation indicators | Control Panel > Display > Effects |  | yes |
 | Screen area, 15 second question | Control Panel > Display > Settings | xrandr | yes |
 | Several monitors: icons, drag, Extend, Primary, Identify, 15 second question | Control Panel > Display > Settings | xrandr, stored in the display profile | yes |
 | Advanced: Adapter, Monitor, List All Modes | Control Panel > Display > Settings | xrandr | yes |
@@ -93,7 +93,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Fax: user information, cover pages, status monitor | Control Panel > Fax |  | yes |
 | General: single or double click | Control Panel > Folder Options > General | our Explorer | yes |
 | General: web content in folders, same or own window | Control Panel > Folder Options > General | our Explorer | yes |
-| Active Desktop choice | Control Panel > Folder Options > General |  | greyed out |
+| Active Desktop choice | Control Panel > Folder Options > General |  | yes |
 | View: hidden files, extensions, path in title | Control Panel > Folder Options > View | our Explorer | yes |
 | View: the other settings, Like Current Folder, Reset | Control Panel > Folder Options > View | our Explorer | yes |
 | File Types: list, New, Delete, Change, Advanced | Control Panel > Folder Options > File Types | MIME database | yes |
@@ -101,7 +101,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Fonts folder: install | Control Panel > Fonts | fontconfig | yes |
 | Fonts folder: open, delete, List Fonts By Similarity | Control Panel > Fonts | fontconfig | yes |
 | List, test page | Control Panel > Game Controllers | joystick devices | yes |
-| Calibrate, Add, Remove | Control Panel > Game Controllers | possible (evdev-joystick) | greyed out |
+| Calibrate, Add, Remove | Control Panel > Game Controllers | possible (evdev-joystick) | partly |
 | General: home page, temporary files, history, colours, fonts, languages, accessibility | Control Panel > Internet Options > General | Firefox settings | yes |
 | Security, Content, Connections, Programs, Advanced | Control Panel > Internet Options > | Firefox settings, NetworkManager | partly |
 | Repeat delay, rate, cursor blink | Control Panel > Keyboard > Speed | X server | yes |
@@ -112,7 +112,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Single click or double click to open | Control Panel > Mouse > Buttons | Explorer, desktop | yes |
 | Pointer schemes | Control Panel > Mouse > Pointers | cursor theme | yes |
 | Single pointers: Browse (.cur, .ani), Use Default, Save As, Delete | Control Panel > Mouse > Pointers | own pointer theme in ~/.icons | yes |
-| Pointer shadow, Snap to default | Control Panel > Mouse > Pointers, Motion |  | greyed out |
+| Pointer shadow, Snap to default | Control Panel > Mouse > Pointers, Motion |  | yes |
 | Speed, acceleration (mouse and touchpad) | Control Panel > Mouse > Motion | libinput | yes |
 | Folder, status, Enable, Disable | Control Panel > Network and Dial-up Connections | NetworkManager | yes |
 | Dialing Rules | Control Panel > Phone and Modem Options > Dialing Rules |  | yes |
@@ -121,8 +121,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Alarms: defaults 10 % and 3 % | Control Panel > Power Options > Alarms | tray | yes |
 | Critical alarm really goes to standby | Control Panel > Power Options > Alarms | UPower, traywatch.py | yes |
 | Power Meter | Control Panel > Power Options > Power Meter | UPower | yes |
-| Advanced: icon, password, buttons, lid | Control Panel > Power Options > Advanced | power manager | partly |
-| Hibernate | Control Panel > Power Options > Hibernate | needs swap as large as memory and a resume entry | greyed out |
+| Advanced: icon, password, buttons, lid | Control Panel > Power Options > Advanced | power manager | yes |
+| Hibernate | Control Panel > Power Options > Hibernate | needs swap as large as memory and a resume entry | yes |
 | UPS | Control Panel > Power Options > UPS | none (package nut) | yes |
 | Printers folder, Add Printer | Control Panel > Printers | CUPS | yes |
 | Your locale | Control Panel > Regional Options > General | LC\_\* variables, taskbar clock | yes |
@@ -133,7 +133,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Scheduled Tasks folder, wizard, properties | Control Panel | systemd timers | yes |
 | Sound events, schemes, volume | Control Panel > Sounds and Multimedia > Sounds | sound theme, PipeWire | yes |
 | Preferred devices | Control Panel > Sounds and Multimedia > Audio | PipeWire | yes |
-| Audio > Advanced, Use only preferred devices | Control Panel > Sounds and Multimedia > Audio |  | greyed out |
+| Audio > Advanced, Use only preferred devices | Control Panel > Sounds and Multimedia > Audio |  | yes |
 | Hardware list | Control Panel > Sounds and Multimedia > Hardware | Device Manager | yes |
 | General, Network Identification, computer name | Control Panel > System > | hostnamectl | yes |
 | Join a domain, Network ID | Control Panel > System > Network Identification |  | yes |
@@ -144,7 +144,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Add, Remove, Properties, Set Password, automatic log on | Control Panel > Users and Passwords > Users | accounts, LightDM | yes |
 | Advanced User Management | Control Panel > Users and Passwords > Advanced | Computer Management | yes |
 | Require Ctrl+Alt+Del before logging on | Control Panel > Users and Passwords > Advanced | possible in our own greeter | yes |
-| Certificates | Control Panel > Users and Passwords > Advanced |  | greyed out |
+| Certificates | Control Panel > Users and Passwords > Advanced |  | yes |
 | Desktop Themes | Control Panel |  | yes |
 | Letters choose in open drop-down lists, chosen line in sight | every dialog | our GTK module | yes |
 | Appearance: style, icons, fonts, font smoothing | Control Panel > Display > Appearance, Effects | xsettings | yes |
@@ -218,6 +218,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Service pack notice of Automatic Updates |  |  | yes |
 | Service pack name in winver, System Properties |  |  | yes |
 | Windows Update while the project is private |  |  | yes |
+| control desk.cpl,,3 and rundll32 ... .cpl,applet,page (Start > Run, Command Prompt, rundll32) |  |  | yes |
 
 </details>
 
@@ -231,8 +232,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Function | Where | What does the job | Works |
 |---|---|---|---|
 | Administrative Tools folder | Start > Settings > Control Panel > Administrative Tools | folder with 5 consoles | partly |
-| Component Services, dcomcnfg | Start > Settings > Control Panel > Administrative Tools | nothing: there is no COM+ | not possible |
-| Data Sources (ODBC) | Start > Settings > Control Panel > Administrative Tools | libodbc2 without any driver | no |
+| Component Services, dcomcnfg | Start > Settings > Control Panel > Administrative Tools | nothing: there is no COM+ | partly |
+| Data Sources (ODBC) | Start > Settings > Control Panel > Administrative Tools | libodbc2 without any driver | yes |
 | Telnet Server Administration | Start > Settings > Control Panel > Administrative Tools | no telnet server | no |
 | compmgmt.msc | Start > Run | computer management console | yes |
 | eventvwr.msc | Start > Run | event viewer console | yes |
@@ -247,11 +248,11 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | msinfo32.msc | Start > Run | System Information console | yes |
 | dfrg.msc | Start > Run | Disk Defragmenter | yes |
 | gpedit.msc | Start > Run | snap\_gpedit.py, /etc/ment2k/policies.json, read by the programs themselves | yes |
-| wmimgmt.msc | Start > Run |  | no |
+| wmimgmt.msc | Start > Run |  | yes |
 | ciadv.msc | Start > Run | console.py ciadv: the Indexing Service page as a console of its own | yes |
-| ntmsmgr.msc | Start > Run |  | no |
-| ntmsoprq.msc | Start > Run |  | no |
-| comexp.msc | Start > Run |  | no |
+| ntmsmgr.msc | Start > Run |  | yes |
+| ntmsoprq.msc | Start > Run |  | yes |
+| comexp.msc | Start > Run |  | not possible |
 | faxserv.msc, Fax Service Management | Fax |  | yes |
 | mmc without a console: own consoles, Add/Remove Snap-in | Start > Run > mmc | ment2k-mmc (mmcauthor.py), .msc files of our own | yes |
 | Console menu: New, Open, Save, Save As | Performance | the consoles' own files | yes |
@@ -266,9 +267,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | F1, Help > Help Topics | every console | message with the text of the snap-in | yes |
 | Computer Management: all 36 pages | Computer Management | real data or a text that says why not | yes |
 | Connect to another computer | Computer Management > Action |  | yes |
-| WMI Control | Computer Management > Services and Applications |  | no |
+| WMI Control | Computer Management > Services and Applications |  | partly |
 | Indexing Service | Computer Management > Services and Applications | plocate, updated every day | yes |
-| Removable Storage (30 help pages) | Computer Management > Storage |  | not possible |
+| Removable Storage (30 help pages) | Computer Management > Storage |  | partly |
 | Logical Drives | Computer Management > Storage | lsblk | yes |
 | Logical Drives > Properties: label, security | Computer Management | the shell's drive sheet (driveprops), UDisks | yes |
 | System Information: Summary, Resources, Components | msinfo32; Computer Management | /proc, /sys, udev | yes |
@@ -322,7 +323,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Log size, Restore Defaults | Event Viewer > Properties | journald, asks for the password | yes |
 | Clear all Events | Event Viewer > Action | journalctl | yes |
 | Select another computer | Event Viewer |  | yes |
-| Audit files and folders; halt when the log is full | Event Viewer | auditd, not installed | no |
+| Audit files and folders; halt when the log is full | Event Viewer | auditd, not installed | partly |
 | Start, Stop, Restart, startup type | Services | systemd | yes |
 | Pause, Resume | Services | systemctl freeze, thaw; asks for the password | yes |
 | Recovery page: restart after a failure | Services > Properties | systemd drop-in, asks for the password | yes |
@@ -359,8 +360,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Program Error box and log after a crash | by itself | journal, coredump message | yes |
 | File Signature Verification: scan, list, log | Start > Run > sigverif | checksums of the installed packages | yes |
 | Driver Verifier | Start > Run > verifier |  | no |
-| sfc | Command Prompt | package check | partly |
-| syskey | Start > Run > syskey |  | no |
+| sfc | Command Prompt | package check | yes |
+| syskey | Start > Run > syskey |  | partly |
 | Backup page, Restore page | Backup | tar.zst | yes |
 | Backup Wizard | Backup |  | yes |
 | Restore Wizard | Backup |  | yes |
@@ -396,7 +397,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Hardware profiles | System > Hardware |  | greyed out |
 | Driver Signing Options | System > Hardware | package signatures, Secure Boot | greyed out |
 | UPS | Power Options > UPS | package nut, not installed | yes |
-| Domain, remote shutdown | System > Network Identification |  | partly |
+| Domain, remote shutdown | System > Network Identification |  | yes |
 | System journal | Event Viewer | journalctl | yes |
 | Log size and age | Event Viewer > Properties | journald.conf.d | yes |
 | Services (systemd) | Services | systemctl | yes |
@@ -448,7 +449,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Explorer, network and sharing
 
 <details>
-<summary><b>158 functions</b></summary>
+<summary><b>159 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -469,12 +470,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | File and Printer Sharing for Microsoft Networks (tick) | LAN Properties | smbd on/off | yes |
 | Client for Microsoft Networks, Internet Protocol (ticks) | LAN Properties | libsmbclient, NetworkManager | partly |
 | Internet Connection Sharing | LAN Properties > Sharing | NetworkManager method shared, 192.168.0.1, DHCP, DNS, NAT | yes |
-| Internet Connection Sharing > Settings... (applications, services) |  | port forwards | greyed out |
+| Internet Connection Sharing > Settings... (applications, services) |  | port forwards | yes |
 | Security page: users and rights of a file/folder | Properties > Security | POSIX ACL (getfacl, setfacl) | yes |
-| Security: Deny | Security page |  | greyed out |
+| Security: Deny | Security page |  | yes |
 | Advanced: Access Control Settings, Permissions list | Security > Advanced... | read from the ACL | yes |
 | Advanced: Owner | Security > Advanced... > Owner | st\_uid | yes |
-| Advanced: Auditing | Security > Advanced... | auditd | no |
+| Advanced: Auditing | Security > Advanced... | auditd | yes |
 | Advanced Attributes: ready for archiving | Properties > General > Advanced... | user.DOSATTRIB | yes |
 | Advanced Attributes: compress |  | btrfs chattr +c | greyed out |
 | Advanced Attributes: encrypt (EFS) |  |  | yes |
@@ -506,7 +507,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Explorer views: Large Icons, Details; Choose Columns | View menu | Explorer | yes |
 | Explorer views: Small Icons, List, Thumbnails | View menu | Explorer, tumbler | yes |
 | Free icon positions, Auto Arrange off | View > Arrange Icons | Explorer (places.py) | yes |
-| Toolbar Customize, Links, Radio, Tip of the Day | View > Toolbars, Explorer Bar |  | greyed out |
+| Toolbar Customize, Links, Radio, Tip of the Day | View > Toolbars, Explorer Bar |  | partly |
 | Work Offline | File menu |  | yes |
 | History bar | View > Explorer Bar > History | Explorer history | yes |
 | Open With, Always use this program | context menu | GIO content types | yes |
@@ -519,7 +520,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Full path in title and Address bar | Folder Options > View | Explorer | yes |
 | Pop-up descriptions | Folder Options > View | Explorer | yes |
 | Compressed files in another colour | Folder Options > View |  | greyed out |
-| Active Desktop on/off, Web content on the desktop | Display Properties > Web |  | no |
+| Active Desktop on/off, Web content on the desktop | Display Properties > Web |  | yes |
 | Recycle Bin: delete, restore, Restore All, drag out | desktop | GVfs trash | yes |
 | Recycle Bin: empty | desktop | GVfs trash | yes |
 | Recycle Bin: do not move files, remove at once | Recycle Bin > Properties | Explorer | yes |
@@ -561,7 +562,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Change Password | Ctrl+Alt+Del | PAM, Samba account together | yes |
 | Change a user's password by an administrator | Users and Passwords, Local Users and Groups | chpasswd, Samba | yes |
 | Lock Computer, unlock | Ctrl+Alt+Del | the project's lock window | yes |
-| Unlock by an administrator logs the other user off | Computer Locked | second session | partly |
+| Unlock by an administrator logs the other user off | Computer Locked | second session | yes |
 | Users: add, delete, rename, disable, groups | Local Users and Groups | accounts | yes |
 | Disabled account and network access | Local Users and Groups | Samba account disabled too | yes |
 | Locked account after wrong passwords | Local Security Policy > Account Lockout Policy | shown read-only | yes |
@@ -610,6 +611,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | EFS: copy, move, stick, Backup, shares, Wine |  |  | yes |
 | Quota Entries, New Quota Entry, Quota Settings |  |  | yes |
 | Quota: user reaches the limit |  |  | yes |
+| Internet Explorer toolbar by right click: Standard Buttons, Address Bar, Links, Customize |  |  | yes |
 
 </details>
 
@@ -618,7 +620,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Programs and accessories
 
 <details>
-<summary><b>200 functions</b></summary>
+<summary><b>341 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -680,7 +682,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Internet Explorer: File > Page Setup | File | Firefox print settings | yes |
 | Internet Explorer: Source | View | Notepad | yes |
 | Internet Explorer: Work Offline | File | Firefox | yes |
-| Internet Explorer: Synchronize, Show Related Links, Tip of the Day | Tools, View |  | greyed out |
+| Internet Explorer: Synchronize, Show Related Links, Tip of the Day | Tools, View |  | partly |
 | Internet Explorer: Organize Favorites, Import and Export | Favorites, File | Firefox | yes |
 | Internet Explorer: Content Advisor, Profile Assistant | Internet Options > Content |  | greyed out |
 | Internet Explorer: proxy, security zones, cache, AutoComplete | Internet Options | Firefox settings | yes |
@@ -696,7 +698,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Network and Dial-up Connections and its wizard | Communications | NetworkManager | yes |
 | ClipBook Viewer: show, clear, save, open the Clipboard | Run: clipbrd | desktop clipboard | yes |
 | ClipBook Viewer: Local ClipBook, contents, thumbnails, full page | Run: clipbrd | own pages in the user's folder | yes |
-| ClipBook Viewer: share, connect, permissions, auditing, owner | File, Security | NetDDE | greyed out |
+| ClipBook Viewer: share, connect, permissions, auditing, owner | File, Security | NetDDE | not possible |
 | Chat | Run: winchat | NetDDE | not possible |
 | Object Packager | Run: packager | OLE | yes |
 | Scraps: drag text to the desktop | drag |  | yes |
@@ -718,7 +720,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Windows Script Host: wscript, cscript | Run, Open With | Wine | yes |
 | HTML applications (.hta) | Run: mshta | Wine | partly |
 | Registry files (.reg) | double click | registry of the Windows programs (Wine) | yes |
-| IExpress | Run: iexpress |  | no |
+| IExpress | Run: iexpress |  | yes |
 | Program Manager | Run: progman | Wine's | yes |
 | winver | Run: winver | own | yes |
 | System Configuration Editor | Run: sysedit | WIN.INI, SYSTEM.INI, AUTOEXEC.BAT, CONFIG.SYS of the Windows programs (Wine) | yes |
@@ -741,7 +743,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Pictures: jpg png gif tif ico webp svg | double click | Imaging | yes |
 | Pictures: bmp | double click | Paint | yes |
 | Pictures: psd wmf emf pcx heic, camera raw | double click | Imaging | yes |
-| Pictures: xcf | double click |  | no |
+| Pictures: xcf | double click |  | yes |
 | Sound: wav mp3 mid | double click | GStreamer | yes |
 | Sound: wma ogg flac m4a aif, m3u pls | double click | GStreamer | yes |
 | Video: mkv mp4 | double click | GStreamer | yes |
@@ -760,7 +762,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Help files: chm hlp | double click | Wine | yes |
 | Registry files: reg | double click | Wine's registry | yes |
 | Clipboard files: clp | double click | own program | yes |
-| Torrent, mdb, accdb, msg | double click |  | no |
+| Torrent, mdb, accdb, msg | double click |  | partly |
 | Screenshots | Print Screen, Alt+Print Screen | own key handler | yes |
 | PDF: read, search, print |  | Atril | yes |
 | Scanning | Imaging | Imaging with SANE; Simple Scan hidden | yes |
@@ -781,7 +783,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | firmware-updater, snap-store, software-properties, update-manager, synaptic | Windows Update | hidden | yes |
 | Accessibility Wizard: settings file .acw | Save Settings to File; double click | ment2k-round10.xml, ment2k-accwiz.desktop | yes |
 | Mouse: pointer schemes Windows Standard (large, extra large), Windows Black | Mouse > Pointers | pointer themes made from the CD cursors | yes |
-| Large icons with large fonts: names on the desktop | Accessibility Wizard, Appearance | xfdesktop | partly |
+| Large icons with large fonts: names on the desktop | Accessibility Wizard, Appearance | xfdesktop | yes |
 | Private Character Editor: draw, select, flip, copy, reference | Run: eudcedit | w2k/eudcedit.py writes a TrueType file | yes |
 | Private Character Editor: link to all or to selected fonts | File > Font Links | ~/.local/share/fonts/\*.TTE + a fontconfig rule | yes |
 | Address Book: Send Mail | Tools > Action | compose window | yes |
@@ -822,6 +824,147 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Word: Symbol; Excel: Format Cells, Page Setup in Office 2000's layout |  |  | partly |
 | NetMeeting: Remote Desktop Sharing |  |  | yes |
 | NetMeeting: safety against a hostile caller |  |  | yes |
+| Self-extracting packages of IExpress run by double click |  |  | yes |
+| Word: Columns |  |  | yes |
+| Word: Symbol (both pages) |  |  | yes |
+| Word: Borders and Shading (3 pages, Options) |  |  | yes |
+| Word: Style, New, Modify |  |  | yes |
+| Word: Bullets and Numbering (3 pages, Customize) |  |  | yes |
+| Word: Drop Cap |  |  | yes |
+| Word: Table Properties (4 pages), Table Options |  |  | yes |
+| Word: Footnote and Endnote, Note Options |  |  | yes |
+| Word: Bookmark |  |  | yes |
+| Word: Caption, New Label, Numbering |  |  | yes |
+| Word: Index and Tables, Contents Options, Mark Index Entry |  |  | yes |
+| Word: Cross-reference |  |  | yes |
+| Word: Envelopes and Labels, their Options, Details |  |  | yes |
+| Word: Change Case |  |  | yes |
+| Word: Background |  |  | yes |
+| Word: File menu: Page Setup and Recent Documents |  |  | yes |
+| Word: View buttons at the scroll bar |  |  | no |
+| PowerPoint: Format > Font |  |  | yes |
+| PowerPoint: Format > Bullets and Numbering, Bulleted and Numbered |  |  | yes |
+| PowerPoint: Bullets > Character (Bullet) and Picture |  |  | yes |
+| PowerPoint: Format > Alignment |  |  | yes |
+| PowerPoint: Format > Line Spacing |  |  | yes |
+| PowerPoint: Format > Change Case |  |  | yes |
+| PowerPoint: Format > Replace Fonts |  |  | yes |
+| PowerPoint: Format > Slide Layout |  |  | yes |
+| PowerPoint: Format > Slide Color Scheme, Standard and Custom |  |  | yes |
+| PowerPoint: Format > Background |  |  | yes |
+| PowerPoint: Fill Effects, Gradient |  |  | yes |
+| PowerPoint: Fill Effects, Texture, Pattern, Picture |  |  | yes |
+| PowerPoint: Colors, Standard and Custom |  |  | yes |
+| PowerPoint: Format > Apply Design Template |  |  | yes |
+| PowerPoint: Format AutoShape / Placeholder / Text Box / Object: Colors and Lines, Size, Position, Text Box, Web |  |  | yes |
+| PowerPoint: Format Picture, Picture |  |  | yes |
+| PowerPoint: Format Table: Borders, Fill, Text Box |  |  | yes |
+| PowerPoint: Insert > Symbol |  |  | yes |
+| Excel: Format Cells, Number |  |  | yes |
+| Excel: Format Cells, Alignment |  |  | yes |
+| Excel: Format Cells, Font |  |  | yes |
+| Excel: Format Cells, Border |  |  | yes |
+| Excel: Format Cells, Patterns |  |  | yes |
+| Excel: Format Cells, Protection |  |  | yes |
+| Excel: Format Cells, mixed selection and two ranges |  |  | yes |
+| Excel: Page Setup, Page |  |  | yes |
+| Excel: Page Setup, Margins |  |  | yes |
+| Excel: Page Setup, Header/Footer |  |  | yes |
+| Excel: Page Setup, Sheet |  |  | yes |
+| Excel: Style, Modify |  |  | yes |
+| Excel: Merge Styles |  |  | yes |
+| Excel: AutoFormat |  |  | yes |
+| Excel: Row Height, Column Width, Standard Width |  |  | yes |
+| Excel: these windows on a protected sheet |  |  | yes |
+| Excel: High Contrast Black |  |  | partly |
+| Office: Zoom (Word, Excel, PowerPoint) |  |  | yes |
+| Office: Spelling and Grammar (Word), Spelling (Excel, PowerPoint) |  |  | yes |
+| Office: Language (Word, PowerPoint) |  |  | yes |
+| Office: AutoCorrect (Word 4 pages, Excel and PowerPoint 1) |  |  | yes |
+| Office: Insert/Edit Hyperlink |  |  | yes |
+| Office: Object (Word, Excel), Insert Object (PowerPoint) |  |  | yes |
+| Office: Picture > From File |  |  | yes |
+| Office: Properties (5 pages) |  |  | yes |
+| Office: Macros |  |  | yes |
+| Office: Paste Special (Word, PowerPoint) |  |  | yes |
+| Office: Links (Word, Excel, PowerPoint) |  |  | yes |
+| Office: Highlight Changes, Accept or Reject Changes (Word) |  |  | yes |
+| Office: Highlight Changes (Excel) |  |  | yes |
+| Office: Protect Document, Unprotect (Word) |  |  | yes |
+| Office: Compare Documents, Merge (Word, Excel) |  |  | partly |
+| Office: Versions (Word) |  |  | greyed out |
+| Office: Comments |  |  | partly |
+| Office: Menus and boxes inside an opened chart |  |  | partly |
+| Office: Status bar |  |  | yes |
+| Office: Sheet tabs (Excel) |  |  | yes |
+| Office: Button pictures in High Contrast Black |  |  | yes |
+| Office: Words, tabs and previews of our boxes in High Contrast Black |  |  | yes |
+| Office: Read-only file |  |  | yes |
+| Office: Saving on a full disk |  |  | yes |
+| Office: An open box of ours after an update |  |  | not tested |
+| PowerPoint: Slide Transition |  |  | yes |
+| PowerPoint: Custom Animation |  |  | yes |
+| PowerPoint: Preset Animation (menu) |  |  | yes |
+| PowerPoint: Animation Preview |  |  | yes |
+| PowerPoint: Action Settings, Hyperlink to Slide, Hyperlink to URL |  |  | yes |
+| PowerPoint: Action Buttons (menu) |  |  | yes |
+| PowerPoint: Set Up Show |  |  | yes |
+| PowerPoint: Custom Shows, Define Custom Show |  |  | yes |
+| PowerPoint: Rehearse Timings, its toolbar and question |  |  | yes |
+| PowerPoint: Running show: keys, right-click menu, lower left button |  |  | yes |
+| PowerPoint: Slide Navigator, Speaker Notes, Slide Show Help |  |  | yes |
+| PowerPoint: Header and Footer (both pages) |  |  | yes |
+| PowerPoint: Page Setup |  |  | yes |
+| PowerPoint: Date and Time |  |  | yes |
+| PowerPoint: Insert Table |  |  | yes |
+| PowerPoint: Find, Replace |  |  | yes |
+| PowerPoint: Print |  |  | yes |
+| PowerPoint: New Slide |  |  | yes |
+| PowerPoint: Slide Finder (Slides from Files) |  |  | yes |
+| PowerPoint: Slides from Outline |  |  | yes |
+| PowerPoint: Movie/Sound from File, question 'play automatically?' |  |  | yes |
+| PowerPoint: Insert ClipArt (Clip Art, Movie from Gallery, Sound from Gallery) |  |  | yes |
+| PowerPoint: Record Sound |  |  | yes |
+| PowerPoint: Send To > Microsoft Word (Write-Up) |  |  | yes |
+| PowerPoint: Hide Slide |  |  | yes |
+| PowerPoint: Window > Arrange All, Cascade |  |  | yes |
+| PowerPoint: Menu bar |  |  | yes |
+| PowerPoint: Sounds of the lists (12) |  |  | yes |
+| Word: Print Preview |  |  | yes |
+| Excel: Print Preview |  |  | yes |
+| PowerPoint: no Print Preview |  |  | yes |
+| Office: Insert ClipArt in Word |  |  | yes |
+| Office: Insert ClipArt in Excel |  |  | yes |
+| Office: Insert ClipArt in an opened chart |  |  | yes |
+| Office: Import Clips in Word |  |  | yes |
+| Office: Equation, menu Insert |  |  | yes |
+| Office: Document Map (Word) |  |  | yes |
+| Office: Microsoft Word / Excel / PowerPoint Help |  |  | yes |
+| Excel: Paste Function, function palette |  |  | yes |
+| Excel: Paste Special |  |  | yes |
+| Excel: Insert, Delete (cells) |  |  | yes |
+| Excel: Go To, Go To Special |  |  | yes |
+| Excel: Find, Replace |  |  | yes |
+| Excel: Series |  |  | yes |
+| Excel: Define, Create, Apply, Paste Name; Label Ranges |  |  | yes |
+| Excel: Conditional Formatting, its Format Cells and Delete |  |  | yes |
+| Excel: Data Validation (3 pages) |  |  | yes |
+| Excel: AutoFilter list, Custom, Top 10 |  |  | yes |
+| Excel: Advanced Filter |  |  | yes |
+| Excel: Subtotal |  |  | yes |
+| Excel: Goal Seek, Goal Seek Status |  |  | yes |
+| Excel: Consolidate |  |  | yes |
+| Excel: Convert Text to Columns (3 steps) |  |  | yes |
+| Excel: Protect and Unprotect Sheet, Workbook; Confirm Password |  |  | yes |
+| Excel: Move or Copy |  |  | yes |
+| Excel: Clear > All, Insert > Worksheet, Backspace, column width of new sheets, =Sheet2!A1 |  |  | yes |
+| Excel: Zoom box of the Standard toolbar |  |  | yes |
+| Excel: Chart Wizard (4 steps), Chart Type, Source Data |  |  | yes |
+| Excel: Format Axis, Gridlines, Data Series, Data Point, Legend, Titles, Chart Area, Plot Area |  |  | yes |
+| Excel: Chart > Add Data |  |  | yes |
+| Excel: Chart > Add Trendline (Type, Options) |  |  | yes |
+| Excel: Chart > 3-D View |  |  | yes |
+| Excel: X Error Bars page of a scatter or bubble chart |  |  | yes |
 
 </details>
 
@@ -830,7 +973,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Command Prompt
 
 <details>
-<summary><b>123 functions</b></summary>
+<summary><b>122 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -902,7 +1045,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | net share, session, file, config server | Command Prompt, console program | Samba helper of area shellnet | yes |
 | net start, stop, pause, continue | Command Prompt, console program | services | yes |
 | net statistics, config workstation, print, time /querysntp, name | Command Prompt, console program | system | yes |
-| net name /add, net send | Command Prompt, console program |  | no |
+| net name /add, net send | Command Prompt, console program |  | yes |
 | net help, helpmsg | Command Prompt, console program | texts | yes |
 | at: add, /every, /next, list, id, /delete /yes | Command Prompt, console program | user jobs | yes |
 | cacls show, /e /g /r /p /t | Command Prompt, console program | file rights, ACL | yes |
@@ -921,7 +1064,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | mode com1, lpt1=com1 | Command Prompt, console program | serial ports | partly |
 | print, print /d | Command Prompt, console program | CUPS | yes |
 | runas | Command Prompt, console program | password question of the system | yes |
-| secedit, gpresult, sfc | Command Prompt, console program | own reports, package check | partly |
+| secedit, gpresult, sfc | Command Prompt, console program | own reports, package check | yes |
 | tlist, tlist -t | Command Prompt, console program | /proc with Windows names | yes |
 | kill | Command Prompt, console program | kill | yes |
 | regsvr32, rundll32, msiexec: messages | Command Prompt, console program | wintools, Wine | yes |
@@ -955,7 +1098,6 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Every installed command line tool by its name | Command Prompt | programs of the system | yes |
 | Pipes with grep, sed, awk; tar, zip | Command Prompt: findstr, makecab; by name | system tools | yes |
 | Jobs with calendar and conditions (timers) | AT, Scheduled Tasks | timers | partly |
-| Disk images (write an ISO or a raw image) | none; diskcopy for diskettes only | dd | no |
 | Process tree | tlist -t, Task Manager | /proc | yes |
 
 </details>

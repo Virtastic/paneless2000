@@ -1,0 +1,8 @@
+[Unit]
+Description=File times on removable disks: follow the time zone
+
+[Path]
+PathChanged=/etc/localtime
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+DIALOG 0,0 292x109 style=80c800c0 title='Security' font=MS Shell Dlg 8
+  STATIC             id=65535   48,   4  232x16   style=50020000 ex=00000000 'You are preventing any inheritable auditing entries from propagating to this object.  What do you want to do?'
+  STATIC             id=6001    12,  12   20x20   style=50000003 ex=00000000 ''
+  STATIC             id=65535   48,  28  232x8    style=50020000 ex=00000000 '- To copy previously inherited auditing entries to this object, click Copy.'
+  STATIC             id=65535   48,  36  232x16   style=50020000 ex=00000000 '- To Remove the inherited auditing entries and keep only the auditing entries explicitly specified on this object, click Remove.'
+  STATIC             id=65535   48,  52  232x8    style=50020000 ex=00000000 '- To abort this operation, click Cancel.'
+  BUTTON             id=6003    64,  88   50x14   style=50010000 ex=00000000 '&Copy'
+  BUTTON             id=6004   119,  88   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=2      175,  88   50x14   style=50010000 ex=00000000 'Cancel'

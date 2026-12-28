@@ -1,0 +1,50 @@
+44064 Cannot continue with setup
+44065 Init. files (*.ini)|*.ini|All files (*.*)|*.*|
+44066 Search for Microsoft Access initialization
+44069 dBase
+44070 Excel
+44071 The version of Jet is not valid.
+44072 FoxPro
+44073 Microsoft Access
+44074 Paradox
+44075 Text
+44076 Workbook
+44077 Directory
+44078 ENCRYPT
+44079 The Microsoft FoxPro driver is no longer supported, and has been replaced by the Microsoft Visual FoxPro driver
+44080 Unable to load installable ISAM
+44081 Can't load %s (error code=%d)
+44082 ISAM %s has no DllRegisterServer procedure!
+44083 Unable to register ISAM %s.
+44100 on column %d
+44503 All Files (*.*)|*.*|
+44505 ODBC %s Setup
+44506 Unable to set parameters!
+44507 Select Database
+44511 Database %s was successfully created
+44512 Success!
+44513 Database %s was successfully repaired
+44514 Database %s was successfully \n\ncompacted into %s
+44515 Set value for %s
+44517 Database %s does not exist.  Do you want to create it?
+44518 Database: %s\\%s
+44519 Database: 
+44520 Select Network Directory
+44521 Directory: 
+44522 Database %s needs to be repaired.
+44523 Repair database
+44524 Invalid character in data source name.
+44525 New Database
+44526 Repair Database
+44527 Select System Database
+44528 Database N&ame
+44529 Access Databases (*.mdb)|*.mdb|
+44530 System Databases (*.mda;*.mdw)|*.mda;*.mdw|
+44749 The database was not connected.
+44750 Unable to write to %s.
+44800 Tried to put zero length data after some data has been put.
+44850 Temp file %s exists. This file will be destroyed.
+44851 \n\nIf you want to save this file, copy it to another file before Choosing OK.
+44852 \n\nChoose Cancel to abort.
+44853 %s is corrupted\n\nor is not a database file. Attempt to repair?
+44854 Database %s is read-only. You won't be able to save changes made to data or object definitions in this database.

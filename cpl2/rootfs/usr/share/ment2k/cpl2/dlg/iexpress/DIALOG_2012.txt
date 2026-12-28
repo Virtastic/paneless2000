@@ -1,0 +1,9 @@
+DIALOG 0,0 276x148 style=90c800c4 title='IExpress Wizard' font=MS Shell Dlg 8
+  STATIC             id=2100     0,   0   80x140  style=5000120e ex=00000000 '#2200'
+  STATIC             id=2101    88,   2  167x22   style=50020000 ex=00000000 'Package purpose'
+  STATIC             id=65535   90,  25  184x13   style=50020000 ex=00000000 'Select final result of the package.'
+  BUTTON             id=2148    90,  40  175x10   style=50020009 ex=00000000 'Extract files and run an installation command'
+  BUTTON             id=2149    90,  55  175x10   style=50000009 ex=00000000 'Extract files only'
+  BUTTON             id=2150    90,  70  180x10   style=50000009 ex=00000000 'Create compressed files only (ActiveX Installs)'
+  STATIC             id=2143    95, 100  166x33   style=50020000 ex=00000000 'Test'
+  BUTTON             id=65535   90,  90  180x50   style=50000007 ex=00000000 'Description'

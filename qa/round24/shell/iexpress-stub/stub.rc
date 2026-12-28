@@ -1,0 +1,63 @@
+#include <windows.h>
+#include "stub.h"
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+DLG_LICENSE DIALOG 0, 0, 250, 200
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "License"
+FONT 8, "MS Shell Dlg"
+{
+  LTEXT "Please read the following license agreement. Press the PAGE DOWN key to see the rest of the agreement.", -1, 7, 7, 236, 20
+  EDITTEXT IDC_TEXT, 7, 30, 236, 122, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL
+  LTEXT "Do you accept all of the terms of the preceding license agreement? If you choose No, Install will close. To install you must accept this agreement.", -1, 7, 156, 236, 20
+  DEFPUSHBUTTON "&Yes", IDYES, 137, 179, 50, 14
+  PUSHBUTTON "&No", IDNO, 193, 179, 50, 14
+}
+
+DLG_FOLDER DIALOG 0, 0, 241, 66
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Folder"
+FONT 8, "MS Shell Dlg"
+{
+  LTEXT "Please type the location where you want to place the extracted files.", -1, 7, 7, 227, 10
+  EDITTEXT IDC_TEXT, 7, 22, 171, 13, ES_AUTOHSCROLL
+  PUSHBUTTON "&Browse...", IDC_BROWSE, 184, 21, 50, 14
+  DEFPUSHBUTTON "OK", IDOK, 128, 45, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 184, 45, 50, 14
+}
+
+DLG_OVER DIALOG 0, 0, 200, 62
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Overwrite"
+FONT 8, "MS Shell Dlg"
+{
+  LTEXT "Do you want to overwrite the file:", -1, 7, 7, 186, 10
+  LTEXT "", IDC_TEXT, 7, 18, 186, 18, SS_NOPREFIX
+  DEFPUSHBUTTON "&Yes", IDYES, 31, 41, 50, 14
+  PUSHBUTTON "Yes To &All", IDC_ALL, 87, 41, 50, 14
+  PUSHBUTTON "&No", IDNO, 143, 41, 50, 14
+}
+
+DLG_PROGRESS DIALOG 0, 0, 230, 62
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION
+CAPTION "Extracting"
+FONT 8, "MS Shell Dlg"
+{
+  LTEXT "Extracting", -1, 7, 7, 216, 10
+  LTEXT "Initializing... Please wait...", IDC_TEXT, 7, 20, 216, 10, SS_NOPREFIX
+  DEFPUSHBUTTON "&Cancel", IDCANCEL, 90, 41, 50, 14
+}
+
+STRINGTABLE
+{
+  IDS_SELECT "Please select a folder to store the extracted files."
+  IDS_FULLPATH "You must specify a folder with fully qualified pathname or choose Cancel."
+  IDS_CREATE "The folder '%s' does not exist.  Do you want to create it?"
+  IDS_NOCREATE "Could not create folder '%s'."
+  IDS_SURE "Are you sure you want to cancel?"
+  IDS_DAMAGED "The installation program appears to be damaged or corrupted.  Contact the vendor of this application."
+  IDS_FAILED "Extracting file failed.  The disk may be full, or the cabinet file is corrupted."
+  IDS_NORUN "Error creating process <%s>."
+  IDS_RESTART "You must restart your computer before the new settings will take effect.\n\nDo you want to restart your computer now?"
+  IDS_USAGE "Command line options:\n\n/Q -- Quiet mode for package,\n\n/T:<full path> -- Specifies working folder,\n\n/C -- Extract files only."
+}

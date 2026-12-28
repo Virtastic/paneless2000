@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.environ.get('MENT2K_CPL2_LIB', '/usr/lib/ment2k/cpl2'), '/usr/lib/ment2k-explorer']
 
 import w2kdlg  # noqa: E402  (brings the styles and cplbase with it)
-from cplbase import Gtk, Gdk, GLib, GdkPixbuf, Pango, cpl, message, fill, edge, rgb, FACE, SHADOW, DKSHADOW, HILIGHT, WINDOW  # noqa: E402
+from cplbase import Gtk, Gdk, GLib, GdkPixbuf, Pango, cpl, message, fill, edge, rgb, FACE, SHADOW, DKSHADOW, HILIGHT, WINDOW, TEXT as INK  # noqa: E402
 import gi  # noqa: E402
 gi.require_version('GdkX11', '3.0')
 gi.require_version('PangoCairo', '1.0')
@@ -101,7 +101,7 @@ class Heading(Gtk.DrawingArea):
     def draw(self, _w, cr):
         lay = self.create_pango_layout(self.text)
         tw = lay.get_pixel_size()[0]
-        rgb(cr, (0, 0, 0))
+        rgb(cr, INK)
         cr.move_to(0, 0)
         PangoCairo.show_layout(cr, lay)
         x, w = tw + 6, self.get_allocated_width()
@@ -167,12 +167,12 @@ class Tabs(Gtk.EventBox):
         fill(cr, x + w - 1, y + 2, 1, h - 2, DKSHADOW); fill(cr, x + w - 2, y + 1, 1, 1, DKSHADOW); fill(cr, x + w - 2, y + 2, 1, h - 2, SHADOW)
         lay = self.create_pango_layout(name)
         tw, th = lay.get_pixel_size()
-        rgb(cr, (0, 0, 0))
+        rgb(cr, INK)
         tx, ty = x + (w - tw) // 2, y + (4 if on else 3) + self.DROP
         cr.move_to(tx, ty)
         PangoCairo.show_layout(cr, lay)
         if on and self.has_focus() and self.get_toplevel().get_focus_visible():
-            rgb(cr, (0, 0, 0))
+            rgb(cr, INK)
             cr.set_line_width(1); cr.set_dash([1, 1], 0.5)
             cr.rectangle(x + 4.5, y + 3.5, w - 9, th + 1)
             cr.stroke()
@@ -830,6 +830,20 @@ def swatches(cb):
     cb.connect('changed', field)
 
 
+_rest = [b'']                                   # what Office has sent and nobody has read yet
+
+
+def read_line():
+    """the next line of Office, waiting for it; None when Office has gone"""
+    while b'\n' not in _rest[0]:
+        more = os.read(0, 1 << 16)
+        if not more:
+            return None
+        _rest[0] += more
+    line, _rest[0] = _rest[0].split(b'\n', 1)
+    return line
+
+
 def run(make):
     """draws make(data) and listens to Office, which sends its lines on standard input"""
     prov = Gtk.CssProvider()
@@ -838,26 +852,42 @@ def run(make):
     prov = Gtk.CssProvider()
     prov.load_from_data(b'treeview.w2k-office { -GtkTreeView-vertical-separator: 0; -GtkTreeView-expander-size: 8; -GtkTreeView-horizontal-separator: 0; }')
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_USER + 5)
-    data = json.loads(sys.stdin.readline())
+    data = json.loads(read_line() or sys.exit(1))
     win = make(data, int(sys.argv[1]) if len(sys.argv) > 1 else 0, '--keys' in sys.argv)
+    # The box is gone: the program ends, even if a menu or a question of the box still waits in a loop of its own.  Office is locked as long as it runs.
+    win.connect_after('destroy', lambda *_: (sys.stdout.flush(), os._exit(0)))
     win.show_all()
 
-    def told(src, _cond):
-        line = src.readline()
-        if not line:                                            # Office has gone
+    def told(_fd, _cond):
+        more = os.read(0, 1 << 16)
+        if not more:                                            # Office has gone
             win.destroy()
             return False
-        m = json.loads(line)
+        _rest[0] += more
+        lines()
+        return True
+
+    def lines():
+        """every line that is there: two answers may come at once"""
+        while b'\n' in _rest[0]:
+            line = read_line()                                  # taken off first: an answer may open a box with a loop of its own
+            if line.strip():
+                answer(json.loads(line))
+        return False
+
+    def answer(m):
         if m.get('show'):
             Gdk.beep()
-            win.present_with_time(GdkX11.x11_get_server_time(win.get_window()))
-        if 'cells' in m:
+            top = next((w for w in Gtk.Window.list_toplevels() if w.is_active()), None)
+            if win.get_window() is not None and top is None:
+                win.present_with_time(GdkX11.x11_get_server_time(win.get_window()))
+        elif 'cells' in m:
             win.cells(m['cells'])
         elif hasattr(win, 'told'):                              # boxes.py
             win.told(m)
-        return True
-    os.set_blocking(sys.stdin.fileno(), True)
-    GLib.io_add_watch(sys.stdin, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP, told)
+    os.set_blocking(0, True)
+    GLib.idle_add(lines)
+    GLib.io_add_watch(0, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP, told)
     Gtk.main()
 
 

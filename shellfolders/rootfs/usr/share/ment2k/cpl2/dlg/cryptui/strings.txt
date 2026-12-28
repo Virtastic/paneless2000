@@ -57,3 +57,25 @@
   3343 This certificate is not valid because one of the certification authorities in the certification path does not appear to be allowed to issue certificates or this certificate cannot be used as an end-entity certificate.
   6188 The password you entered is incorrect.
   6191 The file type is not recognizable. Select another file.
+  6358 <Advanced Purposes>
+  6359 Personal
+  6360 Other People
+  6361 Intermediate Certification Authorities
+  6362 Trusted Root Certification Authorities
+  6363 Certificates
+  6364 <All>
+  6365 DER Encoded Binary X.509 (*.cer)
+  6366 Base64 Encoded X.509 (*.cer)
+  6367 PKCS #7 Certificates (*.p7b)
+  6368 Friendly Name
+  6369 You cannot decrypt data encrypted using the certificates. Do you want to delete the certificates?
+  6370 You cannot encrypt data sent to the owner of the certificates. Do you want to delete the certificates?
+  6371 Certificates that are issued by the certification authorities or any lower level certification authorities will no longer be trusted.  Do you want to delete the certificate(s)?
+  6372 Deleting root certificates invalidates the trusted root certification authorities.  Do you want to delete the certificates?
+  6373 The connection timed out, or the timestamp response is not valid.
+  6374 Certificate
+  6375 .cer
+  6376 .p7b
+  6220 Issued To
+  6221 Issued By
+  6223 Expiration Date

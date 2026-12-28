@@ -1,0 +1,7 @@
+DIALOG 0,0 227x215 style=80c800c0 title='Applications' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  213x17   style=50020000 ex=00000000 'Click the check boxes of the network applications to be enabled for computers sharing this connection.'
+  STATIC             id=65535    7,  27   41x8    style=50020000 ex=00000000 'A&pplications:'
+  SysListView32      id=1558     7,  37  213x55   style=5081441d ex=00000200 'List1'
+  BUTTON             id=1538     7,  97   67x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=1559    80,  97   67x14   style=50010000 ex=00000000 'Edi&t...'
+  BUTTON             id=1568   153,  97   67x14   style=50010000 ex=00000000 'D&elete'

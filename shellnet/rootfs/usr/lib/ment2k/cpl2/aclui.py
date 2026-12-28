@@ -237,11 +237,13 @@ class AclPage(DlgPage):
         self.rstore = Gtk.ListStore(str, bool, bool, bool, bool)              # text, allow, deny, allow can change, deny can change
         self.rv = tv = Gtk.TreeView(model=self.rstore, headers_visible=False, enable_search=False)
         t = Gtk.CellRendererText()
+        t.set_fixed_size(-1, 16)                                               # rows of 16 px, so that "Write" is not cut off
         col = Gtk.TreeViewColumn('', t, text=0)
         col.set_expand(True)
         tv.append_column(col)
         for n in (1, 2):
             r = Gtk.CellRendererToggle()
+            r.set_fixed_size(-1, 16)
             r.connect('toggled', self.toggled, n)
             col = Gtk.TreeViewColumn('', r, active=n, sensitive=n + 2, activatable=n + 2)
             col.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
@@ -282,8 +284,7 @@ class AclPage(DlgPage):
             setattr(e, mine, self.without(getattr(e, mine), bits))
         else:
             setattr(e, mine, getattr(e, mine) | bits)
-            if getattr(e, other) & bits:
-                setattr(e, other, self.without(getattr(e, other), bits))
+            setattr(e, other, getattr(e, other) & ~bits)        # no right is allowed and denied at once
         at = self.rv.get_cursor()[0]
         self.show_entry()
         if at:

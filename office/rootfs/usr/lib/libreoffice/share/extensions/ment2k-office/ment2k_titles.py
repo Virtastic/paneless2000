@@ -12,7 +12,7 @@ import urllib.parse
 
 import uno
 import unohelper
-from com.sun.star.frame import FeatureStateEvent, XDispatch, XDispatchProvider
+from com.sun.star.frame import DispatchResultEvent, FeatureStateEvent, XDispatchProvider, XNotifyingDispatch
 from com.sun.star.lang import XInitialization
 from com.sun.star.task import XJob
 
@@ -42,7 +42,10 @@ def _kind(model):
 
 
 def _doc_name(model, prefix):
+    from ment2k_readonly import of
     url = model.getURL() or ""
+    if not url and of(model):
+        return of(model)[0]
     if not url:
         # already named by an earlier event (PyUNO proxies differ per call: keep the name
         # on the model itself)
@@ -82,8 +85,14 @@ def _apply(model, tries=0):
             return
         title = fmt.format(name)
         try:
-            if model.isReadonly():
-                title += " (Read-Only)" if prefix != "Presentation" else ""
+            from ment2k_readonly import of
+            if model.isReadonly() or of(model):
+                title = fmt.format(name + {"Document": " (Read-Only)", "Presentation": " [Read-Only]"}.get(prefix, "  [Read-Only]"))
+        except Exception:
+            pass
+        try:
+            from ment2k_preview import title as shown           # "(Preview)" in Word
+            title = shown(frame, title)
         except Exception:
             pass
         frame.setTitle(title)
@@ -105,6 +114,9 @@ class Titles(unohelper.Base, XJob):
             if model is not None:
                 _apply(model)
                 self.catch(model)
+                if model.isReadonly() and _kind(model):
+                    from ment2k_readonly import opened
+                    opened(self.ctx, model, _doc_name(model, _kind(model)[0]), lambda: _apply(model))
         except Exception:
             pass
         return None
@@ -118,13 +130,23 @@ class Titles(unohelper.Base, XJob):
         c = Commands(self.ctx)
         c.frame = ctrl.getFrame()
         watch(c.frame, c)
+        import ment2k_shared
+        ment2k_shared.watch(c.frame, c)
+        import ment2k_preview                    # Print Preview
+        ment2k_preview.again = _apply
+        ment2k_preview.watch(c.frame, c)
+        if _kind(model)[0] == "Book":        # Excel's boxes (pythonpath/ment2k_xl.py)
+            import ment2k_xl
+            ment2k_xl.watch(self.ctx, c.frame)
+        import ment2k_clips                     # Insert ClipArt, and no sidebar in any program: after the others, it is asked first
+        ment2k_clips.watch(c.frame, c)
 
 
-class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
+class Commands(unohelper.Base, XInitialization, XDispatchProvider, XNotifyingDispatch):
     """ment2k.office:New (a blank document: toolbar), vnd.sun.star.script.ment2k:PowerPoint (start without a file; soffice only takes
     commands that begin with .uno, slot, macro or vnd.sun.star.script from its command line) and ment2k.office:Options, ment2k.office:NewDialog (Tools > Options,
     File > New: pythonpath/ment2k_options.py), ment2k.office:Customize (Tools > Customize) and ment2k.office:AutoText?GROUP&NAME (an AutoText entry on a
-    toolbar; both pythonpath/ment2k_customize.py), ment2k.office:Chart?... (menus of an opened chart: pythonpath/ment2k_boxes.py); any other name is a greyed command"""
+    toolbar; both pythonpath/ment2k_customize.py), ment2k.office:StandardWidth and ment2k.office:HeaderFooter (Excel: pythonpath/ment2k_excelcells.py), ment2k.office:Chart?... (menus of an opened chart: pythonpath/ment2k_boxes.py), ment2k.office:Show?... (PowerPoint: pythonpath/ment2k_ppt.py); any other name is a greyed command"""
     def __init__(self, ctx):
         self.ctx, self.frame = ctx, None
 
@@ -133,12 +155,15 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
         try:                                    # the toolbar of the window without a document asks for its commands: that window has a status bar, too
             from ment2k_status import empty
             empty(self.ctx, self.frame)
+            from ment2k_preview import no_document
+            no_document(self.frame)
         except Exception:
             pass
 
     def queryDispatch(self, url, target, flags):
         return self if url.Complete in ("ment2k.office:New", "ment2k.office:NewDialog", "ment2k.office:Options", "ment2k.office:Customize", "ment2k.office:Tabs",
-                                         "vnd.sun.star.script.ment2k:PowerPoint") or url.Complete.startswith(("ment2k.office:AutoText?", "ment2k.office:Chart?")) else None
+                                         "ment2k.office:StandardWidth", "ment2k.office:HeaderFooter",
+                                         "vnd.sun.star.script.ment2k:PowerPoint") or url.Complete.startswith(("ment2k.office:AutoText?", "ment2k.office:Chart?", "ment2k.office:PptFormat?", "ment2k.office:Shared?", "ment2k.office:Show?")) else None
 
     def queryDispatches(self, requests):
         return tuple(self.queryDispatch(r.FeatureURL, r.FrameName, r.SearchFlags) for r in requests)
@@ -146,6 +171,17 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
     def dispatch(self, url, args):
         from ment2k_options import first_thread
         first_thread(self.ctx, lambda: self.open(url, args))
+
+    def dispatchWithNotification(self, url, args, listener):
+        """The start command (PowerPoint) comes this way. Office counts it as work that is still to be done until it hears of the end, and does not quit before:
+        with dispatch() alone the whole program stayed in memory, without a window, after PowerPoint had been closed"""
+        from ment2k_options import first_thread
+
+        def go():
+            self.open(url, args)
+            if listener is not None:
+                listener.dispatchFinished(DispatchResultEvent(self, 1, None))              # 1: SUCCESS
+        first_thread(self.ctx, go)
 
     def open(self, url, args):
         try:
@@ -160,9 +196,25 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
                 from ment2k_word import tabs
                 tabs(self.ctx, self.frame or desk.getCurrentFrame())
                 return
+            if name in ("StandardWidth", "HeaderFooter"):
+                from ment2k_excelcells import by_name
+                by_name(self.ctx, self.frame or desk.getCurrentFrame(), name)
+                return
             if name.startswith("AutoText?"):
                 from ment2k_customize import autotext
                 autotext(self.ctx, self.frame or desk.getCurrentFrame(), url.Complete.partition("?")[2])
+                return
+            if name.startswith("Shared?"):
+                from ment2k_shared import command
+                command(self.ctx, self.frame or desk.getCurrentFrame(), name[7:])
+                return
+            if name.startswith("Show?"):                            # PowerPoint: pythonpath/ment2k_ppt.py
+                from ment2k_ppt import command
+                command(self.ctx, self.frame or desk.getCurrentFrame(), name[5:])
+                return
+            if name.startswith("PptFormat?"):
+                from ment2k_pptformat import menu
+                menu(self.ctx, self.frame or desk.getCurrentFrame(), name[10:])
                 return
             if name.startswith("Chart?"):
                 from ment2k_boxes import chart
@@ -207,9 +259,21 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
                 c = self.frame.getController() if self.frame else None
                 m = c.getModel() if c else None
                 on = m is not None and m.supportsService("com.sun.star.text.TextDocument")
+            if url.Complete == "ment2k.office:StandardWidth":
+                from ment2k_excelcells import is_protected
+                on = not is_protected(self.frame)
             if url.Complete.startswith("ment2k.office:Chart?") and not url.Complete.endswith(("Options", "Clear")):
                 from ment2k_boxes import chart_now
                 on = (chart_now(self.ctx) or ("", ""))[1] == "excel"
+            if url.Complete.startswith("ment2k.office:Shared?"):
+                from ment2k_shared import able
+                on = able(self.frame, url.Complete[21:])
+            if url.Complete.startswith("ment2k.office:Show?"):
+                from ment2k_ppt import state
+                on, ev.State = state(self.ctx, self.frame, url.Complete.partition("?")[2])
+            if url.Complete.startswith("ment2k.office:PptFormat?"):
+                from ment2k_pptformat import may
+                on, ev.State = may(self.frame, url.Complete.partition("?")[2])
             ev.Source, ev.FeatureURL, ev.IsEnabled, ev.Requery = self, url, on, False
             listener.statusChanged(ev)
         except Exception:
@@ -227,5 +291,10 @@ try:
     from ment2k_status import Bar
     ment2k_status.last = _last
     g_ImplementationHelper.addImplementation(Bar, "org.ment2k.office.Status", ("com.sun.star.frame.StatusbarController",))
+except Exception as e:
+    print("ment2k office:", type(e).__name__, e, file=sys.stderr)
+try:                                         # Excel's Zoom box
+    from ment2k_zoom import Zoom
+    g_ImplementationHelper.addImplementation(Zoom, "org.ment2k.office.Zoom", ("com.sun.star.frame.ToolbarController",))
 except Exception as e:
     print("ment2k office:", type(e).__name__, e, file=sys.stderr)

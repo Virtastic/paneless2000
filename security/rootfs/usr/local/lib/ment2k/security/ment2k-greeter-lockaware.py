@@ -104,6 +104,12 @@ def main():
             subprocess.run(["xsetroot", "-cursor_name", "left_ptr"], env=env, timeout=2)
         except Exception:
             traceback.print_exc()
+        try:                                    # Accessibility Options > "Apply all settings to logon desktop"
+            sys.path.append("/usr/local/lib/ment2k/access")
+            import accessdefaults
+            accessdefaults.greeter(backend)
+        except Exception:
+            traceback.print_exc()
         try:                                    # ment2k-greeter.css dresses every button: give drop-down lists the theme's look back
             from gi.repository import Gdk, Gtk
             css = Gtk.CssProvider()
@@ -124,7 +130,26 @@ def main():
         if locked:
             backend.power_button = hold_power_button()
             try:
-                return lockscreen.LockScreen(backend, conf, scale)
+                screen = lockscreen.LockScreen(backend, conf, scale)
+
+                try:                                  # locked and left alone: standby after the minutes of Power Options
+                    import lockstandby
+                    import pwd
+                    backend.standby = lockstandby.Standby(pwd.getpwnam(owner or backend.hint_user()).pw_uid)
+                except Exception:
+                    backend.standby = None
+                    traceback.print_exc()
+
+                def logged_off():                     # by an administrator: from here on it is the logon screen
+                    if backend.standby:
+                        backend.standby.stop()
+                    if backend.power_button:
+                        for fd in backend.power_button:
+                            os.close(fd)
+                    backend.power_button = None
+                    screen.next = orig(backend, conf, scale)
+                screen.logged_off = logged_off
+                return screen
             except Exception:
                 traceback.print_exc()
         return orig(backend, conf, scale, start_screen)

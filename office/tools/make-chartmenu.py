@@ -38,8 +38,7 @@ by["~Data"] = (' <menu:menu menu:id=".uno:ChartMenu" menu:label="~Chart">\n  <me
                + LINE + item(".uno:DiagramData", "~Add Data...") + item(".uno:InsertMenuTrendlines", "Add T~rendline...") + item(".uno:View3D", "3-D ~View...")
                # these two only for the right-click menu: the module hides them here (Excel 2000 has them in that menu alone)
                + item("ment2k.office:Chart?Front", "Bring to Fron~t") + item("ment2k.office:Chart?Back", "Send to Bac~k")
-               # not in Excel's menu: there the error bars and the order of the series are pages of Format Data Series, which LibreOffice's does not have
-               + LINE + item(".uno:InsertMenuYErrorBars", "Y ~Error Bars...") + item(".uno:InsertMenuXErrorBars", "~X Error Bars...")
+               # the error bars and the order of the series are pages of Format Data Series (ment2k_xlformat.py), as in Excel
                + '  </menu:menupopup>\n </menu:menu>\n')
 head = t[:t.index(menus[0])]
 os.makedirs(MODULES + "schart/menubar", exist_ok=True)

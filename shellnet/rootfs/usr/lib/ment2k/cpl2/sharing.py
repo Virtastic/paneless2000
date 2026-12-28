@@ -38,9 +38,9 @@ def load():
         with open(LIST) as f:
             d = json.load(f)
         return {'on': bool(d.get('on', True)), 'shares': list(d.get('shares', [])), 'accounts': list(d.get('accounts', [])),
-                'off': list(d.get('off', []))}
+                'off': list(d.get('off', [])), 'remote': list(d.get('remote', []))}
     except (OSError, ValueError):
-        return {'on': True, 'shares': [], 'accounts': [], 'off': []}
+        return {'on': True, 'shares': [], 'accounts': [], 'off': [], 'remote': []}
 
 
 def on_card(card):
@@ -108,9 +108,9 @@ def me():
     return GLib.get_user_name()
 
 
-def ask_password(parent):
+def ask_password(parent, why=None):
     """The logon password, once: Samba keeps a form of its own. '' = not now, None = Cancel."""
-    d = Gtk.Dialog(title='Sharing', transient_for=parent, modal=True)
+    d = Gtk.Dialog(title='Enter Network Password' if why else 'Sharing', transient_for=parent, modal=True)
     d.set_resizable(False)
     d.get_style_context().add_class('ment2k-no-letter-keys')
     d.connect('realize', lambda w: w.get_window().set_functions(4 | 32))
@@ -118,7 +118,7 @@ def ask_password(parent):
     box = d.get_content_area()
     box.set_border_width(11)
     box.set_spacing(10)
-    text = cpl.label('Other computers open this folder with the name and password of a user of this computer. To allow this for "%s", '
+    text = cpl.label(why or 'Other computers open this folder with the name and password of a user of this computer. To allow this for "%s", '
                      'type your Windows password.\n\nIf you leave the box empty, the folder is shared, but nobody can connect as "%s" yet.'
                      % (me(), me()), wrap=True, width=54)
     lab = Gtk.Label.new_with_mnemonic('_Password:')

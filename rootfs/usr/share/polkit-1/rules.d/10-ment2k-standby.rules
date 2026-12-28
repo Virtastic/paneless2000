@@ -1,0 +1,9 @@
+// The session behind "Computer Locked" (or behind another user) cannot put the computer on standby. Its power manager tried it whenever the
+// lid was closed there, and a password box about standby was waiting on the desktop after unlocking. It gets "no" at once instead; the
+// computer goes on standby all the same, because logind handles the lid itself then. Nobody may do more than before.
+polkit.addRule(function(action, subject) {
+    if ((action.id == "org.freedesktop.login1.suspend" || action.id == "org.freedesktop.login1.suspend-multiple-sessions" ||
+         action.id == "org.freedesktop.login1.hibernate" || action.id == "org.freedesktop.login1.hibernate-multiple-sessions" ||
+         action.id == "org.xfce.power.xfce4-pm-helper") && subject.local && !subject.active && subject.session)
+        return polkit.Result.NO;
+});

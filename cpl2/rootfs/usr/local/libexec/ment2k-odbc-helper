@@ -1,0 +1,99 @@
+#!/usr/bin/python3 -I
+"""System data sources and connection pooling (Data Sources (ODBC)). Run only through pkexec (org.ment2k.odbc.helper, password every time).
+
+One JSON object on standard input:
+  {"do": "save", "name": N, "old": former name or null, "keys": {"Driver": installed driver, keyword: value ...}}
+  {"do": "remove", "name": N}
+  {"do": "pool", "timeouts": {driver: seconds, 0 = not pooled}}
+
+/etc/odbc.ini is read by the programs of every user: a source names a driver that is installed (/etc/odbcinst.ini), never a file, no keyword that loads a
+library, and no password."""
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, '/usr/lib/ment2k/cpl2')
+sys.dont_write_bytecode = True
+import odbcini as o  # noqa: E402
+
+# keywords that name a library or a program to load, or a file every user's program would write to
+REFUSED = re.compile(r'(driver\d*|setup\d*|load_?ext\w*|translat\w*|trace\w*|dump_?file|debug_?flags|logfile|savefile|filedsn|dsn)', re.I)
+
+
+def die(text):
+    print(text, file=sys.stderr)
+    sys.exit(1)
+
+
+def name_of(v):
+    if not isinstance(v, str) or not o.valid(v):
+        die('Invalid character in data source name.')
+    return v
+
+
+def installed():
+    return [s for s, kv in o.parse(o.read(o.INST)) if s.lower() not in o.NOT_A_SOURCE and o.get(dict(kv), 'Driver')]
+
+
+def save(j):
+    name, old, keys = name_of(j.get('name')), j.get('old'), j.get('keys')
+    if old is not None:
+        name_of(old)
+    if not isinstance(keys, dict) or not 1 <= len(keys) <= 60:
+        die('Invalid keyword-value pairs')
+    if keys.get('Driver') not in installed():
+        die('Invalid driver or translator name')
+    out = {'Driver': keys['Driver']}
+    for k, v in keys.items():
+        if k == 'Driver' or k.lower() in o.SECRET:
+            continue
+        if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_ ]{0,63}', k) or REFUSED.fullmatch(k.strip()) or not isinstance(v, str) or len(v) > 1024 or v and not v.isprintable():
+            die('Invalid keyword-value pairs')
+        out[k] = v
+    text = o.read(o.SYSTEM)
+    if old and old.lower() != name.lower():
+        text = o.changed(text, old, None)
+    o.write(o.SYSTEM, o.changed(text, old if old and old.lower() == name.lower() else name, out, name), 0o644)
+
+
+def pool(j):
+    t = j.get('timeouts')
+    if not isinstance(t, dict) or not t:
+        die('The connection pooling timeout set is not valid')
+    text, known = o.read(o.INST), installed()
+    for name, sec in t.items():
+        if name not in known or not isinstance(sec, int) or isinstance(sec, bool) or not 0 <= sec <= 86400:
+            die('The connection pooling timeout set is not valid')
+        keys = {k: v for k, v in o.section(o.INST, name).items() if k.lower() != 'cptimeout'}
+        if sec:
+            keys['CPTimeout'] = str(sec)
+        text = o.changed(text, name, keys)
+    on = any((o.get(dict(kv), 'CPTimeout') or '0') not in ('0', '') for s, kv in o.parse(text) if s.lower() not in o.NOT_A_SOURCE)
+    keys = {k: v for k, v in next((dict(kv) for s, kv in o.parse(text) if s.lower() == 'odbc'), {}).items() if k.lower() != 'pooling'}
+    keys['Pooling'] = 'Yes' if on else 'No'
+    o.write(o.INST, o.changed(text, 'ODBC', keys), 0o644)
+
+
+def main():
+    if os.geteuid():
+        die('Error 5: Access is denied.')
+    try:
+        j = json.loads(sys.stdin.read(200000))
+    except ValueError:
+        j = None
+    do = j.get('do') if isinstance(j, dict) else None
+    if do == 'save':
+        save(j)
+    elif do == 'remove':
+        name = j.get('name')
+        if not isinstance(name, str) or name.lower() not in [s[0].lower() for s in o.sources(True)]:
+            die('Invalid DSN')
+        o.write(o.SYSTEM, o.changed(o.read(o.SYSTEM), name, None), 0o644)
+    elif do == 'pool':
+        pool(j)
+    else:
+        die('Invalid type of request')
+
+
+main()

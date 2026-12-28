@@ -1,0 +1,10 @@
+DIALOG 0,0 291x90 style=80c808c0 title='Add item to Active Desktop(TM)' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   21x20   style=50000003 ex=00000000 '#160'
+  BUTTON             id=1      234,   7   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      234,  24   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=2053    34,   7  193x28   style=50020000 ex=00000000 'You have chosen to make this site available offline and add it to your Active Desktop.'
+  STATIC             id=65535   34,  38   22x8    style=50020000 ex=00000000 'Name:'
+  STATIC             id=65535   34,  52   18x8    style=50020000 ex=00000000 'URL:'
+  BUTTON             id=2114   234,  69   50x14   style=50010000 ex=00000000 '&Customize...'
+  SysListView32      id=2112    60,  38  155x10   style=50006001 ex=00000000 ''
+  SysListView32      id=2113    60,  52  214x10   style=50006001 ex=00000000 ''

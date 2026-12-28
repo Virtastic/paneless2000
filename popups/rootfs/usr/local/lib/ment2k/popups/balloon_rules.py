@@ -9,6 +9,7 @@ came (another language, a new program version), so nothing can get lost here.
 """
 import os
 import re
+import subprocess
 import sys
 
 UPDATE_ICON = 'system-software-update'
@@ -45,6 +46,15 @@ def tray_running():
         return False
 
 
+def behind():
+    """Is this session not the one at the screen (locked, another user in front)?"""
+    try:
+        now = subprocess.run(['loginctl', 'show-seat', 'seat0', '-p', 'ActiveSession', '--value'], capture_output=True, text=True, timeout=3).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return bool(now) and now != os.environ.get('XDG_SESSION_ID', now)
+
+
 @rule(r'power.?manager', r'running on low power|battery .*(low|critical)|low battery')
 def low_battery(n, _m):
     if tray_running():                            # the alarms of Power Options say it, at the level set there
@@ -61,6 +71,8 @@ def power_noise(n, _m):
 
 @rule(r'power.?manager', r'failed to (?:suspend|hibernate|hybrid)|sleep verb|inhibited by|\nGDBus\.Error')
 def standby_failed(n, m):
+    if behind() or os.path.exists(os.path.join(STAMPS, 'lid')):       # logind, or lidwatch, puts the computer on standby then: nothing failed
+        return None
     who = re.search(r'inhibited by "([^"]+)"', n['body'])
     n['box'] = ('System Standby Failed', 'The computer could not go on standby%s. Close all programs and try again.'
                 % (' because "%s" is still busy' % program(who[1]) if who else ''), 'warning')

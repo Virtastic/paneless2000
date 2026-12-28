@@ -14,11 +14,14 @@ time). One request as JSON on standard input, so that no password is ever on a c
   {"do": "account", "password"}   the account that asks may connect from other computers. Samba keeps passwords in a form of its
                                   own, so it needs the logon password once; a wrong one is refused
   {"do": "close", "pid"}          disconnect one session
+  {"do": "remote-shutdown", "accounts": [...]}   who may shut this computer down or restart it from another one ("Force shutdown from a remote system"):
+                                  names of users with a network password, or of the domain (KESTREL\\ann). [] = nobody, as shipped
   {"do": "status"}                what smbstatus says, as JSON
   {"do": "many", "jobs": [...]}   several of these with one password question; the first that fails ends it
 
 /etc/samba/shares.json (everybody may read it) is the list; the part of smb.conf below MARK is made from it (not an include:
-sharesec does not find shares in an included file). The service runs only while the tick is on and there is at least one share.
+sharesec does not find shares in an included file). The service runs only while the tick is on and there is at least one share or
+somebody who may shut the computer down.
 """
 import fcntl
 import grp
@@ -40,6 +43,7 @@ CARDS = '/etc/systemd/system/smbd.service.d/50-ment2k-cards.conf'
 RIGHTS = {'full': 'FULL', 'change': 'CHANGE', 'read': 'READ'}
 SIGN = {'sign-client': 'client signing', 'sign-server': 'server signing'}
 CARD = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,14}')
+REMOTE = {'shutdown script': "/usr/local/libexec/ment2k-remote-shutdown start '%t' '%r' '%f' '%U'", 'abort shutdown script': '/usr/local/libexec/ment2k-remote-shutdown abort'}
 TAKEN = ('global', 'homes', 'printers', 'ipc$', 'admin$', 'print$')
 
 
@@ -67,7 +71,8 @@ def load():
     except ValueError:
         die('The list of shares cannot be read (%s).' % LIST)
     return {'on': d.get('on', True), 'shares': d.get('shares', []), 'accounts': d.get('accounts', []),
-            'off': [c for c in d.get('off', []) if isinstance(c, str) and CARD.fullmatch(c)]}
+            'off': [c for c in d.get('off', []) if isinstance(c, str) and CARD.fullmatch(c)],
+            'remote': [n for n in d.get('remote', []) if isinstance(n, str)]}
 
 
 def write(path, text, mode=0o644):
@@ -138,9 +143,13 @@ def cards(d):
     run(['systemctl', 'daemon-reload'])
 
 
+def wanted(d):
+    return d['on'] and bool(d['shares'] or d['remote'])
+
+
 def service(d):
     cards(d)
-    if d['on'] and d['shares']:
+    if wanted(d):
         run(['systemctl', 'enable', '--quiet', 'smbd.service'])
         run(['systemctl', 'reload-or-restart', 'smbd.service'])
     else:
@@ -148,7 +157,7 @@ def service(d):
 
 
 def save(d):
-    if d['on'] and d['shares'] and run(['systemctl', 'is-active', '--quiet', 'smbd.service'], must=False).returncode:
+    if wanted(d) and run(['systemctl', 'is-active', '--quiet', 'smbd.service'], must=False).returncode:
         stale(d)
     write(CONF, conf(d))
     write(LIST, json.dumps(d, indent=1) + '\n')
@@ -234,6 +243,40 @@ def account(d, password):
     write(SEEN, json.dumps(seen), 0o600)
 
 
+def remote(d, names):
+    """The right SeRemoteShutdownPrivilege of Samba for these and nobody else; without anybody the order itself is not known to the service"""
+    if not isinstance(names, list) or len(names) > 50 or not all(isinstance(n, str) and 0 < len(n) < 280 for n in names) or len(set(names)) != len(names):
+        die('Invalid request.', 2)
+    who = {}
+    for n in names:
+        if '\\' not in n and n not in d['accounts']:
+            die('%s has no network password yet. Log on as this user, share a folder and type the password there.' % n)
+        who[n] = sid('user:' + n)
+        if '\\' in n and who[n].startswith('S-1-22-'):
+            die('The user or group %s could not be found.' % n)
+        if '\\' not in n and not 1000 <= pwd.getpwnam(n).pw_uid < 60000:
+            die('The user or group %s could not be found.' % n)
+    right = 'SeRemoteShutdownPrivilege'
+    for n in d['remote']:
+        if n not in names:
+            run(['net', 'sam', 'rights', 'revoke', n, right], must=False)
+    run(['net', 'sam', 'rights', 'revoke', 'BUILTIN\\Administrators', right], must=False)      # Samba's own start; the list in the window is the whole truth
+    for n in names:
+        run(['net', 'sam', 'rights', 'grant', n, right])
+    with open(CONF) as f:
+        head, mark_, rest = f.read().partition(MARK)
+    for k in REMOTE:
+        head = re.sub(r'(?m)^[ \t]*%s[ \t]*=.*\n' % k, '', head)
+    if names:
+        lines = ''.join('   %s = %s\n' % x for x in REMOTE.items())
+        head, n = re.subn(r'(?m)^\[global\][ \t]*\n', lambda m: m.group(0) + lines, head, count=1)
+        if n != 1:
+            die('The settings of File and Printer Sharing cannot be read.')
+    write(CONF, head + mark_ + rest)
+    d['remote'] = list(names)
+    save(d)
+
+
 def main():
     if os.geteuid() != 0 or not os.environ.get('PKEXEC_UID', '').isdigit():
         die('usage: pkexec %s < request' % sys.argv[0], 2)
@@ -311,7 +354,7 @@ def do(d, act, r):
         with open(CONF) as f:
             t = f.read()
         write(CONF, re.sub(r'(?m)^(\s*workgroup\s*=).*$', lambda m: m.group(1) + ' ' + n.upper(), t, count=1))
-        if d['on'] and d['shares']:
+        if wanted(d):
             service(d)
     elif act == 'security':
         key, v = r.get('key'), r.get('value')
@@ -331,8 +374,12 @@ def do(d, act, r):
             if n != 1:
                 die('The settings of File and Printer Sharing cannot be read.')
         write(CONF, head + mark_ + rest)
-        if d['on'] and d['shares'] and r.get('later') is not True:
+        if wanted(d) and r.get('later') is not True:
             service(d)
+    elif act == 'remote-shutdown':
+        if r.get('password') is not None:
+            account(d, r['password'])
+        remote(d, r.get('accounts'))
     elif act == 'account':
         account(d, r.get('password'))
         write(LIST, json.dumps(d, indent=1) + '\n')

@@ -1,0 +1,9 @@
+DIALOG 0,0 290x174 style=800000c4 title='' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  208x8    style=50020000 ex=00000000 '&User Data Sources:'
+  SysListView32      id=1872     7,  18  219x105  style=50810007 ex=00000000 'List1'
+  BUTTON             id=1840   233,  18   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=1870   233,  36   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=1881   233,  54   50x14   style=50010000 ex=00000000 '&Configure...'
+  STATIC             id=65535   43, 136  231x24   style=50020000 ex=00000000 'An ODBC User data source stores information about how to connect to the indicated data provider.   A User data source is only visible to you, and can only be used on the current machine.'
+  STATIC             id=65535   14, 137   21x20   style=50000003 ex=00000000 '#8706'
+  BUTTON             id=65535    7, 126  276x41   style=50000007 ex=00000000 ''

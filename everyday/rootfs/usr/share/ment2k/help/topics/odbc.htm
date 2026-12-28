@@ -1,0 +1,18 @@
+<html><head><meta charset="utf-8"><title>Data Sources (ODBC)</title><meta name="keywords" content="ODBC;Data Sources (ODBC);DSN;databases, connecting to;SQL Server, data sources;Microsoft Access databases, data sources"><link rel="stylesheet" href="w2khelp.css"></head><body>
+<h1>Data Sources (ODBC)</h1>
+<p>Open Database Connectivity (ODBC) lets programs use data that is kept in a database. A data source stores how to connect to the database. Programs find it by its name.</p>
+<h2>To add a data source</h2>
+<ol><li>Open <b>Data Sources (ODBC)</b> in Administrative Tools.</li>
+<li>Click the <b>User DSN</b> tab for a data source that only you can use, the <b>System DSN</b> tab for one that everybody who uses this computer can use, or the <b>File DSN</b> tab for one that is kept in a file.</li>
+<li>Click <b>Add</b>, click the driver for your database, and then click <b>Finish</b>.</li>
+<li>Type a name, choose the database or the server, and then click <b>OK</b>.</li></ol>
+<h2>To test a connection to SQL Server</h2>
+<ul><li>In the last window of the wizard, click <b>Test Data Source</b>.</li></ul>
+<h2>To keep a log of ODBC calls</h2>
+<ol><li>Click the <b>Tracing</b> tab, and check <b>Log file Path</b>.</li><li>Click <b>Start Tracing Now</b>. The log grows quickly: click <b>Stop Tracing Now</b> when you are done.</li></ol>
+<h2>Notes</h2>
+<ul class="note"><li>Passwords are not stored in a data source. The program that connects asks for them.</li>
+<li>You must be an administrator to change system data sources and connection pooling.</li>
+<li>Microsoft Access databases can be read, not changed. Controls that would change them are dimmed.</li>
+<li>Windows NT authentication works when this computer belongs to a domain.</li></ul>
+</body></html>

@@ -1,0 +1,104 @@
+@@ Creating, Opening, and Saving Files
+@ new.htm | Create a new {document} | new {documents}; creating {documents}; {documents}, creating; templates
+Do one of the following:
+* To start a blank {document}, click <b>New</b> on the Standard toolbar.
+* To choose a template or a wizard, click <b>New</b> on the <b>File</b> menu, click the tab you want, and then double-click a template.
+! You can have several {documents} open at the same time. Each has its own button on the taskbar.
+[save.htm]
+@ open.htm | Open a {document} | opening {documents}; {documents}, opening; files, opening; recently used files
+1. On the <b>File</b> menu, click <b>Open</b>.
+2. Open the folder that contains the {document}. My Documents is shown first.
+3. Click the {document}, and then click <b>Open</b>.
+! To open a {document} you used recently, click its name on the list on the <b>File</b> menu, or point to <b>Documents</b> on the <b>Start</b> menu.
+[save.htm]
+@ save.htm | Save a {document} | saving {documents}; {documents}, saving; files, saving; file formats; Save As command
+1. On the <b>File</b> menu, click <b>Save</b>, or click <b>Save</b> on the Standard toolbar.
+2. If you save the {document} for the first time, type a name for it in the <b>File name</b> box, and then click <b>Save</b>.
+== To save a copy with another name, or in another file format
+1. On the <b>File</b> menu, click <b>Save As</b>.
+2. Type a new name in the <b>File name</b> box, or click another format in the <b>Save as type</b> box.
+3. Click <b>Save</b>.
+! Some file formats cannot keep everything that is in your {document}. If you are asked, keep the format that {Program} proposes.
+[open.htm]
+@ web.htm | Save a {document} as a Web page | Web pages, saving as; HTML; Save as Web Page command; Web Page Preview
+1. On the <b>File</b> menu, click <b>Save as Web Page</b>.
+2. Type a name, and then click <b>Save</b>.
+To see how the {document} looks in a Web browser before you save it, click <b>Web Page Preview</b> on the <b>File</b> menu.
+[save.htm]
+@ properties.htm | See or change the properties of a {document} | properties; author; title; keywords; statistics
+1. On the <b>File</b> menu, click <b>Properties</b>.
+2. Click a tab. On the <b>Summary</b> tab you can type a title, an author, keywords, and comments.
+3. Click <b>OK</b>. The properties are saved together with the {document}.
+@@ Typing and Editing
+@ undo.htm | Undo a mistake | undoing actions; mistakes, correcting; repeating actions; Undo command
+* To undo your last action, click <b>Undo</b> on the <b>Edit</b> menu, or press CTRL+Z. Do it again to undo the action before it.
+* To do again what you undid, press CTRL+Y.
+* To undo several actions at once, click the arrow next to <b>Undo</b> on the Standard toolbar, and then click an action on the list.
+! Saving, printing, and opening cannot be undone.
+@ copy.htm | Move or copy | copying; moving; Clipboard; cutting; pasting; Paste Special command
+1. Select what you want to move or copy.
+2. To move it, click <b>Cut</b> on the <b>Edit</b> menu. To copy it, click <b>Copy</b>.
+3. Click where you want it. This can be in another {document} or in another program.
+4. On the <b>Edit</b> menu, click <b>Paste</b>.
+To choose in which form it is pasted, for example as text without formatting, click <b>Paste Special</b> instead of <b>Paste</b>.
+@ find.htm | Find and replace | finding; replacing; searching; Find command; Replace command
+1. On the <b>Edit</b> menu, click <b>Find</b> or <b>Replace</b>.
+2. In the <b>Find what</b> box, type what you are looking for.
+3. To replace it, type the new text in the <b>Replace with</b> box.
+4. Click <b>Find Next</b>, <b>Replace</b>, or <b>Replace All</b>.
+! If you replaced too much, press CTRL+Z.
+@ spelling.htm | Check spelling | spelling; dictionaries; AutoCorrect; languages
+1. On the <b>Tools</b> menu, click {Spelling}, or press F7.
+2. For each word that is not in the dictionary, click a suggestion or type a correction, and then click <b>Change</b>. If the word is right, click <b>Ignore</b>, or click <b>Add</b> to put it in your own dictionary.
+Mistakes that you often make can be corrected while you type: on the <b>Tools</b> menu, click <b>AutoCorrect</b>.
+@@ Pictures and Objects
+@ clipart.htm | Insert a picture from the Clip Gallery | clip art; pictures, inserting; Clip Gallery; importing clips; Insert ClipArt window
+1. {ClickWhere}
+2. On the <b>Insert</b> menu, point to <b>Picture</b>, and then click <b>Clip Art</b>.
+3. Click a category, and then click <b>Open</b>; or type a word in the <b>Search for clips</b> box and press ENTER.
+4. Click a clip, and then click <b>Insert</b>.
+5. Insert more clips, or click <b>Close</b>.
+== To add a picture of your own to the gallery
+* In the <b>Insert ClipArt</b> window, click <b>Import Clips</b>, and then double-click the file. It appears in the category My Clips.
+[picture.htm]
+@ picture.htm | Insert a picture from a file | pictures, inserting; graphics; files, inserting pictures; scanner
+1. {ClickWhere}
+2. On the <b>Insert</b> menu, point to <b>Picture</b>, and then click <b>From File</b>.
+3. Find the picture, click it, and then click <b>Insert</b>.
+! To change the size of a picture, click it, and then drag one of its corners. To delete it, click it and press DELETE.
+[clipart.htm]
+@ object.htm | Insert an object from another program | objects, inserting; equations; linked objects; embedded objects
+1. {ClickWhere}
+2. On the <b>Insert</b> menu, click <b>Object</b>.
+3. To make a new object, click its type. To use a file, click the <b>Create from File</b> tab, and then choose the file. To keep it connected with the file, select the <b>Link to file</b> check box.
+4. Click <b>OK</b>.
+To change the object later, double-click it.
+@ hyperlink.htm | Insert a hyperlink | hyperlinks; links; Web addresses; e-mail addresses, linking to
+1. Select the text that is to become the link.
+2. On the <b>Insert</b> menu, click <b>Hyperlink</b>, or press CTRL+K.
+3. Type a Web address, an e-mail address, or the name of a file, and then click <b>OK</b>.
+@@ Changing the Way {Program} Works
+@ customize.htm | Change menus, toolbars, and shortcut keys | toolbars, customizing; menus, customizing; shortcut keys, assigning; Customize command
+1. On the <b>Tools</b> menu, click <b>Customize</b>.
+2. To show or hide toolbars, click the <b>Toolbars</b> tab. To add buttons, click the <b>Commands</b> tab, and drag a command to a toolbar. To change how menus open, click the <b>Options</b> tab.
+3. Click <b>Close</b>.
+! To show or hide a toolbar quickly, right-click any toolbar, and then click its name.
+@ options.htm | Change settings in {Program} | options; settings; Options command; preferences
+1. On the <b>Tools</b> menu, click <b>Options</b>.
+2. Click the tab that has the setting you want. To learn what a setting does, click the question mark in the corner of the window, and then click the setting.
+3. Click <b>OK</b>.
+Settings that {Program} cannot change on this computer are dimmed.
+@ macros.htm | Run a macro | macros; Visual Basic Editor
+1. On the <b>Tools</b> menu, point to <b>Macro</b>, and then click <b>Macros</b>.
+2. Click a macro, and then click <b>Run</b>.
+! Run macros only from people you trust. A macro can change or delete your files.
+@@ Getting Help
+@ gethelp.htm | Get help while you work | Help, getting; question mark button; F1 key; Answer Wizard; Index tab; Contents tab; ScreenTips
+There are several ways to get help:
+* To open this window, press F1, or click <b>Microsoft {Program} Help</b> on the <b>Help</b> menu.
+* To browse the topics, click the <b>Contents</b> tab. To open a book, click it.
+* To ask in your own words, click the <b>Answer Wizard</b> tab, type a question, and then click <b>Search</b>.
+* To look for a word, click the <b>Index</b> tab, type it, and then click <b>Search</b>.
+* To see what a part of a window is for, click the question mark in the upper right corner of the window, and then click the part. A window without a question mark has a <b>Help</b> button; click it, or press F1.
+* To see the name of a button, rest the pointer on it.
+To print a topic, click the printer on the toolbar of this window.

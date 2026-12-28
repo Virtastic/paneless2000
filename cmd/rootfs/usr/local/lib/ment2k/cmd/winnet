@@ -1279,11 +1279,79 @@ def config_server(a):
     return done()
 
 
+def messenger():
+    """/usr/lib/ment2k/w2kmsg.py: the messages of the service Messenger"""
+    if "/usr/lib/ment2k" not in sys.path:
+        sys.path.append("/usr/lib/ment2k")
+    import w2kmsg
+    return w2kmsg
+
+
 def net_name(a):
-    if a:
-        return syserr(5)
-    out("\nName\n" + RULE + "\n%s\n%s" % (me(), W.USER.upper()))
-    return done()
+    """the names this computer gets messages under. Names of one's own last until the service stops, as in Windows"""
+    names = [x for x in a if not x.startswith("/")]
+    flags = [x.lower() for x in a if x.startswith("/")]
+    if len(names) > 1 or len(flags) > 1 or flags and flags[0] not in ("/add", "/delete") or flags and not names:
+        return net_syntax(["NAME"], to=err)
+    m = messenger()
+    here = m.local({"do": "names"})
+    if here is None:
+        return fail(2284)
+    if not names:
+        out("\nName\n" + RULE + "\n" + "\n".join([me(), W.USER.upper()] + sorted(here["mine"])))
+        return done()
+    n = names[0].upper()
+    r = m.local({"do": "delete" if flags == ["/delete"] else "add", "name": n}) or {"answer": 2284}
+    if r["answer"]:
+        return fail(r["answer"])
+    if flags == ["/delete"]:
+        out("%s was deleted successfully.\n" % n)
+    else:
+        out(msg(4654, n) + "\n")
+    return 0
+
+
+def net_send(a):
+    if len(a) < 2:
+        return net_syntax(["SEND"], to=err)
+    m, to, text = messenger(), a[0], " ".join(a[1:]).replace("\x14", "\n")
+    low = to.lower()
+    if low == "*" or low == "/domain" or low.startswith("/domain:"):
+        group = to.partition(":")[2] or workgroup()
+        cut = m.send_all(group, text, me())
+        if cut is None:
+            return fail(3722, group)
+        if cut:
+            err(msg(2289) + "\n")
+        out(msg(4665, group.upper()) + "\n")
+        return 0
+    if low == "/users":
+        d = status()
+        if d is None:
+            return syserr(5)
+        L = sorted({str(x.get("hostname") or x.get("remote_machine", "")).lstrip("\\") for x in rows(d, "sessions")} - {""})
+        if not L:
+            out(msg(3683) + "\n")
+            return 0
+        bad = [x for x in L if m.send(x, text, me())]
+        for x in bad:
+            err(msg(3722, x) + "\n")
+        if len(bad) < len(L):
+            out(msg(4666) + "\n")
+        return 2 if bad else 0
+    if to.startswith("/"):
+        return net_syntax(["SEND"], to=err)
+    r = m.send(to, text, me())
+    if r:
+        err(msg(3722, to.upper()) + "\n")
+        return fail(r)
+    out(msg(4652, to.upper()) + "\n")
+    return 0
+
+
+def workgroup():
+    r = run(["testparm", "-s", "--parameter-name=workgroup"], 10)
+    return (r or "").strip().splitlines()[-1] if (r or "").strip() else "WORKGROUP"
 
 
 def net_time(a):
@@ -1371,7 +1439,7 @@ def net_print(a):
 NET = {"user": net_user, "localgroup": net_localgroup, "start": net_start, "stop": net_stop, "use": net_use, "view": net_view,
        "accounts": net_accounts, "config": net_config, "helpmsg": net_helpmsg, "share": net_share, "session": net_session, "file": net_file, "name": net_name,
        "group": lambda a: fail(3515), "computer": lambda a: fail(3515), "time": net_time,
-       "send": lambda a: fail(3722, a[0], more=False) if len(a) > 1 else net_syntax(["SEND"], to=err),
+       "send": net_send,
        "pause": lambda a: fail(2191) if a else net_syntax(["PAUSE"], to=err), "continue": lambda a: fail(2191) if a else net_syntax(["CONTINUE"], to=err),
        "statistics": net_statistics,
        "print": net_print}

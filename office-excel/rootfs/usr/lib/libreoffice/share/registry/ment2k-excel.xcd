@@ -14,6 +14,11 @@
     <prop oor:name="SheetPrefix"><value>Sheet</value></prop>
    </node>
   </node>
+  <node oor:name="Formula">                <!-- Sheet2!A1, not Sheet2.A1 -->
+   <node oor:name="Syntax">
+    <prop oor:name="Grammar"><value>1</value></prop>
+   </node>
+  </node>
   <node oor:name="Layout">
    <node oor:name="Line">
     <prop oor:name="GridLineColor"><value>12632256</value></prop>
@@ -126,4 +131,32 @@
   </node>
  </oor:component-data>
 
+ <!-- Excel 2000's keys for its own boxes; "?Ment2kKey" = a second key, which the menus do not show (see office/tools/make-xcd.py) -->
+ <oor:component-data oor:package="org.openoffice.Office" oor:name="Accelerators">
+  <node oor:name="PrimaryKeys">
+   <node oor:name="Modules">
+    <node oor:name="com.sun.star.sheet.SpreadsheetDocument">
+     <node oor:name="F5" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:FocusCellAddress?Ment2kKey:bool=true</value></prop></node>
+     <node oor:name="F3" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:InsertName</value></prop></node>
+     <node oor:name="F3_SHIFT" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:FunctionDialog?Ment2kKey:bool=true</value></prop></node>
+     <node oor:name="F3_SHIFT_MOD1" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:CreateNames</value></prop></node>
+     <node oor:name="F5_SHIFT" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:SearchDialog?Ment2kKey:bool=true</value></prop></node>
+     <node oor:name="F11_SHIFT" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:Insert?Ment2kKey:bool=true</value></prop></node>
+     <node oor:name="BACKSPACE" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:Delete?Ment2kBack:bool=true</value></prop></node>
+    </node>
+   </node>
+  </node>
+ </oor:component-data>
+ <!-- the Zoom box of the Standard toolbar (pythonpath/ment2k_zoom.py) -->
+ <oor:component-data oor:package="org.openoffice.Office.UI" oor:name="Controller">
+  <node oor:name="Registered">
+   <node oor:name="ToolBar">
+    <node oor:name="Ment2kZoom" oor:op="replace">
+     <prop oor:name="Command"><value>.uno:Zoom</value></prop>
+     <prop oor:name="Module"><value>com.sun.star.sheet.SpreadsheetDocument</value></prop>
+     <prop oor:name="Controller"><value>org.ment2k.office.Zoom</value></prop>
+    </node>
+   </node>
+  </node>
+ </oor:component-data>
 </oor:data>

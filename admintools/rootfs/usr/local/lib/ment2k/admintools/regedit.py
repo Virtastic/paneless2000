@@ -12,6 +12,7 @@ puts the two into one tree: the system's own part comes first and only its own s
 Linux settings stores (GSettings, the xfconf channels) are not listed. Import and export use the formats of Windows 2000 and REGEDIT4.
 """
 import hashlib
+import ment2k_scheme
 import importlib.machinery
 import importlib.util
 import json
@@ -918,17 +919,17 @@ class Hex(Gtk.DrawingArea):
         return (self.at, self.at) if self.mark is None else (min(self.at, self.mark), max(self.at, self.mark))
 
     def _draw(self, _w, cr):
-        cr.set_source_rgb(1, 1, 1)
+        ment2k_scheme.paint(cr, "Window")
         cr.paint()
         a, b = self.sel()
         focus = self.has_focus()
 
         def put(x, y, s, on=False):
             if on:
-                cr.set_source_rgb(*((10 / 255, 36 / 255, 106 / 255) if focus else (212 / 255, 208 / 255, 200 / 255)))
+                ment2k_scheme.paint(cr, 'Hilight' if focus else 'ButtonFace')
                 cr.rectangle(x, y, self.cw * len(s), self.ch)
                 cr.fill()
-            cr.set_source_rgb(*((1, 1, 1) if on and focus else (0, 0, 0)))
+            ment2k_scheme.paint(cr, 'HilightText' if on and focus else 'ButtonText' if on else 'WindowText')
             cr.move_to(x, y)
             self.lo.set_text(s, -1)
             PangoCairo.show_layout(cr, self.lo)
@@ -944,7 +945,7 @@ class Hex(Gtk.DrawingArea):
                 put(self.x_of(c, False), y, '%02X' % v, on)
                 put(self.x_of(c, True), y, chr(v) if 32 <= v < 127 or v > 160 else '.', on)
             if focus and a == b and o <= self.at < o + self.ROW:
-                cr.set_source_rgb(0, 0, 0)
+                ment2k_scheme.paint(cr, "WindowText")
                 cr.rectangle(self.x_of(self.at - o, self.text) + (self.cw if self.low and not self.text else 0), y, 1, self.ch)
                 cr.fill()
 

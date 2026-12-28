@@ -1,0 +1,11 @@
+DIALOG 0,0 252x218 style=48c00040 title='Default Properties' font=MS Shell Dlg 8
+  BUTTON             id=1006     8,   7  145x10   style=50010003 ex=00000000 '&Enable Distributed COM on this computer'
+  BUTTON             id=1059     8,  23  165x10   style=50010003 ex=00000000 'E&nable COM Internet Services on this computer'
+  BUTTON             id=65535    8,  41  236x169  style=50000007 ex=00000000 'Default Distributed COM communication properties'
+  STATIC             id=65535   14,  55  210x11   style=50020000 ex=00000000 'The Authentication Level specifies security at the packet level.'
+  STATIC             id=65535   19,  70  157x8    style=50020000 ex=00000000 'Default A&uthentication Level:'
+  COMBOBOX           id=1025    19,  85  153x78   style=58210103 ex=00000000 ''
+  STATIC             id=65535   14, 118  212x30   style=50020000 ex=00000000 'The Impersonation Level specifies whether applications can determine who is calling them, and whether the application can do operations using the client\'s identity.'
+  STATIC             id=65535   19, 152  158x8    style=50020000 ex=00000000 'Default &Impersonation Level:'
+  COMBOBOX           id=1026    19, 167  153x48   style=58210103 ex=00000000 ''
+  BUTTON             id=1007    18, 185  214x20   style=58010003 ex=00000000 '&Provide additional security for reference tracking'

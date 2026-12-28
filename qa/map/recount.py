@@ -4,7 +4,7 @@ round 9 and 10 (qa/round10/MAP.tsv) + round 11's rows + later.tsv + round 20's t
 whenever a function is finished; one that round 20 has a line for is changed in its TABLE.tsv)."""
 import collections, csv, glob, os, sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-MERGED = ('21/office', '22/domain', '23/servicepack', '22/netmeeting', '22/vpn', '22/telephony', '21/consoles2', '22/offline', '22/power', '22/files', '21/cmdline', '21/consoles', '22/logon', '22/input')           # parts of rounds 21 and 22 whose files are in the project: add one when it is merged
+MERGED = ('21/office', '22/domain', '23/servicepack', '22/netmeeting', '22/vpn', '22/telephony', '21/consoles2', '22/offline', '22/power', '22/files', '21/cmdline', '21/consoles', '22/logon', '22/input', '24/shell', '24/word', '24/consoles', '24/ppt-format', '24/controls', '24/excel-cells', '24/office-shared', '24/ppt-show', '24/print-preview', '24/clipart-help', '24/excel-boxes')           # parts of rounds 21 to 24 whose files are in the project: add one when it is merged
 STATES = {'works', 'partial', 'greyed', 'missing', 'n/a', 'untested', 'impossible'}
 read = lambda p: [r for r in csv.reader(open(p, encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE) if r]
 rows = [r for r in read('round10/MAP.tsv') if len(r) > 6 and r[6].strip() in STATES]
@@ -28,13 +28,13 @@ for p in sorted(glob.glob('round11/*/MAP.tsv')):
         else:
             at[key(name)].append(len(rows)); rows.append(full); new += 1
 gone = set()
-for r in read('map/later.tsv') + [r for p in sorted(glob.glob('round20/*/TABLE.tsv')) + ['round%s/TABLE.tsv' % m for m in MERGED] if 'officemenus' not in p for r in read(p)[1:]]:
+for r in read('map/later.tsv') + [r for p in sorted(glob.glob('round20/*/TABLE.tsv')) + [next(p for p in ('round%s/MAP-ROWS.tsv' % m, 'round%s/TABLE.tsv' % m) if os.path.exists(p)) for m in MERGED] if 'officemenus' not in p for r in read(p)[1:]]:
     if r[0].startswith('+'):                                                            # a function that no earlier list had: "+area: name"
         k, name = r[0][1:].split(': ', 1); r = [name] + r[1:]
         if key(name) not in at: at[key(name)].append(len(rows)); rows.append([k, k, name, '', '', '', '', '', ''])
-    if key(r[0]) not in at: sys.exit('later.tsv or rounds 20 to 22: no such function: ' + r[0])
+    if key(r[0]) not in at: sys.exit('later.tsv or rounds 20 to 24: no such function: ' + r[0])
     if r[1] == 'drop': gone.update(at[key(r[0])]); continue                              # another row says the same, better
-    if r[1] not in STATES: sys.exit('later.tsv or rounds 20 to 22: no such state: ' + r[1])
+    if r[1] not in STATES: sys.exit('later.tsv or rounds 20 to 24: no such state: ' + r[1])
     for i in at[key(r[0])]:
         x = (rows[i] + [''] * 9)[:9]; x[6], x[7], x[8] = r[1], r[2] if len(r) > 2 else '', ''; rows[i] = x
 rows = [r for i, r in enumerate(rows) if i not in gone]

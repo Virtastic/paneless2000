@@ -5,6 +5,7 @@ Telephone calls are in htdial.py; without a modem the fields for dialling are gr
 Translation) is greyed too.
   hypertrm [file.ht] [/t host[:port]]"""
 import json
+import ment2k_scheme
 import os
 import re
 import subprocess
@@ -160,8 +161,13 @@ class Window(Gtk.Window):
         t.set_scroll_on_keystroke(True)
         t.set_audible_bell(True)
         t.set_mouse_autohide(False)
-        t.set_colors(rgba("000000"), rgba("ffffff"), [rgba(c) for c in VGA])
-        t.set_color_cursor(rgba("000000"))
+        def colours(*_):                                      # the terminal has the window colours of Display > Appearance
+            fg, bg = (ment2k_scheme.colors()[k].lstrip("#") for k in ("WindowText", "Window"))
+            t.set_colors(rgba(fg), rgba(bg), [rgba(c) for c in VGA])
+            t.set_color_cursor(rgba(fg))
+        colours()
+        h = Gtk.Settings.get_default().connect("notify::gtk-theme-name", colours)
+        t.connect("destroy", lambda *_: Gtk.Settings.get_default().disconnect(h))
         t.set_bold_is_bright(False)
         t.set_allow_bold(False) if hasattr(t, "set_allow_bold") else None
         t.connect("commit", self.typed)

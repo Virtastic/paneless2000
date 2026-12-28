@@ -1,0 +1,8 @@
+DIALOG 0,0 225x223 style=00cb0040 title='Schedule' font=MS Shell Dlg 8
+  STATIC             id=2159     7,   7   80x8    style=50020000 ex=00000000 'Synchronize this favorite:'
+  BUTTON             id=2089     7,  22  197x10   style=50000009 ex=00000000 '&Only when I choose Synchronize from the Tools menu'
+  BUTTON             id=2100     7,  36  197x10   style=50000009 ex=00000000 '&Using the following schedule(s):'
+  SysListView32      id=2105    14,  53  197x69   style=5083c00d ex=00000000 'Use the folling schedule(s)'
+  BUTTON             id=2107    48, 129   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=2108   104, 129   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=2104   160, 129   50x14   style=50010000 ex=00000000 '&Edit...'

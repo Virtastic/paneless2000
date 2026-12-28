@@ -1,0 +1,6 @@
+DIALOG 0,0 186x90 style=80c800c0 title='Send Console Message' font=MS Shell Dlg 8
+  BUTTON             id=2       69,  69   50x14   style=50010001 ex=00000000 'Cancel'
+  STATIC             id=1014     7,   7  172x20   style=50020000 ex=00000000 'Sending console message to %s...'
+  STATIC             id=1015     7,  28  148x8    style=50020000 ex=00000000 'Sending message %d of %d.'
+  STATIC             id=1016     7,  39  172x8    style=50020000 ex=00000000 '%d message recipients could not be contacted.'
+  msctls_progress32  id=1013     7,  53  172x8    style=50000000 ex=00000000 'Progress1'

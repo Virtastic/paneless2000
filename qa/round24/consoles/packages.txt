@@ -1,0 +1,8 @@
+# package | why | installed size with new dependencies | services, menu entries, tray icons, groups
+unixodbc 2.3.14-1 (universe) | Data Sources (ODBC): isql, used by the connection test | 98 KB, 123 KB with unixodbc-common | none
+odbcinst 2.3.14-1 (main) | registers drivers and data sources | 42 KB, 131 KB with libodbcinst2 | none
+tdsodbc 1.5.5+ds-1 (universe) | driver "SQL Server" | 528 KB, 585 KB with freetds-common | none
+odbc-mdbtools 1.0.1-0.1build1 (universe) | driver "Microsoft Access Driver (*.mdb)", reading only | 107 KB, 327 KB with libmdb3t64 and libmdbsql3t64 (already there with mdbtools of part shell) | none
+libsqliteodbc 0.99991-5 (universe) | driver "SQLite3 ODBC Driver" | 228 KB | none
+# Together about 1.4 MB. Nothing else is needed: auditing, Messenger, remote shutdown, secedit, sfc, Removable Storage, WMI Control, dcomcnfg and syskey use what is in the image (kernel, Samba, Wine, LUKS tools).
+# Not taken: auditd. It writes its own log, starts by itself and needs rules by hand; ment2k-audit-helper asks the kernel directly and runs only while there are auditing entries.

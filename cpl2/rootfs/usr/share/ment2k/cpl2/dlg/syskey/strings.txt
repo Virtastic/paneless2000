@@ -1,0 +1,19 @@
+ 1500 A difference in the settings between the Account Database and the System configuration was detected and fixed.
+ 1501 System Error
+ 1502 The System reported the following error\n%s\nand cannot continue.
+ 1503 Warning
+ 1504 The password entered does not match the confirmation password.  Please re-enter the passwords.
+ 1505 The file containing the startup key could not be found on the disk.  Please insert the correct disk.
+ 1506 The Account Database Startup Key could not be set.  The following error occurred:\n%s.
+ 1507 The Account Database Startup Key was changed.
+ 1508 Success
+ 1509 Insert a disk into drive A: that will be used to save the Startup Key.
+ 1510 Save Startup Key
+ 1511 The Startup Key has been saved to drive A:.  This disk will be required to start the system.
+ 1512 The Startup Key could not be save to drive A:.  Please insert a new disk.
+ 1513 L
+ 1514 ?
+ 1515 Unattended option not allowed due to an existing Account Database security setting.
+ 1516 Once encryption is enabled, it cannot be disabled.  Make sure you have a current Emergency Repair Disk before continuing.
+ 1517 Confirm
+ 1518 An existing StartKey.Key file was on the disk.  It has been renamed to StartKey.Bak.

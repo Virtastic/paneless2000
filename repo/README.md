@@ -278,9 +278,6 @@ companies. They are used here only to describe what the project looks like and w
 Google and Pixelbook to Google LLC, Ubuntu and Xubuntu to Canonical Ltd., Firefox and Thunderbird to the Mozilla Foundation,
 LibreOffice to The Document Foundation. None of them is connected with this project either.
 
-Paneless 2000 is not Windows and does not contain Windows itself. From release 13 on, the ISO holds six Microsoft runtime libraries (Visual Basic 5 and 6,
-MFC) that older programs need. They come from the owner's own CD, and are not in this repository. Do not ask Microsoft for support, and do not enter a Windows product key anywhere in it.
-
 ## License
 
 Copyright © 2026 Virtastic.

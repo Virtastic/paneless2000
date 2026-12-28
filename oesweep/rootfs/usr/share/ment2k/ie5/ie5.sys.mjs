@@ -6,6 +6,7 @@
 const BASE = "chrome://ment2k-ie5/content/", OES = "chrome://ment2k-oe/content/skin/";
 const { AppConstants } = ChromeUtils.importESModule("resource://gre/modules/AppConstants.sys.mjs");
 let handle;
+let LIVE, look;                                    // live.sys.mjs: switches and colour schemes of Control Panel while this program runs
 const err = (t, e) => { try { Services.console.logStringMessage("ment2k-ie5: " + t + ": " + e + "\n" + (e?.stack || "")); } catch (x) {} };
 const file = p => { const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile); f.initWithPath(p); return f; };
 
@@ -14,12 +15,13 @@ const DIALOG = /^chrome:\/\/(global|mozapps|browser|pippki)\/content\/(?!browser
 const PAGE = /^about:(preferences|settings|addons|support|config|policies|license|rights|buildconfig|certificate|profiles|downloads|processes|telemetry|networking|memory|logins|robots|sessionrestore|tabcrashed|unloads|webrtc|studies|protections|cache|compat|crashes|logging|third-party|windows-messages|serviceworkers|url-classifier|about)(?=[?#]|$)/;
 const ERRORS = /^about:(neterror|certerror|httpsonlyerror|blocked)(?=[?#]|$)/;
 const IMPORT = /^chrome:\/\/browser\/content\/migration\/migration-dialog-window\.html/;
-const SHEETS = [[/^chrome:\/\//, OES + "menus.css"], [DIALOG, OES + "tbdialog.css"], [DIALOG, BASE + "skin/dialog.css"], [/^chrome:\/\/mozapps\/content\/downloads\/unknownContentType\.xhtml/, BASE + "skin/download.css"], [PAGE, OES + "tbpage.css"], [PAGE, BASE + "skin/pages.css"], [/^chrome:\/\/browser\/content\/browser\.xhtml/, BASE + "skin/window.css"],
+const SHEETS = [[/^chrome:\/\//, OES + "menus.css"], [DIALOG, OES + "tbdialog.css"], [DIALOG, BASE + "skin/dialog.css"], [/^chrome:\/\/mozapps\/content\/downloads\/unknownContentType\.xhtml/, BASE + "skin/download.css"], [PAGE, OES + "tbpage.css"], [PAGE, BASE + "skin/pages.css"], [/^chrome:\/\/browser\/content\/browser\.xhtml/, BASE + "skin/window.css"], [/^chrome:\/\/browser\/content\/browser\.xhtml/, BASE + "skin/iebar.css"],
   [/^chrome:\/\/browser\/content\/places\/(bookmarksSidebar|historySidebar)\.xhtml/, BASE + "skin/bar.css"],
   ...["tbdialog.css", "tbpage.css"].map(f => [IMPORT, OES + f]), [IMPORT, BASE + "skin/pages.css"], [IMPORT, BASE + "skin/import.css"]];
 function dress(doc) {
   const win = doc?.defaultView, uri = doc?.documentURI; if (!win || !uri) return;
   for (const [re, url] of SHEETS) if (re.test(uri)) try { win.windowUtils.loadSheetUsingURIString(url, win.windowUtils.USER_SHEET); } catch (e) { err("sheet " + url, e); }
+  if (look?.sheet() && /^chrome:/.test(uri)) try { win.windowUtils.loadSheetUsingURIString(look.sheet(), win.windowUtils.USER_SHEET); for (const [re, url] of SHEETS) if (re.test(uri)) { win.windowUtils.removeSheetUsingURIString(url, win.windowUtils.USER_SHEET); win.windowUtils.loadSheetUsingURIString(url, win.windowUtils.USER_SHEET); } } catch (e) {}
 }
 
 /* ---- 2. menus */
@@ -41,11 +43,14 @@ const size = (w, v) => { w.ZoomManager.useFullZoom = false; w.gBrowser.selectedB
 const sized = (w, v) => Math.abs((w.gBrowser.selectedBrowser.textZoom || 1) - v) < 0.06;
 const dlg = (w, f, wd, h) => { const o = [...Services.wm.getEnumerator("ment2k-ie5:" + f)].find(x => x.opener == w); if (o) return o.focus(); w.openDialog(BASE + f + ".xhtml", "_blank", `chrome,titlebar,dialog=yes,dependent,centerscreen,resizable=no,width=${wd},height=${h}`, w); };
 const find = w => dlg(w, "find", 362, 91);
+const IEBAR = ChromeUtils.importESModule(BASE + "iebar.sys.mjs?" + (() => { try { return file("/usr/share/ment2k/ie5/iebar.sys.mjs").lastModifiedTime; } catch (e) { return 0; } })());
 const S = null;                                                    // separator
 // [text with & before the underlined letter, shortcut, what it does, {off, check, id}]; an array of these = submenu
 const mailItems = [["Read &Mail", "", () => start(OE, [])], ["Ne&w Message...", "", () => start(OE, ["-compose"])], ["Send a &Link...", "", w => RUN(w, "menu_sendLink")], ["Send &Page...", "", w => RUN(w, "menu_sendLink")], S, ["Read &News", "", () => start(OE, [])]];
 const cb = (w, c) => { const m = w.document.getElementById("ment2k-orig-" + c) || w.document.getElementById(c); return m && m.getAttribute("disabled") == "true"; };
 const cmdOff = c => w => w.document.getElementById(c)?.getAttribute("disabled") == "true";
+const TOOLBARS = [["&Standard Buttons", "", w => tool(w, "ment2k-buttons-bar"), { check: w => !w.document.getElementById("ment2k-buttons-bar")?.collapsed }], ["&Address Bar", "", () => {}, { check: () => true, off: () => true }], ["&Links", "", () => IEBAR.links(!IEBAR.links()), { check: () => IEBAR.links() }], ["&Radio", "", () => {}, { off: () => true }], S, ["&Customize...", "", () => IEBAR.customize()]];
+const TEXTSIZE = [["Lar&gest", 1.5], ["&Larger", 1.25], ["&Medium", 1], ["&Smaller", 0.85], ["Sm&allest", 0.7]].map(([t, v]) => [t, "", w => size(w, v), { check: w => sized(w, v), radio: true }]);
 const MENUS = {
   "menu_FilePopup": [
     ["&New", [["&Window", "Ctrl+N", w => w.OpenBrowserWindow()], ["&InPrivate Window", "Ctrl+Shift+P", w => w.OpenBrowserWindow({ private: true })], S, ["&Message", "", () => start(OE, ["-compose"])], ["&Contact", "", () => start(OE, ["-addressbook"])]]],
@@ -57,14 +62,14 @@ const MENUS = {
   "menu_EditPopup": [["Cu&t", "Ctrl+X", w => w.goDoCommand("cmd_cut"), { off: cmdOff("cmd_cut") }], ["&Copy", "Ctrl+C", w => w.goDoCommand("cmd_copy"), { off: cmdOff("cmd_copy") }], ["&Paste", "Ctrl+V", w => w.goDoCommand("cmd_paste"), { off: cmdOff("cmd_paste") }], S,
     ["Select &All", "Ctrl+A", w => w.goDoCommand("cmd_selectAll")], S, ["&Find (on This Page)...", "Ctrl+F", find]],
   "menu_viewPopup": [
-    ["&Toolbars", [["&Standard Buttons", "", w => tool(w, "ment2k-buttons-bar"), { check: w => !w.document.getElementById("ment2k-buttons-bar")?.collapsed }], ["&Address Bar", "", () => {}, { check: () => true, off: () => true }]]],
+    ["&Toolbars", TOOLBARS],
     ["&Explorer Bar", [["&Search", "Ctrl+E", w => w.document.getElementById("ment2k-search-button")?.doCommand()], ["&Favorites", "Ctrl+I", w => bar(w, "viewBookmarksSidebar"), { check: w => barOpen(w, "viewBookmarksSidebar") }], ["&History", "Ctrl+H", w => bar(w, "viewHistorySidebar"), { check: w => barOpen(w, "viewHistorySidebar") }]]], S,
     ["G&o To", [["&Back", "Alt+Left Arrow", w => RUN(w, "Browser:Back"), { off: w => !w.gBrowser.canGoBack }], ["&Forward", "Alt+Right Arrow", w => RUN(w, "Browser:Forward"), { off: w => !w.gBrowser.canGoForward }], S, ["&Home Page", "Alt+Home", w => w.BrowserCommands.home()]]],
     ["Sto&p", "Esc", w => RUN(w, "Browser:Stop"), { off: cmdOff("Browser:Stop") }], ["&Refresh", "F5", w => RUN(w, "Browser:Reload")], S,
-    ["Te&xt Size", [["Lar&gest", 1.5], ["&Larger", 1.25], ["&Medium", 1], ["&Smaller", 0.85], ["Sm&allest", 0.7]].map(([t, v]) => [t, "", w => size(w, v), { check: w => sized(w, v), radio: true }])],
+    ["Te&xt Size", TEXTSIZE],
     ["Enco&ding", [["&Auto-Select", "", w => w.BrowserCommands?.forceEncodingDetection ? w.BrowserCommands.forceEncodingDetection() : RUN(w, "repair-text-encoding"), { off: w => !w.gBrowser.selectedBrowser.mayEnableCharacterEncodingMenu }]]], S,
     ["Sour&ce", "", w => RUN(w, "View:PageSource")], ["&Full Screen", "F11", w => RUN(w, "View:FullScreen"), { check: w => w.fullScreen }]],
-  "menu_ToolsPopup": [["&Mail and News", mailItems], ["&Synchronize...", "", () => {}, { off: () => true }], ["Windows &Update", "", () => start(["/usr/local/bin/ment2k-windowsupdate"], [])], S, ["Show &Related Links", "", () => {}, { off: () => true }], ["Do&wnloads...", "Ctrl+Shift+Y", w => w.document.getElementById("Tools:Downloads")?.doCommand()], S],
+  "menu_ToolsPopup": [["&Mail and News", mailItems], ["&Synchronize...", "", () => start(["/usr/local/bin/ment2k-cpl2"], ["sync"])], ["Windows &Update", "", () => start(["/usr/local/bin/ment2k-windowsupdate"], [])], S, ["Show &Related Links", "", () => {}, { off: () => true }], ["Do&wnloads...", "Ctrl+Shift+Y", w => w.document.getElementById("Tools:Downloads")?.doCommand()], S],
   "menu_HelpPopup": [["&Contents and Index", "", () => start(["/usr/local/bin/ment2k-help"], []), { id: "x-help" }], ["&Tip of the Day", "", () => {}, { off: () => true }], ["For &Netscape Users", "", () => {}, { off: () => true }], ["Online &Support", "", w => w.openTrustedLinkIn("https://support.microsoft.com/", "window")],
     ["Report &Deceptive Site...", "", w => RUN(w, "menu_HelpPopup_reportPhishingtoolmenu"), { off: w => w.document.getElementById("menu_HelpPopup_reportPhishingtoolmenu")?.disabled }], S, ["&About Internet Explorer", "", w => dlg(w, "about", 357, 299)]],
 };
@@ -164,8 +169,8 @@ function keysAndTabs(win) {
 function letters(win) {
   const bar = win.document.getElementById("main-menubar"); if (!bar) return; let keys = false, active = false;
   const dress = box => { for (const m of box.children) { const l = m.querySelector?.(":scope > label:is(.menubar-text, .menu-text)"), k = m.getAttribute("accesskey"); if (l && k) keys ? l.setAttribute("accesskey", k) : l.removeAttribute("accesskey"); } };
-  const show = on => { if (on != keys) { keys = on; dress(bar); } };
-  dress(bar);
+  const show = on => { on ||= !!LIVE?.cuesAlways(); if (on != keys) { keys = on; dress(bar); } };       // or always there, if that setting is cleared
+  dress(bar); show(false); win.addEventListener("activate", () => active || show(false));
   win.addEventListener("keydown", ev => { if (ev.key == "Alt" || ev.key == "F10" || ev.key == "ContextMenu") show(true); }, { capture: true, mozSystemGroup: true });
   win.addEventListener("keyup", ev => { if (ev.key == "Alt") win.setTimeout(() => active || show(false), 50); }, { capture: true, mozSystemGroup: true });
   win.addEventListener("mousedown", () => show(false), { capture: true, mozSystemGroup: true });
@@ -174,21 +179,43 @@ function letters(win) {
   win.addEventListener("deactivate", () => active || show(false));
 }
 
+/** [[letter, folder]] of the sticks and discs, with the letters of My Computer (the udev helper writes them to /run/ment2k-drives) */
+function drives() {
+  const out = [];
+  try {
+    const f = Cc["@mozilla.org/network/file-input-stream;1"].createInstance(Ci.nsIFileInputStream), c = Cc["@mozilla.org/intl/converter-input-stream;1"].createInstance(Ci.nsIConverterInputStream), o = {};
+    f.init(file("/proc/self/mounts"), -1, 0, 0); c.init(f, "UTF-8", 0, 0xFFFD);                // the kernel says that this file is empty: read until nothing comes
+    let t = ""; while (c.readString(65536, o)) t += o.value; c.close();
+    const at = new Map(t.split("\n").map(l => l.split(" ")).filter(([, dir]) => /^\/(run\/media|media|mnt)\//.test(dir)).map(([dev, dir]) => [dev, dir.replace(/\\([0-7]{3})/g, (_, n) => String.fromCharCode(parseInt(n, 8)))]));
+    for (const e of file("/run/ment2k-drives").directoryEntries) if (/^[A-Z]$/.test(e.leafName)) { const dir = at.get("/dev/" + readText(Services.io.newFileURI(e).spec).trim()); if (dir) out.push([e.leafName, dir]); }
+  } catch (e) { err("drives", e); }
+  return out;
+}
+/** [letter, folder] of the drive a file lies on */
+const drive = p => /^\/(run\/media|media|mnt)\//.test(p) && drives().find(([, dir]) => p == dir || p.startsWith(dir + "/")) || ["C", ""];
+
 /** Files of this computer in the Address bar as Windows writes them, C:\\home\\user\\page.htm, both shown and typed. Without this a typed path went to the
  *  search engine. Only an address that Firefox itself says is a file is shown this way; a Web archive shows its own file (ment2k-mht notes it beside
  *  the unpacked page, in a folder no Web page can write to). */
 function paths(win) {
   const bar = win.gURLBar; if (!bar?.setURI || bar.ment2kPaths) return; bar.ment2kPaths = true;
-  const winPath = p => "C:" + p.replace(/\//g, "\\"), MHT = Services.dirsvc.get("Home", Ci.nsIFile).path + "/.cache/ment2k/mht/";
+  const winPath = p => { const [letter, root] = drive(p); return letter + ":" + (p.slice(root.length) || "/").replace(/\//g, "\\"); }, MHT = Services.dirsvc.get("Home", Ci.nsIFile).path + "/.cache/ment2k/mht/";
+  win.ment2kWinPath = winPath;                               // the title bar (ment2k.cfg) and the download window (dl.js) say the same
+  const X = win.XULBrowserWindow, over = X?.setOverLink;     // and the status bar, over a link: file:///E:/page.htm
+  if (over) X.setOverLink = function (url, ...a) {
+    try { if (/^file:\/\/\//.test(url)) { const u = Services.io.newURI(url); url = "file:///" + winPath(u.QueryInterface(Ci.nsIFileURL).file.path).replace(/\\/g, "/") + (u.hasRef ? "#" + u.ref : ""); } } catch (e) {}
+    return over.call(this, url, ...a);
+  };
   const shown = uri => {
     if (!uri?.schemeIs("file")) return null; const p = uri.QueryInterface(Ci.nsIFileURL).file.path;
     if (p.startsWith(MHT)) try { const s = readText(MHT_NOTE(p)).trim(); if (s.startsWith("/")) return winPath(s); } catch (e) {}
     return winPath(p) + (uri.hasRef ? "#" + uri.ref : "");
   };
   const MHT_NOTE = p => Services.io.newFileURI(file(p.slice(0, p.lastIndexOf("/")) + "/archive.path")).spec;
+  const root = text => /^c:/i.test(text) ? "/" : drives().find(([l]) => l == text[0].toUpperCase())?.[1];         // undefined: a drive without a disc, a network drive
   /** the real name of a typed path: capital and small letters are the same to Windows. null: there is none */
   const real = text => {
-    let f = file("/");
+    let f = file(root(text) || "/");
     for (const n of text.slice(2).split(/[\\/]+/).filter(Boolean)) {
       if (n == "." || n == "..") return null; let next = f.clone(); next.append(n);
       if (!next.exists()) { next = null; try { for (const e of f.directoryEntries) if (e.leafName.toLowerCase() == n.toLowerCase()) { next = e; break; } } catch (e) {} }
@@ -209,8 +236,8 @@ function paths(win) {
     const b = win.gBrowser.selectedBrowser, here = shown(b.currentURI);
     this.view?.close?.();
     if (here && here == t) { b.userTypedValue = null; win.BrowserCommands.reload(); b.focus(); return; }
-    const [path, ref] = /^c:/i.test(t) ? t.split("#", 2) : [t], f = /^c:/i.test(t) ? real(t) || real(path) : null;
-    if (/^c:/i.test(t) && !f) return Services.prompt.alert(win, "Microsoft Internet Explorer", `Cannot find '${t}'. Make sure the path or Internet address is correct.`);
+    const known = root(t), [path, ref] = known ? t.split("#", 2) : [t], f = known ? real(t) || real(path) : null;
+    if (known && !f) return Services.prompt.alert(win, "Microsoft Internet Explorer", `Cannot find '${t}'. Make sure the path or Internet address is correct.`);
     b.userTypedValue = null; this.setURI();
     if (!f || f.isDirectory()) start(["/usr/local/bin/ment2k-explorer"], [t]);                       // a folder or another drive: Explorer, as in Windows
     else if (/\.mht(ml)?$/i.test(f.leafName)) start(["/usr/local/bin/ment2k-mht"], [f.path]);
@@ -220,6 +247,13 @@ function paths(win) {
 }
 
 /** the bars at the left carry the names of Internet Explorer; other places of Firefox that open its own About window get ours */
+/** the Standard Buttons toolbar as chosen in Customize; the right button on the bars shows the same menu as View > Toolbars */
+function bars(win) {
+  const doc = win.document; IEBAR.start(win, TEXTSIZE, build);
+  if (doc.getElementById("ment2k-bars-menu")) return;
+  const p = doc.createXULElement("menupopup"); p.id = "ment2k-bars-menu"; build(win, p, TOOLBARS); doc.getElementById("mainPopupSet").append(p);
+  for (const id of ["toolbar-menubar", "ment2k-buttons-bar", "nav-bar"]) doc.getElementById(id)?.setAttribute("context", p.id);
+}
 function names(win) {
   const doc = win.document; win.openAboutDialog = () => dlg(win, "about", 357, 299);
   // Add to Favorites: Firefox hangs its box on the star in the Address bar, which IE 5 does not have, so nothing happened at all. Its other window for this, as a real one:
@@ -235,6 +269,7 @@ function ready(doc) {
   dress(doc); const win = doc.defaultView; if (!win) return;
   if (/^chrome:\/\/browser\/content\/browser\.xhtml/.test(doc.documentURI)) { try { if (doc.documentElement.getAttribute("windowtype") == "navigator:browser") { menus(win); contextMenu(win); } } catch (e) { err("menus", e); } return; }
   if (DIALOG.test(doc.documentURI) && win.browsingContext.topChromeWindow == win) { const r = doc.documentElement; if (!r.hasAttribute("icon")) r.setAttribute("icon", "main-window"); }
+  if (DIALOG.test(doc.documentURI) || doc.documentURI.startsWith(BASE)) if (win.browsingContext.topChromeWindow == win) win.addEventListener("load", () => LIVE?.snap(win), { once: true });
   if (/^chrome:\/\/global\/content\/commonDialog\.xhtml/.test(doc.documentURI)) win.addEventListener("load", () => messageBox(win, doc), { once: true });
   if (/^chrome:\/\/mozapps\/content\/downloads\/unknownContentType\.xhtml/.test(doc.documentURI)) win.addEventListener("load", () => win.setTimeout(() => { try { fileDownload(win, doc); } catch (e) { err("File Download", e); } }, 0), { once: true });
   if (/^chrome:\/\/(ment2k-ie5|mozapps\/content\/downloads\/unknownContentType|browser\/content\/places\/bookmarkProperties|global\/content\/commonDialog)/.test(doc.documentURI) && win.browsingContext.topChromeWindow == win) win.addEventListener("load", () => { try { ChromeUtils.importESModule("chrome://ment2k-oe/content/dialogs/caption.sys.mjs").caption(win, {}); } catch (e) { err("caption", e); } }, { once: true });
@@ -331,6 +366,11 @@ export function begin(dir, own) {
   try { const sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService), u = Services.io.newURI(BASE + "skin/errors.css"); sss.loadAndRegisterSheet(u, sss.USER_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(BASE + "skin/forms.css"), sss.USER_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(BASE + "skin/lists.css"), sss.AUTHOR_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(BASE + "skin/sliders.css"), sss.AUTHOR_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(pageSheet()), sss.USER_SHEET); } catch (e) { err("errors.css", e); }
   // scroll bars of the pages (Outlook Express has the same sheet): only an agent sheet reaches their parts
   try { const sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService); for (const s of [OES, BASE + "skin/"]) sss.loadAndRegisterSheet(Services.io.newURI(s + "scrollbars.css"), sss.AGENT_SHEET); } catch (e) { err("scroll bars", e); }
+  try {
+    const js = file("/usr/share/ment2k/oe/live.sys.mjs"); LIVE = ChromeUtils.importESModule("chrome://ment2k-oe/content/live.sys.mjs?" + js.lastModifiedTime);
+    look = LIVE.follow({ manifest: dir + "/chrome.manifest", parts: [["ie5", "ment2k-ie5", dir], ["oe", "ment2k-oe", "/usr/share/ment2k/oe"]], chrome: true, pages: ["http", "https", "file", "ftp"], sheets: uri => SHEETS.filter(([re]) => re.test(uri)).map(([, url]) => url),
+      service: [...["errors", "forms"].map(n => [BASE + "skin/" + n + ".css", "USER_SHEET"]), ...["lists", "sliders"].map(n => [BASE + "skin/" + n + ".css", "AUTHOR_SHEET"]), [OES + "scrollbars.css", "AGENT_SHEET"], [BASE + "skin/scrollbars.css", "AGENT_SHEET"]] });
+  } catch (e) { err("Control Panel", e); }
   // the bar above a PDF page: the actor looks at the document's principal, so only Firefox's own viewer is dressed.
   // It has no part in the main process and takes no messages, so there is nothing in it a bad page could talk to (that is what the "safe" word below declares)
   try { ChromeUtils.registerWindowActor("Ment2kPdf", { child: { esModuleURI: BASE + "pdf.sys.mjs", events: { DOMContentLoaded: {} } }, allFrames: true, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("PDF bar", e); }
@@ -353,6 +393,6 @@ export function begin(dir, own) {
     const url = "chrome://places/locale/places.properties", t = readText(url).replace(/^(\w+)=.*$/gm, (l, k) => Object.hasOwn(words, k) ? k + "=" + words[k] : l);
     handle.push(Cc["@mozilla.org/addons/addon-manager-startup;1"].getService(Ci.amIAddonManagerStartup).registerChrome(Services.io.newFileURI(file(dir + "/chrome.manifest")), [["override", url, "data:text/plain;charset=utf-8," + encodeURIComponent(t)]]));
   } catch (e) { err("folder names", e); }
-  const watch = { observe(s, topic) { try { if (topic == "browser-delayed-startup-finished") { keysAndTabs(s); menus(s); contextMenu(s); padlock(s); names(s); letters(s); paths(s); if (s.PrintUtils?.getPrintSettings) pageSetup(s); if (!watching) { watching = true; downloads(s).catch(e => err("downloads", e)); } } else ready(s); } catch (e) { err(topic, e); } } };
+  const watch = { observe(s, topic) { try { if (topic == "browser-delayed-startup-finished") { keysAndTabs(s); menus(s); contextMenu(s); padlock(s); names(s); bars(s); letters(s); paths(s); if (s.PrintUtils?.getPrintSettings) pageSetup(s); if (!watching) { watching = true; downloads(s).catch(e => err("downloads", e)); } } else ready(s); } catch (e) { err(topic, e); } } };
   Services.obs.addObserver(watch, "chrome-document-interactive"); Services.obs.addObserver(watch, "content-document-interactive"); Services.obs.addObserver(watch, "browser-delayed-startup-finished");
 }

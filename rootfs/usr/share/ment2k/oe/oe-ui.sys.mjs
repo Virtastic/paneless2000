@@ -233,6 +233,7 @@ export const UI = {
       }
     };
     const set = on => {
+      on ||= OE.cuesAlways();                 // that setting is cleared
       if (root.hasAttribute("oe-keys") == on) return;
       root.toggleAttribute("oe-keys", on);
       for (const b of doc.querySelectorAll("menubar, menupopup[state=open]")) paint(b);
@@ -243,6 +244,8 @@ export const UI = {
     win.addEventListener("DOMMenuBarInactive", () => set(false), true);
     win.addEventListener("popupshowing", e => { if (e.target.localName == "menupopup") { paint(e.target); win.requestAnimationFrame(() => paint(e.target)); } });
     for (const b of doc.querySelectorAll("menubar")) { paint(b); win.setTimeout(() => paint(b), 0); }
+    set(false);
+    win.addEventListener("activate", () => set(false));
   },
 
   // ---- keyboard. keys: [[key, "SCA" modifiers, command]...] (from the original accelerator tables)

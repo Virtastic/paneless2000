@@ -1,0 +1,96 @@
+    1 System Properties
+    2 Shows system properties and network identification information. Sets startup and recovery options, environment variables, and application performance options.
+    4 (Debug)
+    5 %s KB RAM
+    6 Total paging file size for all disk volumes:  %s MB
+    7 Connecting to Windows Management...
+    8 Cannot connect to Windows Management on the requested computer. You may not have sufficient permission to start or access the Windows Management service. Please contact your System Administrator.
+    9 System Properties
+  110 CMProps
+  114 CMSnapin Description
+  115 Microsoft Corporation
+  116 2.0
+  214 Please enter a value between 0 and 999 seconds. 
+  221 You are not logged onto the Windows workstation as a member of the user group that has the right to view the workstation's Virtual Memory settings.
+  222 You must be logged onto this system as an Administrator to change the Virtual Memory settings.
+  223 Incorrect value.  Enter an initial page file size between 2 and the free space available on the drive.
+  224 Incorrect value.  Enter a maximum page file size that is greater than or equal to the initial page file size, and less than %s MB.
+  225 There is not enough space on this drive for the paging file size specified.  Please enter a smaller number or free some disk space.
+  226 Drive %s is too small for the maximum paging file size specified.  Please enter a smaller number.
+  227 Could not read the current virtual memory settings.
+  228 MB
+  229 Cannot change Boot.ini file.  Operating System and Timeout changes will not be saved.
+  230 Drive %s does not have enough free space for the maximum paging file size specified.  If you continue with this setting, the paging file will only grow to the size of the available free space.
+  232 You are not logged onto the Windows workstation as a member of the user group that has the right to view the workstation's Recovery settings.
+  234 An error occured while saving the changes.  Some changes will not be remembered.
+  235 Another file exists with the filename "%s".  Do you wish to overwrite the existing file with a page file?
+  236 There is not enough space on this drive to create the page file size specified.  At least %s Megabytes of free disk space must be left after the page file is created.  Specify a smaller page file size or free some disk space.
+  237 There is not enough free space on the boot drive to enable crash recovery.  At least %s Megabytes of free space on drive %s are needed.  Please free up some disk space and try again.
+  238 The Recovery options you chose require that the initial pagefile size on volume %s be at least %s megabytes.  Should the initial pagefile size be changed now?
+  239 If the pagefile on volume %s has an initial size of less than %s megabytes, then the system may not be able to create a debugging information file if a STOP error occurs. Continue anyway?
+  240 If you want to write debugging information to a file, you must enter a filename.
+  241 Debugging information can be written only to local, writable disk drives.  Please specify a path on a local disk drive.
+  242 The debugging information file path may be invalid or is currently inaccessible.  Do you wish to change it?
+  243 The path for the debugging information file is too long.  Please specify a path that is less than %ld characters.
+  244 The debugging information file path must be a fully qualified path such as c:\\windir\\memory.log
+  245 To increase the registry size limit by the amount specified, a bigger paging file is needed.  The paging file size will be increased.
+  246 There is not enough space on the drives to set the registry size limit specified.  Specify a smaller registry size limit or free some disk space.
+  247 The registry size limit must be larger than the current size of the registry.  Specify a larger registry size limit.
+  248 Windows cannot send administrative alerts unless the Alerter service is running. \n\nStart the  Alerter service on the target computer.
+  249 The %s file can not be opened.  Operating System and Timeout settings can not be changed.
+  250 Incorrect value. Enter an integer value for the initial page file size.
+  251 Incorrect value. Enter an integer value for the maximum page file size.
+  252 The changes you have made require you to reboot the computer before they can take effect.\n\nIt is recommended that you inform all users connected to this computer that it will be rebooted.
+  260 Variable
+  261 Value
+  262 You have modified the user's variables. Would you like to save the changes before switching to another user?
+  263 You have deleted too many variables without 'Applying'. Apply your deletions before continuing to delete more variables.
+  420 New System Variable
+  421 Edit System Variable
+  422 New User Variable
+  423 Edit User Variable
+  424 Error while trying to shutdown the computer: %x
+  425 WMI Error [Computer Management Properties]
+  718 * Unknown *
+  719 WORKGROUP
+  720 The following error occurred while attempting to read domain membership information:
+  721 Network Identification
+  722 Member of workgroup:
+  723 Member of domain:
+  724 The name "%1" does not conform to Internet Domain Name Service specifications, although it is a legal Microsoft name.
+  725 The syntax of the domain name "%1" is incorrect.  DNS names may contain letters (a-z, A-Z), numbers (0-9), and hyphens, but no spaces.  Periods (.) are used to separate domains.  Example: domain-1.microsoft.com.
+  726 The DNS name "%1" is too long.  The name may not be longer than %2!d! characters.
+  727 The new computer name "%1" is too long.  The name may not be longer than %2!d! characters.
+  728 The new computer name entered is not properly formatted.  This name may contain letters (a-z, A-Z), numbers (0-9), and hyphens (-), but no spaces, periods (.), or underscores (_).
+  729  The following error occurred validating the name "%1".
+  730 The following error occurred attempting to join the domain "%1":
+  731 The following error occurred attempting to change the computer name to "%1":
+  732 The following error occurred attempting to change the computer name to "%1": (The domain "%2" was joined under the old computer name "%3")
+  733 The following error occurred attempting to change the Primary Domain DNS name of this computer to "%1":
+  734 The following error occurred attempting to unjoin the domain "%1":
+  735 The following error occurred attempting to join the workgroup "%1":
+  736 The following error occurred attempting to rename the computer to "%1":
+  737 This computer was disjoined from the domain "%1", but the computer account could not be removed.
+  738 You must reboot this computer for the name change to take effect.
+  739 Welcome to the %1 workgroup.
+  740 Welcome to the %1 domain.
+  741 You must reboot this computer for the changes to take effect.
+  742 You can change the name and the membership of this computer. Changes may affect access to network resources.
+  743 You can change the name this computer.  You must install networking before you can change this computer's domain membership.
+  744 Enter the name and password of an account with permission to rename this computer in the domain.
+  745 The NetBIOS name of the computer is limited to %1!d! bytes.  The NetBIOS name will be truncated to "%2".
+  746 The computer name "%1" contains one or more non-standard characters.  Standard characters include letters (A-Z, a-z), digits (0-9), and hyphens (-).  Using a non-standard name will prevent other users from finding your computer on the network, unless your network is using the Microsoft DNS Server.  Do you want to use this non-standard name?
+  747 Cannot save new computer description
+  748 WMI connection lost. You're changes cannot be applied.
+  749 Cant access virtual memory information.
+10000 %s bytes
+10001 %sKB
+10002 %sMB
+10003 %sGB
+10004 %sTB
+10005 %sPB
+10006 %sEB
+10007 MB
+10008 <unavailable>
+10009 System Settings Change
+10010 You must restart the computer before the new settings will take effect.\n\nDo you want to restart the computer now?

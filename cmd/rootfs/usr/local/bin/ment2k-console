@@ -24,6 +24,7 @@
 # Usage: ment2k-console [--title TITLE] [--working-directory DIR] [--min|--max] [-x|-e CMD [ARGS...]]
 #   With no command it runs the command interpreter (/usr/local/lib/ment2k/cmd/cmd-shell).
 import configparser
+import ment2k_scheme
 import ctypes
 import os
 import shlex
@@ -52,15 +53,12 @@ EDGE = 2            # sunken client edge
 SBW = 16            # scrollbar width
 BTN_W, BTN_H = 16, 14
 
-FACE = (0xD4, 0xD0, 0xC8)
-WHITE = (0xFF, 0xFF, 0xFF)
-SHADOW = (0x80, 0x80, 0x80)
-DKSHADOW = (0x40, 0x40, 0x40)
-BLACK = (0, 0, 0)
-ACTIVE = ((0x0A, 0x24, 0x6A), (0xA6, 0xCA, 0xF0))
-INACTIVE = ((0x80, 0x80, 0x80), (0xC0, 0xC0, 0xC0))
-TEXT_ACTIVE = WHITE
-TEXT_INACTIVE = FACE
+# the frame has the colours of Display > Appearance; the text inside is the console's own
+FACE, WHITE, SHADOW, DKSHADOW, BLACK, TEXT_ACTIVE, TEXT_INACTIVE = (ment2k_scheme.color(n, 255) for n in (
+    "ButtonFace", "ButtonHilight", "ButtonShadow", "ButtonDkShadow", "ButtonText", "TitleText", "InactiveTitleText"))
+ACTIVE = (ment2k_scheme.color("ActiveTitle", 255), ment2k_scheme.color("GradientActiveTitle", 255))
+INACTIVE = (ment2k_scheme.color("InactiveTitle", 255), ment2k_scheme.color("GradientInactiveTitle", 255))
+PAPER = ment2k_scheme.color("Window", 255)
 
 # The 16 console colours in Windows order (index = IRGB with B as bit 0)
 WINCOLORS = ["000000", "000080", "008000", "008080", "800000", "800080", "808000", "C0C0C0",
@@ -447,7 +445,8 @@ def arrow_pointer():
     "text" is the arrow (/usr/share/icons/...-Console); the fields of the settings windows ask for "xterm" (text_pointer)"""
     st, d = Gtk.Settings.get_default(), Gdk.Display.get_default()
     name = st.get_property("gtk-cursor-theme-name") or ""
-    if hasattr(d, "set_cursor_theme") and os.path.isdir("/usr/share/icons/%s-Console/cursors" % name):
+    if hasattr(d, "set_cursor_theme") and any(os.path.isdir("%s/%s-Console/cursors" % (p, name)) for p in (
+            os.path.expanduser("~/.icons"), "/usr/share/icons")):        # ~/.icons: with "Enable pointer shadow"
         d.set_cursor_theme(name + "-Console", d.get_default_cursor_size())        # real pixels, the 2x included
 
 
@@ -1637,7 +1636,7 @@ class W2kSpin(Gtk.Fixed):
         # measured: 45x20 field; buttons 15x8 at (28, 2) and (28, 10); 1 px face + 1 px white
         # to their right; arrows 3x2 at (+6, +3)
         W, H = self.w, self.h
-        fill(cr, WHITE if self.get_sensitive() else FACE, 0, 0, W, H)
+        fill(cr, PAPER if self.get_sensitive() else FACE, 0, 0, W, H)
         bevel(cr, 0, 0, W, H, SHADOW, WHITE, DKSHADOW, FACE)
         bx = W - 2 - 15
         for name, by in (("up", 2), ("down", 10)):

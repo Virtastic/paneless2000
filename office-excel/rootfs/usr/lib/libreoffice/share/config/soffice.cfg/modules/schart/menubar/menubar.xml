@@ -84,7 +84,7 @@
    <menu:menuitem menu:id=".uno:InputLineVisible" menu:label="~Formula Bar" menu:style="text"/>
    <menu:menuitem menu:id=".uno:StatusBarVisible" menu:label="~Status Bar" menu:style="text"/>
    <menu:menuseparator/>
-   <menu:menuitem menu:id=".uno:PageFormatDialog" menu:label="~Header and Footer..." menu:style="text"/>
+   <menu:menuitem menu:id="ment2k.office:HeaderFooter" menu:label="~Header and Footer..." menu:style="text"/>
    <menu:menuitem menu:id=".uno:ShowAnnotations" menu:label="~Comments" menu:style="text"/>
    <menu:menuseparator/>
    <menu:menuitem menu:id=".uno:NoChartSized" menu:label="Sized with ~Window" menu:style="text"/>
@@ -109,6 +109,7 @@
      <menu:menuitem menu:id=".uno:DefineName" menu:label="~Define..." menu:style="text"/>
      <menu:menuitem menu:id=".uno:InsertName" menu:label="~Paste..." menu:style="text"/>
      <menu:menuitem menu:id=".uno:CreateNames" menu:label="~Create..." menu:style="text"/>
+     <menu:menuitem menu:id=".uno:ApplyNames" menu:label="~Apply..." menu:style="text"/>
      <menu:menuitem menu:id=".uno:DefineLabelRange" menu:label="~Label..." menu:style="text"/>
     </menu:menupopup>
    </menu:menu>
@@ -195,9 +196,6 @@
    <menu:menuitem menu:id=".uno:View3D" menu:label="3-D ~View..." menu:style="text"/>
    <menu:menuitem menu:id="ment2k.office:Chart?Front" menu:label="Bring to Fron~t" menu:style="text"/>
    <menu:menuitem menu:id="ment2k.office:Chart?Back" menu:label="Send to Bac~k" menu:style="text"/>
-   <menu:menuseparator/>
-   <menu:menuitem menu:id=".uno:InsertMenuYErrorBars" menu:label="Y ~Error Bars..." menu:style="text"/>
-   <menu:menuitem menu:id=".uno:InsertMenuXErrorBars" menu:label="~X Error Bars..." menu:style="text"/>
   </menu:menupopup>
  </menu:menu>
  <menu:menu menu:id=".uno:WindowList" menu:label="~Window">
@@ -212,7 +210,7 @@
   <menu:menupopup>
    <menu:menuitem menu:id=".uno:HelpIndex" menu:label="Microsoft Excel ~Help"/>
    <menu:menuseparator/>
-   <menu:menuitem menu:id=".uno:ExtendedHelp" menu:label="What's ~This?"/>
+   <menu:menuitem menu:id="ment2k.office:WhatsThis" menu:label="What's ~This?"/>
    <menu:menuitem menu:id=".uno:NoOfficeWeb" menu:label="Office on the ~Web" menu:style="text"/>
    <menu:menuseparator/>
    <menu:menuitem menu:id=".uno:About" menu:label="~About Microsoft Excel" menu:style="text"/>

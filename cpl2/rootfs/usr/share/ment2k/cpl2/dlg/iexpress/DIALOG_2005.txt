@@ -1,0 +1,7 @@
+DIALOG 0,0 276x140 style=90c800c4 title='IExpress Wizard' font=MS Shell Dlg 8
+  STATIC             id=2100     0,   0   80x140  style=5000120e ex=00000000 '#2200'
+  STATIC             id=2101    92,   0  154x27   style=50020000 ex=00000000 'Packaged files'
+  STATIC             id=65535   92,  20  184x24   style=50020000 ex=00000000 'Create a list of files that you want in your compressed package.'
+  SysListView32      id=2113    92,  44  184x75   style=50030001 ex=00000000 'LV_files'
+  BUTTON             id=2114    92, 126   50x14   style=50030000 ex=00000000 '&Add'
+  BUTTON             id=2115   148, 126   50x14   style=50010000 ex=00000000 '&Remove'

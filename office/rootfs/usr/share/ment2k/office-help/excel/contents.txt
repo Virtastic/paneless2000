@@ -1,0 +1,301 @@
+# made by office/tools/make-help.py
+Microsoft Excel Help|start.htm
+Creating, Opening, and Saving Files
+  Create a new workbook|new.htm
+  Open a workbook|open.htm
+  Save a workbook|save.htm
+  Save a workbook as a Web page|web.htm
+  See or change the properties of a workbook|properties.htm
+Working with Data on Worksheets
+  Enter data in cells|enter.htm
+  Select cells, rows, and columns|selectcells.htm
+  Fill in a series of numbers or dates|fill.htm
+  Insert or delete cells, rows, and columns|rows.htm
+  Work with several worksheets|sheets.htm
+  Keep headings in sight while you scroll|freeze.htm
+Typing and Editing
+  Undo a mistake|undo.htm
+  Move or copy|copy.htm
+  Find and replace|find.htm
+  Check spelling|spelling.htm
+Calculating
+  Enter a formula|formula.htm
+  Use a function|function.htm
+  Refer to cells that stay the same when a formula is copied|references.htm
+  Give names to cells|names.htm
+  Correct an error in a formula|errors.htm
+  Find the value that gives a certain result|goalseek.htm
+Formatting Worksheets
+  Change the look of cells and numbers|format.htm
+  Change column width and row height|width.htm
+  Use a finished format, a style, or a format with conditions|autoformat.htm
+Printing
+  Print a worksheet|print.htm
+  Set up the pages|pagesetup.htm
+Charts
+  Create a chart|chart.htm
+  Change a chart|chartchange.htm
+Lists and Data
+  Sort a list|sort.htm
+  Show only some rows of a list|filter.htm
+  Add subtotals, and group rows|subtotals.htm
+  Allow only certain values in cells|validation.htm
+  Summarize a list with a PivotTable report|pivot.htm
+  Get data from a text file|textfile.htm
+Pictures and Objects
+  Insert a picture from the Clip Gallery|clipart.htm
+  Insert a picture from a file|picture.htm
+  Insert an object from another program|object.htm
+  Insert a hyperlink|hyperlink.htm
+Working Together
+  Protect a worksheet or workbook|protect.htm
+  Keep track of changes, and write comments|changes.htm
+Changing the Way Excel Works
+  Change menus, toolbars, and shortcut keys|customize.htm
+  Change settings in Excel|options.htm
+  Run a macro|macros.htm
+  Shortcut keys|keys.htm
+Function Reference
+  Financial
+    DB|fn_db.htm
+    DDB|fn_ddb.htm
+    FV|fn_fv.htm
+    IPMT|fn_ipmt.htm
+    IRR|fn_irr.htm
+    MIRR|fn_mirr.htm
+    NPER|fn_nper.htm
+    NPV|fn_npv.htm
+    PMT|fn_pmt.htm
+    PPMT|fn_ppmt.htm
+    PV|fn_pv.htm
+    RATE|fn_rate.htm
+    SLN|fn_sln.htm
+    SYD|fn_syd.htm
+    VDB|fn_vdb.htm
+  Date & Time
+    DATE|fn_date.htm
+    DATEVALUE|fn_datevalue.htm
+    DAY|fn_day.htm
+    DAYS360|fn_days360.htm
+    HOUR|fn_hour.htm
+    MINUTE|fn_minute.htm
+    MONTH|fn_month.htm
+    NOW|fn_now.htm
+    SECOND|fn_second.htm
+    TIME|fn_time.htm
+    TIMEVALUE|fn_timevalue.htm
+    TODAY|fn_today.htm
+    WEEKDAY|fn_weekday.htm
+    YEAR|fn_year.htm
+  Math & Trig
+    ABS|fn_abs.htm
+    ACOS|fn_acos.htm
+    ACOSH|fn_acosh.htm
+    ASIN|fn_asin.htm
+    ASINH|fn_asinh.htm
+    ATAN|fn_atan.htm
+    ATAN2|fn_atan2.htm
+    ATANH|fn_atanh.htm
+    CEILING|fn_ceiling.htm
+    COMBIN|fn_combin.htm
+    COS|fn_cos.htm
+    COSH|fn_cosh.htm
+    DEGREES|fn_degrees.htm
+    EVEN|fn_even.htm
+    EXP|fn_exp.htm
+    FACT|fn_fact.htm
+    FLOOR|fn_floor.htm
+    INT|fn_int.htm
+    LN|fn_ln.htm
+    LOG|fn_log.htm
+    LOG10|fn_log10.htm
+    MDETERM|fn_mdeterm.htm
+    MINVERSE|fn_minverse.htm
+    MMULT|fn_mmult.htm
+    MOD|fn_mod.htm
+    ODD|fn_odd.htm
+    PI|fn_pi.htm
+    POWER|fn_power.htm
+    PRODUCT|fn_product.htm
+    RADIANS|fn_radians.htm
+    RAND|fn_rand.htm
+    ROMAN|fn_roman.htm
+    ROUND|fn_round.htm
+    ROUNDDOWN|fn_rounddown.htm
+    ROUNDUP|fn_roundup.htm
+    SIGN|fn_sign.htm
+    SIN|fn_sin.htm
+    SINH|fn_sinh.htm
+    SQRT|fn_sqrt.htm
+    SUBTOTAL|fn_subtotal.htm
+    SUM|fn_sum.htm
+    SUMIF|fn_sumif.htm
+    SUMPRODUCT|fn_sumproduct.htm
+    SUMSQ|fn_sumsq.htm
+    SUMX2MY2|fn_sumx2my2.htm
+    SUMX2PY2|fn_sumx2py2.htm
+    SUMXMY2|fn_sumxmy2.htm
+    TAN|fn_tan.htm
+    TANH|fn_tanh.htm
+    TRUNC|fn_trunc.htm
+  Statistical
+    AVEDEV|fn_avedev.htm
+    AVERAGE|fn_average.htm
+    AVERAGEA|fn_averagea.htm
+    BETADIST|fn_betadist.htm
+    BETAINV|fn_betainv.htm
+    BINOMDIST|fn_binomdist.htm
+    CHIDIST|fn_chidist.htm
+    CHIINV|fn_chiinv.htm
+    CHITEST|fn_chitest.htm
+    CONFIDENCE|fn_confidence.htm
+    CORREL|fn_correl.htm
+    COUNT|fn_count.htm
+    COUNTA|fn_counta.htm
+    COUNTBLANK|fn_countblank.htm
+    COUNTIF|fn_countif.htm
+    COVAR|fn_covar.htm
+    CRITBINOM|fn_critbinom.htm
+    DEVSQ|fn_devsq.htm
+    EXPONDIST|fn_expondist.htm
+    FDIST|fn_fdist.htm
+    FINV|fn_finv.htm
+    FISHER|fn_fisher.htm
+    FISHERINV|fn_fisherinv.htm
+    FORECAST|fn_forecast.htm
+    FREQUENCY|fn_frequency.htm
+    FTEST|fn_ftest.htm
+    GAMMADIST|fn_gammadist.htm
+    GAMMAINV|fn_gammainv.htm
+    GAMMALN|fn_gammaln.htm
+    GEOMEAN|fn_geomean.htm
+    GROWTH|fn_growth.htm
+    HARMEAN|fn_harmean.htm
+    HYPGEOMDIST|fn_hypgeomdist.htm
+    INTERCEPT|fn_intercept.htm
+    KURT|fn_kurt.htm
+    LARGE|fn_large.htm
+    LINEST|fn_linest.htm
+    LOGEST|fn_logest.htm
+    LOGINV|fn_loginv.htm
+    LOGNORMDIST|fn_lognormdist.htm
+    MAX|fn_max.htm
+    MAXA|fn_maxa.htm
+    MEDIAN|fn_median.htm
+    MIN|fn_min.htm
+    MINA|fn_mina.htm
+    MODE|fn_mode.htm
+    NEGBINOMDIST|fn_negbinomdist.htm
+    NORMDIST|fn_normdist.htm
+    NORMINV|fn_norminv.htm
+    NORMSDIST|fn_normsdist.htm
+    NORMSINV|fn_normsinv.htm
+    PEARSON|fn_pearson.htm
+    PERCENTILE|fn_percentile.htm
+    PERCENTRANK|fn_percentrank.htm
+    PERMUT|fn_permut.htm
+    POISSON|fn_poisson.htm
+    PROB|fn_prob.htm
+    QUARTILE|fn_quartile.htm
+    RANK|fn_rank.htm
+    RSQ|fn_rsq.htm
+    SKEW|fn_skew.htm
+    SLOPE|fn_slope.htm
+    SMALL|fn_small.htm
+    STANDARDIZE|fn_standardize.htm
+    STDEV|fn_stdev.htm
+    STDEVA|fn_stdeva.htm
+    STDEVP|fn_stdevp.htm
+    STDEVPA|fn_stdevpa.htm
+    STEYX|fn_steyx.htm
+    TDIST|fn_tdist.htm
+    TINV|fn_tinv.htm
+    TREND|fn_trend.htm
+    TRIMMEAN|fn_trimmean.htm
+    TTEST|fn_ttest.htm
+    VAR|fn_var.htm
+    VARA|fn_vara.htm
+    VARP|fn_varp.htm
+    VARPA|fn_varpa.htm
+    WEIBULL|fn_weibull.htm
+    ZTEST|fn_ztest.htm
+  Lookup & Reference
+    ADDRESS|fn_address.htm
+    AREAS|fn_areas.htm
+    CHOOSE|fn_choose.htm
+    COLUMN|fn_column.htm
+    COLUMNS|fn_columns.htm
+    GETPIVOTDATA|fn_getpivotdata.htm
+    HLOOKUP|fn_hlookup.htm
+    HYPERLINK|fn_hyperlink.htm
+    INDEX|fn_index.htm
+    INDIRECT|fn_indirect.htm
+    LOOKUP|fn_lookup.htm
+    MATCH|fn_match.htm
+    OFFSET|fn_offset.htm
+    ROW|fn_row.htm
+    ROWS|fn_rows.htm
+    TRANSPOSE|fn_transpose.htm
+    VLOOKUP|fn_vlookup.htm
+  Database
+    DAVERAGE|fn_daverage.htm
+    DCOUNT|fn_dcount.htm
+    DCOUNTA|fn_dcounta.htm
+    DGET|fn_dget.htm
+    DMAX|fn_dmax.htm
+    DMIN|fn_dmin.htm
+    DPRODUCT|fn_dproduct.htm
+    DSTDEV|fn_dstdev.htm
+    DSTDEVP|fn_dstdevp.htm
+    DSUM|fn_dsum.htm
+    DVAR|fn_dvar.htm
+    DVARP|fn_dvarp.htm
+  Text
+    CHAR|fn_char.htm
+    CLEAN|fn_clean.htm
+    CODE|fn_code.htm
+    CONCATENATE|fn_concatenate.htm
+    DOLLAR|fn_dollar.htm
+    EXACT|fn_exact.htm
+    FIND|fn_find.htm
+    FIXED|fn_fixed.htm
+    LEFT|fn_left.htm
+    LEN|fn_len.htm
+    LOWER|fn_lower.htm
+    MID|fn_mid.htm
+    PROPER|fn_proper.htm
+    REPLACE|fn_replace.htm
+    REPT|fn_rept.htm
+    RIGHT|fn_right.htm
+    SEARCH|fn_search.htm
+    SUBSTITUTE|fn_substitute.htm
+    T|fn_t.htm
+    TEXT|fn_text.htm
+    TRIM|fn_trim.htm
+    UPPER|fn_upper.htm
+    VALUE|fn_value.htm
+  Logical
+    AND|fn_and.htm
+    FALSE|fn_false.htm
+    IF|fn_if.htm
+    NOT|fn_not.htm
+    OR|fn_or.htm
+    TRUE|fn_true.htm
+  Information
+    CELL|fn_cell.htm
+    ERROR.TYPE|fn_error_type.htm
+    INFO|fn_info.htm
+    ISBLANK|fn_isblank.htm
+    ISERR|fn_iserr.htm
+    ISERROR|fn_iserror.htm
+    ISLOGICAL|fn_islogical.htm
+    ISNA|fn_isna.htm
+    ISNONTEXT|fn_isnontext.htm
+    ISNUMBER|fn_isnumber.htm
+    ISREF|fn_isref.htm
+    ISTEXT|fn_istext.htm
+    N|fn_n.htm
+    NA|fn_na.htm
+    TYPE|fn_type.htm
+Getting Help
+  Get help while you work|gethelp.htm

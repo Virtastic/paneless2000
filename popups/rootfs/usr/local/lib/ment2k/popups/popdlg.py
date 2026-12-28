@@ -202,10 +202,10 @@ def safe_to_remove(text, on_answer=None, parent=None):
     return d.popup()
 
 
-def message(title, text, kind='warning', buttons=(('OK', 'ok'),), default=0, on_answer=None, above=False, parent=None):
-    """A user32 MessageBox that does not block: returns the dialog; on_answer(id) runs when it closes."""
+def message(title, text, kind='warning', buttons=(('OK', 'ok'),), default=0, on_answer=None, above=False, parent=None, said=None):
+    """A user32 MessageBox that does not block: returns the dialog; on_answer(id) runs when it closes. said: a person's own words below the text, never changed"""
     from ment2k_words import plain
-    text = plain(text, asks=kind in ('question', 'info'))
+    text = plain(text, asks=kind in ('question', 'info')) + ('' if said is None else '\n\n' + said)
     d = Gtk.MessageDialog(transient_for=parent, message_type=getattr(Gtk.MessageType, kind.upper()),
                           buttons=Gtk.ButtonsType.NONE, text=text)
     d.set_title(title)

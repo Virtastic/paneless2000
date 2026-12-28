@@ -1,0 +1,8 @@
+DIALOG 0,0 294x154 style=50c00444 title='Create New Data Source' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  187x10   style=50020000 ex=00000000 'S&elect a type of data source:'
+  BUTTON             id=1569   100,  21  187x8    style=50000009 ex=00000000 '&File Data Source (Machine independent)'
+  BUTTON             id=1570   100,  33  187x10   style=50000009 ex=00000000 '&User Data Source (Applies to this machine only)'
+  BUTTON             id=1571   100,  45  187x10   style=50000009 ex=00000000 '&System Data Source (Applies to this machine only)'
+  STATIC             id=1573   107,  90  173x50   style=50020000 ex=00000000 ''
+  STATIC             id=65535  100,  82  187x65   style=50000012 ex=00000000 ''
+  STATIC             id=65535    0,   0   88x155  style=5000000e ex=00000000 '#1538'

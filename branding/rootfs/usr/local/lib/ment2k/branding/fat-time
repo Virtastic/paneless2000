@@ -1,0 +1,17 @@
+#!/usr/bin/python3 -I
+"""Tells the kernel the time zone of this computer. FAT disks (sticks, memory cards) keep local time without a zone, as Windows writes it; Ubuntu's kernel took it
+for Greenwich time: a file saved at 9:39 on a Windows computer showed 4:39 here, and one saved here was hours off there. The clock itself is not set."""
+import ctypes, sys, time
+
+
+class Zone(ctypes.Structure):
+    _fields_ = [('minuteswest', ctypes.c_int), ('dsttime', ctypes.c_int)]
+
+
+libc = ctypes.CDLL(None, use_errno=True)
+west = -time.localtime().tm_gmtoff // 60
+# The first call since the computer started moves the clock by the zone it is given (for computers whose clock runs on local time). systemd has made that call long
+# ago, with 0; it is made again so that ours can never be the first.
+for m in (0, west):
+    if libc.settimeofday(None, ctypes.byref(Zone(m, 0))):
+        sys.exit('fat-time: settimeofday: error %d' % ctypes.get_errno())

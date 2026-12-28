@@ -647,17 +647,15 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "**Setup's advanced pages look modern.** The normal pages match Windows 2000; disk encryption and own partitions use Ubuntu's installer.",
         "**Wi-Fi:** the windows for wireless networks follow those of Windows 2000 Service Pack 4. The list of networks to choose from and the Bluetooth "
         "windows are our own design, made from Windows 2000 parts: the original had none.",
-        "**Some items are only for show.** Directory Services Restore Mode in the F8 menu starts normally, and Active Desktop web "
-        "content is not available. `chkdsk` only reads.",
+        "**Some items are only for show.** Directory Services Restore Mode in the F8 menu starts normally. `chkdsk` only reads.",
         "**Linux programs you install later** appear in the Start menu too.",
     ]),
     H3("Known faults in build " + BUILD, "faults"),
     UL([
-        "**Office:** the menus inside an opened chart are LibreOffice's own, "
-        "and the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. In Tools > Options, a grey setting is one "
-        "that LibreOffice does not have.",
+        "**Office:** the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. A grey setting or command is one "
+        "that LibreOffice does not have. A few windows are still LibreOffice's: Compare and Merge Documents, comments, and Accept or Reject Changes in Excel. Help > What's This? is grey.",
         "**Outlook Express:** invitations to meetings are shown, but have no Accept and Decline buttons.",
-        "**Colour schemes:** all of Windows 2000's schemes are there and can be changed. Internet Explorer and Outlook Express follow after you start them again. In High Contrast Black, black strokes in Word's and Excel's button pictures cannot be seen.",
+        "**Colour schemes:** all of Windows 2000's schemes are there and can be changed. Internet Explorer, Outlook Express, Word, Excel and PowerPoint follow after you start them again.",
         "**Sharing folders:** checked between test computers only, not with a real Windows PC. Nothing is shared until you share something.",
         "**Log off and shut down:** Notepad and similar programs ask before unsaved text is lost. Not every program does, so save your work first.",
         "**Try-out from the stick:** the first Windows program or `.bat` file needs about 1.3 GB of memory. Install first if you want to use those.",
@@ -726,14 +724,14 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
     H3("Windows Update", "updates"),
     P("**Start > Windows Update** shows the real updates of Xubuntu and installs them. The Windows 2000 look is put back by itself after every update."),
     H3("A newer version of this Windows 2000, without installing again", "rollup"),
-    P("Improvements come as one file, for example `Windows2000-Update-21.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
+    P("Improvements come as one file, for example `Windows2000-Update-22.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
       "settings stay, and you don't need the USB stick."),
     P("Update 8 also takes off Discord and the Snap packages that nothing here uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. "
       "The other small programs that are missing from the new image stay on your computer until you remove them in Add/Remove Programs."),
     STEPS("rollup", [
         "Copy the file to the desktop, or open the stick it is on in My Computer. Plug in the charger and close your programs.",
         "Double-click the file. If **Windows 2000 Update Setup** opens first, click **Next**, then **Install**. Type your password when you are asked.",
-        "In the wizard, for example **Windows 2000 Service Pack 5**, click **Next**, leave **Archive Files** selected and click **Next** again. It takes one to three minutes.",
+        "In the wizard, for example **Windows 2000 Service Pack 6**, click **Next**, leave **Archive Files** selected and click **Next** again. It takes one to three minutes.",
         "Click **Finish**. The computer restarts.",
     ]),
     P("If the power fails meanwhile, start the computer again: Setup finishes its work before you can log on. To remove the update, use **Control Panel > Add/Remove "
@@ -752,7 +750,7 @@ section("9", "extras", "Extras", "Windows 2000 features that are off at first", 
         "Save your work and close your programs. Choose **Start > Shut Down > Hibernate**.",
         "Press the power button. You see \"Resuming Windows...\" and then **Computer Locked**.",
     ]),
-    P("If it starts normally instead, or something does not work after waking, untick the box. Hibernating asks for no password; waking up does. While a second user is logged on, Windows uses standby instead, and a lid that is set to Hibernate only locks. **Leave it off in a virtual machine:** with some virtual USB controllers it stops at \"Hibernating...\" and never turns off. Then only a restart helps, and unsaved work is lost. If a real laptop ever stops there, hold the power button for 10 seconds; the disk is not harmed. If the battery is taken out or runs empty while the laptop is waking up, what was open is lost, but the disk is not harmed."),
+    P("If it starts normally instead, or something does not work after waking, untick the box. Hibernating asks for no password; waking up does. While a second user is logged on, Windows uses standby instead, also when you close a lid that is set to Hibernate. **In a virtual machine** with some virtual USB controllers Windows says that it cannot hibernate and stays on. If a real laptop ever stops there, hold the power button for 10 seconds; the disk is not harmed. If the battery is taken out or runs empty while the laptop is waking up, what was open is lost, but the disk is not harmed."),
     H3("Encrypted files", "efs"),
     STEPS("efs", [
         "Right-click a folder and choose **Properties > Advanced**. Tick **Encrypt contents to secure data** and click **OK** twice.",

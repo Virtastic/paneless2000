@@ -8,8 +8,10 @@ import re
 import cairo
 from cplbase import (Gtk, GLib, Gdk, cpl, paint, surface, logical_size, pick_tab, edge, icon, list_view,
                      sunken, spawn, message, act)
+import cues
 import hwinfo
 import pointers
+import pointershadow
 import w2kdlg
 from w2kdlg import DlgPage, add_page, fit_sheet, S
 
@@ -310,6 +312,14 @@ def touchpads(devs):
     return out
 
 
+class NoScheme:
+    """In place of the list of schemes while the apps/ sheet saves: the pointers are set here, once."""
+
+    @staticmethod
+    def get_active_id():
+        return None
+
+
 class MouseProperties2(cpl.MouseProperties):
     """The apps/ sheet's settings code on main.cpl's own pages."""
     btn = None
@@ -318,11 +328,11 @@ class MouseProperties2(cpl.MouseProperties):
         super().__init__()
         old_pages = [self.notebook.get_nth_page(i) for i in range(self.notebook.get_n_pages())]
         accel, dct = self.speed.get_value(), self.dcs.get_value()
-        scheme = self.scheme.get_active_id()
-        self.active, self.own = scheme, {}
+        self.active, self.own = self.scheme.get_active_id() or 'default', {}
+        scheme = pointershadow.plain(self.active)                # NAME-Shadow is the scheme NAME with its shadow
         mine = dict(pointers.saved())
         themes = [(r[1], mine.get(r[1]) or SCHEMES.get(r[1], r[1])) for r in self.scheme.get_model()
-                  if r[1] not in pointers.OWN and not r[1].endswith('-Console') and (mine.get(r[1]) or SCHEMES.get(r[1], r[1]) or r[1] == scheme)]
+                  if r[1] not in pointers.OWN and not r[1].endswith(('-Console', pointershadow.END)) and (mine.get(r[1]) or SCHEMES.get(r[1], r[1]) or r[1] == scheme)]
         self.pick_scheme(scheme)
         clear_pages(self)
 
@@ -351,7 +361,8 @@ class MouseProperties2(cpl.MouseProperties):
         p.click(103, self.use_default)
         p.click(102, self.browse)
         self.pointer_buttons()
-        p.sensitive(114, False)                          # the cursor themes have their shadow drawn in
+        p.check(114, pointershadow.shadowed(self.active))
+        p.watch(self.changed, ids=(114,))
 
         p = self.mot = add_page(self, DlgPage('main', '103', custom={
             i: (lambda c, r=r: radio(c, r)) for i, (r, _) in zip((112, 113, 114, 115), self.acc)}))
@@ -359,7 +370,8 @@ class MouseProperties2(cpl.MouseProperties):
             p.w[cid].set_from_icon_name('ment2k-mouse-' + name, Gtk.IconSize.DND)
             p.w[cid].set_pixel_size(32)
             p.move_ctrl(cid, w=32, h=32)
-        p.sensitive(109, False)
+        p.check(109, cues.load()['snap'])
+        p.watch(self.changed, ids=(109,))
         self.speed = Slider(p.w[101], 10, lambda v: v, lambda n: max(0.1, float(n)), accel, self.changed)
 
         self.touch = touchpads(self.devs)
@@ -503,9 +515,12 @@ class MouseProperties2(cpl.MouseProperties):
         return yes
 
     def use(self, theme):
+        theme = pointershadow.themed(theme, self.ptr.check(114))
         cpl.xfq_set('xsettings', '/Gtk/CursorThemeName', 'string', theme)
         self.active = theme
+        act(['gsettings', 'set', 'org.mate.peripherals-mouse', 'cursor-theme', theme])      # the window frames' pointer
         self.show_now()
+        pointershadow.tidy(theme)
 
     def show_now(self):
         """Most windows show the root window's pointer, which nobody else changes before the next log on."""
@@ -533,7 +548,7 @@ class MouseProperties2(cpl.MouseProperties):
         except (OSError, ValueError) as err:
             return message(self, str(err), Gtk.MessageType.ERROR)
         if old:
-            if self.active == old:
+            if pointershadow.plain(self.active) == old:
                 self.use(theme)
             pointers.delete(old)
         self.ptr.combo(113, sorted([h for h in have if h[0] != old] + [(theme, name)], key=lambda h: (h[1] != '(None)', h[1].lower())))
@@ -544,7 +559,7 @@ class MouseProperties2(cpl.MouseProperties):
         if not self.ask('Confirm Scheme Removal', "Are you sure you want to completely remove the scheme '%s' from your system?" % name):
             return
         base = self.base
-        if self.active == theme:
+        if pointershadow.plain(self.active) == theme:
             self.use(base)
         self.scheme.remove(self.scheme.get_active())
         pointers.delete(theme)
@@ -552,17 +567,21 @@ class MouseProperties2(cpl.MouseProperties):
             self.scheme.set_active(0)
 
     def save(self):
-        super().save()
+        schemes, self.scheme = self.scheme, NoScheme
+        try:
+            super().save()
+        finally:
+            self.scheme = schemes
+        cues.put(snap=self.mot.check(109))
         for d, had in self.touch.items():               # xfsettingsd sets it now, at every logon and when the touchpad comes back
             for k in had:
                 cpl.xfq_set('pointers', '/%s/Properties/libinput_%s' % (cpl.xfce_dev_key(d), TOUCH[k].replace(' ', '_')), 'int', int(self.tch.check(k)))
         now = self.scheme.get_active_id()
         if now:
-            if now != self.active:
-                self.active = now
-                self.show_now()
+            if pointershadow.themed(now, self.ptr.check(114)) != self.active:
+                self.use(now)
             return
-        theme = pointers.OWN[self.active == pointers.OWN[0]]          # another name, or running programs keep the old pictures
+        theme = pointers.OWN[pointershadow.plain(self.active) == pointers.OWN[0]]          # another name, or running programs keep the old pictures
         try:
             pointers.write(theme, '', self.base, self.own, CURSORS)
         except (OSError, ValueError) as err:

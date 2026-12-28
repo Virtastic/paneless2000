@@ -2,8 +2,8 @@
 
 Pages, texts and pictures are the program's own (dlg/accwiz, img/accwiz-*). What a page asks for is set as soon as Next is clicked, in the
 same places as Accessibility Options, Mouse, Display and Taskbar Properties use; Cancel offers to put everything back as it was.
-Grey, as there: ShowSounds and extra keyboard help (no program here asks for them), MouseKeys by NUM LOCK (the X server has no such rule),
-inverting pointers (X pointers cannot invert), settings for new users (needs the administrator).
+Grey: MouseKeys by NUM LOCK (the X server has no such rule), inverting pointers (X pointers cannot invert), and for users who are no
+administrators the settings for the logon desktop and new users (they ask for the password, ment2k-access-helper).
 Saved settings (.acw) are a small text file of choices; everything read from one is checked against the lists below."""
 import configparser
 import json
@@ -13,7 +13,9 @@ from cplbase import Gtk, Gdk, GLib, DRY, act, cpl, run, run_live, xset, xfq, xbo
     fill, rgb, edge, no_aa, FACE, SELBG, SELTEXT, TEXT, WINDOW, WINTEXT, cairo
 import access
 import adapter
+import cues
 import mouse
+import pointershadow
 import w2kdlg
 from display import LookPreview, load_schemes
 from hdwwiz import text, _area, _white
@@ -96,6 +98,8 @@ def magnifier(on=None):
 def pointer_theme(theme=None):
     if theme is None:
         return xfq('xsettings', '/Gtk/CursorThemeName', 'default')
+    if theme == pointershadow.plain(theme):                                             # a scheme; NAME-Shadow is what Cancel puts back
+        theme = pointershadow.themed(theme, pointershadow.shadowed(pointer_theme()))
     xset('xsettings', '/Gtk/CursorThemeName', 'string', theme)
     size = Gtk.Settings.get_default().props.gtk_cursor_theme_size or 32
     act(['gsettings', 'set', 'org.mate.peripherals-mouse', 'cursor-theme', theme])      # the window frames' pointer
@@ -132,19 +136,21 @@ def read_settings():
         'left': left_handed(), 'speed': int(round(accel)), 'level': level,
         'bell': access.gs_get('visual-bell', 'false') == 'true',
         'timeout': trayconf.get('timeout', False), 'minutes': trayconf.number('timeout.minutes', 5),
+        'showsounds': cues.load()['sounds'], 'keyhelp': cues.load()['keyboard'],
     }
 
 
 DEFAULTS = {'scroll': 0, 'icons': 0, 'text': 0, 'colors': 'Windows Standard', 'pointer': POINTERS[1043], 'personalized': True,
             'magnifier': False, 'sticky': False, 'bounce': False, 'bouncedelay': access.BOUNCE, 'toggle': False, 'mouse': False,
-            'mousemax': 4, 'mousetime': 4, 'left': False, 'speed': 5, 'level': 2, 'bell': False, 'timeout': False, 'minutes': 5}
+            'mousemax': 4, 'mousetime': 4, 'left': False, 'speed': 5, 'level': 2, 'bell': False, 'timeout': False, 'minutes': 5,
+            'showsounds': False, 'keyhelp': False}
 RANGE = {'scroll': range(4), 'icons': range(3), 'text': range(2), 'bouncedelay': (500, 700, 1000, 1500, 2000), 'mousemax': range(9),
          'mousetime': range(9), 'speed': range(11), 'level': range(4), 'minutes': (5, 10, 15, 20, 25, 30),
          'colors': [n for _i, n in COLORS], 'pointer': list(POINTERS.values())}
 # what the last page and a program that asks "what changed" call them (strings 7000 on)
 NAMES = {'scroll': (7017, 7018), 'icons': (7015,), 'text': (7012,), 'colors': (7011,), 'pointer': (7016,), 'sticky': (7003,),
          'bounce': (7000,), 'bouncedelay': (7000,), 'toggle': (7004,), 'mouse': (7001,), 'mousemax': (7001,), 'mousetime': (7001,),
-         'left': (7010,), 'speed': (7013,), 'bell': (7005,), 'timeout': (7006,), 'minutes': (7006,)}
+         'left': (7010,), 'speed': (7013,), 'bell': (7005,), 'timeout': (7006,), 'minutes': (7006,), 'showsounds': (7008,), 'keyhelp': (7009,)}
 
 
 def apply_settings(new, old):
@@ -193,6 +199,8 @@ def apply_settings(new, old):
     for key, name in (('toggle', 'togglekeys'), ('timeout', 'timeout'), ('minutes', 'timeout.minutes')):
         if key in ch:
             log('would set tray.conf', name) if DRY else trayconf.put(name, ch[key])
+    if 'showsounds' in ch or 'keyhelp' in ch:
+        cues.put(sounds=new['showsounds'], keyboard=new['keyhelp'])
     if 'left' in ch:
         left_handed(ch['left'])
     if 'speed' in ch or 'level' in ch:
@@ -227,6 +235,8 @@ class Before:
             pointer_theme(self.s['pointer'])
         if now['bell'] != self.s['bell']:
             act(['gsettings', 'set', 'org.mate.Marco.general', 'visual-bell', 'true' if self.s['bell'] else 'false'])
+        if (now['showsounds'], now['keyhelp']) != (self.s['showsounds'], self.s['keyhelp']):
+            cues.put(sounds=self.s['showsounds'], keyboard=self.s['keyhelp'])
         if now['magnifier'] != self.s['magnifier']:
             magnifier(self.s['magnifier'])
         if now['left'] != self.s['left']:
@@ -489,7 +499,8 @@ PAGES = {'text': ('423', 8005, 8004), 'display': ('404', 3110, 3111), 'options':
          'toggle': ('186', 12, 13), 'keyhelp': ('187', 14, 15), 'mousekeys': ('183', 90, 91), 'mousekeys2': ('419', 8003, 91),
          'button': ('400', 94, 95), 'speed': ('425', 96, 97), 'timeout': ('417', 22, 23), 'default': ('176', 20, 21),
          'save': ('402', 24, 25), 'none': ('177', 4, 5)}
-YES_NO = {'sentry': 'bell', 'sticky': 'sticky', 'bounce': 'bounce', 'toggle': 'toggle', 'mousekeys': 'mouse'}      # 1077 Yes, 1111 No
+YES_NO = {'sentry': 'bell', 'sticky': 'sticky', 'bounce': 'bounce', 'toggle': 'toggle', 'mousekeys': 'mouse',
+          'sounds': 'showsounds', 'keyhelp': 'keyhelp'}                 # 1077 Yes, 1111 No
 WAYS = ((1006, ('scroll', 'icons', 'colors', 'pointer')), (1008, ('sentry', 'sounds')),
         (1007, ('sticky', 'bounce', 'bounce2', 'toggle', 'keyhelp', 'mousekeys', 'mousekeys2', 'pointer', 'button', 'speed')),
         (1009, ('timeout', 'default', 'save')))
@@ -535,9 +546,6 @@ class AccessibilityWizard(Wizard):
             self.stack.add_named(Inside(title, sub, d), name)
         for name, key in YES_NO.items():
             p[name].check(1077 if self.st[key] else 1111, True)
-        for name in ('sounds', 'keyhelp'):                          # no program here would do it
-            p[name].check(1111, True)
-            p[name].sensitive(1077, False)
         p['text'].check(1118 if self.st['magnifier'] else 1117 if self.st['text'] else 1116, True)
         p['scroll'].check(1123 + self.st['scroll'], True)
         p['icons'].check(1120 + self.st['icons'], True)
@@ -597,7 +605,7 @@ class AccessibilityWizard(Wizard):
         d.sensitive(1038, self.st['timeout'])
         d = p['default']
         d.check(1043, True)
-        d.sensitive(1000, False)
+        d.sensitive(1000, access.administrator())
         p['save'].click(1048, self.save_settings)
 
         last = Outside('109', custom={7050: self.link})
@@ -847,8 +855,20 @@ class AccessibilityWizard(Wizard):
             self.put(speed=int(round(d.w[1105].get_value())))
         elif n == 'timeout':
             self.put(timeout=d.check(1037), minutes=int(d.w[1038].get_active_id() or 5))
+        elif n == 'default' and d.check(1000):
+            wrong = access.push(self.everything(), 'logon', 'newusers')
+            if wrong != '':                                 # None: the question was cancelled
+                if wrong:
+                    self.box(wrong, Gtk.MessageType.ERROR, Gtk.ButtonsType.OK)
+                return None
         w = self.way()
         return w[w.index(n) + 1] if n in w and w.index(n) + 1 < len(w) else 'finish'
+
+    def everything(self):
+        """The settings of Accessibility Options as they are now, those the wizard does not show among them"""
+        sheet = access.AccessibilityOptions.settings()
+        sheet['latch'], sheet['twokeys'] = (True if sheet[k] is None else sheet[k] for k in ('latch', 'twokeys'))
+        return sheet
 
     def on_cancel(self):
         if self.st == self.first and not self.mode0 or self.page == 'finish':

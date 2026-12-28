@@ -1,0 +1,10 @@
+DIALOG 0,0 346x178 style=80c800c0 title='Send Console Message' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   61x8    style=50020000 ex=00000000 '&Message:'
+  EDIT               id=900      7,  16  267x47   style=50a11044 ex=00000000 ''
+  STATIC             id=65535    7,  70  109x8    style=50020000 ex=00000000 'R&ecipients:'
+  SysListView32      id=901      7,  80  267x91   style=5001c219 ex=00000200 'List1'
+  BUTTON             id=1      289,  17   50x14   style=50010001 ex=00000000 '&Send'
+  BUTTON             id=2      289,  33   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=902    289,  49   50x14   style=40010000 ex=00000000 'Ad&vanced...'
+  BUTTON             id=903    289,  80   50x14   style=50010000 ex=00000000 '&Add...'
+  BUTTON             id=904    289,  99   50x14   style=50010000 ex=00000000 '&Remove'

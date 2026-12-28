@@ -6,8 +6,9 @@ from boxes import (Box, Inner, btn, group, fill_list, picked, Frame, Tabs, messa
                    fill, edge, rgb, BLACK, FACE, SHADOW, DKSHADOW, HILIGHT, WINDOW)
 from pages import head, text, check, radio, edit, combo, spin, lst, box, area, PALETTE
 import ment2k_menu
+from cplbase import SELBG, SELTEXT
 
-NAVY = (10, 36, 106)
+NAVY = (10, 36, 106)                            # what Windows Standard has: wordformat.py compares with it; drawn is SELBG, the scheme's
 WORD = 'Microsoft Word'
 
 
@@ -884,8 +885,8 @@ class ColorBox(Gtk.EventBox):
             fill(cr, W - 13 + i, H // 2 - 1 + i, 7 - 2 * i, 1, BLACK if on else SHADOW)
         ink = BLACK
         if self.has_focus() and self.owner.get_focus_visible():
-            fill(cr, 3, 3, W - 22, H - 6, NAVY)
-            ink = WINDOW
+            fill(cr, 3, 3, W - 22, H - 6, SELBG)
+            ink = SELTEXT
         if self.v == -1:
             lay = self.create_pango_layout('Automatic')
             tw, th = lay.get_pixel_size()
@@ -1114,7 +1115,7 @@ class Font(Sheet):
         if v('hidden'):
             return
         c = self.color.v if self.color.v not in (None, -1) else 0
-        ink = (c >> 16, c >> 8 & 255, c & 255)
+        ink = (c >> 16, c >> 8 & 255, c & 255) if c else BLACK             # automatic: white where the paper is black
         cr.save()
         cr.rectangle(1, 1, W - 2, H - 2); cr.clip()
 

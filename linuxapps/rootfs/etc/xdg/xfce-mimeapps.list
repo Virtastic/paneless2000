@@ -19,6 +19,10 @@ application/x-ms-msc=ment2k-mmc.desktop
 application/x-msinfo=ment2k-msinfo32.desktop
 application/x-kword=msoffice-winword.desktop
 application/x-applix-word=msoffice-winword.desktop
+# Files of programs that are not there: Outlook's messages, Access databases, GIMP's pictures (ment2k-foreign)
+application/vnd.ms-outlook=ment2k-foreign-msg.desktop
+application/vnd.ms-access=ment2k-foreign-mdb.desktop
+image/x-xcf=ment2k-foreign-xcf.desktop
 # Text files: Notepad (its entry keeps the file name org.xfce.mousepad.desktop)
 text/plain=org.xfce.mousepad.desktop
 # Pictures: Imaging. Paint keeps .bmp

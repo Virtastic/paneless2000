@@ -75,6 +75,7 @@ Troubleshooting and Maintenance
     Local Security Settings|secpol.htm
     Group Policy|gpedit.htm
     Certificates|certmgr.htm
+    Data Sources (ODBC)|odbc.htm
     Registry Editor|regedit.htm
 Networking
   Connecting to a wireless network|wireless.htm

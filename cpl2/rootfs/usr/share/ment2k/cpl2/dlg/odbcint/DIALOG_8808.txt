@@ -1,0 +1,9 @@
+DIALOG 0,0 264x86 style=80c800c0 title='Set Connection Pooling Attributes' font=MS Shell Dlg 8
+  BUTTON             id=1      207,   7   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      207,  24   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=8812     7,   7  195x66   style=50000007 ex=00000000 'Static'
+  BUTTON             id=8809    14,  18  176x10   style=50000009 ex=00000000 '&Don\'t pool connections to this driver'
+  BUTTON             id=8810    14,  30  111x10   style=50000009 ex=00000000 '&Pool Connections to this driver'
+  STATIC             id=8814    25,  42  160x8    style=50020000 ex=00000000 '&Time that unused connections remain in the pool'
+  EDIT               id=8811    68,  52   54x14   style=50810080 ex=00000000 ''
+  STATIC             id=8815    25,  53   37x8    style=50020000 ex=00000000 'in seconds:'

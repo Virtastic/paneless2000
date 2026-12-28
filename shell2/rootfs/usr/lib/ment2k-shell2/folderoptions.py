@@ -12,6 +12,7 @@ import sys
 
 from w2kui import (Gtk, Gdk, GLib, Gio, Pango, W2KSheet as Sheet, button, group, sunken, label, message, Bitmap,
                    FolderOptions, FO_DEFAULTS, CheckList, xfq_set, have, type_name, explorer_modules)
+import ment2k_webdesk
 import openwith
 
 DIALOG_W = 380
@@ -36,7 +37,7 @@ ADVANCED = [
 ]
 
 
-# nothing here can do these: Linux has no NTFS compression mark, no "protected" files and no Active Desktop, and every folder
+# nothing here can do these: Linux has no NTFS compression mark, and no "protected" files, and every folder
 # window already runs in the one Explorer process
 NOT_HERE = ('show_compressed_color', 'hide_protected', 'separate_process')
 
@@ -391,8 +392,7 @@ class FolderOptionsSheet(Sheet):
         g, self.r_desktop = self.radio_group(
             'Active Desktop', ('fo-desktop-web', 'fo-desktop-classic'),
             ['_Enable Web content on my desktop', '_Use Windows classic desktop'],
-            1)
-        self.r_desktop[0].set_sensitive(False)
+            0 if ment2k_webdesk.load()['on'] else 1)
         p.pack_start(g, False, False, 0)
         g, self.r_web = self.radio_group(
             'Web View', ('fo-webview-on', 'fo-webview-off'),
@@ -773,6 +773,7 @@ class FolderOptionsSheet(Sheet):
     def save(self):
         fo = self.fo
         fo.set('general', 'active_desktop', self.r_desktop[0].get_active())
+        ment2k_webdesk.switch(self.r_desktop[0].get_active())
         fo.set('general', 'web_view', self.r_web[0].get_active())
         fo.set('general', 'browse_new_window', self.r_browse[1].get_active())
         fo.set('general', 'single_click', self.r_click[0].get_active())

@@ -1,0 +1,5 @@
+DIALOG 0,0 211x65 style=80c800c0 title='Add Recipients' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  105x8    style=50020000 ex=00000000 'R&ecipients'
+  EDIT               id=990      7,  17  140x39   style=50a100c4 ex=00000000 ''
+  BUTTON             id=1      154,  17   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      154,  34   50x14   style=50010000 ex=00000000 'Cancel'

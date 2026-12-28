@@ -1,0 +1,11 @@
+DIALOG 0,0 306x215 style=50c00040 title='Auditing' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   4   60x8    style=50020000 ex=00000000 'Auditing En&tries:'
+  SysListView32      id=2001     8,  15  292x99   style=5031000d ex=00000200 ''
+  BUTTON             id=2002     8, 117   62x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=2003    74, 117   62x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=2004   140, 117   62x14   style=50010000 ex=00000000 '&View/Edit...'
+  BUTTON             id=2005   206, 117   62x14   style=50010000 ex=00000000 'De&fault'
+  STATIC             id=65535    8, 136  292x1    style=50001000 ex=00000000 ''
+  EDIT               id=2007     8, 140  292x41   style=50000844 ex=00000000 ''
+  BUTTON             id=2006     4, 183  260x10   style=50012c03 ex=00000000 'Allow in&heritable auditing entries from parent to propagate to this object'
+  BUTTON             id=2008     4, 195  260x18   style=50012c03 ex=00000000 'Re&set auditing entries on all child objects and enable propagation of inheritable auditing entries.'

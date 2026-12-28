@@ -55,6 +55,8 @@ FONT_CSS = b"""
 .ment2k-dlgpage textview.w2k-bare, .ment2k-dlgpage textview.w2k-bare > text { border: none; border-image: none; background: none; box-shadow: none; min-height: 0; }
 """ + b''.join(b'.ment2k-dlgpage entry.w2k-bare%d { padding: 0 0 %dpx 0; }\n' % (n, n) for n in range(0, 21)) + b"""
 .ment2k-dlgpage entry.w2k-buddy { padding-right: 17px; }
+/* a read-only field with an edge is grey, as USER32 paints it (WM_CTLCOLORSTATIC) */
+.ment2k-dlgpage entry.w2k-readonly, .ment2k-dlgpage textview.w2k-readonly, .ment2k-dlgpage textview.w2k-readonly > text { background-color: #d4d0c8; }
 .ment2k-dlgpage checkbutton > check:disabled, .ment2k-dlgpage radiobutton > radio:disabled { -gtk-icon-shadow: none; }
 /* the theme leaves 1 px below every button; in a template the button fills its rectangle (75 x 23), the text stays where it was */
 .ment2k-dlgpage button.ment2k-button { margin-bottom: 0; padding-bottom: 1px; }
@@ -736,11 +738,14 @@ class DlgPage(Gtk.Fixed):
                 tv = Gtk.TextView()
                 tv.set_wrap_mode(Gtk.WrapMode.WORD)
                 tv.set_editable(not (c.style & 0x800))
-                if c.style & 0x800 and not (c.style & (WS_BORDER | WS_VSCROLL) or c.ex & 0x20200):       # no edge: plain text that can be copied
+                framed = c.style & WS_BORDER or c.ex & 0x20200
+                if c.style & 0x800:
+                    tv.get_style_context().add_class('w2k-readonly')
+                if c.style & 0x800 and not framed:                         # no edge: plain text that can be copied
                     tv.set_cursor_visible(False)
                     tv.get_style_context().add_class('w2k-bare')
                     sw = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.NONE)
-                    sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER)
+                    sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC if c.style & WS_VSCROLL else Gtk.PolicyType.NEVER)
                     sw.add(tv)
                     sw._w2k_text = True
                     return tv, sw
@@ -752,6 +757,8 @@ class DlgPage(Gtk.Fixed):
             e.set_width_chars(1)
             if c.style & 0x800:                                      # ES_READONLY
                 e.set_editable(False)
+                if e.get_has_frame():
+                    e.get_style_context().add_class('w2k-readonly')
             if c.style & 0x20:                                       # ES_PASSWORD
                 e.set_visibility(False)
             if c.style & 0x2000:                                     # ES_NUMBER

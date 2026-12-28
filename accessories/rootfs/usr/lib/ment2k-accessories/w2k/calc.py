@@ -1,5 +1,6 @@
 """Calculator - a pixel-faithful replica of Windows 2000 calc.exe (GTK3)."""
 import re
+import ment2k_scheme
 import sys
 from decimal import Decimal, InvalidOperation
 
@@ -54,6 +55,11 @@ SCI_GRID = [
 
 
 def label_color(lbl, sci):
+    """red, blue and purple; the button's text colour where the buttons are too dark for them (High Contrast Black)"""
+    return ment2k_scheme.color("ButtonText") if sum(ment2k_scheme.rgb("ButtonFace")) < 1.2 else key_color(lbl, sci)
+
+
+def key_color(lbl, sci):
     if lbl in ("Backspace", "CE", "Clear", "MC", "MR", "MS", "M+", "/", "*", "-", "+", "=",
                "Mod", "And", "Or", "Xor", "Lsh", "Not", "Int"):
         return RED

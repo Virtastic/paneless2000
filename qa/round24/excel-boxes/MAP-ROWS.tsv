@@ -1,0 +1,26 @@
+function	state	proof
++programs: Excel: Paste Function, function palette	works	[function] SUM typed and picked on the sheet, arguments of a cell changed, Undo; beside a real picture
++programs: Excel: Paste Special	works	[paste, more] values with Add, formats, skip blanks, transpose, Paste Link, column widths, Undo; beside a real picture
++programs: Excel: Insert, Delete (cells)	works	[insert_delete] shift right, shift up, whole row without a question, Undo; right click by hand
++programs: Excel: Go To, Go To Special	works	[goto] F5, Ctrl+G, reference, name; constants, blanks, last cell, formulas with errors
++programs: Excel: Find, Replace	works	[find, more] Find Next, match case, entire cells, in values, Replace All, Undo
++programs: Excel: Series	works	[series, more] growth, from one cell to a stop value, trend, months, AutoFill, Undo
++programs: Excel: Define, Create, Apply, Paste Name; Label Ranges	works	[names, saved] each used once, Undo of Define, names in .xls
++programs: Excel: Conditional Formatting, its Format Cells and Delete	works	[conditions, more] cell value, formula, bold, delete, Undo, .xls; beside a real picture
++programs: Excel: Data Validation (3 pages)	works	[validation] whole number between, list, input message, Undo, .xls
++programs: Excel: AutoFilter list, Custom, Top 10	works	[auto, more, saved] value from the list by keys, arrow by mouse, one own condition, All, Top 2, Bottom 25 Percent, off, Undo, .xls
++programs: Excel: Advanced Filter	works	[filters, more] in place, to another place, unique records, Undo
++programs: Excel: Subtotal	works	[subtotal, more] sum, page breaks, Remove All, Undo
++programs: Excel: Goal Seek, Goal Seek Status	works	[seek] OK, Cancel puts the old value back, Undo
++programs: Excel: Consolidate	works	[consolidate, more] two ranges by labels, links to another sheet, Undo
++programs: Excel: Convert Text to Columns (3 steps)	works	[columns, more] commas with text quotes and dates, fixed width, other destination, Undo
++programs: Excel: Protect and Unprotect Sheet, Workbook; Confirm Password	works	[protect, saved] password, wrong password refused, workbook on and off, sheet protection in .xls
++programs: Excel: Move or Copy	works	[sheets, more] copy, move, copy to a new book, Undo; right click on a sheet tab by hand
++programs: Excel: Clear > All, Insert > Worksheet, Backspace, column width of new sheets, =Sheet2!A1	works	[insert_delete, keys] at once, without a question; new sheets with columns of 64 pixels; Undo
++programs: Excel: Zoom box of the Standard toolbar	works	[zoom] number typed, list, keys back to the sheet
++programs: Excel: Chart Wizard (4 steps), Chart Type, Source Data	works	[chart, form, saved] line chart with other cells and a title, series removed, on a sheet of its own, type and cells of a finished chart, one Undo step, .xls; all types drawn and looked at; beside real pictures
++programs: Excel: Format Axis, Gridlines, Data Series, Data Point, Legend, Titles, Chart Area, Plot Area	works	[form] 11 changes on 9 pages, each with Undo and Redo; double click, Ctrl+1, LibreOffice's own commands (menu, toolbar, right click); .xls
++programs: Excel: Chart > Add Data	works	[chartmenu] a range with its label typed, the cells themselves in the chart, a wrong range refused, Esc, Undo and Redo, .xls
++programs: Excel: Chart > Add Trendline (Type, Options)	works	[chartmenu] linear, polynomial of order 3, moving average of another series, own name, forward, intercept, equation, R-squared, each with Undo and Redo; linear in .xls
++programs: Excel: Chart > 3-D View	works	[chartmenu] elevation, rotation, perspective typed, Apply, a wrong number refused, Undo and Redo, .xls; the arrows only looked at
++programs: Excel: X Error Bars page of a scatter or bubble chart	works	[chartmenu] 5 percent, .xls

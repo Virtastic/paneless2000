@@ -1,0 +1,5 @@
+DIALOG 0,0 294x154 style=50c00444 title='Create New Data Source' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  187x8    style=50020000 ex=00000000 '&Select a driver for which you want to set up a data source.'
+  SysListView32      id=1855   100,  21  187x105  style=50810007 ex=00000000 'List1'
+  BUTTON             id=1572   237, 133   50x14   style=50010000 ex=00000000 '&Advanced...'
+  STATIC             id=65535    0,   0   88x155  style=5000000e ex=00000000 '#1538'

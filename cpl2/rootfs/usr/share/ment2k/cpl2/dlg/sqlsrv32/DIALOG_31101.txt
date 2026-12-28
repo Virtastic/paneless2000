@@ -1,0 +1,12 @@
+DIALOG 0,0 322x140 style=90c800c4 title='' font=MS Shell Dlg 8
+  STATIC             id=65535    0,   0   80x140  style=5000100e ex=00000000 '#30100'
+  STATIC             id=65535   88,   2  231x16   style=50020000 ex=00000000 'How should SQL Server verify the authenticity of the login ID?'
+  BUTTON             id=30703   98,  19  223x10   style=50030009 ex=00000000 '&With Windows NT authentication using the network login ID.'
+  BUTTON             id=30704   98,  31  223x18   style=50002009 ex=00000000 'With &SQL Server authentication using a login ID and password entered by the user.'
+  STATIC             id=65535   88,  55  234x17   style=50020000 ex=00000000 'To change the network library used to communicate with SQL Server, click Client Configuration.'
+  BUTTON             id=30716  224,  73   80x14   style=50010000 ex=00000000 'Clien&t Configuration...'
+  BUTTON             id=30711   88,  91  212x18   style=50012003 ex=00000000 '&Connect to SQL Server to obtain default settings for the additional configuration options.'
+  STATIC             id=30719   88, 112   66x8    style=50020202 ex=00000000 '&Login ID:'
+  EDIT               id=30700  157, 110  147x12   style=50810080 ex=00000000 ''
+  STATIC             id=30720   88, 127   66x8    style=50020202 ex=00000000 '&Password:'
+  EDIT               id=30701  157, 125  147x12   style=508100a0 ex=00000000 ''

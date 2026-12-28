@@ -178,7 +178,7 @@ class PaneHeader(Gtk.DrawingArea):
     def _draw(self, w, cr):
         band(cr, self.get_allocated_width(), self.get_allocated_height())
         lo = self.create_pango_layout(self.title)
-        cr.set_source_rgb(0, 0, 0)
+        cr.set_source_rgb(*color("ButtonText"))
         cr.move_to(7, 4)
         from gi.repository import PangoCairo
         PangoCairo.show_layout(cr, lo)
@@ -189,7 +189,7 @@ class PaneHeader(Gtk.DrawingArea):
             elif self.hot:
                 D.raised_thin(cr, x, y, ww, hh)
         o = 1 if self.down else 0
-        cr.set_source_rgb(0, 0, 0)
+        cr.set_source_rgb(*color("ButtonText"))
         for i in range(7):
             for dx in (0, 1):
                 cr.rectangle(x + 4 + i + dx + o, y + 3 + i + o, 1, 1)
@@ -243,7 +243,7 @@ class PaneButton(Gtk.DrawingArea):
             cr.paint()
         if self.lay:
             from gi.repository import PangoCairo
-            cr.set_source_rgb(0, 0, 0)
+            cr.set_source_rgb(*color("ButtonText"))
             cr.move_to(24 + o, (H - self.lay.get_pixel_size()[1]) // 2 + o)
             PangoCairo.show_layout(cr, self.lay)
         return False

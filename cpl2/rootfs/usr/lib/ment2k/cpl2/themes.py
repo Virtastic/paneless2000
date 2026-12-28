@@ -9,6 +9,7 @@ import filecmp
 import glob
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -21,6 +22,8 @@ import mmsys
 import mouse
 import patterns
 import pointers
+import pointershadow
+import sixteen
 import themefile
 import w2kdlg
 import ment2k_scheme
@@ -111,7 +114,7 @@ def current():
     if pat or wall == PLAIN or style == '0' or not os.path.isfile(wall):
         wall, style = '', '0'
     saver = display.saver_query().get('Saver', 'none')
-    theme = cpl.xsetting('/Gtk/CursorThemeName', STANDARD_POINTERS)
+    theme = pointershadow.plain(cpl.xsetting('/Gtk/CursorThemeName', STANDARD_POINTERS))
     own = pointers.info(theme)
     names = {t: n for n, t in pointer_names().items()}
     roles = {k: v for k, v in (own or {'roles': {}})['roles'].items() if isinstance(v, str) and os.path.isfile(v)}
@@ -123,7 +126,7 @@ def current():
             'pointers': {k: file_place(roles.get(CURSOR[k], '')) for k in themefile.POINTERS},
             'pointer_scheme': names.get(theme) or names.get((own or {}).get('base'), ''),
             'sounds': {k: file_place(snd[SOUND[k]]) for k in themefile.SOUNDS if k in SOUND},
-            'icons': {k: (file_place(v[0]), v[1]) for k, v in state().get('icons', {}).items() if k in themefile.ICONS and os.path.isfile(v[0])}}
+            'icons': current_icons()}
 
 
 def with_ticks(t, now, on):
@@ -180,8 +183,38 @@ def own_icon(p):
 _pics = {}
 
 
+def plain_pictures(path):
+    """{size: picture} of a picture file; one of an icon theme brings its other sizes"""
+    from PIL import Image
+    m = re.fullmatch(r'(/usr/share/icons/[^/]+)/\d+x\d+(?:@2)?/(.+\.png)', path)
+    if m:
+        out = {}
+        for size in (16, 22, 24, 32, 48):
+            for k, dim in ((2, '%dx%d@2'), (1, '%dx%d')):
+                f = os.path.join(m[1], dim % (size, size), m[2])
+                if os.path.isfile(f):
+                    out[size * k] = Image.open(f).convert('RGBA')
+        return out
+    pb = GdkPixbuf.Pixbuf.new_from_file_at_size(path, 96, 96) if path.lower().endswith('.svg') else GdkPixbuf.Pixbuf.new_from_file(path)
+    side = max(pb.get_width(), pb.get_height())
+    if side > 256:
+        pb = GdkPixbuf.Pixbuf.new_from_file_at_size(path, 256, 256)
+        side = 256
+    pb = pb.add_alpha(False, 0, 0, 0)
+    im = Image.frombytes('RGBA', (pb.get_width(), pb.get_height()), pb.read_pixel_bytes().get_data(), 'raw', 'RGBA', pb.get_rowstride())
+    out = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+    out.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+    return {side: out}
+
+
 def icon_pictures(path, number):
-    """{size: picture} of an .ico file or of a program's icon"""
+    """{size: picture} of an .ico file, of a program's icon or of a picture"""
+    if (path, number) not in _pics and path.lower().endswith(('.png', '.svg', '.xpm', '.bmp')):
+        try:
+            _pics[path, number] = plain_pictures(path)
+        except (GLib.Error, OSError, ValueError) as e:
+            log('icon', path, e)
+            _pics[path, number] = {}
     if (path, number) not in _pics:
         import importlib.machinery
         import importlib.util
@@ -221,10 +254,15 @@ def icon_surface(name, icons, sf):
         return Gtk.IconTheme.get_default().load_surface(name, 32, sf, None, 0)
 
 
+def current_icons():
+    return {k: (file_place(v[0]), v[1]) for k, v in state().get('icons', {}).items() if k in themefile.ICONS and os.path.isfile(v[0])}
+
+
 def set_icons(icons):
     """ICONS: {name: (Place, number)}, what is not in it gets Windows' own picture back -> False if one of them is no icon"""
     theme = cpl.xsetting('/Net/IconThemeName', 'Win2K')
     root, ok, kept = os.path.join(GLib.get_user_data_dir(), 'icons', os.path.basename(theme)), True, {}
+    few = sixteen.on() and root == sixteen.ROOT             # "Show icons using all possible colors" is cleared
     if DRY:
         log('would set icons', icons)
         return True
@@ -234,12 +272,16 @@ def set_icons(icons):
         ok = ok and bool(pics or not got)
         for size in (16, 22, 24, 32, 48):
             for k in (1, 2):
-                f = os.path.join(root, '%dx%d%s' % (size, size, '@2' if k == 2 else ''), 'places', name + '.png')
+                rel = os.path.join('%dx%d%s' % (size, size, '@2' if k == 2 else ''), 'places', name + '.png')
+                f = os.path.join(root, rel)
                 if pics:
                     os.makedirs(os.path.dirname(f), exist_ok=True)
-                    sized(pics, size * k).save(f + '.new', 'PNG')
+                    im = sized(pics, size * k)
+                    (sixteen.reduce(im, k) if few else im).save(f + '.new', 'PNG')
                     os.replace(f + '.new', f)
-                elif os.path.exists(f):
+                elif few and os.path.lexists(os.path.join(sixteen.SYSTEM, rel)):
+                    sixteen.copy(rel)
+                elif os.path.lexists(f):
                     os.unlink(f)
         if pics:
             kept[name] = [got[0].path, got[1]]
@@ -254,6 +296,7 @@ def set_icons(icons):
 # ----------------------------------------------------------------------------- putting a theme into use
 def set_pointers(t):
     base = pointer_names().get(t.get('pointer_scheme', ''), STANDARD_POINTERS)
+    was = cpl.xsetting('/Gtk/CursorThemeName', STANDARD_POINTERS)
     roles = {CURSOR[k]: p.path for k, p in t['pointers'].items() if p.path}
     ok = True
     for r, f in list(roles.items()):
@@ -266,13 +309,14 @@ def set_pointers(t):
     if d and d['roles'] and all(roles.get(r) == f for r, f in d['roles'].items()) and set(roles) == set(d['roles']):
         theme = base                                        # a scheme the user saved in Mouse Properties
     elif roles:
-        theme = pointers.OWN[cpl.xsetting('/Gtk/CursorThemeName') == pointers.OWN[0]]
+        theme = pointers.OWN[pointershadow.plain(was) == pointers.OWN[0]]
         if DRY:
             log('would write pointers', theme, roles)
             return ok
         pointers.write(theme, '', d['base'] if d else base, roles, mouse.CURSORS)
     else:
         theme = d['base'] if d else base
+    theme = pointershadow.themed(theme, pointershadow.shadowed(was))        # the shadow is no part of a theme
     cpl.xfq_set('xsettings', '/Gtk/CursorThemeName', 'string', theme)
     size = Gtk.Settings.get_default().props.gtk_cursor_theme_size or 32
     act(['env', 'XCURSOR_THEME=' + theme, 'XCURSOR_SIZE=%d' % size, 'xsetroot', '-cursor_name', 'left_ptr'])

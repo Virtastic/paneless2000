@@ -30,6 +30,8 @@ TXT_PRESS = "Press Ctrl-Alt-Del to unlock this computer."
 TXT_FAILED = ("The system could not log you on.  Make sure your User name and domain are correct, "
               "then type your password again.  Letters in passwords must be typed using the correct "
               "case.  Make sure that Caps Lock is not accidentally on.")
+TXT_LOGOFF = "This will log off the current user.  Any unsaved work will be lost."
+TXT_INTERNAL = "The current user could not be logged off due to an internal error."
 UNLOCK_TIMEOUT = 120          # seconds of inactivity before Unlock Computer returns to Computer Locked
 
 
@@ -127,6 +129,7 @@ class MockBackend:
 class LockScreen:
     def __init__(self, backend, conf=None, scale=1, start_screen="locked"):
         w2k.install_css()
+        self.logged_off = None        # called when an administrator has logged the user off: the logon screen (ment2k-greeter-lockaware.py)
         self.backend = backend
         self.user = backend.hint_user() or os.environ.get("USER", "")
         self.domain = w2k.computer_name()
@@ -262,11 +265,20 @@ class LockScreen:
                 self.show_unlock()
             return True
         if getattr(self, "msg", None) is not None:
+            if self.msg.pair and ev.keyval != Gdk.KEY_Escape:       # two buttons: Enter and Space press the one that has the keyboard
+                if ev.keyval in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab, Gdk.KEY_Left, Gdk.KEY_Right):
+                    self.msg.pair[self.msg.pair[0].has_focus()].grab_focus()
+                    return True
+                return ev.keyval not in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space)
             if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_Escape, Gdk.KEY_space):
                 self.msg.close_cb()
             return True
         if self.current is getattr(self, "unlock_dlg", None):
             self._poke()
+            box = {Gdk.KEY_u: self.e_user, Gdk.KEY_p: self.e_pass}.get(Gdk.keyval_to_lower(ev.keyval)) if st == Gdk.ModifierType.MOD1_MASK else None
+            if box is not None and not self.busy:      # the captions are drawn, so their underlined letters are done here
+                box.grab_focus()
+                return True
             if ev.keyval == Gdk.KEY_Escape and not self.busy:
                 self.show_locked()
                 return True
@@ -320,6 +332,8 @@ class LockScreen:
                 gw.set_cursor(None)
             self.block(False)
             if ok:
+                if self.log_off_first(user):
+                    return
                 if not self.backend.start_session(user, None):
                     self.failed()
             elif messages is None:          # cancelled in the Change Password box
@@ -330,8 +344,42 @@ class LockScreen:
                 self.failed(acctpolicy.logon_refused(messages))
         self.backend.login(user, self.e_pass.get_text(), done)
 
-    def failed(self, text=None):
-        """Win2K message box drawn in place (title of the owner dialog)."""
+    def log_off_first(self, admin):
+        """an administrator, and the computer is locked by somebody else: as in Windows he unlocks it by logging that user off -> True"""
+        if self.logged_off is None or admin.lower() == self.user.lower():
+            return False
+        try:
+            import adminlogoff
+            if not adminlogoff.is_admin(admin) or not adminlogoff.sessions(self.user):
+                return False
+        except Exception as e:
+            print("ment2k-greeter: log off:", type(e).__name__, e, file=sys.stderr)
+            return False
+        password = self.e_pass.get_text()
+        self.backend.cancel()
+
+        def go():
+            self.busy = True
+            self.block(True)
+            self._stop_idle()
+            adminlogoff.LogOff(self.user, admin, password, over)
+
+        def over(ok):
+            self.busy = False
+            self.block(False)
+            if ok:
+                self._stop_idle()
+                win, after = self.win, self.logged_off
+                after()
+                win.destroy()
+            else:
+                self._poke()
+                self.failed(TXT_INTERNAL)
+        self.failed(TXT_LOGOFF, go)
+        return True
+
+    def failed(self, text=None, go=None):
+        """Win2K message box drawn in place (title of the owner dialog). go: a question, OK calls it, Cancel is the default"""
         text = text or TXT_FAILED
         tw, th = w2k.text_size(self.win, text, width=413)
         cw = 62 + min(tw, 413) + 13
@@ -346,7 +394,16 @@ class LockScreen:
             self.e_pass.set_text("")
             self.e_pass.grab_focus()
             self.msg = None
-        ok = m.button("OK", (cw - 75) // 2, m.ch - 34, close)
+
+        def yes():
+            close()
+            go()
+        x = (cw - (75 if go is None else 156)) // 2
+        ok = m.button("OK", x, m.ch - 34, close if go is None else yes)
+        m.pair = None
+        if go is not None:
+            m.pair = ok, m.button("Cancel", x + 81, m.ch - 34, close)
+            ok = m.pair[1]
         m.close_cb = close
         self.block(True)
         x = self.mx + (self.mw - m.W) // 2

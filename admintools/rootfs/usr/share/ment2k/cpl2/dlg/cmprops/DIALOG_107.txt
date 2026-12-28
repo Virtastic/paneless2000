@@ -1,0 +1,13 @@
+DIALOG 0,0 256x226 style=48c00040 title='Advanced' font=MS Shell Dlg 8
+  BUTTON             id=65535    7,  12  242x63   style=50000007 ex=00000000 'Performance'
+  STATIC             id=17      14,  24   20x20   style=50000003 ex=00000000 '#14'
+  STATIC             id=18      45,  24  195x30   style=50020000 ex=00000000 'Performance options control how applications use memory, which affects the speed of your computer.'
+  BUTTON             id=19     144,  53   98x14   style=58010000 ex=00000000 '&Performance Options...'
+  BUTTON             id=65535    7,  79  242x63   style=50000007 ex=00000000 'Environment variables'
+  STATIC             id=20      14,  91   20x20   style=50000003 ex=00000000 '#15'
+  STATIC             id=21      45,  91  195x30   style=50020000 ex=00000000 'Environment variables tell your computer where to find certain types of information.'
+  BUTTON             id=30     144, 120   98x14   style=58010000 ex=00000000 '&Environment Variables...'
+  BUTTON             id=65535    7, 146  242x66   style=50000007 ex=00000000 'Startup and recovery'
+  STATIC             id=40      14, 158   20x20   style=50000003 ex=00000000 '#16'
+  STATIC             id=41      45, 158  195x30   style=50020000 ex=00000000 'Startup and Recovery options tell your computer how to start and what to do if an error causes your computer to stop.'
+  BUTTON             id=50     144, 190   98x14   style=50010000 ex=00000000 '&Startup and Recovery...'

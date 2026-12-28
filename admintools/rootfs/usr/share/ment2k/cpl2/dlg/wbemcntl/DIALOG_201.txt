@@ -1,0 +1,7 @@
+DIALOG 0,0 252x218 style=40c00040 title='General' font=MS Sans Serif 8
+  STATIC             id=1017    15,  15   20x20   style=50000003 ex=00000000 '#44'
+  STATIC             id=1061    47,  15  186x29   style=50020000 ex=00000000 'Connect to the WMI service on a managed computer and get general information about the computer.'
+  STATIC             id=1060    28,  48   40x8    style=50000002 ex=00000000 'Computer:'
+  STATIC             id=1033    71,  48  103x8    style=50020000 ex=00000000 'Static'
+  BUTTON             id=1014   177,  45   50x14   style=50010000 ex=00000000 '&Change...'
+  EDIT               id=1016    18,  68  210x143  style=50b108c4 ex=00000000 ''

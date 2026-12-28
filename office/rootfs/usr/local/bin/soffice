@@ -11,4 +11,7 @@ export SAL_USE_VCLPLUGIN="${SAL_USE_VCLPLUGIN:-gtk3}"
 # officedlg/: save question, font sizes and Find box as in Office 2000 (GTK module; its own code stays off elsewhere)
 dlg=/usr/local/lib/ment2k/officedlg/libment2k-officedlg.so
 case ":${GTK3_MODULES:-}:" in *":$dlg:"*) ;; *) [ -e "$dlg" ] && export GTK3_MODULES="${GTK3_MODULES:+$GTK3_MODULES:}$dlg" ;; esac
+# LibreOffice takes XDG_CONFIG_HOME for an address, not a path, and then does not find user-dirs.dirs: new documents went to C:\home\user instead of My Documents
+[ "${XDG_CONFIG_HOME:-}" = "$HOME/.config" ] && unset XDG_CONFIG_HOME
+[ -r /usr/local/lib/ment2k/schemes/office-env ] && . /usr/local/lib/ment2k/schemes/office-env          # High Contrast Black: dark pages
 exec /usr/bin/soffice "$@"

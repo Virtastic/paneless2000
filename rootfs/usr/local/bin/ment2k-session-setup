@@ -5,7 +5,12 @@
 set -u
 MARK="$HOME/.config/ment2k/applied-v1"
 [ "${1:-}" = "--force" ] && rm -f "$MARK"
-[ -e "$MARK" ] && exit 0
+if [ -e "$MARK" ]; then
+  # "Enable pointer shadow": its copy of the pointers is made again when an update has brought new ones
+  ls -d "$HOME"/.icons/*-Shadow >/dev/null 2>&1 && python3 -I /usr/lib/ment2k/cpl2/pointershadow.py refresh
+  [ -e "${XDG_DATA_HOME:-$HOME/.local/share}/icons/Win2K/sixteen.json" ] && python3 -I /usr/lib/ment2k/cpl2/sixteen.py refresh
+  exit 0
+fi
 mkdir -p "$(dirname "$MARK")"
 exec >>"$HOME/.config/ment2k/setup.log" 2>&1
 echo "== $(date) ment2k-session-setup"
@@ -55,6 +60,8 @@ tq /last-menubar-visible bool true
 
 # --- HiDPI: Win2K pixels doubled on the Pixelbook (also run by autostart every login) ---
 /usr/local/bin/ment2k-hidpi --apply
+# "Enable pointer shadow" (Mouse Properties) is on for a new user, as in Windows 2000
+python3 -I /usr/lib/ment2k/cpl2/pointershadow.py on || echo "pointer shadow failed"
 
 # --- Wallpaper: Win2K teal, tiled ---
 bg="$SHARE/Background.png"
@@ -171,6 +178,13 @@ ment2k-screensaver-apply --saver none --wait 15 --password off --if-unset || tru
 
 # Try-out session: the screen stays on, else Setup looks dead after some minutes without a key
 [ -d /cdrom/casper ] && xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/dpms-enabled --create -t bool -s false
+# ... and a closed lid does nothing: standby in the middle of Setup could lose the USB stick
+[ -d /cdrom/casper ] && for p in battery ac; do
+  xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/lid-action-on-$p --create -t uint -s 0
+done
+
+# --- Accessibility Options > "Apply all settings to defaults for new users" (nothing unless an administrator did) ---
+[ -r /usr/local/lib/ment2k/access/accessdefaults.py ] && python3 -I /usr/local/lib/ment2k/access/accessdefaults.py first-logon
 
 touch "$MARK"
 echo "done"

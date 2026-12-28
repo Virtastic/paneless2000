@@ -1,0 +1,29 @@
+function	state	proof
++programs: PowerPoint: Slide Transition	works	test transition, file: Apply, Apply to All, speed, seconds, sound, one Undo; .ppt keeps it; test more: a sound that loops; not there: On mouse click (LibreOffice always goes on at a click)
++programs: PowerPoint: Custom Animation	works	test animation: order, effect, start, after animation, sound, Preview, one Undo; .ppt keeps it; not there: Chart Effects and Multimedia Settings pages (nothing behind them in LibreOffice)
++programs: PowerPoint: Preset Animation (menu)	works	test preset: tick stands at the effect in use; Off takes it away; one Undo
++programs: PowerPoint: Animation Preview	works	looked at; plays again at a click
++programs: PowerPoint: Action Settings, Hyperlink to Slide, Hyperlink to URL	works	test action: slide, macro, sound; test more: URL, program; .ppt keeps the action; not there: Mouse Over page, Object action, Highlight click (LibreOffice has none); a click carries an action OR a sound
++programs: PowerPoint: Action Buttons (menu)	works	test insert: 12 buttons, Action Settings opens over the new button; not there: Return: no 'last slide viewed' in LibreOffice, comes with None
++programs: PowerPoint: Set Up Show	works	test setup: kind of show, loop, animation, pen colour, range, custom show, timings; .ppt keeps the loop; not there: Show scrollbar, Show without narration, Projector Wizard
++programs: PowerPoint: Custom Shows, Define Custom Show	works	test shows: New, Show, one Undo; test more: Copy, Remove, Edit; test setup: the chosen show removed, then saved (LibreOffice crashed there); 600 random changes with 40 saves; .ppt keeps them
++programs: PowerPoint: Rehearse Timings, its toolbar and question	works	test show: times stand in the slides, one Undo
++programs: PowerPoint: Running show: keys, right-click menu, lower left button	works	test show and more: next/previous keys, number+Enter, B, W, H, A, S, Ctrl+P/A/H/U, both buttons 2 s, end with black slide; E looked at; not there: Meeting Minder; Slide Meter is not in it
++programs: PowerPoint: Slide Navigator, Speaker Notes, Slide Show Help	works	test show, looked at 1x and 2x
++programs: PowerPoint: Header and Footer (both pages)	works	test header: Apply to All, not on title slide, one Undo; test more: Apply; .ppt keeps the footer; not there: Language, Calendar type
++programs: PowerPoint: Page Setup	works	test page: size, own size, turned slides and notes, contents grow with it, one Undo; not there: Number slides from (LibreOffice counts from 1)
++programs: PowerPoint: Date and Time	works	test date: as text and updating itself, one Undo; not there: Language, Calendar type
++programs: PowerPoint: Insert Table	works	test table, one Undo
++programs: PowerPoint: Find, Replace	works	test find: Replace All with one Undo; test more: Match case and Find whole words only, alone and off; the box keeps the keyboard after a search
++programs: PowerPoint: Print	works	test print (PDF pages counted and read), and printed through CUPS to a listener: 2 queues, one added while PowerPoint ran; Properties opens our Printing Preferences; not there: Include animations; Print hidden slides without a hidden slide
++programs: PowerPoint: New Slide	works	test newslide: Ctrl+M, button, menu (N), Don't show again, one Undo; all 22 layouts arrive; not there: grid is ppt-format's; chart, clip art, organization chart: LibreOffice gives its own general placeholder
++programs: PowerPoint: Slide Finder (Slides from Files)	works	test insert: pictures, favorites, Insert, Insert All, clipboard kept, one Undo; not there: slides take the look of this presentation, as in PowerPoint
++programs: PowerPoint: Slides from Outline	works	test insert (.txt with tabs), one Undo; .rtf and .doc go by their headings: written, NOT tested
++programs: PowerPoint: Movie/Sound from File, question 'play automatically?'	works	test insert: Yes and No, one Undo; not there: No is lost in .ppt (the sound then plays by itself); .odp keeps it
++programs: PowerPoint: Insert ClipArt (Clip Art, Movie from Gallery, Sound from Gallery)	works	test clips: a drawing, a clip found by its name, a sound, one Undo each; Import Clips, 2x and High Contrast Black looked at; not there: the clips are LibreOffice's own (10 categories), Microsoft's are not in the image; no motion clips come with it; Clips Online is left out
++programs: PowerPoint: Record Sound	works	recorded, played, OK by mouse and key; sound stands on the slide
++programs: PowerPoint: Send To > Microsoft Word (Write-Up)	works	test insert (table with five slides); all five layouts looked at; not there: Paste link
++programs: PowerPoint: Hide Slide	works	test insert, sorter: normal view too, tick, one Undo
++programs: PowerPoint: Window > Arrange All, Cascade	works	looked at with two presentations
++programs: PowerPoint: Menu bar	works	every menu opened; letters checked by program, none twice; not there: Pack and Go, Paste as Hyperlink, Go to Property, Title Master, Slide Miniature, Organization Chart, CD track, Record Narration, Online Broadcast, Meeting Minder, Routing and Exchange
++programs: PowerPoint: Sounds of the lists (12)	works	office/tools/make-pptsounds.py makes the same bytes every time; NOT listened to by anybody, only spectra looked at

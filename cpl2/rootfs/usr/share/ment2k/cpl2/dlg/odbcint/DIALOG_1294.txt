@@ -1,0 +1,12 @@
+DIALOG 0,0 290x174 style=800000c0 title='' font=MS Shell Dlg 8
+  BUTTON             id=65535    5,   2  195x129  style=50000007 ex=00000000 'Connection Pooling Timeout'
+  STATIC             id=65535   10,  13   68x9    style=50020000 ex=00000000 '&ODBC Drivers:'
+  SysListView32      id=1440    10,  23  182x103  style=50810007 ex=00000000 'List1'
+  BUTTON             id=1447   209,   2   75x59   style=50000007 ex=00000000 'PerfMon'
+  BUTTON             id=1443   218,  15   64x15   style=50000009 ex=00000000 '&Enable '
+  BUTTON             id=1444   218,  37   64x15   style=50000009 ex=00000000 '&Disable'
+  BUTTON             id=65535  210,  76   75x55   style=50000007 ex=00000000 '&Retry Wait Time'
+  EDIT               id=1445   218, 100   54x15   style=50810080 ex=00000000 ''
+  STATIC             id=65535   10, 143   21x20   style=50000003 ex=00000000 '#8706'
+  STATIC             id=65535   44, 143  236x23   style=50020000 ex=00000000 'Connection pooling allows an application to reuse open connection handles, which saves round-trips to the server. '
+  BUTTON             id=65535    5, 132  280x39   style=50000007 ex=00000000 ''

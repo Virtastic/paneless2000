@@ -941,7 +941,7 @@ class WordPad:
             if k in m:
                 b = self.btn[m[k]]
                 if b.toggle and m[k] in ("bold", "italic", "underline"):
-                    b.checked = not b.checked
+                    b.set_checked(not b.checked)              # draws it too: with "b.checked =" the button stayed up after Ctrl+B
                 self.fmt_click(m[k], b)
                 return True
             if k == Gdk.KEY_y:

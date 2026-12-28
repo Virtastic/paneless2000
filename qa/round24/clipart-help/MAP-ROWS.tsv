@@ -1,0 +1,8 @@
+function	state	proof
++programs: Office: Insert ClipArt in Word	works	test clips: stands at the insertion point in the line, one Undo, Redo, search, Close changes nothing
++programs: Office: Insert ClipArt in Excel	works	test clips: stands at the chosen cell, one Undo, Redo
++programs: Office: Insert ClipArt in an opened chart	works	test chart: in the middle, one Undo with Ctrl+Z, Redo; .xls, .xlsx and .ods keep the picture
++programs: Office: Import Clips in Word	works	looked at: a sound is refused, the message is titled Microsoft Word
++programs: Office: Equation, menu Insert	works	looked at; test equation
++programs: Office: Document Map (Word)	works	test map_: a pane at the left with the headings only. Before: a window of 16 dots
++programs: Office: Microsoft Word / Excel / PowerPoint Help	works	test help, fields, chart, equation: F1, Help menu, Help button of a LibreOffice window; links, Back, Forward, Hide, Options looked at at 1x, 2x and in High Contrast Black; Print not tried

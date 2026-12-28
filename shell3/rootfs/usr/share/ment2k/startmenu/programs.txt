@@ -76,6 +76,7 @@ hypertrm	/usr/local/bin/hypertrm	/usr/local/bin/hypertrm
 hypertrm	gtkterm
 icwconn1	ment2k-icw
 iexplore	firefox
+iexpress	ment2k-cpl2 iexpress	/usr/lib/ment2k/cpl2/iexpress.py
 inetwiz	ment2k-icw
 msimn	ment2k-outlook-express
 wab	ment2k-outlook-express -addressbook
@@ -98,6 +99,9 @@ gpedit.msc	/usr/local/lib/ment2k/admintools/console.py gpedit
 fsmgmt.msc	/usr/local/lib/ment2k/admintools/console.py fsmgmt
 lusrmgr.msc	/usr/local/lib/ment2k/admintools/console.py lusrmgr
 msinfo32.msc	msinfo32
+wmimgmt.msc	/usr/local/lib/ment2k/admintools/console.py wmimgmt
+ntmsmgr.msc	/usr/local/lib/ment2k/admintools/console.py ntmsmgr
+ntmsoprq.msc	/usr/local/lib/ment2k/admintools/console.py ntmsoprq
 perfmon.msc	ment2k-cpl perfmon
 secpol.msc	/usr/local/lib/ment2k/admintools/console.py secpol
 services.msc	services
@@ -217,3 +221,7 @@ mmc	/usr/local/bin/ment2k-mmc
 msiexec	/usr/local/lib/ment2k/cmd/wintools msiexec
 regsvr32	/usr/local/lib/ment2k/cmd/wintools regsvr32
 rundll32	/usr/local/lib/ment2k/cmd/wintools rundll32
+syskey	ment2k-cpl2 syskey
+dcomcnfg	ment2k-cpl2 dcomcnfg
+odbcad32	ment2k-cpl2 odbcad
+odbccp32.cpl	ment2k-cpl2 odbcad

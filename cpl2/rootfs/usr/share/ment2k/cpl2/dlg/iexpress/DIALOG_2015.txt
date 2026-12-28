@@ -1,0 +1,8 @@
+DIALOG 0,0 276x140 style=90c800c4 title='IExpress Wizard' font=MS Shell Dlg 8
+  STATIC             id=2100     0,   0   80x140  style=5000120e ex=00000000 '#2200'
+  STATIC             id=2101    92,   0  173x23   style=50020000 ex=00000000 'Cabinet Information'
+  STATIC             id=65535   90,  30  180x30   style=50020000 ex=00000000 'Enter the layout INF filename.  This generated file depicts the relations between the source files and the Cabinet file.'
+  EDIT               id=2153    90,  60  127x14   style=50810080 ex=00000000 ''
+  BUTTON             id=2102   224,  60   50x14   style=50010000 ex=00000000 'B&rowse'
+  STATIC             id=65535   90,  90  180x30   style=50020000 ex=00000000 'Enter the label name for the source media.  If installer could not find the file, this is the media name used to prompt user.'
+  EDIT               id=2154    90, 120  127x12   style=50810080 ex=00000000 ''

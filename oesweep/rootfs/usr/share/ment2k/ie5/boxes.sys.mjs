@@ -6,7 +6,7 @@
  * the page, there are no messages. Not on paper: background pictures are not printed. */
 const CSS = `:root input:is([type="checkbox" i], [type="radio" i])@NOT@ { appearance: none !important; background: none center / min(13px, 100%) min(13px, 100%) no-repeat !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; box-sizing: border-box !important; min-width: 13px !important; min-height: 13px !important; transition: none !important; }
 :root input:is([type="checkbox" i], [type="radio" i])@NOT@ { line-height: 0 !important; text-indent: 0 !important; }
-:root input:is([type="checkbox" i], [type="radio" i])@NOT@::before { content: "" !important; display: inline-block !important; position: static !important; float: none !important; width: 0 !important; height: 100% !important; min-height: 13px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; vertical-align: baseline !important; visibility: hidden !important; }
+:root input:is([type="checkbox" i], [type="radio" i])@NOT@::before { content: "" !important; display: inline-block !important; position: static !important; float: none !important; width: 0 !important; height: 100% !important; min-height: 13px !important; max-height: 48px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; vertical-align: baseline !important; visibility: hidden !important; }
 :root input:is([type="checkbox" i], [type="radio" i])@NOT@::after { content: none !important; }
 :root input:is([type="checkbox" i], [type="radio" i])@NOT@:focus-visible { outline: 1px dotted #000; outline-offset: 1px; }
 :root input[type="checkbox" i]@NOT@ { background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' shape-rendering='crispEdges'><path fill='%23808080' d='M0 0h12v1h-12zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM0 10h1v1h-1zM0 11h1v1h-1z'/><path fill='%23ffffff' d='M12 0h1v1h-1zM12 1h1v1h-1zM2 2h9v1h-9zM12 2h1v1h-1zM2 3h9v1h-9zM12 3h1v1h-1zM2 4h9v1h-9zM12 4h1v1h-1zM2 5h9v1h-9zM12 5h1v1h-1zM2 6h9v1h-9zM12 6h1v1h-1zM2 7h9v1h-9zM12 7h1v1h-1zM2 8h9v1h-9zM12 8h1v1h-1zM2 9h9v1h-9zM12 9h1v1h-1zM2 10h9v1h-9zM12 10h1v1h-1zM12 11h1v1h-1zM0 12h13v1h-13z'/><path fill='%23404040' d='M1 1h10v1h-10zM1 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1zM1 10h1v1h-1z'/><path fill='%23d4d0c8' d='M11 1h1v1h-1zM11 2h1v1h-1zM11 3h1v1h-1zM11 4h1v1h-1zM11 5h1v1h-1zM11 6h1v1h-1zM11 7h1v1h-1zM11 8h1v1h-1zM11 9h1v1h-1zM11 10h1v1h-1zM1 11h11v1h-11z'/></svg>") !important; }
@@ -24,6 +24,26 @@ const CSS = `:root input:is([type="checkbox" i], [type="radio" i])@NOT@ { appear
 :root input[type="radio" i]:disabled@NOT@ { background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' shape-rendering='crispEdges'><path fill='%23808080' d='M4 0h4v1h-4zM2 1h2v1h-2zM8 1h2v1h-2zM1 2h1v1h-1zM1 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1z'/><path fill='%23404040' d='M4 1h4v1h-4zM2 2h2v1h-2zM8 2h2v1h-2zM2 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM2 8h1v1h-1z'/><path fill='%23d4d0c8' d='M4 2h4v1h-4zM3 3h7v1h-7zM2 4h9v1h-9zM2 5h9v1h-9zM2 6h9v1h-9zM2 7h9v1h-9zM3 8h7v1h-7zM2 9h8v1h-8zM4 10h4v1h-4z'/><path fill='%23ffffff' d='M10 2h1v1h-1zM10 3h1v1h-1zM11 4h1v1h-1zM11 5h1v1h-1zM11 6h1v1h-1zM11 7h1v1h-1zM10 8h1v1h-1zM10 9h1v1h-1zM2 10h2v1h-2zM8 10h2v1h-2zM4 11h4v1h-4z'/></svg>") !important; }
 :root input[type="radio" i]:disabled:checked@NOT@ { background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' shape-rendering='crispEdges'><path fill='%23808080' d='M4 0h4v1h-4zM2 1h2v1h-2zM8 1h2v1h-2zM1 2h1v1h-1zM1 3h1v1h-1zM0 4h1v1h-1zM5 4h2v1h-2zM0 5h1v1h-1zM4 5h4v1h-4zM0 6h1v1h-1zM4 6h4v1h-4zM0 7h1v1h-1zM5 7h2v1h-2zM1 8h1v1h-1zM1 9h1v1h-1z'/><path fill='%23404040' d='M4 1h4v1h-4zM2 2h2v1h-2zM8 2h2v1h-2zM2 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM2 8h1v1h-1z'/><path fill='%23d4d0c8' d='M4 2h4v1h-4zM3 3h7v1h-7zM2 4h3v1h-3zM7 4h4v1h-4zM2 5h2v1h-2zM8 5h3v1h-3zM2 6h2v1h-2zM8 6h3v1h-3zM2 7h3v1h-3zM7 7h4v1h-4zM3 8h7v1h-7zM2 9h8v1h-8zM4 10h4v1h-4z'/><path fill='%23ffffff' d='M10 2h1v1h-1zM10 3h1v1h-1zM11 4h1v1h-1zM11 5h1v1h-1zM11 6h1v1h-1zM11 7h1v1h-1zM10 8h1v1h-1zM10 9h1v1h-1zM2 10h2v1h-2zM8 10h2v1h-2zM4 11h4v1h-4z'/></svg>") !important; }`;
 const BOXES = 'input:is([type="checkbox" i], [type="radio" i])';
+/* In a page without a document type 100% of "auto" is the height of the window: there the box gets its height beforehand (no !important: the page's own wins),
+ * or the ::before that holds the bottom line makes every check box as tall as the window. */
+/* a colour scheme is in use (live.sys.mjs in the main process says which colours): the same pictures in them. What a white is depends on its place:
+ * the field inside, or the light edge at the right and below. */
+let last, tinted = CSS;
+function scheme() {
+  let c = null; try { c = Services.cpmm.sharedData.get("ment2k:colors") || null; } catch (e) {}
+  if (c == last || JSON.stringify(c) == JSON.stringify(last ?? null)) return tinted;
+  last = c; if (!c) return tinted = CSS;
+  const named = { "808080": c.ButtonShadow, "404040": c.ButtonDkShadow, d4d0c8: c.ButtonFace, "000000": c.WindowText }, hex = v => "%23" + v.slice(1);
+  tinted = CSS.replace(/(\[type="radio" i\][^{]*)?\{ background-image: url\("[^"]*"\)/g, (rule, radio) => rule.replace(/<path fill='%23(\w{6})' d='([^']*)'\/>/g, (all, h, d) => {
+    if (named[h]) return `<path fill='${hex(named[h])}' d='${d}'/>`; if (h != "ffffff") return all;
+    const parts = [[], []]; for (const m of d.matchAll(/M(\d+) (\d+)h(\d+)[^M]*/g)) { const [x, y, w] = m.slice(1).map(Number); parts[+(radio ? Math.hypot(x + w / 2 - 6, y + .5 - 6) > 4.9 && x + y > 11 : x > 11 || y > 11)].push(m[0]); }
+    return parts.map((q, i) => q.length ? `<path fill='${hex(i ? c.ButtonHilight : c.Window)}' d='${q.join("")}'/>` : "").join("");
+  })).replaceAll("1px dotted #000", "1px dotted " + c.WindowText);
+  return tinted;
+}
+/* the open pages with boxes: painted again when the scheme changes */
+const open = new Set();
+try { Services.cpmm.sharedData.addEventListener("change", ev => { if (ev.changedKeys.includes("ment2k:colors")) for (const a of open) a.look(); }); } catch (e) {}
 /* the selector of a rule, those of the rules around it (nested style sheets) put in */
 function whole(r) { let s = r.selectorText; for (let p = r.parentRule; p; p = p.parentRule) if (p.selectorText) s = s.replaceAll("&", ":is(" + p.selectorText + ")"); return s; }
 export class Ment2kBoxesChild extends JSWindowActorChild {
@@ -33,10 +53,11 @@ export class Ment2kBoxesChild extends JSWindowActorChild {
     if (ev.target != doc) return;
     if (this.inputs) { this.soon(); return; }
     if (!/^(https?|file|data|blob):|^about:(blank|srcdoc)/.test(doc.documentURI) || doc.nodePrincipal.isSystemPrincipal || !doc.documentElement || doc.contentType != "text/html") { this.never = true; return; }
-    this.inputs = doc.getElementsByTagName("input"); this.count = 0;
+    this.inputs = doc.getElementsByTagName("input"); this.count = 0; open.add(this);
     this.mo = new win.MutationObserver(() => { if (!this.timer) this.soon(); }); this.mo.observe(doc.documentElement, { childList: true, subtree: true });
     this.look();
   }
+  didDestroy() { open.delete(this); }
   soon() { if (this.timer) return; const win = this.contentWindow; if (win) this.timer = win.setTimeout(() => { this.timer = 0; if (this.inputs.length != this.count || this.fresh()) this.look(); }, 120); }
   fresh() { const n = this.document?.styleSheets.length; return n != this.sheets; }
   look() {
@@ -51,7 +72,7 @@ export class Ment2kBoxesChild extends JSWindowActorChild {
         for (const r of InspectorUtils.getMatchingCSSRules(el)) if (r.style?.getPropertyValue("appearance") == "none" && r.selectorText) own.add(whole(r));
         if (!el.matches([...own].join(","))) return;      // said in a way we cannot name: leave this page alone
       }
-      this.set(CSS.replaceAll("@NOT@", ":not(" + [...own].join(", ") + ")"));
+      this.set(scheme().replaceAll("@NOT@", ":not(" + [...own].join(", ") + ")") + (doc.compatMode == "BackCompat" ? "\n:root " + BOXES + " { height: 13px; }" : ""));
     } catch (e) { this.never = true; this.set(null); }
   }
   set(css) {

@@ -168,9 +168,18 @@ class FilesView(_Asked):
         self.put(rows)
 
 
+class RootView(mmc.ChildrenView):
+    def actions(self):
+        items = super().actions()
+        if self.win.on_line():
+            return items
+        import sendmsg
+        return [('All Tas_ks', [sendmsg.item(self.win, sendmsg.connected)], True)] + items
+
+
 def make_node():
     def view(cls):
         return lambda w, n: cls(w, n) if sharing.installed() else mmc.MessageView(w, n, NONE)
-    return mmc.Node(TITLE, 'shares', help_text=HELP, children=[
+    return mmc.Node(TITLE, 'shares', view=RootView, help_text=HELP, children=[
         mmc.Node(t, 'folder', view=view(c), children=[], help_text=HELP) for t, c in
         (('Shares', SharesView), ('Sessions', SessionsView), ('Open Files', FilesView))])

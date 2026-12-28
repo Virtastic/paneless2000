@@ -23,6 +23,13 @@
       "exec": "ment2k-cpl compmgmt"
     },
     {
+      "file": "odbcad.desktop",
+      "name": "Data Sources (ODBC)",
+      "description": "Adds, removes, and configures Open Database Connectivity (ODBC) data sources and drivers.",
+      "icon": "ment2k-odbc",
+      "exec": "ment2k-cpl2 odbcad"
+    },
+    {
       "file": "eventvwr.desktop",
       "name": "Event Viewer",
       "description": "Displays monitoring and troubleshooting messages from Windows and other programs.",

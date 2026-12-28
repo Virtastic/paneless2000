@@ -1,16 +1,20 @@
 """Accessibility Options (access.cpl): Keyboard, Sound, Display, Mouse, General.
 Backends: xfconf 'accessibility' channel (XKB AccessX: StickyKeys, Bounce/SlowKeys = FilterKeys,
 MouseKeys), tray/accesskeys.py (the shortcuts, ToggleKeys, the tones, the idle timeout), schemes/apply (High Contrast), marco
-visual bell (SoundSentry). Win2K features with no backend (ShowSounds, SerialKey, logon desktop) are shown greyed, never as dead
-switches."""
+visual bell (SoundSentry), cues.py (extra keyboard help, ShowSounds). ment2k-access-helper (General: the logon desktop and new users).
+SerialKey has nothing behind it here and is shown greyed, never as a dead switch."""
+import grp
+import json
 import os
 import sys
 
-from cplbase import Gtk, Sheet, DRY, act, run_live, xset, xbool, xint, xfq, run, message, log, pick_tab
+from cplbase import GLib, Gtk, Sheet, DRY, act, run_live, xset, xbool, xint, xfq, run, message, log, pick_tab
+import cues
 import w2kdlg
 from w2kdlg import DlgPage, add_page, fit_sheet, S
-sys.path.append('/usr/local/lib/ment2k/tray')
+sys.path += ['/usr/local/lib/ment2k/tray', '/usr/local/lib/ment2k/access']
 import trayconf  # noqa: E402
+import accessdefaults  # noqa: E402
 
 AX = 'accessibility'
 SCHEMER = os.environ.get('MENT2K_SCHEMER', '/usr/local/lib/ment2k/schemes/apply')
@@ -32,6 +36,31 @@ def nearest(values, v):
     return min(range(len(values)), key=lambda i: abs(values[i] - v))
 
 
+def administrator():
+    try:
+        return os.geteuid() == 0 or grp.getgrnam('sudo').gr_gid in os.getgroups()
+    except KeyError:
+        return False
+
+
+HELPER = '/usr/local/libexec/ment2k-access-helper'
+
+
+def push(v, *where):
+    """The settings for the logon desktop ('logon') or for new users ('newusers'); polkit asks for the password.
+    '' = done, None = the question was cancelled, or what went wrong."""
+    d = {k: v[k] for k in v if k in accessdefaults.YESNO or k in accessdefaults.NUMBER or k in ('belltype', 'hcname')}
+    for k, (low, high) in accessdefaults.NUMBER.items():
+        if d.get(k):
+            d[k] = max(low, min(high, d[k]))
+        else:                                                               # never set: the default stays the default
+            d.pop(k, None)
+    if d.get('belltype') not in accessdefaults.BELLS:
+        d.pop('belltype', None)
+    rc, out = act([HELPER, *where], root=True, input=json.dumps({k: x for k, x in d.items() if x is not None}))
+    return '' if rc == 0 else None if rc == 126 else out.strip() or 'Error %d' % rc
+
+
 def gs_get(key, default):
     v = run(['gsettings', 'get', 'org.mate.Marco.general', key], 3).strip().strip("'")
     return v if v else default
@@ -40,7 +69,20 @@ def gs_get(key, default):
 class AccessibilityOptions(Sheet):
     def __init__(self, tab=None):
         super().__init__('Accessibility Options', 'preferences-desktop-accessibility', apply_cb=self.save)
-        self.v0 = {
+        self.v0 = self.settings()
+        self.v = dict(self.v0)
+        for k, d in (('latch', True), ('twokeys', True), ('slowdelay', SLOW), ('bouncedelay', BOUNCE), ('mousemax', SPEEDS[4]),
+                     ('mousetime', TIMES[4])):
+            if self.v0[k] is None or (not isinstance(d, bool) and self.v0[k] <= 0):
+                self.v[k] = d
+        self.build()
+        fit_sheet(self)
+        self.show_all()
+        pick_tab(self, tab)
+
+    @staticmethod
+    def settings():
+        v = {
             # None = never set: off for xfsettingsd, on in Windows 2000, so the first Apply writes them
             'sticky': xbool(AX, '/StickyKeys', False), 'latch': xbool(AX, '/StickyKeys/LatchToLock', None),
             'twokeys': xbool(AX, '/StickyKeys/TwoKeysDisable', None),
@@ -51,18 +93,11 @@ class AccessibilityOptions(Sheet):
 
             'bell': gs_get('visual-bell', 'false') == 'true', 'belltype': gs_get('visual-bell-type', 'fullscreen'),
             'hc': os.path.exists(os.path.expanduser('~/.config/ment2k/before-high-contrast.json')),
-            'hcname': self.hc_name(), 'minutes': trayconf.number('timeout.minutes', 5),
+            'hcname': AccessibilityOptions.hc_name(), 'minutes': trayconf.number('timeout.minutes', 5),
         }
-        self.v0.update({k: trayconf.get(name, d) for k, name, d in TRAY})
-        self.v = dict(self.v0)
-        for k, d in (('latch', True), ('twokeys', True), ('slowdelay', SLOW), ('bouncedelay', BOUNCE), ('mousemax', SPEEDS[4]),
-                     ('mousetime', TIMES[4])):
-            if self.v0[k] is None or (not isinstance(d, bool) and self.v0[k] <= 0):
-                self.v[k] = d
-        self.build()
-        fit_sheet(self)
-        self.show_all()
-        pick_tab(self, tab)
+        v.update(keyhelp=cues.load()['keyboard'], showsounds=cues.load()['sounds'])
+        v.update({k: trayconf.get(name, d) for k, name, d in TRAY})
+        return v
 
     @staticmethod
     def hc_name():
@@ -76,14 +111,14 @@ class AccessibilityOptions(Sheet):
         kb = self.kb = DlgPage('access', '201'); add_page(self, kb)
         kb.check(1031, self.v['sticky']); kb.check(1055, self.v['bounce'] or self.v['slow'])
         kb.check(1042, self.v['toggle'])
-        kb.sensitive(1000, False)                           # GTK has no such setting (since 3.10)
+        kb.check(1000, self.v['keyhelp'])
         kb.click(1033, self.toggle_settings)
         kb.click(1032, self.sticky_settings)
         kb.click(1050, self.filter_settings)
         snd = self.snd = DlgPage('access', '202'); add_page(self, snd)
         snd.check(1077, self.v['bell'])
         snd.click(1078, self.sentry_settings)
-        snd.check(1079, False); snd.sensitive(1079, False)
+        snd.check(1079, self.v['showsounds'])
         dsp = self.dsp = DlgPage('access', '204'); add_page(self, dsp)
         dsp.check(1034, self.v['hc'])
         dsp.click(1035, self.hc_settings)
@@ -95,8 +130,10 @@ class AccessibilityOptions(Sheet):
         gen.check(1037, self.v['timeout']); gen.check(1039, self.v['warn']); gen.check(1040, self.v['sound'])
         gen.w[1037].connect('toggled', lambda w: gen.sensitive(1038, w.get_active()))
         gen.sensitive(1038, self.v['timeout'])
-        for cid in (1010, 1041, 1118, 1119):
+        for cid in (1010, 1041):
             gen.sensitive(cid, False)
+        for cid in (1118, 1119):                            # for administrators, as in Windows
+            gen.sensitive(cid, administrator())
         for page in (kb, snd, dsp, ms, gen):
             page.watch(self.changed)
 
@@ -227,6 +264,7 @@ class AccessibilityOptions(Sheet):
         v['hc'] = self.dsp.check(1034)
         v['mouse'] = self.ms.check(1081)
         v['toggle'] = self.kb.check(1042)
+        v['keyhelp'], v['showsounds'] = self.kb.check(1000), self.snd.check(1079)
         v['timeout'], v['warn'], v['sound'] = self.gen.check(1037), self.gen.check(1039), self.gen.check(1040)
         v['minutes'] = int(self.gen.w[1038].get_active_id() or 5)
         o = self.v0
@@ -243,6 +281,7 @@ class AccessibilityOptions(Sheet):
                 else:
                     trayconf.put(name, v[key])
 
+        cues.put(keyboard=v['keyhelp'], sounds=v['showsounds'])
         if (v['bell'], v['belltype']) != (o['bell'], o['belltype']):
             act(['gsettings', 'set', 'org.mate.Marco.general', 'visual-bell', 'true' if v['bell'] else 'false'])
             act(['gsettings', 'set', 'org.mate.Marco.general', 'visual-bell-type', v['belltype']])
@@ -252,4 +291,13 @@ class AccessibilityOptions(Sheet):
                 f.write(v['hcname'] + '\n')
         if v['hc'] != o['hc'] or v['hc'] and v['hcname'] != o['hcname']:
             run_live([SCHEMER, '--high-contrast', 'on' if v['hc'] else 'off'])
+            cues.wine()
+        where = [w for cid, w in ((1118, 'logon'), (1119, 'newusers')) if self.gen.check(cid)]
+        if where:
+            wrong = push(v, *where)
+            if wrong:
+                message(self, wrong, Gtk.MessageType.ERROR)
+            if wrong == '':                                                 # done once, not a state
+                self.gen.check(1118, False); self.gen.check(1119, False)
+            GLib.idle_add(lambda: self.apply.set_sensitive(wrong != '') and False)
         self.v0 = dict(v)

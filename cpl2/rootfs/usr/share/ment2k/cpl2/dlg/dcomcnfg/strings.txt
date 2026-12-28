@@ -1,0 +1,143 @@
+  300 &About olecnfg...
+  301 Property Sheet
+  302 No information for this protocol
+  303 RPC protocol sequence combination
+  304 Property Sheet
+  305 Distributed COM Configuration
+  306 (None)
+  307 Default
+  308 Connect
+  309 Call
+  310 Packet
+  311 Packet Integrity
+  312 Packet Privacy
+  313 Anonymous
+  314 Identify
+  315 Impersonate
+  316 Delegate
+  317 You have been denied access to some resource.
+  318 DCOM Configuration
+  319 n/a
+  320 in-process server
+  321 local server
+  322 local service
+  323 remote server
+  324 remote or local server
+  325 remote server or local service
+  327 Service name:
+  328 Local path:
+  329 where data is located
+  330 Password confirmation failed.
+  331 You must specify a valid machine name.
+  333 An account for this domain and user could not be found.  Check that this user has a valid user account in the specified domain.
+  334 Only administrators are permitted to run this tool.
+  335 The RunAs user name cannot be blank.
+  336 The RunAs password cannot be blank.
+  338 LocalService
+  339 _LocalService
+  340 RemoteServerName
+  341 Changes have been applied but will not take effect until this machine is rebooted.  Reboot now?
+  342 ActivateAtStorage
+  343 RunAs
+  344 Interactive User
+  345 AccessPermission
+  346 LaunchPermission
+  347 Y
+  348 LocalServer32
+  349 _LocalServer32
+  350 LocalServer
+  351 _LocalServer
+  352 CLSID
+  353 AppID
+  354 NULL
+  356 Client is anonymous to server
+  358 Use anonymous authentication
+  360 Server has information about client (no impersonation)
+  362 The CLSID %1, item %2 and title %3 has the named value AppID, but is not recorded under \\\\HKEY_CLASSES_ROOT\\AppId.  Do you wish to record it?
+  363 DCOM Configuration Warning
+  367 \\SOFTWARE\\Microsoft\\OLE
+  368 Clsid
+  369 EnableDCOM
+  370 LegacyAuthenticationLevel
+  371 LegacyImpersonationLevel
+  372 LegacySecureReferences
+  373 DefaultAccessPermission
+  374 DefaultLaunchPermission
+  375 HKEY_CLASSES_ROOT
+  376 Allow 
+  378 Deny 
+  379 Registry Value
+  380 Browse for Users
+  381 SCM:
+  382 The Security Descriptor contains an Access Control Entry (ACE) inappropriate to this context.  If you continue it will be rewritten as an Allow ACE on the appropriate access mask.  Do you wish to continue?
+  383 \\
+  384 Key Read
+  385 Query Value
+  386 Set Value
+  387 Create Subkey
+  388 Enumerate Subkeys
+  389 Notify
+  390 Create Link
+  391 Delete
+  392 Write DAC
+  393 Read Control
+  394 Read
+  395 Full Control
+  396 Special Access...
+  397 Registry Key
+  398 Registry Application
+  399 Write Owner
+  401 Effective = True - only Windows security settings set to on are included in token
+  402 Dynamic security token if set - static otherwise
+  403 Windows Machine Name
+  404 Service or application name (no backslash)
+  405 Four octet internet address or DNS host name
+  406 Internet port number
+  407 Integer between 0 and 255. (0 - 32 reserved).
+  408 Windows Server name (backslashes optional)
+  409 Windows named pipe - start with "\\\\pipe"
+  410 Integer between 0 and 65535
+  411 IPX Internet address or Windows server name
+  412 DECnet area and node syntax
+  413 DECnet phase IV object number
+  414 Windows machine name optionally followed by @ AT zone
+  415 AppleTalk endpoint string (max 22 chars)
+  416 StreetTalk server (item@group@organization)
+  417 Vines SPP port number (250 - 511)
+  418 Use dynamically assigned endpoints for Internet port range
+  419 Use dynamically assigned endpoints for intranet port range
+  420 Connection-oriented Netbios over TCP
+  421 Connection-oriented Netbios over IPX
+  422 Connection-oriented NetBEUI
+  423 Connection-oriented TCP/IP
+  424 Connection-oriented named pipes
+  425 Connection-oriented SPX
+  426 Connection-oriented DECnet transport
+  427 AppleTalk DSP
+  428 Connection-oriented Vines SPP transport
+  429 Datagram UDP/IP
+  430 Datagram IPX
+  431 Local RPC call
+  432 Use static endpoint for this protocol
+  433 Select the DCOM network protocol sequence that you want to add. Enter the endpoint details and click OK when you have finished.
+  434 Select DCOM protocol and endpoint
+  435 Modify the endpoint details if desired and click OK when you have finished.
+  436 DCOM Endpoint Properties
+  437 Use dynamic protocols for intranet
+  438 Use dynamic protocols for internet
+  440 ... default system protocols ...
+  441 Cannot add duplicate of existing protocol sequence
+  442 Tunneling TCP/IP
+  443 Enter port or port range in the form  nnnn or nnnn-mmmm. For example 4000 or 4000-4010
+  444 Invalid port range format: Use a single number such as 4000 or a  range in the form xxxx-yyyy such as 4000-4010
+  445 Use the port ranges controls to add or remove port ranges from the port categories for use with packet filtering or firewall software.
+  446 You are attempting to write to the read-only user database on a Windows NT Backup Domain Controller. Should DCOMCNFG write to the Primary Domain Controller Database instead ?  (if in doubt, contact your system administrator)
+  447 Invalid endpoint format. Expecting \n\n\t%s
+  448 Allow Access
+  449 Deny Access
+  450 Allow Launch
+  451 Deny Launch
+  452 Allow Config
+  453 Deny Config
+  454 Dll Surrogate
+  455 Unknown server type

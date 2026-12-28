@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Data Sources (ODBC)
+Comment=Adds, removes, and configures Open Database Connectivity (ODBC) data sources and drivers.
+Icon=ment2k-odbc
+Exec=ment2k-cpl2 odbcad
+Terminal=false
+StartupNotify=true

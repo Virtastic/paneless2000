@@ -1,0 +1,5 @@
+DIALOG 0,0 357x33 style=50c0044c title='' font=MS Shell Dlg 8
+  STATIC             id=65535    4,   2   48x15   style=50020000 ex=00000000 'Te&xt options:'
+  COMBOBOX           id=4096    52,   0  123x57   style=50210003 ex=00000000 ''
+  STATIC             id=65535    4,  20   48x15   style=50020000 ex=00000000 'Ico&n options:'
+  COMBOBOX           id=4097    52,  18  123x57   style=50210003 ex=00000000 ''

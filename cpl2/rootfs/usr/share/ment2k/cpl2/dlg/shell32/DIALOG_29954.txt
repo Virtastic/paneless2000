@@ -1,0 +1,13 @@
+DIALOG 0,0 294x183 style=80c808c0 title='New Active Desktop Item' font=MS Shell Dlg 8
+  STATIC             id=65535  100,  99   30x10   style=50020000 ex=00000000 '&Location:'
+  EDIT               id=30074  144,  97  143x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535  100, 122  187x8    style=50020000 ex=00000000 'Click Browse to find a picture or HTML document.'
+  BUTTON             id=30075  237, 133   50x14   style=50010000 ex=00000000 '&Browse...'
+  BUTTON             id=1      183, 162   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      237, 162   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535  100,   7  187x16   style=50020000 ex=00000000 'You can add new Desktop Items, live Web content, or pictures to your Active Desktop.'
+  BUTTON             id=30076  237,  54   50x14   style=50010000 ex=00000000 'Visit &Gallery'
+  STATIC             id=65535  100,  78  187x18   style=50020000 ex=00000000 'To add a Web page or picture from the Internet, type or paste its Web address (URL) below.'
+  STATIC             id=65535    0,  -1   88x155  style=5000000e ex=00000000 '#310'
+  STATIC             id=65535  100,  29  187x25   style=50020000 ex=00000000 'To add new Desktop Items, visit Microsoft\'s Active Desktop Gallery on the Internet. Click Visit Gallery to connect to the gallery now.'
+  STATIC             id=65535    0, 154  294x1    style=50001000 ex=00000000 ''

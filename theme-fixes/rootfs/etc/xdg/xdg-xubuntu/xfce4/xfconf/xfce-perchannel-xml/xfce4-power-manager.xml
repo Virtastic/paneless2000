@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- MENT2K (theme-fixes): Windows 2000 "Portable/Laptop" power scheme: turn off monitor after
      15 min on AC / 5 min on batteries, no X screen blanking (Win2K had no blanker, only the
-     (None) screen saver). The rest is Xubuntu's stock file. -->
+     (None) screen saver). Closing the lid: standby, as Power Options shows it (the program's own default
+     only locks: a closed laptop stayed on). The rest is Xubuntu's stock file. -->
 <channel name="xfce4-power-manager" version="1.0">
   <property name="xfce4-power-manager" type="empty">
     <property name="lock-screen-suspend-hibernate" type="bool" value="true"/>
     <property name="logind-handle-lid-switch" type="bool" value="false"/>
+    <property name="lid-action-on-ac" type="uint" value="1"/>
+    <property name="lid-action-on-battery" type="uint" value="1"/>
     <property name="blank-on-ac" type="int" value="0"/>
     <property name="blank-on-battery" type="int" value="0"/>
     <property name="dpms-enabled" type="bool" value="true"/>

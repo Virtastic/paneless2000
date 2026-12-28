@@ -1,0 +1,5 @@
+DIALOG 0,0 252x218 style=48c00040 title='Applications' font=MS Shell Dlg 8
+  STATIC             id=65535    7,  18   91x10   style=50020000 ex=00000000 'App&lications:'
+  STATIC             id=65535  177,  18   60x10   style=40020000 ex=00000000 'Status:'
+  LISTBOX            id=1003     7,  28  238x160  style=50a10003 ex=00000000 ''
+  BUTTON             id=1000     7, 194   71x14   style=58010000 ex=00000000 '&Properties...'

@@ -1,0 +1,106 @@
+ 1313 odbcinst.hlp
+ 1314 ODBC Administrator
+ 1315 Are you sure you want to remove the %s data source?
+ 1316 Are you sure you want to remove the %s ODBC driver and those data sources which use the driver?
+ 1317 A:\\
+ 1318 Not marked
+ 1319 %d%c%03d%c%03d bytes
+ 1320 %d%c%03d bytes
+ 1321 %d%c%02d%c%02d%s
+ 1322 %02d%c%02d%c%02d%s
+ 1323 The setup routines for the %s ODBC driver could not be found.  Please reinstall the driver.
+ 1324 The setup routines for the %s ODBC driver could not be loaded due to system error code %ld.
+ 1325 The setup routines for the %s ODBC driver could not be accessed.  Please reinstall the driver.
+ 1328 SQLGetAvailableDriver is no longer supported
+ 1329 SQLInstallODBC is no longer supported
+ 1330 SQLInstallDriver no longer supports INF file
+ 1331 SQLInstallTranslator no longer supports INF file
+ 1339 The ODBC driver could not entirely delete the data source.  Do you want to remove the entry anyway?
+ 1350 Driver Manager
+ 1351 Driver
+ 1352 Translator
+ 1353 Warning:  Once enabled, tracing continues until it is turned off using this dialog box.  Unwanted tracing may slow the performance of your applications.
+ 1354 Select ODBC Log File
+ 1355 Trace Files(*.log)|*.log|All Files(*.*)|*.*|
+ 1356  (32 bit)
+ 1360 <No Translator>
+ 1361 The setup routines for the %s ODBC translator could not be found.  Please reinstall the translator.
+ 1362 The setup routines for the %s ODBC translator could not be loaded.  You may be low on memory and need to quit a few applications.
+ 1363 The setup routines for the %s ODBC translator could not accessed.  Please reinstall the translator.
+ 1364 The translator routines for the %s ODBC translator could not be found.  Please reinstall the translator.
+ 1410 Cannot connect to %s
+ 1411 Select the computer on which you wish to configure system DSNs
+ 1412 ConfigDriver is not supported by %s ODBC driver.
+ 1414 Unicode/Ansi conversion failed
+ 1415 Driver's ConfigDSN, ConfigDriver, or ConfigTranslator failed
+ 1416 The registry key name is too long
+ 1417 A connection could not be made using the file data source parameters entered.  Save non-verified file DSN?
+ 1418 Create Data Source
+ 1419 ODBC Data Source
+ 1420 User Data Source %s\r\nDriver:  %s\r\n
+ 1421 System Data Source %s\r\nDriver:  %s\r\n
+ 1422 File Data Source\r\nFilename:  %s\r\nDriver:  %s\r\n
+ 1423 Driver-specific Keywords:\r\n
+ 1424 Save File DSN
+ 1425 The filename entered is invalid.
+ 1426 Data Source file exists.  Overwrite?
+ 1427 Advanced Connection Options
+ 1428 The DSN keyword is not legal as an additional keyword.
+ 1429 The File Data Source was not saved.
+ 1430 Selecting User Data Source creates a data source which is specific to this machine, and visible only to you.
+ 1431 Selecting System Data Source creates a data source which is specific to this machine, and usable by any user who logs onto this machine.
+ 1432 Selecting File Data Source creates a file-based data source which is shareable between all users with access to the database.
+ 1433 Select Data Source
+ 1434 Unable to access file %s due to error code %d
+ 1435 The connection pooling timeout set is not valid
+ 1436 The retry wait time set is not valid
+ 1437 Failed to create the necessary temporary file
+ 1675 User DSN|System DSN|File DSN|Drivers|Tracing|Connection Pooling|About|
+ 1676 ODBC Data Source Administrator
+ 1677 Name|Driver|
+ 1678 Name|Version|Company|File|Date|
+ 1679 Are you sure that you want to make '%s' the default file DSN directory?
+ 1680 The administrator was unable to set the default file DSN directory.   You may not have the correct priviliges to do this operation.
+ 1681 %s\r\nUnable to access file.\r\nPlease verify that the correct path was given
+ 1682 Start &Visual Studio Analyzer
+ 1683 Stop &Visual Studio Analyzer
+ 1684 Start &Tracing Now
+ 1685 Stop &Tracing Now
+ 1793 General ODBC Installer error
+ 1794 Invalid buffer length
+ 1795 Invalid window handle
+ 1796 Invalid string
+ 1797 Invalid type of request
+ 1798 Component not found in the registry
+ 1799 Invalid driver or translator name
+ 1800 Invalid keyword-value pairs
+ 1801 Invalid DSN
+ 1802 Invalid INF file
+ 1803 Request failed
+ 1804 Invalid install path
+ 1805 Could not load the setup or translator library
+ 1806 Invalid parameter sequence
+ 1807 Unable to open trace log file '%s' due to error code %d 
+ 1808 The operation was cancelled by the user
+ 1809 Could not increment or decrement the registry's component usage count
+ 1810 Could not create a DSN in the registry
+ 1811 Could not write to the registry
+ 1812 Could not remove DSN
+ 1813 Memory allocation failed
+ 1814 The output buffer was too small to accomodate the data requested
+ 1840 Microsoft ODBC Administrator
+ 1892 Select a custom trace dll
+ 1893 Dynamic link libraries(*.dll)|*.dll|All Files(*.*)|*.*|
+ 1894 Unable to open the file DSN '%s' for writing due to error code %d
+ 1898 Description|Version|File|
+ 1899 Driver Manager
+ 1900 Localized Resource DLL
+ 1901 Administrator
+ 1902 Control Panel Device
+ 1903 Cursor Library
+ 1904 Unicode Cursor Library
+ 1905 Control Panel Startup
+ 1906 FILE IS MISSING!
+ 1907 The DSN %s named in the File DSN %s no longer exists on this system.
+ 1908 Name|Pool Timeout|
+ 1909 <not pooled>

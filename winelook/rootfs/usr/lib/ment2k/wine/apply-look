@@ -546,4 +546,6 @@ done
 
 wine regedit /S "$(winepath -w "$tmp" 2>/dev/null || echo "Z:${tmp//\//\\}")" >/dev/null 2>&1 || exit 1
 printf '%s\n' "$want" > "$stamp"
+# Mouse > Motion, Effects and Accessibility Options: a new drive C learns what is set (UserPreferencesMask, SnapToDefaultButton ...)
+[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/ment2k/cues" ] && [ "$WINEPREFIX" = "$HOME/.wine" ] && python3 -I /usr/lib/ment2k/cpl2/cues.py wine
 exit 0

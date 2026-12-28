@@ -1,0 +1,5 @@
+DIALOG 0,0 294x154 style=50c00444 title='Create New Data Source' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  185x27   style=50020000 ex=00000000 'Type the name of the file data source you want to save this connection to.  Or, find the location to save to by clicking Browse.'
+  EDIT               id=1601   100,  37  130x15   style=50810080 ex=00000000 ''
+  BUTTON             id=1446   237,  37   50x14   style=50010000 ex=00000000 'B&rowse...'
+  STATIC             id=65535    0,   0   80x154  style=5000000e ex=00000000 '#1538'

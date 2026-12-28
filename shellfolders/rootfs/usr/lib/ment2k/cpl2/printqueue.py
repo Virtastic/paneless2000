@@ -7,6 +7,7 @@ through lp, cancel, cupsenable and cupsdisable (printadmin.change: as the user f
 password). Greyed because CUPS has nothing for it: Connect, Notify, a document's schedule.
 """
 import calendar
+import ment2k_scheme
 import re
 import threading
 import time
@@ -115,7 +116,7 @@ class StatusBar(Gtk.DrawingArea):
         if not self.help:
             edge(cr, 0, 2, W, 18, 'thin')
         lay = self.create_pango_layout(self.help or self.text)
-        cr.set_source_rgb(0, 0, 0)
+        ment2k_scheme.paint(cr, "ButtonText")
         cr.move_to(3, 4)
         from gi.repository import PangoCairo
         PangoCairo.show_layout(cr, lay)

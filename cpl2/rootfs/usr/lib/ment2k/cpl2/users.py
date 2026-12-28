@@ -483,13 +483,17 @@ class UsersAndPasswords(Sheet):
         for c in p.ctrls:                                   # the unnamed '#102' icon static
             if c.text == '#102' and c.id == -1:
                 pass
-        for cid in (1031, 1049):                            # no personal certificate store here: programs keep their own
-            p.sensitive(cid, False)
+        p.sensitive(1049, False)                            # New Certificate asks a certification authority of the domain: greyed without one, as in Windows
+        p.click(1031, self.certificates)
         p.click(1005, lambda: dry_spawn(['/usr/local/lib/ment2k/admintools/console.py', 'lusrmgr']))
         self.keys = needs_ctrl_alt_del()
         p.check(1048, self.keys)
         p.w[1048].connect('toggled', lambda *_: self.changed())
         self.pv = p
+
+    def certificates(self):
+        import certstores
+        certstores.Certificates(self)
 
     # ------------------------------------------------------------------ apply
     def on_apply(self):

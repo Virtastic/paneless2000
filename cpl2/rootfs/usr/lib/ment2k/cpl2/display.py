@@ -13,9 +13,12 @@ from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, SHARE, DRY, act, r
                      run, read, message, spawn, dry_spawn, paint, surface, pixbuf, logical_size, edge, fill, rgb,
                      no_aa, pick_tab, FACE, SHADOW, HILIGHT, TEXT, SELBG, log, cpl, win_icon, scale_factor)
 import adapter
+import cues
+import sixteen
 import monitors
 import patterns
 import w2kdlg
+import webitems
 from w2kdlg import DlgPage, add_page, fit_sheet, S, white_box
 from gi.repository import GObject, PangoCairo
 
@@ -600,6 +603,7 @@ class DisplayProperties(Sheet):
         cur = xfq('xfce4-desktop', self.bg_keys[0], '')
         style = xfq('xfce4-desktop', self.bg_keys[0].replace('last-image', 'image-style'), '0')
         self.pattern = patterns.of(cur) if style == '2' else None
+        page = webitems.wd.load()['wallpaper']                  # an HTML document as wallpaper (Active Desktop)
         if patterns.of(cur) or cur == '/usr/share/ment2k/Background.png':        # that one is the plain blue of a new desktop: no wallpaper
             cur, style = '', '0'
         store.append(['action-unavailable', S('shell32', 30300, '(None)'), ''])
@@ -608,6 +612,8 @@ class DisplayProperties(Sheet):
             it = store.append(['image-x-generic', name, path])
             if path == cur and style != '0':
                 sel = it
+        if page:
+            sel = store.append(['text-html', os.path.splitext(os.path.basename(webitems.wd.local(page) or page))[0], page])
         if cur and not sel and style != '0' and os.path.exists(cur):
             sel = store.append(['image-x-generic', os.path.splitext(os.path.basename(cur))[0], cur])
         tv.get_selection().select_iter(sel or store.get_iter_first())
@@ -627,6 +633,8 @@ class DisplayProperties(Sheet):
     def draw_wallpaper(self, cr, x, y, w, h):
         fill(cr, x, y, w, h, self.bgcolor)
         path = self.wall_path() if hasattr(self, 'bg') else ''
+        if path.startswith('file:'):
+            return webitems.thumbnail(cr, 'wallpaper', path, x, y, w, h)
         if not path:
             if getattr(self, 'pattern', None):
                 patterns.paint(cr, self.pattern, self.bgcolor, x, y, w, h)
@@ -658,7 +666,8 @@ class DisplayProperties(Sheet):
 
     def on_wall(self, *_, initial=False):
         has = bool(self.wall_path())
-        self.bg.sensitive(30051, has); self.bg.sensitive(30055, has)
+        pic = has and not self.wall_path().startswith('file:')
+        self.bg.sensitive(30051, pic); self.bg.sensitive(30055, pic)
         self.bg.sensitive(30050, not has)
         self.bg.w[30053].queue_draw()
         if not initial:
@@ -674,11 +683,15 @@ class DisplayProperties(Sheet):
     def browse(self):
         d = Gtk.FileChooserDialog(title='Browse', transient_for=self, action=Gtk.FileChooserAction.OPEN)
         d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Open', Gtk.ResponseType.ACCEPT)
-        f = Gtk.FileFilter(); f.set_name('Background Files'); f.add_pixbuf_formats(); d.add_filter(f)
+        f = Gtk.FileFilter(); f.set_name(S('shell32', 30262, 'Background Files')); f.add_pixbuf_formats(); d.add_filter(f)
+        for x in webitems.wd.PICTURES + webitems.wd.PAGES:
+            f.add_pattern('*' + x)
         if d.run() == Gtk.ResponseType.ACCEPT:
             path = d.get_filename()
+            if path.lower().endswith(webitems.wd.PAGES):
+                path = GLib.filename_to_uri(path)
             st = self.bg.w[30048].get_model()
-            it = st.append(['image-x-generic', os.path.splitext(os.path.basename(path))[0], path])
+            it = st.append(['text-html' if path.startswith('file:') else 'image-x-generic', os.path.splitext(os.path.basename(webitems.wd.local(path) or path))[0], path])
             self.bg.w[30048].get_selection().select_iter(it)
         d.destroy()
 
@@ -1051,24 +1064,7 @@ class DisplayProperties(Sheet):
 
     # ------------------------------------------------------------------ Web (shell32 29953)
     def build_web(self):
-        p = self.web = DlgPage('shell32', '29953', custom={30069: lambda c: Monitor(lambda cr, x, y, w, h: fill(cr, x, y, w, h, self.bgcolor))})
-        add_page(self, p)
-        tv = p.w[30064]
-        # the item list has check boxes: rebuild its columns (toggle + text)
-        store = Gtk.ListStore(bool, str)
-        tv.set_model(store)
-        for col in tv.get_columns():
-            tv.remove_column(col)
-        tr = Gtk.CellRendererToggle(); tr.set_activatable(False)
-        col = Gtk.TreeViewColumn(); col.pack_start(tr, False); col.add_attribute(tr, 'active', 0)
-        tx = Gtk.CellRendererText(); col.pack_start(tx, True); col.add_attribute(tx, 'text', 1)
-        tv.append_column(col)
-        store.append([True, S('shell32', 30323, 'My Current Home Page')])
-        p.check(30071, False)
-        tv.get_style_context().add_class('ment2k-cpl2-disabled-list')     # Win2K: disabled list = face colour
-        tv.set_can_focus(False)
-        for cid in (30065, 30066, 30067, 30071):            # no web pages on this desktop
-            p.sensitive(cid, False)
+        self.web = webitems.WebPage(self, lambda draw: Monitor(lambda cr, x, y, w, h: (self.draw_wallpaper(cr, x, y, w, h), draw(cr, x, y, w, h))))
 
     # ------------------------------------------------------------------ Effects (plustab 2)
     def build_effects(self):
@@ -1080,20 +1076,20 @@ class DisplayProperties(Sheet):
             1006: menu_effect() != 'none',
             1007: xint('xsettings', '/Xft/Antialias', -1) != 0,         # -1: smooth from 17 px up, as Windows 2000
             1010: xint('xfce4-desktop', '/desktop-icons/icon-size', 32) >= 48,
-            1002: True,
+            1002: not sixteen.on(),
             1008: gsettings_get('org.mate.Marco.general', 'reduced-resources', 'false') != 'true',
-            1011: True,
+            1011: not cues.load()['always'],
         }
         for cid, v in self.fx0.items():
             p.check(cid, v)
-        # always all colors, the desktop icons are the icon theme's, and GTK always hides the underlined letters
-        # until Alt is pressed
-        for cid in (1002, 1004, 1009, 1011):
-            p.sensitive(cid, False)
+        import themes                                               # the pictures of the desktop icons are a theme's, too
+        self.icons, self.icons0 = themes.current_icons(), themes.current_icons()
+        p.click(1004, self.change_icon)
+        p.click(1009, self.default_icon)
         self.fxkind0 = p.w[1012].get_active_id()
         p.sensitive(1012, p.check(1006))
         p.w[1006].connect('toggled', lambda b: p.sensitive(1012, b.get_active()))
-        p.watch(self.changed, ids=(1006, 1012, 1007, 1010, 1008))
+        p.watch(self.changed, ids=(1006, 1012, 1007, 1010, 1002, 1008, 1011))
 
     def desktop_icons(self):
         store = Gtk.ListStore(GdkPixbuf.Pixbuf, str)
@@ -1112,6 +1108,7 @@ class DisplayProperties(Sheet):
             except GLib.Error:
                 pb = None
             store.append([pb, name])
+        self.deskicons = iv
         iv.select_path(Gtk.TreePath.new_first())
         sw = Gtk.ScrolledWindow()
         sw.set_policy(Gtk.PolicyType.ALWAYS, Gtk.PolicyType.NEVER)
@@ -1119,6 +1116,46 @@ class DisplayProperties(Sheet):
         iv.get_style_context().add_class('ment2k-white')
         sw.add(iv)
         return sw
+
+    ICON_NAMES = ('computer', 'folder-documents', 'network-workgroup', 'user-trash-full', 'user-trash')     # in the order of the list
+
+    def chosen_icon(self):
+        got = self.deskicons.get_selected_items()
+        return got[0].get_indices()[0] if got else None
+
+    def show_icon(self, i):
+        import themes
+        name = self.ICON_NAMES[i]
+        got = self.icons.get(name) or (themes.file_place(os.path.join(sixteen.SYSTEM, '32x32', 'places', name + '.png')), 0)
+        pics = themes.icon_pictures(got[0].path, got[1])
+        if not pics:
+            return
+        im = themes.sized(pics, 32)
+        im = sixteen.reduce(im) if sixteen.on() else im.convert('RGBA')
+        pb = GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(im.tobytes()), GdkPixbuf.Colorspace.RGB, True, 8, 32, 32, 128)
+        self.deskicons.get_model()[i][0] = pb
+        self.changed()
+
+    def change_icon(self):
+        import themes
+        i = self.chosen_icon()
+        if i is None:
+            return
+        sys.path.append('/usr/lib/ment2k-explorer')
+        import launching
+        name = self.ICON_NAMES[i]
+        was = self.icons.get(name)
+        new = launching.ChangeIcon(self, was[0].path if was else name).pick()
+        if new and not new.startswith('/'):                         # out of our own library
+            new = launching.ChangeIcon._png(new)
+        if new:
+            self.icons[name] = (themes.file_place(new), 0)
+            self.show_icon(i)
+
+    def default_icon(self):
+        i = self.chosen_icon()
+        if i is not None and self.icons.pop(self.ICON_NAMES[i], None):
+            self.show_icon(i)
 
     # ------------------------------------------------------------------ Settings (desk 157)
     def build_settings(self):
@@ -1197,6 +1234,12 @@ class DisplayProperties(Sheet):
         # Background
         path = self.wall_path()
         style = self.bg.w[30051].get_active_id() or '1'
+        page = path if path.startswith('file:') else ''         # an HTML document: Active Desktop draws it
+        if page and page != self.web.d.get('wallpaper') and not self.web.on() and webitems.ask(self, S('shell32', 30301)):
+            self.web.switch(True)
+        if page:
+            path = ''
+        self.web.save(page)
         if not path and self.pattern:
             path, style = patterns.tile(self.pattern, self.bgcolor), 2
         for k in self.bg_keys:
@@ -1236,7 +1279,15 @@ class DisplayProperties(Sheet):
             xset('xfce4-desktop', '/desktop-icons/icon-size', 'uint', 48 if new[1010] else 32)
         if new[1008] != self.fx0[1008]:
             act(['gsettings', 'set', 'org.mate.Marco.general', 'reduced-resources', 'false' if new[1008] else 'true'])
-
+        if new[1011] != self.fx0[1011]:
+            cues.put(always=not new[1011])
+        same = lambda d: {k: (v[0].path, v[1]) for k, v in d.items()}
+        if same(self.icons) != same(self.icons0):
+            import themes
+            themes.set_icons(self.icons)
+            self.icons0 = dict(self.icons)
+        if new[1002] != self.fx0[1002] and not DRY:                 # some seconds of work: on its own, the window stays usable
+            GLib.spawn_async(['/usr/bin/python3', '-I', '/usr/lib/ment2k/cpl2/sixteen.py', 'off' if new[1002] else 'on'])
         self.fx0 = new
         # Screen area
         if self.many:

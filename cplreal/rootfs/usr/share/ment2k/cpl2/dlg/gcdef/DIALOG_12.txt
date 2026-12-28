@@ -1,0 +1,11 @@
+DIALOG 0,0 331x192 style=10c00040 title='Game Device Calibration' font=MS Shell Dlg 8
+  msctls_progress32  id=12365    6,  56  318x27   style=50031111 ex=00000000 ''
+  BUTTON             id=1046     5, 181   71x10   style=50010003 ex=00000000 '&Display raw data'
+  STATIC             id=1047     5, 130   70x10   style=40020000 ex=00000000 ''
+  STATIC             id=1049    96, 130  227x10   style=40020000 ex=00000000 ''
+  STATIC             id=1071     7,  88  316x10   style=50020001 ex=00000000 ''
+  STATIC             id=1045     0,   0  331x35   style=50020000 ex=00000000 ''
+  STATIC             id=12366  293,   3   25x25   style=5000000e ex=00000000 '#129'
+  STATIC             id=12358   13,   8  275x8    style=50020000 ex=00000020 ''
+  STATIC             id=12357   26,  18  267x16   style=50020000 ex=00000000 ''
+  STATIC             id=12362    0,  35  331x1    style=50001000 ex=00000200 ''

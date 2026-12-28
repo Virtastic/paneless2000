@@ -151,7 +151,10 @@ class ServicesView(mmc.ListView):
                  ('_Pause', lambda: self.control('pause'), s['pause']),
                  ('Resu_me', lambda: self.control('resume'), s['resume']),
                  ('R_estart', lambda: self.control('restart'), s['restart'])]
-        return items + [mmc.SEP, ('All Tas_ks', list(items), self.selected() is not None)]
+        if self.selected() is None:                          # the item Services itself
+            import sendmsg
+            return items + [mmc.SEP, ('All Tas_ks', [sendmsg.item(self.win, sendmsg.connected)], True)]
+        return items + [mmc.SEP, ('All Tas_ks', list(items), True)]
 
     def toolbar(self):
         return [('tb-start', 'Start Service', lambda: self.control('start'),

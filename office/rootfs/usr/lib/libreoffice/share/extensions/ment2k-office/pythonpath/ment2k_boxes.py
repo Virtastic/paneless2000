@@ -396,5 +396,12 @@ def chart(ctx, what):
         return
     elif what == "Location":
         show(ctx, frame, app, ChartLocation)
+    elif what == "Format":                   # Format > Selected Object
+        import ment2k_xlformat
+        if not show(ctx, frame, app, ment2k_xlformat.ChartFormat):         # LibreOffice's own box
+            ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.DispatchHelper", ctx).executeDispatch(m.getCurrentController().getFrame(), ".uno:FormatSelection", "", 0, ())
+    elif what in ("Type", "Source"):         # the first two pages of the Chart Wizard
+        import ment2k_xlchart
+        show(ctx, frame, app, {"Type": ment2k_xlchart.ChartType, "Source": ment2k_xlchart.SourceData}[what])
     else:
         chart_order(doc, what == "Front")

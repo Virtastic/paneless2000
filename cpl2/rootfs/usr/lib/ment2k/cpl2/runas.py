@@ -179,6 +179,8 @@ def command(path):
 
 
 def show(*argv):
+    if not argv or argv == ('--',):
+        sys.exit('ment2k-cpl2 runas SHORTCUT | runas -- COMMAND ...')
     from cplbase import Gtk, Gdk, GLib, cpl
     import w2kdlg
     if argv[:1] == ('--',):

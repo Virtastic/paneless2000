@@ -1,0 +1,67 @@
+#!/usr/bin/python3 -I
+"""ment2k-control FILE.CPL[ @APPLET][,APPLET][,PAGE]: control.exe and Control_RunDLL with an applet or a page, "desk.cpl,,3", "main.cpl @1",
+"desk.cpl,,@Web", 'sysdm.cpl "Add New Hardware"'.  Start > Run, the Command Prompt and rundll32 all come here, so all three understand the same.
+
+What a page number means is the .cpl's own business, and Windows 2000 calls them itself: rundll32 ... desk.cpl,,3 is Settings (userinit.exe, avshell.dll:
+its own four pages; Web and Effects belong to others and have only names, shell32.dll), access.cpl,,1 is Keyboard and ,,4 Mouse (stobject.dll: from 1),
+intl.cpl,,5 Input Locales (internat.exe), sysdm.cpl,,1 Network Identification (netshell.dll), fax.cpl,,2 Status Monitor (stobject.dll): from 0.
+--print: only says what would be started."""
+import os
+import re
+import shlex
+import shutil
+import sys
+
+PROGRAMS = '/usr/share/ment2k/startmenu/programs.txt'
+APPLETS = {'main.cpl': {'@1': 'control keyboard', 'keyboard': 'control keyboard', '@2': 'printers', 'printers': 'printers', '@3': 'fonts', 'fonts': 'fonts'},
+           'sysdm.cpl': {'add new hardware': 'hdwwiz.cpl', '@1': 'hdwwiz.cpl'}}
+PAGES = {'desk.cpl': {'0': '0', '1': '1', '2': '2', '3': 'Settings'},
+         'access.cpl': {'0': '0', '1': '0', '2': '1', '3': '2', '4': '3', '5': '4'},
+         'appwiz.cpl': {'0': 'change', '1': 'add', '2': 'components', '3': 'defaults'}}
+
+
+def program(name):
+    try:
+        with open(PROGRAMS, encoding='utf-8') as f:
+            for line in f:
+                col = line.rstrip('\n').split('\t')
+                if len(col) > 1 and col[0] == name and (len(col) < 3 or os.path.exists(col[2])):
+                    argv = shlex.split(col[1])
+                    if shutil.which(argv[0]):
+                        return argv
+    except OSError:
+        pass
+    return None
+
+
+def meaning(text):
+    """-> (name in the table of programs, page or '')"""
+    m = re.match(r'\s*"?(?:[^",]*[\\/])?([^\\/",@ ]+\.cpl)"?(.*)$', text, re.I | re.S)
+    if not m:
+        return None, ''
+    cpl, rest = m.group(1).lower(), m.group(2).strip()
+    applet, _comma, page = (rest[1:] if rest[:1] == ',' else rest).partition(',')
+    applet, page = applet.strip(' "').lower(), page.strip(' "')
+    name = APPLETS.get(cpl, {}).get(applet, cpl)
+    if page[:1] == '@':
+        return name, page[1:]
+    if name == cpl and cpl in PAGES:
+        return name, PAGES[cpl].get(page, '')
+    return name, page if page.isdigit() else ''
+
+
+def main():
+    args = sys.argv[1:]
+    show = args[:1] == ['--print']
+    name, page = meaning(' '.join(args[show:]))
+    argv = name and program(name)
+    if not argv:
+        sys.exit(__doc__)
+    argv += [page] if page and len(argv) < 3 else []
+    if show:
+        return print(shlex.join(argv))
+    os.execvp(argv[0], argv)
+
+
+if __name__ == '__main__':
+    main()

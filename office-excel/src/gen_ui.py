@@ -86,7 +86,7 @@ MENUS = [
    (".uno:InputLineVisible", "~Formula Bar"),
    (".uno:StatusBarVisible", "~Status Bar"),
    S,
-   (".uno:PageFormatDialog", "~Header and Footer..."),
+   ("ment2k.office:HeaderFooter", "~Header and Footer..."),
    (".uno:ShowAnnotations", "~Comments"),
    S,
    (".uno:FullScreen", "F~ull Screen"),
@@ -105,6 +105,7 @@ MENUS = [
      (".uno:DefineName", "~Define..."),
      (".uno:InsertName", "~Paste..."),
      (".uno:CreateNames", "~Create..."),
+     (".uno:ApplyNames", "~Apply..."),
      (".uno:DefineLabelRange", "~Label..."),
    ]),
    (".uno:InsertAnnotation", "Co~mment"),
@@ -128,10 +129,11 @@ MENUS = [
      (".uno:ShowRow", "~Unhide"),
    ]),
    (".uno:ColumnMenu", "~Column", [
-     (".uno:ColumnWidth", "W~idth..."),
+     (".uno:ColumnWidth", "~Width..."),
      (".uno:SetOptimalColumnWidth", "~AutoFit Selection"),
      (".uno:HideColumn", "~Hide"),
      (".uno:ShowColumn", "~Unhide"),
+     ("ment2k.office:StandardWidth", "~Standard Width..."),
    ]),
    (".uno:SheetMenu", "S~heet", [
      (".uno:RenameTable", "~Rename"),
@@ -220,7 +222,7 @@ MENUS = [
  (".uno:HelpMenu", "~Help", [
    (".uno:HelpIndex", "Microsoft Excel ~Help"),
    S,
-   (".uno:ExtendedHelp", "What's ~This?"),
+   ("ment2k.office:WhatsThis", "What's ~This?"),
    (".uno:Documentation", "Office on the ~Web"),
    S,
    (".uno:About", "~About Microsoft Excel"),
@@ -236,7 +238,7 @@ ICON = {".uno:AddDirect", "ment2k.office:NewDialog", ".uno:OpenFromCalc", ".uno:
         ".uno:NormalViewMode", ".uno:PagebreakMode", ".uno:ShowAnnotations", ".uno:FullScreen",
         ".uno:InsertObjectChart", ".uno:FunctionDialog", ".uno:InsertAnnotation", ".uno:HyperlinkDialog",
         ".uno:FormatCellDialog", ".uno:SpellDialog", ".uno:DataSort", ".uno:DataDataPilotRun", ".uno:DataAreaRefresh",
-        ".uno:HelpIndex", ".uno:ExtendedHelp", ".uno:InsertGraphic", ".uno:Gallery", ".uno:FontworkGalleryFloater",
+        ".uno:HelpIndex", "ment2k.office:WhatsThis", ".uno:InsertGraphic", ".uno:Gallery", ".uno:FontworkGalleryFloater",
         ".uno:BasicShapes", ".uno:SortAscending", ".uno:SortDescending", ".uno:MacroRecorder", ".uno:BasicIDEAppear",
         ".uno:ShowPrecedents", ".uno:ShowDependents", ".uno:ShowErrors", ".uno:ClearArrows", ".uno:Protect"}
 

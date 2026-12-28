@@ -297,6 +297,9 @@ apport-forward@	Dr. Watson Forwarding	DrWatsonFwd	Passes on program errors.
 ment2k-update	Windows Update Setup	UpdateSetup	Installs an update of Windows 2000 while its wizard is open.
 ment2k-update-resume	Windows Update Setup (Restart)	UpdateResume	Finishes or takes back an update that was interrupted.
 ment2k-efs	Encrypting File System	EFS	Opens the encrypted files of the user who is logged on automatically, and keeps the disk ready for encrypted files.
+ment2k-fat-time	Removable Disk File Times	FatTime	Keeps the dates and times of files on removable disks the same as on other computers with Windows.
 ment2k-quota	Disk Quota	DiskQuota	Keeps count of the disk space that each user takes, and limits it. Runs only while a drive has disk quotas.
 quota	Disk Quota Check	QuotaCheck	Turns on disk quotas that another program has entered in the list of drives.
 quotarpc	Network Disk Quota	QuotaRpc	Tells other computers how much space a user has left on a shared drive.
+ment2k-audit	Auditing of Files and Folders	AuditFiles	Records who opens files and folders that have auditing entries in the Security Log. Runs only while there are such entries.
+ment2k-messenger	Messenger	Messenger	Sends and receives messages transmitted by administrators or by the Alerter service.

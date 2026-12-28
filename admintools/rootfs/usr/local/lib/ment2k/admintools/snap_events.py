@@ -34,6 +34,10 @@ import svcnames  # noqa: E402
 import w2kicons  # noqa: E402
 import w2kui  # noqa: E402
 
+if '/usr/lib/ment2k' not in sys.path:
+    sys.path.append('/usr/lib/ment2k')
+import auditing  # noqa: E402
+
 MAX_EVENTS = int(os.environ.get('MENT2K_EVENTVWR_MAX', '1500'))
 SEC_COMMS = {'sudo', 'su', 'sshd', 'sshd-session', 'polkitd', 'pkexec', 'login', 'lightdm',
              'gdm-password', 'passwd', 'chpasswd', 'useradd', 'userdel', 'usermod', 'groupadd',
@@ -96,18 +100,26 @@ def refused(msg):
         return 577, 'Privilege Use', user, 'Privileged Service Called:\n' + tabs(
             [('Server', 'Security'), ('Service', f.get('comm', '-'))] + who + [('Privileges', f.get('capname', f.get('class', '-')))])
     name = f.get('name', '')
+    rights = list(dict.fromkeys(ACCESS[c] for c in f.get('denied_mask', '') if c in ACCESS))
     if re.fullmatch(r'(?:[0-9A-F]{2})+', name):                     # a name with a space in it comes in hexadecimal
         name = bytes.fromhex(name).decode('utf-8', 'replace')
+    return 560, 'Object Access', user, object_open(name, f.get('pid', '-'), user, rights)
+
+
+def object_open(name, pid, user, rights):
+    """the text of event 560"""
+    pc = w2kui.computer_name().split('.')[0].upper()
+    who = [('Primary User Name', user or '-'), ('Primary Domain', pc), ('Primary Logon ID', '-'), ('Client User Name', '-'), ('Client Domain', '-'),
+           ('Client Logon ID', '-')]
     try:
         sys.path.append('/usr/lib/ment2k-explorer')
         import shellns
         name = shellns.to_win(name)
     except Exception:                                                # noqa: BLE001: the name as it is
         pass
-    rights = list(dict.fromkeys(ACCESS[c] for c in f.get('denied_mask', '') if c in ACCESS))
-    return 560, 'Object Access', user, 'Object Open:\n' + tabs(
-        [('Object Server', 'Security'), ('Object Type', 'File'), ('Object Name', name), ('New Handle ID', '-'), ('Operation ID', '-'),
-         ('Process ID', f.get('pid', '-'))] + who + [('Accesses', '\n\t\t\t'.join(rights) or '-'), ('Privileges', '-')])
+    return 'Object Open:\n' + '\n'.join('\t%s:\t%s' % r for r in [
+        ('Object Server', 'Security'), ('Object Type', 'File'), ('Object Name', name), ('New Handle ID', '-'), ('Operation ID', '-'),
+        ('Process ID', pid)] + who + [('Accesses', '\n\t\t\t'.join(rights) or '-'), ('Privileges', '-')])
 
 
 # What PAM writes about logons and passwords, as the events of msaudite.dll
@@ -151,10 +163,12 @@ def classify(e):
     comm = _text(e.get('_COMM'))
     ident = _text(e.get('SYSLOG_IDENTIFIER'))
     fac = _text(e.get('SYSLOG_FACILITY'))
+    if w2k_event(e) and _text(e.get('W2K_LOG')) == 'sec':
+        return 'sec'
     if fac in ('4', '10') or comm in SEC_COMMS or ident in SEC_COMMS:
         return 'sec'
     if e.get('_TRANSPORT') == 'kernel':
-        return 'sec' if REFUSED in _text(e.get('MESSAGE')) else 'sys'
+        return 'sec' if REFUSED in _text(e.get('MESSAGE')) and auditing.policy() & auditing.FAILURE else 'sys'     # Audit object access
     uid = _text(e.get('_UID'))
     if w2k_event(e):
         return 'app' if _text(e.get('W2K_LOG')) == 'app' else 'sys'
@@ -238,6 +252,12 @@ def to_event(e, log):
         ev.type, ev.icon = ('Failure Audit', 'ev-failure') if fail else ('Success Audit', 'ev-success')
     if w2k_event(e):
         ev.event, ev.category, ev.user = _text(e.get('W2K_EVENT')), _text(e.get('W2K_CATEGORY')) or 'None', 'N/A'
+        if log == 'sec':
+            ev.type, ev.icon = ('Failure Audit', 'ev-failure') if e.get('W2K_TYPE') == 'failure' else ('Success Audit', 'ev-success')
+            ev.source, ev.user = 'Security', _user(_text(e.get('W2K_USER')))
+            if ev.event == '560':
+                mask = int(_text(e.get('W2K_ACCESS')) or 0)
+                ev.message = object_open(_text(e.get('W2K_OBJECT')), _text(e.get('W2K_PID')), ev.user, [n for b, n in auditing.NAMES if mask & b])
     ev.computer = (_text(e.get('_HOSTNAME')) or w2kui.computer_name()).split('.')[0].upper()
     return ev
 
@@ -263,6 +283,7 @@ def read_log(log, n=MAX_EVENTS):
         args = ['SYSLOG_FACILITY=4', 'SYSLOG_FACILITY=10']
         for c in sorted(SEC_COMMS):
             args += ['+', '_COMM=%s' % c]
+        args += ['+', 'W2K_LOG=sec']
         raw = _journal(args, n)
         more = _journal(['_TRANSPORT=kernel', '--grep=apparmor=.DENIED'], n)
         if more:

@@ -9,7 +9,8 @@ import unohelper
 from com.sun.star.frame import XDispatch, XStatusListener
 from com.sun.star.document import XEventListener
 
-from ment2k_boxes import Box, Step, log, props, show
+from ment2k_boxes import Box, log, props, show
+from ment2k_boxes import Step as Plain
 from ment2k_customize import Ini
 from ment2k_options import _open, blank, first_thread, renewed
 
@@ -46,6 +47,25 @@ def lines_of(ctrl, first, last, most=20000):
             break
         n += 1
     return n
+
+
+class Step(Plain):
+    """a line of the Undo list; Locked knows while it is undone or done again"""
+    running = False
+
+    def undo(self):
+        self.go(self.back)
+
+    def redo(self):
+        self.go(self.forth)
+
+    @staticmethod
+    def go(fn):
+        Step.running = True
+        try:
+            fn()
+        finally:
+            Step.running = False
 
 
 class Quiet:
@@ -1411,6 +1431,11 @@ MM = 2540.0                                     # an inch in LibreOffice's hundr
 SIDES = {"left": "LeftMargin", "right": "RightMargin", "gutter": "GutterMargin", "width": "Width", "height": "Height"}
 
 
+def rim(st, side):
+    from ment2k_wordformat import rim as r
+    return r(st, side)
+
+
 class PageSetup(Box):
     """the page style the pointer stands on.  LibreOffice forgets its Undo list when a program changes a page style, so the list is locked meanwhile and gets a
     line of ours.  Not for "odd and even" and "first page": these make new texts inside the document, and older steps would no longer fit"""
@@ -1441,8 +1466,10 @@ class PageSetup(Box):
         inch = lambda n: round((n or 0) / MM, 2)
         head, foot = st.HeaderIsOn, st.FooterIsOn
         out = {k: inch(getattr(st, p)) for k, p in SIDES.items()}
-        out.update(top=inch(st.TopMargin + (st.HeaderHeight if head else 0)), bottom=inch(st.BottomMargin + (st.FooterHeight if foot else 0)),
-                   header=inch(st.TopMargin) if head else 0.5, footer=inch(st.BottomMargin) if foot else 0.5,
+        up, down, left, right = (rim(st, n) for n in ("Top", "Bottom", "Left", "Right"))        # a border of the page stands inside Word's margin
+        out.update(left=inch(st.LeftMargin + left), right=inch(st.RightMargin + right))
+        out.update(top=inch(st.TopMargin + up + (st.HeaderHeight if head else 0)), bottom=inch(st.BottomMargin + down + (st.FooterHeight if foot else 0)),
+                   header=inch(st.TopMargin + up) if head else 0.5, footer=inch(st.BottomMargin + down) if foot else 0.5,
                    mirror=st.PageStyleLayout.value == "MIRRORED", turned=bool(st.IsLandscape), gutterat="top" if doc.createInstance("com.sun.star.document.Settings").GutterAtTop else "left",
                    oddeven=bool(head and not st.HeaderIsShared or foot and not st.FooterIsShared), firstpage=bool((head or foot) and not st.FirstIsShared))
         return out
@@ -1471,11 +1498,9 @@ class PageSetup(Box):
                 own_normal(self.s, lambda doc: self.put(self.style("Standard", doc), self.default, list(self.default), doc))
             except Exception as e:
                 log("box", "default page", type(e).__name__, e)
-        if self.border:                         # the borders of a page: LibreOffice's own box
-            url = uno.createUnoStruct("com.sun.star.util.URL")
-            url.Complete = ".uno:PageDialog"
-            url = self.s.new("com.sun.star.util.URLTransformer").parseStrict(url)[1]
-            self.real.dispatch(url, ())
+        if self.border:
+            from ment2k_wordformat import PageBorders
+            show(self.ctx, self.frame, "word", PageBorders)
 
     @staticmethod
     def put(st, v, changed, doc=None):
@@ -1483,16 +1508,17 @@ class PageSetup(Box):
         mm = lambda k: int(round(v[k] * MM))
         for k in ("width", "height", "left", "right", "gutter"):
             if k in changed:
-                setattr(st, SIDES[k], mm(k))
+                setattr(st, SIDES[k], max(0, mm(k) - (rim(st, k.capitalize()) if k in ("left", "right") else 0)))
         if "turned" in changed:
             st.IsLandscape = v["turned"]
         for a, b, w, on in (("top", "header", "Header", st.HeaderIsOn), ("bottom", "footer", "Footer", st.FooterIsOn)):
             edge = {"Header": "TopMargin", "Footer": "BottomMargin"}[w]
+            less = rim(st, edge[:-6])
             if a in changed and not on:
-                setattr(st, edge, mm(a))
+                setattr(st, edge, max(0, mm(a) - less))
             elif on and (a in changed or b in changed):         # as in Word's own files: the text begins at "top", the header stands inside that margin
                 room = max(100, mm(a) - mm(b))
-                setattr(st, edge, mm(b))
+                setattr(st, edge, max(0, mm(b) - less))
                 setattr(st, w + "IsDynamicHeight", True)
                 setattr(st, w + "BodyDistance", max(0, room - 100))
                 setattr(st, w + "Height", room)
@@ -1568,10 +1594,13 @@ class Locked:
         self.um = doc.UndoManager
 
     def __enter__(self):
-        self.um.lock()
+        self.now = not Step.running             # while LibreOffice undoes a step it writes nothing anyway; unlock() would switch the writing on
+        if self.now:                            # in the middle, and the other parts of the same step were recorded anew (or crashed)
+            self.um.lock()
 
     def __exit__(self, *_):
-        self.um.unlock()
+        if self.now:
+            self.um.unlock()
 
 
 # ---- LibreOffice's commands open these boxes
@@ -1610,6 +1639,8 @@ class Taken(unohelper.Base, XDispatch):
             if not can.on:
                 return
             self.what.real = self.real                          # Page Setup > Borders...
+            if hasattr(self.what, "opened") and self.what.opened(self.frame):       # a window that stays open
+                return
             if find(self.ctx, self.frame, self.what) if issubclass(self.what, Find) else show(self.ctx, self.frame, self.app, self.what):
                 return
         self.real.dispatch(url, args)
@@ -1630,17 +1661,41 @@ class Fresh(Taken):
             self.real.dispatch(url, args)
 
 
+class Own(Taken):
+    """a command LibreOffice does not have as a box, or greys where Word does not: there in every document that can be changed"""
+    def open(self, url, args):
+        if not self.frame.getController().getModel().isReadonly() and not show(self.ctx, self.frame, self.app, self.what) and self.real is not None:
+            self.real.dispatch(url, args)
+
+    def addStatusListener(self, listener, url):
+        e = uno.createUnoStruct("com.sun.star.frame.FeatureStateEvent")
+        e.Source, e.FeatureURL, e.IsEnabled = self, url, not self.frame.getController().getModel().isReadonly()
+        listener.statusChanged(e)
+
+    def removeStatusListener(self, listener, url):
+        pass
+
+
 def take(ctx, frame, url, real):
     """the dispatch for a command in one of Word's windows, or real"""
-    what = TAKEN.get(url.Complete)
+    import ment2k_wordformat
+    import ment2k_wordindex
+    import ment2k_wordlists
+    import ment2k_wordmail
+    import ment2k_wordmore
+    what = next((t[url.Complete] for t in (TAKEN, ment2k_wordformat.TAKEN, ment2k_wordmore.TAKEN, ment2k_wordlists.TAKEN, ment2k_wordindex.TAKEN, ment2k_wordmail.TAKEN) if url.Complete in t), None)
     m = frame.getController().getModel() if frame.getController() else None
     if url.Complete == ".uno:DataSort" and real is not None and m is not None and m.supportsService("com.sun.star.sheet.SpreadsheetDocument"):
         from ment2k_excel import Sort
         t = Taken(ctx, frame, Sort, real)
         t.app = "excel"
         return t
-    if what is None or real is None:
+    if m is not None and m.supportsService("com.sun.star.sheet.SpreadsheetDocument"):
+        from ment2k_excelcells import take as cells
+        return cells(ctx, frame, url, real)
+    own = url.Complete in ment2k_wordmore.OWN
+    if what is None or real is None and not own:
         return real
     if m is None or not m.supportsService("com.sun.star.text.TextDocument") or m.supportsService("com.sun.star.text.WebDocument"):
         return real
-    return (Fresh if what == "new" else Taken)(ctx, frame, what, real)
+    return (Fresh if what == "new" else Own if own else Taken)(ctx, frame, what, real)

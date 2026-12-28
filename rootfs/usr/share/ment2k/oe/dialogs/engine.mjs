@@ -404,6 +404,7 @@ export function menu(items, at, o = {}) {
 }
 const visible = e => e && e.getClientRects().length && getComputedStyle(e).visibility != "hidden";
 // underlines and focus rectangles stay hidden until the keyboard is used, the Windows 2000 default
+if (OE.cuesAlways()) { root.setAttribute("kbd", "1"); root.setAttribute("kbdfocus", "1"); }
 addEventListener("keydown", ev => { if (ev.key == "Alt") root.setAttribute("kbd", "1"); if (ev.key == "Tab" || ev.key.startsWith("Arrow") || ev.key == "Alt") root.setAttribute("kbdfocus", "1"); }, true);
 addEventListener("keydown", ev => {
   const t = ev.target, text = t.localName == "textarea" || (t.localName == "input" && !["checkbox", "radio", "range"].includes(t.type));

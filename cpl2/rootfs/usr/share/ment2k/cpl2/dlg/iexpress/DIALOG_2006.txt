@@ -1,0 +1,9 @@
+DIALOG 0,0 276x140 style=90c800c4 title='IExpress Wizard' font=MS Shell Dlg 8
+  STATIC             id=2100     0,   0   80x140  style=5000120e ex=00000000 '#2200'
+  STATIC             id=2101    89,   5  166x12   style=50020000 ex=00000000 'Install Program to Launch'
+  STATIC             id=65535   89,  25  184x24   style=50020000 ex=00000000 'Select the programs or INF files to launch from the package.  A custom command can also be created below.'
+  STATIC             id=65535   89,  54   45x20   style=50020000 ex=00000000 'Install Program'
+  STATIC             id=65535   89,  81  180x17   style=50020000 ex=00000000 'The below comand will be run after the install has completed.'
+  STATIC             id=65535   89, 110   40x20   style=50020000 ex=00000000 'Post Install\nCommand'
+  COMBOBOX           id=2145   139,  54  130x65   style=50210142 ex=00000000 ''
+  COMBOBOX           id=2146   139, 110  130x65   style=50210142 ex=00000000 ''

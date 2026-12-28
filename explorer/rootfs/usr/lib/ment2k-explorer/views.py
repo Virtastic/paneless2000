@@ -17,6 +17,7 @@ import places
 
 LARGE, SMALL, LIST, DETAILS, THUMBS = 'icons', 'smallicons', 'list', 'details', 'thumbnails'
 
+LABEL_MAX = {SMALL: 230, LIST: 260}      # the widest name a column of these views makes room for
 CELL_W, CELL_H = 75, 75          # IconSpacing / IconVerticalSpacing (75 px)
 ROW_H = 17                        # small icon / list / details row
 TH_BOX = 96                       # thumbnail size
@@ -450,7 +451,7 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
                 self.content_w, self.content_h = max(r[0] + cw for r in rects), max(r[1] for r in rects) + last + 2
         elif self.mode == SMALL:
             maxw = max([self._label_w(it) for it in self.items] + [40])
-            cw = min(max(maxw, 30), 230) + 16 + 3 + 4 + 18
+            cw = min(max(maxw, 30), LABEL_MAX[SMALL]) + 16 + 3 + 4 + 18
             cols = max(1, (W - 2) // cw)
             for i in range(n):
                 r, c = divmod(i, cols)
@@ -462,7 +463,7 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
                 self.content_w, self.content_h = max(r[0] + cw for r in rects), max(r[1] for r in rects) + ROW_H + 3
         elif self.mode == LIST:
             maxw = max([self._label_w(it) for it in self.items] + [40])
-            cw = min(maxw, 260) + 16 + 3 + 4 + 18
+            cw = min(maxw, LABEL_MAX[LIST]) + 16 + 3 + 4 + 18
             per_col = max(1, (H - 4) // ROW_H)
             for i in range(n):
                 c, r = divmod(i, per_col)
@@ -532,6 +533,8 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
         if self.mode == DETAILS:
             colw = self._name_col()[1] - 22
             return D.layout(self, D.win_ellipsize(self, it.name, None, colw - 4))
+        if self._label_w(it) > LABEL_MAX[self.mode]:             # a longer name ends in "..." instead of running into the next column
+            return D.layout(self, D.win_ellipsize(self, it.name, None, LABEL_MAX[self.mode]))
         return D.layout(self, it.name)
 
     def _label_rect(self, i, lo=None):
@@ -881,7 +884,7 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
         if i < 0:
             return False
         it, lo = self.items[i], self._label_layout(i, full=self._is_full(i))
-        cut = lo.is_ellipsized() or self.mode == DETAILS and lo.get_text() != it.name
+        cut = lo.is_ellipsized() or self.mode in (DETAILS, LIST, SMALL) and lo.get_text() != it.name
         text = '\n'.join(t for t in (it.name if cut else '', info_tip(it) if self.show_infotips else '') if t)
         if not text:
             return False
@@ -1074,6 +1077,10 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
             return True
         if ev.keyval == Gdk.KEY_Escape:
             self.end_edit(False)
+            return True
+        if isinstance(e, Gtk.Entry) and ev.keyval in (Gdk.KEY_Up, Gdk.KEY_Down, Gdk.KEY_Page_Up, Gdk.KEY_Page_Down):
+            if ev.keyval in (Gdk.KEY_Up, Gdk.KEY_Down):  # as in every one-line box of Windows; the list behind it must not get them
+                e.emit('move-cursor', Gtk.MovementStep.VISUAL_POSITIONS, 1 if ev.keyval == Gdk.KEY_Down else -1, False)
             return True
         return False
 

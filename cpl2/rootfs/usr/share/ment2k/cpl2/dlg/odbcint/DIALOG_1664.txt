@@ -1,0 +1,9 @@
+DIALOG 0,0 263x154 style=80c800c4 title='Advanced File DSN Creation Settings' font=MS Shell Dlg 8
+  STATIC             id=65535    7,  75  186x8    style=50020000 ex=00000000 'Type driver-specific &keywords and values:'
+  EDIT               id=1666     7,  84  187x47   style=50b110c4 ex=00000000 ''
+  BUTTON             id=1665     7, 138  249x9    style=50010003 ex=00000000 '&Verify this connection (recommended)'
+  BUTTON             id=1      206,   7   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      206,  25   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535   32,  33  163x18   style=50020000 ex=00000000 'Server=MyServer\nDatabase=MyDatabase'
+  STATIC             id=65535    7,  52  176x17   style=50020000 ex=00000000 'For more information on driver-specific keywords, please consult your ODBC driver documentation.'
+  STATIC             id=65535    7,   7  187x25   style=50020000 ex=00000000 'If you know the driver-specific keywords for this data source, you can type them and their values here.  Put a new keyword-value pair on each line.  For example,'

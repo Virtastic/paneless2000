@@ -12,6 +12,7 @@ restoring it from the Recycle Bin brings it back into the menu.
    order    folder path -> labels in the order the user dragged them into; new items go to the end; Sort by Name drops it
 """
 import json
+import ment2k_scheme
 import os
 import re
 import shlex
@@ -975,7 +976,7 @@ class Editor:
             return False
         a = it.get_allocation()
         y = a.height - 2 if self.mark[1] else 0
-        cr.set_source_rgb(0, 0, 0)
+        ment2k_scheme.paint(cr, "MenuText")
         cr.rectangle(1, y, a.width - 2, 2)              # browseui: a line with a foot at both ends
         for x in (1, a.width - 3):
             cr.rectangle(x, y - 2 if self.mark[1] else y, 2, 4)

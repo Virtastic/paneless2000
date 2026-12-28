@@ -1,0 +1,12 @@
+DIALOG 0,0 322x140 style=90c800c4 title='' font=MS Shell Dlg 8
+  STATIC             id=65535    0,   0  107x194  style=5000100e ex=00000000 '#30100'
+  STATIC             id=65535   88,   2  233x17   style=50020000 ex=00000000 'This wizard will help you create an ODBC data source that you can use to connect to SQL Server.'
+  STATIC             id=65535   88,  26  232x8    style=50020000 ex=00000000 'What name do you want to use to refer to the data source?'
+  STATIC             id=30508   88,  40   47x8    style=50020202 ex=00000000 'Na&me:'
+  EDIT               id=30700  140,  38  166x12   style=50810080 ex=00000000 ''
+  STATIC             id=65535   88,  60  232x8    style=50020000 ex=00000000 'How do you want to describe the data source?'
+  STATIC             id=65535   88,  74   47x8    style=50020202 ex=00000000 '&Description:'
+  EDIT               id=30701  140,  72  166x12   style=50810080 ex=00000000 ''
+  STATIC             id=65535   88,  94  232x8    style=50020000 ex=00000000 'Which SQL Server do you want to connect to?'
+  STATIC             id=65535   88, 108   47x8    style=50020202 ex=00000000 '&Server:'
+  COMBOBOX           id=30709  140, 106  166x93   style=50210102 ex=00000000 ''

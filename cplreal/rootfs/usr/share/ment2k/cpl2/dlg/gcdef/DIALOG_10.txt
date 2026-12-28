@@ -1,0 +1,5 @@
+DIALOG 0,0 331x192 style=10c00040 title='Game Device Calibration' font=MS Shell Dlg 8
+  STATIC             id=4294967295    0,   0   82x156  style=5000000e ex=00000000 '#115'
+  STATIC             id=1051   110,   0  221x192  style=50020000 ex=00000000 ''
+  STATIC             id=1052   118,  12  207x75   style=50020000 ex=00000000 'Welcome to the Device Calibration Wizard'
+  STATIC             id=1055   118,  91  207x8    style=50020000 ex=00000000 'Use this wizard to calibrate the axes of your game controller.'

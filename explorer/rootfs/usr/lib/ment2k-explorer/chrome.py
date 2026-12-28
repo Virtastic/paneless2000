@@ -61,10 +61,12 @@ class TbButton(Gtk.DrawingArea):
     PAD_R = 9          # right padding after a label
     DROP_W = 13        # split-button arrow part
 
-    def __init__(self, icon, label=None, tip=None, split=False, arrow=False, toggle=False, dx=0, dw=0):
+    def __init__(self, icon, label=None, tip=None, split=False, arrow=False, toggle=False, dx=0, dw=0, big=False, under=False):
         super().__init__()
         self.dx, self.dw = dx, dw      # the CD's pictures and spaces are not all the same: measured on refs/gbg-trashcan.png
-        self.drop_w = self.DROP_W if label else self.DROP_W - 1
+        self.pic, self.under = 20 if big else 16, under and label      # Customize Toolbar: large icons; the text below the picture
+        self.h = self.H + self.pic - 16 + (13 if under else 0)
+        self.drop_w = self.DROP_W if label and not under else self.DROP_W - 1
         self.icon = icon
         self.label = label
         self.tip = tip
@@ -100,15 +102,17 @@ class TbButton(Gtk.DrawingArea):
         return D.text_size(self._lo)[0]
 
     def main_w(self):
+        if self.under:
+            return max(self._text_w() + 8, self.pic + 8 + (9 if self.arrow else 0))
         if self.label:
-            return 4 + 16 + 2 + self._text_w() + (5 if self.split else self.PAD_R) + self.dw
+            return 4 + self.pic + 2 + self._text_w() + (5 if self.split else self.PAD_R) + self.dw
         if self.arrow:
-            return 4 + 16 + 2 + 5 + 4
-        return 24 + self.dw
+            return 4 + self.pic + 2 + 5 + 4
+        return self.pic + 8 + self.dw
 
     def _size(self):
         w = self.main_w() + (self.drop_w if self.split else 0)
-        self.set_size_request(w, self.H)
+        self.set_size_request(w, self.h)
 
     def set_sensitive_(self, s):
         if s != self.sensitive:
@@ -148,6 +152,8 @@ class TbButton(Gtk.DrawingArea):
             self.queue_draw()
 
     def _press(self, w, ev):
+        if ev.button == 3:
+            return False                                        # the bars' own menu
         if not self.sensitive or ev.button != 1:
             return True
         part = self._part(ev.x)
@@ -193,13 +199,16 @@ class TbButton(Gtk.DrawingArea):
                 D.raised_thin(cr, mw, 0, self.drop_w, H)
         off = 1 if down else 0
         st = 'disabled' if not self.sensitive else ('hot' if (self.hot or self.checked or self.pressed) else 'cold')
-        surf = D.res_surface('tb/%s-%s.png' % (self.icon, st), self.get_scale_factor())
-        D.paint_surface(cr, surf, 5 + self.dx + off, 3 + off)       # (the button's frame begins one pixel before the comctl32 padding)
+        surf = D.res_surface('tb%s/%s-%s.png' % ('20' if self.pic == 20 else '', self.icon, st), self.get_scale_factor())
+        px = (mw - self.pic - (9 if self.arrow else 0)) // 2 if self.under else 5 + self.dx
+        D.paint_surface(cr, surf, px + off, 3 + off)       # (the button's frame begins one pixel before the comctl32 padding)
         if self.label:
-            tx = 5 + 16 + 2 + off
+            tx = 5 + self.pic + 2 + off
             lo = self._lo or D.layout(self, self.label)
             th = D.text_size(lo)[1]
             ty = (H - th) // 2 + off
+            if self.under:
+                tx, ty = (mw - self._text_w()) // 2 + off, H - th - 3 + off
             if self.sensitive:
                 D.draw_layout(cr, lo, tx, ty, D.TEXT)
             else:
@@ -207,20 +216,21 @@ class TbButton(Gtk.DrawingArea):
                 D.draw_layout(cr, lo, tx, ty, D.SHADOW)
         col = D.TEXT if self.sensitive else D.SHADOW
         if self.split:
+            my = H // 2 - 1
             ax = mw + 7 + (1 if self.pressed == 2 else 0)
             if not self.sensitive:
-                D.arrow_down(cr, ax + 1, 11, D.HILIGHT)
-            D.arrow_down(cr, ax, 10 + (1 if self.pressed == 2 else 0), col)
+                D.arrow_down(cr, ax + 1, my + 1, D.HILIGHT)
+            D.arrow_down(cr, ax, my + (1 if self.pressed == 2 else 0), col)
         elif self.arrow:
-            D.arrow_down(cr, 5 + 16 + 2 + 2 + off, 10 + off, col)
+            D.arrow_down(cr, px + self.pic + 4 + off, (self.pic // 2 + 2) + off, col)
         return False
 
 
 class TbSeparator(Gtk.DrawingArea):
-    def __init__(self, w=8):
+    def __init__(self, w=8, h=22):
         super().__init__()
-        self.set_size_request(w, 22)
-        self.connect('draw', lambda w, cr: (D.fill(cr, 0, 0, 8, 22, D.FACE), D.etched_v(cr, 4, 2, 18)) and False)
+        self.set_size_request(w, h)
+        self.connect('draw', lambda w, cr: (D.fill(cr, 0, 0, 8, h, D.FACE), D.etched_v(cr, 4, 2, h - 4)) and False)
 
 
 class Throbber(Gtk.DrawingArea):

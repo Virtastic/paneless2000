@@ -39,6 +39,7 @@ from fileops import msgbox, YES, NO, OK
 import pages
 import places
 import searchbar
+import tbcust
 from props import PropertiesDialog
 
 APP_ID = 'org.ment2k.Explorer'
@@ -253,6 +254,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         self.sep_addr = Etched()
         rebar.pack_start(self.band_addr, False, False, 0)
         rebar.pack_start(self.sep_addr, False, False, 0)
+        self.rebar = rebar
+        self.connect('button-press-event', self._bars_menu)
         for band in (mb, self.band_tb, self.band_addr):
             band.set_margin_end(2)
         rebar.connect_after('draw', self._draw_rebar_edge)
@@ -543,7 +546,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             self._fill_sendto(self._sub(m, 'Se_nd To', 'Sends the selected items to the specified place.'), sel)
             self._sep(m)
         elif self.uri != ns.FOUND:
-            nm = self._sub(m, '_New', 'Contains commands for creating new items.')
+            nm = self._sub(m, 'Ne_w', 'Contains commands for creating new items.')
             self._fill_new(nm)
             self._sep(m)
         can = self._can_modify(sel)
@@ -631,8 +634,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         self._mi(m, '_Invert Selection', self.view.invert_selection,
                  help='Reverses which items are selected and which are not.')
 
-    def _fill_view(self, m):
-        tb = self._sub(m, '_Toolbars', 'Shows or hides toolbars.')
+    def _fill_bars(self, tb):
         self._mi(tb, '_Standard Buttons', lambda: self._toggle_bar('tb'), check=self.app.bars['tb'],
                  help='Shows or hides the Standard Buttons toolbar.')
         self._mi(tb, '_Address Bar', lambda: self._toggle_bar('addr'), check=self.app.bars['addr'],
@@ -640,7 +642,10 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         self._mi(tb, '_Links', None, check=False, help='Shows or hides the Links bar.', sensitive=False)
         self._mi(tb, '_Radio', None, check=False, help='Shows or hides the Radio toolbar.', sensitive=False)
         self._sep(tb)
-        self._mi(tb, '_Customize...', None, help='Customizes the Standard Buttons toolbar.', sensitive=False)
+        self._mi(tb, '_Customize...', lambda: tbcust.customize(self), help='Customizes the toolbar.')
+
+    def _fill_view(self, m):
+        self._fill_bars(self._sub(m, '_Toolbars', 'Shows or hides toolbars.'))
         self._mi(m, 'Status _Bar', lambda: self._toggle_bar('status'), check=self.app.bars['status'],
                  help='Shows or hides the status bar.')
         eb = self._sub(m, '_Explorer Bar', 'Shows or hides an Explorer bar.')
@@ -749,31 +754,39 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
 
     # ------------------------------------------------------------------------------ toolbar
     def _build_toolbar(self, box):
-        self.tb = {}
+        """the buttons that were chosen in Customize Toolbar (tbcust.py)"""
+        self.tb = tbcust.build(self, box)
+        for k, f in (('back', lambda b, ev: self._history_menu(b, ev, self.back, -1)), ('fwd', lambda b, ev: self._history_menu(b, ev, self.fwd, 1)),
+                     ('views', self._views_menu)):
+            if k in self.tb:
+                self.tb[k].connect('dropdown', f)
 
-        def add(key, *a, **kw):
-            b = TbButton(*a, **kw)
-            b.connect('status-text', lambda b, t: self.status.set_simple(t or None))
-            box.pack_start(b, False, False, 0)
-            self.tb[key] = b
-            return b
-        add('back', 'back', 'Back', tip='Back', split=True).connect('clicked', lambda b: self.go_back())
-        self.tb['back'].connect('dropdown', lambda b, ev: self._history_menu(b, ev, self.back, -1))
-        add('fwd', 'forward', None, tip='Forward', split=True).connect('clicked', lambda b: self.go_forward())
-        self.tb['fwd'].connect('dropdown', lambda b, ev: self._history_menu(b, ev, self.fwd, 1))
-        add('up', 'up', None, tip='Up').connect('clicked', lambda b: self.go_up())
-        box.pack_start(TbSeparator(), False, False, 0)
-        add('search', 'search', 'Search', tip='Search', toggle=True).connect('clicked', lambda b: self.set_search(not self.find_on))
-        add('folders', 'folders', 'Folders', tip='Folders', toggle=True, dx=-1).connect(
-            'clicked', lambda b: self.set_folders(not self.folders_on))
-        add('history', 'history', 'History', tip='History', toggle=True, dw=-2).connect('clicked', lambda b: self._history_bar())
-        box.pack_start(TbSeparator(7), False, False, 0)
-        add('moveto', 'moveto', None, tip='Move To').connect('clicked', lambda b: self.move_to())
-        add('copyto', 'copyto', None, tip='Copy To', dw=-1).connect('clicked', lambda b: self.copy_to())
-        add('delete', 'delete', None, tip='Delete').connect('clicked', lambda b: self.delete_selected())
-        add('undo', 'undo', None, tip='Undo').connect('clicked', lambda b: self.ops.do_undo(self))
-        box.pack_start(TbSeparator(7), False, False, 0)
-        add('views', 'views', None, tip='Views', arrow=True).connect('dropdown', self._views_menu)
+    def rebuild_toolbar(self):
+        for w in self.band_tb.get_children()[2:]:               # the grip and its space stay
+            w.destroy()
+        self._build_toolbar(self.band_tb)
+        self._update_tb()
+
+    def _home(self):
+        import ment2k_webdesk
+        self.app.run_cmd(['xdg-open', ment2k_webdesk.home_page()])
+
+    def _full_screen(self):
+        self._fs = not getattr(self, '_fs', False)
+        (self.fullscreen if self._fs else self.unfullscreen)()
+
+    def _bars_menu(self, _w, ev):
+        """the right button on the bars: the same menu as View > Toolbars"""
+        x, y = self.rebar.translate_coordinates(self, 0, 0)
+        ox, oy = self.get_window().get_origin()[1:]
+        if ev.button != 3 or not oy + y + self.band_menu.get_allocated_height() < ev.y_root < oy + y + self.rebar.get_allocated_height():
+            return False
+        m = Gtk.Menu()
+        self._fill_bars(m)
+        m.show_all()
+        m.attach_to_widget(self, None)
+        m.popup_at_pointer(ev)
+        return True
 
     def _views_menu(self, b, ev):
         m = Gtk.Menu()
@@ -821,17 +834,15 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             return
         self.menus_dirty()
         sel = self.view.selected()
-        self.tb['back'].set_sensitive_(bool(self.back))
-        self.tb['fwd'].set_sensitive_(bool(self.fwd))
-        self.tb['up'].set_sensitive_(bool(self.uri and ns.parent_of(self.uri)))
         can = self._can_modify(sel)
-        self.tb['moveto'].set_sensitive_(can)
-        self.tb['copyto'].set_sensitive_(bool(sel) and self._has_files())
-        self.tb['delete'].set_sensitive_(self.vf.can_delete(sel) if self.vf is not None else can)
-        self.tb['undo'].set_sensitive_(bool(self.ops.undo) or True)
-        self.tb['folders'].set_checked(self.folders_on)
-        self.tb['history'].set_checked(self.hist_on)
-        self.tb['search'].set_checked(self.find_on)
+        for k, on in (('back', self.back), ('fwd', self.fwd), ('up', self.uri and ns.parent_of(self.uri)), ('moveto', can), ('copyto', sel and self._has_files()),
+                      ('delete', self.vf.can_delete(sel) if self.vf is not None else can), ('undo', True), ('stop', False), ('cut', can),
+                      ('copy', sel and self._has_files()), ('paste', self._is_fs() and self.app.clip.has()), ('props', True)):
+            if k in self.tb:
+                self.tb[k].set_sensitive_(bool(on))
+        for k, on in (('folders', self.folders_on), ('history', self.hist_on), ('search', self.find_on), ('favorites', self.fav_on)):
+            if k in self.tb:
+                self.tb[k].set_checked(on)
 
     # ------------------------------------------------------------------------------ bars / panes
     def _apply_bars(self):
@@ -1093,6 +1104,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         self._load_look()
         sel = [it.uri for it in self.view.selected()]
         self._refresh_keep = sel
+        v = self.view
+        self._refresh_focus = (v.items[v.focus].uri, v.focus) if 0 <= v.focus < len(v.items) else (None, 0)
         self._replace = True        # first batch of the reload replaces the current items
         self.view_state = (self.view.get_vadjustment().get_value(),)
         self.model.load(self.uri)
@@ -1162,6 +1175,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             keep = getattr(self, '_refresh_keep', None)
             if keep is not None:
                 self._refresh_keep = None
+                if {it.uri for it in self.view.selected()} == getattr(self, '_reselected', None):        # nobody chose anything else meanwhile
+                    self._reselect(keep, True)
             loaded = not getattr(self, '_replace', False)
             if getattr(self, '_replace', False):     # reload found nothing
                 self._replace = False
@@ -1185,15 +1200,26 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
                 ns.netpath.policy(self.uri)              # asked for in the background: the menus need it
                 GLib.idle_add(self._ask_share)
 
+    def _reselect(self, keep, end=False):
+        """after a reload the same items are selected and the keyboard stands where it stood; was that item deleted, on the one that took its place"""
+        v = self.view
+        v.sel = {i for i, it in enumerate(v.items) if it.uri in keep}
+        u, at = getattr(self, '_refresh_focus', None) or (None, 0)
+        i = next((i for i, it in enumerate(v.items) if it.uri == u), None)
+        if i is None and v.items and (end or v.sel):
+            i = min(v.sel) if v.sel else min(at, len(v.items) - 1)
+        if i is not None:
+            v.focus = v.anchor = i
+        self._reselected = {it.uri for it in v.selected()}
+        v.queue_draw()
+
     def _on_items(self, m, batch):
         keep = getattr(self, '_refresh_keep', None)
         replace = getattr(self, '_replace', False)
         self._replace = False
         if keep is not None and (replace or not self.view.items):
             self.view.set_items(batch, keep=False)
-            self.view.sel = {i for i, it in enumerate(self.view.items) if it.uri in keep}
-            if self.view.sel and self.vf is not None:
-                self.view.focus = min(self.view.sel)
+            self._reselect(keep)
             vs = getattr(self, 'view_state', None)
             if vs:
                 GLib.idle_add(lambda: self.view.get_vadjustment().set_value(vs[0]) or False)
@@ -2395,8 +2421,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         if k == Gdk.KEY_F3 and not st:
             self._search(); return True
         if k == Gdk.KEY_F11 and not st:     # View > Full Screen
-            self._fs = not getattr(self, '_fs', False)
-            (self.fullscreen if self._fs else self.unfullscreen)(); return True
+            self._full_screen(); return True
         if k == Gdk.KEY_F1 and not st:
             self.app.run_cmd(['ment2k-help']); return True
         if (k in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete) and not st) or (ctrl and k in (Gdk.KEY_d, Gdk.KEY_D)):
@@ -2684,6 +2709,7 @@ class ExplorerApp(Gtk.Application):
         self._drives_timer = 0
         for sig in ns.DRIVES.SIGNALS:
             ns.DRIVES.monitor.connect(sig, self._drives_event)
+        ns.DRIVES.monitor.connect('mount-removed', self._drive_gone)
         self._drives_event()
         GLib.unix_signal_add(GLib.PRIORITY_HIGH, 15, self._ending)              # log off right after a change: it is still kept
 
@@ -2698,6 +2724,20 @@ class ExplorerApp(Gtk.Application):
     def _trash_event(self, *a):
         if not self._trash_timer:       # deleting many files gives many events
             self._trash_timer = GLib.timeout_add(200, self._trash_changed)
+
+    def _drive_gone(self, _monitor, mount):
+        """a stick was stopped or pulled out: its windows close, as in Windows; they went on showing files that are not there any more"""
+        root = mount.get_root().get_path()
+        if not root or root == '/' or os.path.ismount(root):
+            return
+        for w in self.windows():
+            p = ns.path_of(w.uri) if isinstance(w, ExplorerWindow) and w.uri else None
+            if p and (p == root or p.startswith(root + '/')):
+                if w.folders_on:                # with the Folders bar the window stays, at My Computer
+                    w.back = [u for u in w.back if not (ns.path_of(u) or '').startswith(root)]
+                    w.navigate(ns.MYCOMPUTER, record=False)
+                else:
+                    w.close()
 
     def _drives_event(self, *a):
         if not self._drives_timer:

@@ -1,0 +1,9 @@
+DIALOG 0,0 290x174 style=80c800c0 title='Dialog' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  208x8    style=50020000 ex=00000000 '&System Data Sources:'
+  SysListView32      id=1872     7,  19  208x106  style=50810007 ex=00000000 'List1'
+  BUTTON             id=1840   233,  18   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=1870   233,  36   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=1881   233,  54   50x14   style=50010000 ex=00000000 '&Configure...'
+  STATIC             id=65535   45, 140  232x36   style=50000000 ex=00000000 'An ODBC System data source stores information about how to connect to the indicated data provider.   A System data source is visible to all users on this machine, including NT services.'
+  STATIC             id=65535   13, 143   18x20   style=50000003 ex=00000000 '#8706'
+  BUTTON             id=65535    7, 132  276x36   style=50000007 ex=00000000 ''

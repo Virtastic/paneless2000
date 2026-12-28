@@ -1,0 +1,2647 @@
+{
+"Financial": {
+"DB": [
+[
+"cost",
+"salvage",
+"life",
+"period",
+"[month]"
+],
+"Returns the real depreciation of an asset for a specified period using the fixed-declining balance method.",
+[
+"Acquisition costs: The initial cost of the asset.",
+"Salvage: The remaining value of the asset at the end of its life.",
+"Useful life. The number of periods in the useful life of the asset.",
+"Periods: The period for which the depreciation is calculated. The time unit used for period must be the same as that for the useful life.",
+"Months: The number of months in the first year of depreciation."
+]
+],
+"DDB": [
+[
+"cost",
+"salvage",
+"life",
+"period",
+"[factor]"
+],
+"Calculates the depreciation of an asset for a specific period using the double-declining balance method or declining balance factor.",
+[
+"Acquisition costs. The initial cost of the asset.",
+"Salvage: The remaining value of the asset at the end of its life.",
+"Useful life. The number of periods in the useful life of the asset.",
+"Period. The depreciation period in the same time unit as the average useful life entry.",
+"Factor. The factor for balance decline. F = 2 means a double declining balance factor"
+]
+],
+"FV": [
+[
+"rate",
+"nper",
+"pmt",
+"[pv]",
+"[type]"
+],
+"Future value. Returns the future value of an investment based on regular payments and a constant interest rate.",
+[
+"The rate of interest per period.",
+"Payment period. The total number of periods in which the annuity (pension) is paid.",
+"Regular payments. The constant annuity to be paid in each period.",
+"Present value. The current value of a series of payments",
+"Type = 1 denotes due at the beginning of the period, = 0 at the end."
+]
+],
+"IPMT": [
+[
+"rate",
+"per",
+"nper",
+"pv",
+"[fv]",
+"[type]"
+],
+"Compounded interest. Calculates the interest payment on the principal for an investment with regular payments and a constant interest rate for a given period.",
+[
+"The rate of interest per period.",
+"Periods. The periods for which the compounded interest is to be calculated. P = 1 denotes for the first period, P = NPER for the last one.",
+"Payment period. The total number of periods in which the annuity (pension) is paid.",
+"Present value. The current value of a series of payments",
+"Future value. The value (end value) to be attained after the final payment.",
+"Type = 1 denotes due at the beginning of the period, = 0 at the end."
+]
+],
+"IRR": [
+[
+"values",
+"[guess]"
+],
+"Returns the actuarial rate of interest of an investment excluding costs or profits.",
+[
+"An array or reference to cells whose contents correspond to the payments.",
+"Guess. An estimated value of the rate of return to be used for the iteration calculation."
+]
+],
+"MIRR": [
+[
+"values",
+"finance_rate",
+"reinvest_rate"
+],
+"Returns the modified internal rate of return for a series of investments.",
+[
+"An array or reference to cells whose contents correspond to the payments.",
+"Interest rate for investments (the negative values in the array).",
+"Interest rate for reinvestments (the positive values in the array)."
+]
+],
+"NPER": [
+[
+"rate",
+"pmt",
+"pv",
+"[fv]",
+"[type]"
+],
+"Payment period. Calculates the number of payment periods for an investment based on regular payments and a constant interest rate.",
+[
+"The rate of interest per period.",
+"Regular payments. The constant annuity to be paid in each period.",
+"Present value. The current value of a series of payments",
+"Future value. The value (end value) to be attained after the final payment.",
+"Type = 1 denotes due at the beginning of the period, = 0 at the end."
+]
+],
+"NPV": [
+[
+"rate",
+"value1",
+"[value2]",
+"..."
+],
+"Net present value. Calculates the net present value of an investment based on a series of periodic payments and a discount rate.",
+[
+"The rate of discount for one period.",
+"Value 1, value 2,... are arguments representing payments and income."
+]
+],
+"PMT": [
+[
+"rate",
+"nper",
+"pv",
+"[fv]",
+"[type]"
+],
+"Regular payments. Returns the periodic payment of an annuity, based on regular payments and a fixed periodic interest rate.",
+[
+"The rate of interest per period.",
+"Payment period. The total number of periods in which the annuity (pension) is paid.",
+"Present value. The current value of a series of payments",
+"Future value. The value (end value) to be attained after the final payment.",
+"Type = 1 denotes due at the beginning of the period, = 0 at the end."
+]
+],
+"PPMT": [
+[
+"rate",
+"per",
+"nper",
+"pv",
+"[fv]",
+"[type]"
+],
+"Repayment. Calculates the repayment amount for a period for an investment whereby the payments are at regular intervals and the interest rate constant.",
+[
+"The interest rate per period.",
+"Period. The period for which the repayments are to be calculated. Per = 1 denotes for the first period, P = NPER for the last",
+"The payment period. The total number of periods in which the annuity (pension) is paid.",
+"The present value. The present value or the amount the annuity is currently worth.",
+"Future value. The value (end value) attained after the last payment has been made.",
+"Type = 1 denotes due at the beginning of the period, = 0 at the end."
+]
+],
+"PV": [
+[
+"rate",
+"nper",
+"pmt",
+"[fv]",
+"[type]"
+],
+"Present value. Calculates the present value of an investment.",
+[
+"The rate of interest for the period given.",
+"The payment period. The total number of periods in which the annuity is paid.",
+"Regular payments. The constant amount of annuity that is paid in each period.",
+"Future value. The value (final value) to be attained after the last payment.",
+"Type = 1 denotes due at the beginning of the period, = 0 at the end."
+]
+],
+"RATE": [
+[
+"nper",
+"pmt",
+"pv",
+"[fv]",
+"[type]",
+"[guess]"
+],
+"Calculates the constant interest rate of an investment with regular payments.",
+[
+"Payment period. The total number of periods in which the annuity (pension) is paid.",
+"Regular payments. The constant annuity to be paid in each period.",
+"Present value. The current value of a series of payments",
+"Future value. The value (end value) to be attained after the final payment.",
+"Type = 1 denotes due at the beginning of the period, = 0 at the end.",
+"Guess. The estimate of the interest rate for the iterative calculating method."
+]
+],
+"SLN": [
+[
+"cost",
+"salvage",
+"life"
+],
+"Calculates the linear depreciation per period.",
+[
+"Acquisition cost. The initial cost of an asset.",
+"Salvage: The remaining value of the asset at the end of its life.",
+"Useful life. The number of periods in the useful life of the asset."
+]
+],
+"SYD": [
+[
+"cost",
+"salvage",
+"life",
+"per"
+],
+"Calculates the arithmetically declining value of an asset (depreciation) for a specified period.",
+[
+"Acquisition costs. The initial cost of the asset.",
+"Salvage: The remaining value of the asset at the end of its life.",
+"Useful life. The number of periods in the useful life of the asset.",
+"Period. The depreciation period which must have the same time unit as average useful life."
+]
+],
+"VDB": [
+[
+"cost",
+"salvage",
+"life",
+"start_period",
+"end_period",
+"[factor]",
+"[no_switch]"
+],
+"Variable declining balance. Returns the declining balance depreciation for a particular period.",
+[
+"Cost. The initial cost of the asset.",
+"Salvage. The salvage value of an asset at the end of its useful life.",
+"Useful life. The number of periods in the useful life of the asset.",
+"Start. The first period for depreciation in the same time unit as the useful life.",
+"End. The last period of the depreciation using the same time unit as for the useful life.",
+"Factor. The factor for the reduction of the depreciation. Factor = 2 denotes double rate depreciation.",
+"NoSwitch = 0 denotes switch to linear depreciation, NoSwitch = 1 do not switch."
+]
+]
+},
+"Date & Time": {
+"DATE": [
+[
+"year",
+"month",
+"day"
+],
+"Provides an internal number for the date given.",
+[
+"An integer between 1583 and 9956 or 0 and 99 (19xx or 20xx depending on the defined option).",
+"An integer between 1 and 12 representing the month.",
+"An integer between 1 and 31 representing the day of the month."
+]
+],
+"DATEVALUE": [
+[
+"date_text"
+],
+"Returns an internal number for a text having a possible date format.",
+[
+"A text enclosed in quotation marks which returns a date in a Microsoft Office date format."
+]
+],
+"DAY": [
+[
+"serial_number"
+],
+"Returns the sequential date of the month as an integer (1-31) in relation to the date value.",
+[
+"The internal number for the date."
+]
+],
+"DAYS360": [
+[
+"start_date",
+"end_date",
+"[method]"
+],
+"Calculates the number of days between two dates based on a 360-day year.",
+[
+"The start date for calculating the difference in days.",
+"The end date for calculating the difference in days.",
+"Method used to form differences: Type = 0 denotes US method (NASD), Type = 1 denotes the European method."
+]
+],
+"HOUR": [
+[
+"serial_number"
+],
+"Determines the sequential number of the hour of the day (0-23) for the time value.",
+[
+"Internal time value"
+]
+],
+"MINUTE": [
+[
+"serial_number"
+],
+"Determines the sequential number for the minute of the hour (0-59) for the time value.",
+[
+"Internal time value."
+]
+],
+"MONTH": [
+[
+"serial_number"
+],
+"Determines the sequential number of a month of the year (1-12) for the date value.",
+[
+"The internal number of the date."
+]
+],
+"NOW": [
+[],
+"Determines the current time of the computer.",
+[]
+],
+"SECOND": [
+[
+"serial_number"
+],
+"Determines the sequential number of the second of a minute (0-59) for the time value.",
+[
+"The internal time value."
+]
+],
+"TIME": [
+[
+"hour",
+"minute",
+"second"
+],
+"Determines a time value from the details for hour, minute and second.",
+[
+"The integer for the hour.",
+"The integer for the minute.",
+"The integer for the second."
+]
+],
+"TIMEVALUE": [
+[
+"time_text"
+],
+"Returns a sequential number for a text shown in a possible time entry format.",
+[
+"A text enclosed in quotation marks which returns a time in a Microsoft Office time format."
+]
+],
+"TODAY": [
+[],
+"Determines the current date of the computer.",
+[]
+],
+"WEEKDAY": [
+[
+"serial_number",
+"[return_type]"
+],
+"Returns the day of the week for the date value as an integer.",
+[
+"The internal number for the date.",
+"Fixes the beginning of the week and the type of calculation to be used."
+]
+],
+"YEAR": [
+[
+"serial_number"
+],
+"Returns the year of a date value as an integer.",
+[
+"Internal number of the date."
+]
+]
+},
+"Math & Trig": {
+"ABS": [
+[
+"number"
+],
+"Absolute value of a number.",
+[
+"The number whose absolute value is to be returned."
+]
+],
+"ACOS": [
+[
+"number"
+],
+"Returns the arccosine of a number.",
+[
+"A value between -1 and 1 for which the arccosine is to be returned."
+]
+],
+"ACOSH": [
+[
+"number"
+],
+"Returns the inverse hyperbolic cosine of a number.",
+[
+"A value greater than or equal to 1 for which the inverse hyperbolic cosine is to be returned."
+]
+],
+"ASIN": [
+[
+"number"
+],
+"Returns the arcsine of a number.",
+[
+"A value between -1 and 1 for which the arcsine is to be returned."
+]
+],
+"ASINH": [
+[
+"number"
+],
+"Returns the inverse hyperbolic sine of a number.",
+[
+"The value for which the inverse hyperbolic sine is to be returned."
+]
+],
+"ATAN": [
+[
+"number"
+],
+"Returns the arctangent of a number.",
+[
+"The value for which the arctangent is to be returned."
+]
+],
+"ATAN2": [
+[
+"x_num",
+"y_num"
+],
+"Returns the arctangent for the specified coordinates.",
+[
+"The value for the X coordinate.",
+"The value for the Y coordinate."
+]
+],
+"ATANH": [
+[
+"number"
+],
+"Returns the inverse hyperbolic tangent of a number.",
+[
+"A value between -1 and 1 for which the inverse hyperbolic tangent is to be returned."
+]
+],
+"CEILING": [
+[
+"number",
+"significance"
+],
+"Rounds a number up to the nearest multiple of significance.",
+[
+"The number to be rounded up.",
+"If given the number to whose multiple the value is rounded, else -1 or 1 depending on sign of Number.",
+"If given and not equal to zero then rounded up according to amount when a negative number and significance."
+]
+],
+"COMBIN": [
+[
+"number",
+"number_chosen"
+],
+"Calculates the number of combinations for elements without repetition.",
+[
+"The total number of elements.",
+"The number of elements selected."
+]
+],
+"COS": [
+[
+"number"
+],
+"Returns the cosine of a number.",
+[
+"The angle in the radians for which the cosine is to be returned."
+]
+],
+"COSH": [
+[
+"number"
+],
+"Returns the hyperbolic cosine of a number.",
+[
+"The value for which the hyperbolic cosine is to be returned."
+]
+],
+"DEGREES": [
+[
+"angle"
+],
+"Converts a radian to degrees",
+[
+"The angle in a radian"
+]
+],
+"EVEN": [
+[
+"number"
+],
+"Rounds a positive number up and negative number down to the nearest even integer.",
+[
+"The number to be rounded up."
+]
+],
+"EXP": [
+[
+"number"
+],
+"Calculates the exponent for basis e.",
+[
+"The exponent applied to base e."
+]
+],
+"FACT": [
+[
+"number"
+],
+"Calculates the factorial of a number.",
+[
+"The number for which the factorial is to be calculated."
+]
+],
+"FLOOR": [
+[
+"number",
+"significance"
+],
+"Rounds number down to the nearest multiple of significance.",
+[
+"The number to be rounded down.",
+"The number to whose multiple the value is to be rounded down.",
+"If given and not equal to zero then rounded towards zero with negative number and significance."
+]
+],
+"INT": [
+[
+"number"
+],
+"Rounds a number down to the nearest integer.",
+[
+"The number to be rounded down."
+]
+],
+"LN": [
+[
+"number"
+],
+"Calculates the natural logarithm of a number.",
+[
+"A value greater than 0 for which the natural logarithm is to be calculated."
+]
+],
+"LOG": [
+[
+"number",
+"[base]"
+],
+"Calculates the logarithm to any specified base.",
+[
+"A value greater than 0 for which the logarithm is to be calculated.",
+"The base of the logarithm. If omitted, the base is regarded as 10."
+]
+],
+"LOG10": [
+[
+"number"
+],
+"Calculates the base-10 logarithm of a number.",
+[
+"A value greater than 0 for which the logarithm is to be calculated."
+]
+],
+"MDETERM": [
+[
+"array"
+],
+"Returns the array determinant.",
+[
+"The array for which the determinant is to be determined."
+]
+],
+"MINVERSE": [
+[
+"array"
+],
+"Returns the inverse of an array.",
+[
+"The array to be inverted."
+]
+],
+"MMULT": [
+[
+"array1",
+"array2"
+],
+"Array multiplication. Returns the product of two arrays.",
+[
+"The first array for the array product.",
+"The second array having the same number of rows as the first array has columns."
+]
+],
+"MOD": [
+[
+"number",
+"divisor"
+],
+"Calculates the remainder of a division.",
+[
+"The number to be divided.",
+"The number by which the dividend is divided."
+]
+],
+"ODD": [
+[
+"number"
+],
+"Rounds a positive number up and negative number down to the nearest odd integer.",
+[
+"The number to be rounded up."
+]
+],
+"PI": [
+[],
+"Returns the value of the number Pi.",
+[]
+],
+"POWER": [
+[
+"number",
+"power"
+],
+"Returns a^b, base a raised to the power of exponent b.",
+[
+"The base a of the power a^b.",
+"The exponent b of the power a^b."
+]
+],
+"PRODUCT": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Multiplies the arguments.",
+[
+"Number 1, number 2, ... are arguments to be multiplied and a result returned."
+]
+],
+"RADIANS": [
+[
+"angle"
+],
+"Converts degrees to radians",
+[
+"The angle in degrees."
+]
+],
+"RAND": [
+[],
+"Returns a random number between 0 and 1.",
+[]
+],
+"ROMAN": [
+[
+"number",
+"[form]"
+],
+"Converts a number to a Roman numeral.",
+[
+"The number to be converted to a Roman numeral must be in the 0 - 3999 range.",
+"The more this value increases, the more the Roman numeral is simplified. The value must be in the 0 - 4 range."
+]
+],
+"ROUND": [
+[
+"number",
+"num_digits"
+],
+"Rounds a number to a predefined accuracy.",
+[
+"The number to be rounded.",
+"The number of places to which a number is to be rounded."
+]
+],
+"ROUNDDOWN": [
+[
+"number",
+"num_digits"
+],
+"Rounds a number down to a predefined accuracy.",
+[
+"The number to be rounded down.",
+"The number of places down to which a number is to be rounded."
+]
+],
+"ROUNDUP": [
+[
+"number",
+"num_digits"
+],
+"Rounds a number up to the predefined accuracy.",
+[
+"The number to be rounded up.",
+"The number of places to which a number is to be rounded."
+]
+],
+"SIGN": [
+[
+"number"
+],
+"Returns the algebraic sign of a number.",
+[
+"The number for which the algebraic sign is to be determined."
+]
+],
+"SIN": [
+[
+"number"
+],
+"Returns the sine of a number.",
+[
+"The angle in radians for which the sine is to be calculated."
+]
+],
+"SINH": [
+[
+"number"
+],
+"Returns the hyperbolic sine of a number.",
+[
+"The value for which the hyperbolic sine is to be calculated."
+]
+],
+"SQRT": [
+[
+"number"
+],
+"Returns the square root of a number.",
+[
+"A positive value for which the square root is to be calculated."
+]
+],
+"SUBTOTAL": [
+[
+"function_num",
+"ref1",
+"..."
+],
+"Calculates subtotals in a spreadsheet.",
+[
+"Function index. Is an index of the possible functions Total, Max, ...",
+"The cells of the range which are to be taken into account."
+]
+],
+"SUM": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the sum of all arguments.",
+[
+"Number 1, number 2, ... are arguments whose total is to be calculated."
+]
+],
+"SUMIF": [
+[
+"range",
+"criteria",
+"[sum_range]"
+],
+"Totals the arguments that meet the condition.",
+[
+"The range to be evaluated by the criteria given.",
+"The criteria to be applied to the range.",
+"The range from which the values are to be totalled."
+]
+],
+"SUMPRODUCT": [
+[
+"array1",
+"[array2]",
+"[array3]",
+"..."
+],
+"(Inner products) Returns the sum of the products of array arguments.",
+[
+"Array 1, array 2, ... are arrays whose arguments are to be multiplied."
+]
+],
+"SUMSQ": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the sum of the squares of the arguments.",
+[
+"Number 1, number 2,... are arguments for which the sum of the squares is to be calculated."
+]
+],
+"SUMX2MY2": [
+[
+"array_x",
+"array_y"
+],
+"Returns the sum of the difference of squares of two arrays.",
+[
+"First array where the square of the arguments are totalled.",
+"Second array where the square of the arguments is to be subtracted."
+]
+],
+"SUMX2PY2": [
+[
+"array_x",
+"array_y"
+],
+"Returns the total of the square sum of two arrays.",
+[
+"First array where the square of the arguments are totalled.",
+"Second array where the square of the arguments is to be totalled."
+]
+],
+"SUMXMY2": [
+[
+"array_x",
+"array_y"
+],
+"Returns the sum of squares of differences of two arrays.",
+[
+"First array for forming argument differences.",
+"Second array for forming the argument differences."
+]
+],
+"TAN": [
+[
+"number"
+],
+"Returns the tangent of a number.",
+[
+"The angle in radians for which the tangent is to be calculated."
+]
+],
+"TANH": [
+[
+"number"
+],
+"Returns the hyperbolic tangent of a number.",
+[
+"The value for which the hyperbolic tangent is to be calculated."
+]
+],
+"TRUNC": [
+[
+"number",
+"[num_digits]"
+],
+"Truncates the decimal places of a number.",
+[
+"The number to be truncated.",
+"The number of places after the decimal point that are not to be truncated."
+]
+]
+},
+"Statistical": {
+"AVEDEV": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the average of the absolute deviations of a sample from the mean.",
+[
+"Number 1, number 2;...are numerical arguments representing a sample."
+]
+],
+"AVERAGE": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the average of a sample.",
+[
+"Number 1, number 2;...are numeric arguments representing a population sample."
+]
+],
+"AVERAGEA": [
+[
+"value1",
+"[value2]",
+"..."
+],
+"Returns the average value for a sample. Text is evaluated as zero.",
+[
+"Value 1; value 2; ... are arguments representing a sample taken from the population."
+]
+],
+"BETADIST": [
+[
+"x",
+"alpha",
+"beta",
+"[A]",
+"[B]"
+],
+"Values of the beta distribution.",
+[
+"The value for which the beta distribution is to be calculated.",
+"The Alpha parameter of the Beta distribution.",
+"The Beta parameter of the Beta distribution.",
+"The starting value for the value interval of the distribution.",
+"The final value for the value interval of the distribution.",
+"0 or FALSE for probability density function, any other value or TRUE or omitted for cumulative distribution function."
+]
+],
+"BETAINV": [
+[
+"probability",
+"alpha",
+"beta",
+"[A]",
+"[B]"
+],
+"Values of the inverse beta distribution.",
+[
+"The probability value for which the inverse beta distribution is to be calculated.",
+"The Alpha parameter of the Beta distribution.",
+"The Beta parameter of the Beta distribution.",
+"The starting value for the value interval of the distribution.",
+"The final value for the value interval of the distribution."
+]
+],
+"BINOMDIST": [
+[
+"number_s",
+"trials",
+"probability_s",
+"cumulative"
+],
+"Values of the binomial distribution.",
+[
+"The number of successes in a series of trials.",
+"The total number of trials.",
+"The success probability of a trial.",
+"Cumulated. C=0 calculates the individual probability, C=1 the cumulated probability."
+]
+],
+"CHIDIST": [
+[
+"x",
+"deg_freedom"
+],
+"Returns the right-tail probability of the chi-square distribution.",
+[
+"The value for which the chi square distribution is to be calculated.",
+"The degrees of freedom of the chi square distribution."
+]
+],
+"CHIINV": [
+[
+"probability",
+"deg_freedom"
+],
+"Values of the inverse of CHIDIST(x; DegreesOfFreedom).",
+[
+"The probability value for which the inverse chi square distribution is to be calculated.",
+"The degrees of freedom of the chi square distribution."
+]
+],
+"CHITEST": [
+[
+"actual_range",
+"expected_range"
+],
+"Returns the chi square independence test.",
+[
+"The observed data array.",
+"The expected data array."
+]
+],
+"CONFIDENCE": [
+[
+"alpha",
+"standard_dev",
+"size"
+],
+"Returns a (1-alpha) confidence interval for a normal distribution.",
+[
+"The level of the confidence interval.",
+"The standard deviation of the population.",
+"The size of the population."
+]
+],
+"CORREL": [
+[
+"array1",
+"array2"
+],
+"Returns the correlation coefficient.",
+[
+"The first record array.",
+"The second record array."
+]
+],
+"COUNT": [
+[
+"value1",
+"[value2]",
+"..."
+],
+"Counts how many numbers are in the list of arguments.",
+[
+"Value 1, value 2, ... are arguments containing different data types but where only numbers are counted."
+]
+],
+"COUNTA": [
+[
+"value1",
+"[value2]",
+"..."
+],
+"Counts how many values are in the list of arguments.",
+[
+"Value 1, value 2, ... are arguments representing the values to be counted."
+]
+],
+"COUNTBLANK": [
+[
+"range"
+],
+"Counts the blank cells in a specified range.",
+[
+"The range in which empty cells are to be counted."
+]
+],
+"COUNTIF": [
+[
+"range",
+"criteria"
+],
+"Counts the arguments which meet the set conditions.",
+[
+"The range of cells to be evaluated by the criteria given.",
+"The criteria to be applied to the range."
+]
+],
+"COVAR": [
+[
+"array1",
+"array2"
+],
+"Calculates the population covariance.",
+[
+"The first record array.",
+"The second record array."
+]
+],
+"CRITBINOM": [
+[
+"trials",
+"probability_s",
+"alpha"
+],
+"Returns the smallest value for which the cumulative binomial distribution is greater than or equal to a criterion value.",
+[
+"The total number of trials.",
+"The success probability of a trial.",
+"The border probability that is attained or exceeded."
+]
+],
+"DEVSQ": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the sum of squares of deviations from the sample mean value",
+[
+"Number 1, number 2, ... are numerical arguments which portray a sample."
+]
+],
+"EXPONDIST": [
+[
+"x",
+"lambda",
+"cumulative"
+],
+"Values of the exponential distribution.",
+[
+"The value to which the exponential distribution is to be calculated.",
+"The parameters of the exponential distribution.",
+"Cumulated. C=0 calculates the density function, C=1 the distribution."
+]
+],
+"FDIST": [
+[
+"x",
+"deg_freedom1",
+"deg_freedom2"
+],
+"Values of the F probability distribution.",
+[
+"The value for which the F distribution is to be calculated.",
+"The degrees of freedom in the numerator of the F distribution.",
+"The degrees of freedom in the denominator of the F distribution."
+]
+],
+"FINV": [
+[
+"probability",
+"deg_freedom1",
+"deg_freedom2"
+],
+"Values of the inverse F distribution.",
+[
+"The probability value for which the inverse F distribution is to be calculated.",
+"The degrees of freedom in the numerator of the F distribution.",
+"The degrees of freedom in the denominator of the F distribution."
+]
+],
+"FISHER": [
+[
+"x"
+],
+"Returns the Fisher transformation.",
+[
+"The value to be transformed (-1 < VALUE < 1)."
+]
+],
+"FISHERINV": [
+[
+"y"
+],
+"Returns the inverse of the Fisher transformation.",
+[
+"The value that is to be transformed back."
+]
+],
+"FORECAST": [
+[
+"x",
+"known_y's",
+"known_x's"
+],
+"Returns a value along a linear regression",
+[
+"The X value for which the Y value on the regression linear is to be calculated.",
+"The Y data array.",
+"The X data array."
+]
+],
+"FREQUENCY": [
+[
+"data_array",
+"bins_array"
+],
+"Returns a frequency distribution as a vertical array.",
+[
+"The array of the data.",
+"The array for forming classes."
+]
+],
+"FTEST": [
+[
+"array1",
+"array2"
+],
+"Calculates the F test.",
+[
+"The first record array.",
+"The second record array."
+]
+],
+"GAMMADIST": [
+[
+"x",
+"alpha",
+"beta",
+"cumulative"
+],
+"Returns the value of the probability density function or the cumulative distribution function for the Gamma distribution.",
+[
+"The value for which the gamma distribution is to be calculated.",
+"The Alpha parameter of the Gamma distribution.",
+"The Beta parameter of the Gamma distribution.",
+"0 or FALSE calculates the probability density function. Any other value or TRUE or omitted calculates the cumulative distribution function."
+]
+],
+"GAMMAINV": [
+[
+"probability",
+"alpha",
+"beta"
+],
+"Values of the inverse gamma distribution.",
+[
+"The probability value for which the inverse gamma distribution is to be calculated.",
+"The Alpha (shape) parameter of the Gamma distribution.",
+"The Beta (scale) parameter of the Gamma distribution."
+]
+],
+"GAMMALN": [
+[
+"x"
+],
+"Returns the natural logarithm of the gamma function.",
+[
+"The value for which the natural logarithm of the gamma function is to be calculated."
+]
+],
+"GEOMEAN": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the geometric mean of a sample.",
+[
+"Number 1, number 2, ... are numerical arguments which portray a sample."
+]
+],
+"GROWTH": [
+[
+"known_y's",
+"[known_x's]",
+"[new_x's]",
+"[const]"
+],
+"Calculates points on the exponential regression function.",
+[
+"The Y data array.",
+"The X data array as the basis for the regression.",
+"The array of X data for recalculating the values.",
+"If type = 0 then the functions will be calculated in the form of y=m^x, or also functions y=b*m^x."
+]
+],
+"HARMEAN": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the harmonic mean of a sample.",
+[
+"Number 1, number 2, ... are numerical arguments which portray a sample."
+]
+],
+"HYPGEOMDIST": [
+[
+"sample_s",
+"number_sample",
+"population_s",
+"number_population"
+],
+"Values of the hypergeometric distribution.",
+[
+"The number of successes in the sample.",
+"The size of the sample.",
+"The number of successes in the population.",
+"The population size.",
+"Cumulated. TRUE calculates the cumulative distribution function, FALSE the probability mass function."
+]
+],
+"INTERCEPT": [
+[
+"known_y's",
+"known_x's"
+],
+"Returns the intercept of the linear regression line and the Y axis.",
+[
+"The Y data array.",
+"The X data array."
+]
+],
+"KURT": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the kurtosis of a distribution.",
+[
+"Number 1, number 2, ... are numerical arguments, representing a sample of the distribution."
+]
+],
+"LARGE": [
+[
+"array",
+"k"
+],
+"Returns the k-th largest value of a sample.",
+[
+"The array of the data in the sample.",
+"The ranking of the value."
+]
+],
+"LINEST": [
+[
+"known_y's",
+"[known_x's]",
+"[const]",
+"[stats]"
+],
+"Calculates parameters of the linear regression as an array.",
+[
+"The Y data array.",
+"The X data array.",
+"If type = 0 the linears will be calculated through the zero point, or else moved linears.",
+"If parameter = 0 then only the regression coefficient will be calculated, otherwise other values as well."
+]
+],
+"LOGEST": [
+[
+"known_y's",
+"[known_x's]",
+"[const]",
+"[stats]"
+],
+"Calculates the parameters of the exponential regression curve as an array.",
+[
+"The Y data array.",
+"The X data array.",
+"If type = 0 then the functions will be calculated in the form of y=m^x, or also functions y=b*m^x.",
+"If parameter = 0 then only the regression coefficient will be calculated, otherwise other values as well."
+]
+],
+"LOGINV": [
+[
+"probability",
+"mean",
+"standard_dev"
+],
+"Values of the inverse of the lognormal distribution.",
+[
+"The probability value for which the inverse log normal distribution is to be calculated.",
+"Mean value. The mean value of the log normal distribution.",
+"Standard deviation. The standard deviation of the log normal distribution."
+]
+],
+"LOGNORMDIST": [
+[
+"x",
+"mean",
+"standard_dev"
+],
+"Values of the log normal distribution.",
+[
+"The value for which the log normal distribution is to be calculated.",
+"The mean value of the log normal distribution. It is set to 0 if omitted.",
+"The standard deviation of the log normal distribution. It is set to 1 if omitted.",
+"0 or FALSE calculates the probability density function. Any other value or TRUE or omitted calculates the cumulative distribution function."
+]
+],
+"MAX": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the maximum value in a list of arguments.",
+[
+"Number 1, number 2, ... are numerical arguments for which the largest number is to be determined."
+]
+],
+"MAXA": [
+[
+"value1",
+"[value2]",
+"..."
+],
+"Returns the maximum value in a list of arguments. Text is evaluated as Zero.",
+[
+"Value 1, value 2,    are arguments whose largest value is to be determined."
+]
+],
+"MEDIAN": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the median of a given sample.",
+[
+"Number 1, number 2, ... are numerical arguments which portray a sample."
+]
+],
+"MIN": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the minimum value in a list of arguments.",
+[
+"Number 1, number 2, ... are numerical arguments for which the smallest number is to be determined."
+]
+],
+"MINA": [
+[
+"value1",
+"[value2]",
+"..."
+],
+"Returns the smallest value in a list of arguments. Text is evaluated as zero.",
+[
+"Value 1; value 2;... are arguments whose smallest number is to be determined."
+]
+],
+"MODE": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the most common value in a sample.",
+[
+"Number 1, number 2, ... are numerical arguments which portray a sample."
+]
+],
+"NEGBINOMDIST": [
+[
+"number_f",
+"number_s",
+"probability_s"
+],
+"Values of the negative binomial distribution.",
+[
+"The number of failures in the trial range.",
+"The number of successes in the trial sequence.",
+"The success probability of a trial."
+]
+],
+"NORMDIST": [
+[
+"x",
+"mean",
+"standard_dev",
+"cumulative"
+],
+"Values of the normal distribution.",
+[
+"The value for which the normal distribution is to be calculated.",
+"The mean value. The mean value of the normal distribution.",
+"Standard deviation. The standard deviation of the normal distribution.",
+"0 or FALSE calculates the probability density function. Any other value or TRUE or omitted calculates the cumulative distribution function."
+]
+],
+"NORMINV": [
+[
+"probability",
+"mean",
+"standard_dev"
+],
+"Values of the inverse normal distribution.",
+[
+"The probability value for which the inverse normal distribution is to be calculated.",
+"The mean value. The mean value of the normal distribution.",
+"Standard deviation. The standard deviation of the normal distribution."
+]
+],
+"NORMSDIST": [
+[
+"z"
+],
+"The values of the standard normal cumulative distribution.",
+[
+"The value for which the standard normal distribution is to be calculated."
+]
+],
+"NORMSINV": [
+[
+"probability"
+],
+"Values of the inverse standard normal distribution.",
+[
+"The probability value for which the inverse standard normal distribution is to be calculated."
+]
+],
+"PEARSON": [
+[
+"array1",
+"array2"
+],
+"Returns the Pearson product moment correlation coefficient.",
+[
+"The first record array.",
+"The second record array."
+]
+],
+"PERCENTILE": [
+[
+"array",
+"k"
+],
+"Returns the alpha percentile of a sample.",
+[
+"The array of the data in the sample.",
+"The percentile value between 0 and 1, inclusive."
+]
+],
+"PERCENTRANK": [
+[
+"array",
+"x",
+"[significance]"
+],
+"Returns the percentage rank of a value in a sample.",
+[
+"The array of the data in the sample.",
+"The value for which percentage ranking is to be determined.",
+"The number of significant digits for the returned percentage: if omitted, a value of 3 is used."
+]
+],
+"PERMUT": [
+[
+"number",
+"number_chosen"
+],
+"Returns the number of permutations for a given number of elements without repetition.",
+[
+"The total number of elements.",
+"The selection number taken from the elements."
+]
+],
+"POISSON": [
+[
+"x",
+"mean",
+"cumulative"
+],
+"Returns the Poisson distribution.",
+[
+"The value for which the Poisson distribution is to be calculated.",
+"Mean. The mean value of the Poisson distribution.",
+"0 or FALSE calculates the probability density function. Any other value or TRUE or omitted calculates the cumulative distribution function."
+]
+],
+"PROB": [
+[
+"x_range",
+"prob_range",
+"lower_limit",
+"[upper_limit]"
+],
+"Returns the discrete probability of an interval.",
+[
+"The sample data array.",
+"The array of the associated probabilities.",
+"The start of the value interval whose probabilities is to be totalled.",
+"The end of the value interval where the probabilities are to be totalled."
+]
+],
+"QUARTILE": [
+[
+"array",
+"quart"
+],
+"Returns the quartile of a sample.",
+[
+"The array of the data in the sample.",
+"The type of the quartile (0 = MIN, 1 = 25%, 2 = 50%, 3 = 75%, 4 = MAX)."
+]
+],
+"RANK": [
+[
+"number",
+"ref",
+"[order]"
+],
+"Returns the ranking of a value in a sample.",
+[
+"The value for which the rank is to be determined.",
+"The array of the data in the sample.",
+"Sequence order: 0 or omitted means descending, any other value than 0 means ascending."
+]
+],
+"RSQ": [
+[
+"known_y's",
+"known_x's"
+],
+"Returns the square of the Pearson product moment correlation coefficient.",
+[
+"The Y data array.",
+"The X data array."
+]
+],
+"SKEW": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Returns the skewness of a distribution.",
+[
+"Number 1, number 2, ... are numerical arguments portraying a sample of the distribution."
+]
+],
+"SLOPE": [
+[
+"known_y's",
+"known_x's"
+],
+"Returns the slope of the linear regression line.",
+[
+"The Y data array.",
+"The X data array."
+]
+],
+"SMALL": [
+[
+"array",
+"k"
+],
+"Returns the k-th smallest value of a sample.",
+[
+"The array of the data in the sample.",
+"The ranking of the value."
+]
+],
+"STANDARDIZE": [
+[
+"x",
+"mean",
+"standard_dev"
+],
+"Converts a random variable to a normalized value.",
+[
+"The value to be standardized.",
+"The mean value used for moving.",
+"The standard deviation used for scaling."
+]
+],
+"STDEV": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Calculates the standard deviation based on a sample.",
+[
+"Number 1, number 2, ... are numerical arguments which portray a sample of a population."
+]
+],
+"STDEVA": [
+[
+"value1",
+"[value2]",
+"..."
+],
+"Returns the standard deviation based on a sample. Text is evaluated as zero.",
+[
+"Value 1; value 2; ... are arguments representing a sample taken from the population."
+]
+],
+"STDEVP": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Calculates the standard deviation based on the entire population.",
+[
+"Number 1, number 2, ... are numerical arguments which portray a population."
+]
+],
+"STDEVPA": [
+[
+"value1",
+"[value2]",
+"..."
+],
+"Returns the standard deviation based on the entire population. Text is evaluated as zero.",
+[
+"Value 1; value 2;... are arguments corresponding to a population."
+]
+],
+"STEYX": [
+[
+"known_y's",
+"known_x's"
+],
+"Returns the standard error of the linear regression.",
+[
+"The Y data array.",
+"The X data array."
+]
+],
+"TDIST": [
+[
+"x",
+"deg_freedom",
+"tails"
+],
+"Returns the t-distribution.",
+[
+"The value for which the T distribution is to be calculated.",
+"The degrees of freedom of the T distribution.",
+"Mode = 1 calculates the one-tailed test, 2 = two-tailed distribution."
+]
+],
+"TINV": [
+[
+"probability",
+"deg_freedom"
+],
+"Values of the inverse t-distribution.",
+[
+"The probability value for which the inverse T distribution is to be calculated.",
+"The degrees of freedom of the T distribution."
+]
+],
+"TREND": [
+[
+"known_y's",
+"[known_x's]",
+"[new_x's]",
+"[const]"
+],
+"Calculates points along a regression line.",
+[
+"The Y data array.",
+"The X data array as the basis for the regression.",
+"The array of X data for recalculating the values.",
+"If type = 0 the linears will be calculated through the zero point, or else moved linears."
+]
+],
+"TRIMMEAN": [
+[
+"array",
+"percent"
+],
+"Returns the mean of a sample without including the marginal values.",
+[
+"The array of the data in the sample.",
+"The percentage of marginal data that is not to be taken into account."
+]
+],
+"TTEST": [
+[
+"array1",
+"array2",
+"tails",
+"type"
+],
+"Calculates the t-test.",
+[
+"The first record array.",
+"The second record array.",
+"Mode specifies the number of distribution tails to return. 1 = one-tailed, 2 = two-tailed distribution",
+"The type of the t-test."
+]
+],
+"VAR": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Calculates the variance based on a sample.",
+[
+"Number 1, number 2, ... are numerical arguments which portray a sample of a population."
+]
+],
+"VARA": [
+[
+"value1",
+"[value2]",
+"..."
+],
+"Returns the variance based on a sample. Text is evaluated as zero.",
+[
+"Value 1; value 2; ... are arguments representing a sample taken from the population."
+]
+],
+"VARP": [
+[
+"number1",
+"[number2]",
+"..."
+],
+"Calculates variance based on the entire population.",
+[
+"Number 1, number 2, ... are numerical arguments which represent a population."
+]
+],
+"VARPA": [
+[
+"value1",
+"[value2]",
+"..."
+],
+"Returns the variance based on the entire population. Text is evaluated as zero.",
+[
+"Value 1; value 2;... are arguments representing a population."
+]
+],
+"WEIBULL": [
+[
+"x",
+"alpha",
+"beta",
+"cumulative"
+],
+"Returns the values of the Weibull distribution.",
+[
+"The value for which the Weibull distribution is to be calculated.",
+"The Alpha parameter of the Weibull distribution.",
+"The Beta parameter of the Weibull distribution.",
+"Cumulated. C=0 calculates the density function, C=1 the distribution."
+]
+],
+"ZTEST": [
+[
+"array",
+"x",
+"[sigma]"
+],
+"Calculates the probability of observing a z-statistic greater than the one computed based on a sample.",
+[
+"The given sample, drawn from a normally distributed population.",
+"The known mean of the population.",
+"The known standard deviation of the population. If omitted, the standard deviation of the given sample is used."
+]
+]
+},
+"Lookup & Reference": {
+"ADDRESS": [
+[
+"row_num",
+"column_num",
+"[abs_num]",
+"[a1]",
+"[sheet_text]"
+],
+"Returns the reference to a cell as text.",
+[
+"The row number of the cell.",
+"The column number of the cell.",
+"Specifies whether absolute or relative referencing is to be used.",
+"The reference style: 0 or FALSE means R1C1 style, any other value or omitted means A1 style.",
+"The spreadsheet name of the cell reference."
+]
+],
+"AREAS": [
+[
+"reference"
+],
+"Returns the number of individual ranges that belong to a (multiple) range.",
+[
+"The reference to a (multiple) range."
+]
+],
+"CHOOSE": [
+[
+"index_num",
+"value1",
+"[value2]",
+"..."
+],
+"Selects a value from a list of up to 30 value arguments.",
+[
+"The index of the value (1..30) selected.",
+"Value 1, value 2,... The list of arguments from which a value is chosen."
+]
+],
+"COLUMN": [
+[
+"[reference]"
+],
+"Returns the internal column number of a reference.",
+[
+"The reference to a cell or a range."
+]
+],
+"COLUMNS": [
+[
+"array"
+],
+"Returns the number of columns in an array or reference.",
+[
+"The array (reference) for which the number of columns is to be determined."
+]
+],
+"GETPIVOTDATA": [
+[
+"pivot_table",
+"name"
+],
+"Extracts value(s) from a pivot table.",
+[
+"The name of the pivot table field to extract.",
+"A reference to a cell or range in the pivot table.",
+"Field name/value pair to filter the target data."
+]
+],
+"HLOOKUP": [
+[
+"lookup_value",
+"table_array",
+"row_index_num",
+"[range_lookup]"
+],
+"Horizontal search and reference to the cells located below.",
+[
+"The value to be found in the first row.",
+"The array or the range for the reference.",
+"The row index in the array.",
+"If the value is TRUE or not given, the search row of the array represents a series of ranges, and must be sorted in ascending order."
+]
+],
+"HYPERLINK": [
+[
+"link_location",
+"[friendly_name]"
+],
+"Construct a Hyperlink.",
+[
+"The clickable URL.",
+"The cell text to be displayed."
+]
+],
+"INDEX": [
+[
+"array",
+"row_num",
+"[column_num]"
+],
+"Returns a reference to a cell from a defined range.",
+[
+"The reference to a (multiple) range.",
+"The row in the range.",
+"The column in the range.",
+"The index of the subrange if referring to a multiple range."
+]
+],
+"INDIRECT": [
+[
+"ref_text",
+"[a1]"
+],
+"Returns the contents of a cell that is referenced in text form.",
+[
+"The cell whose contents are to be evaluated is to be referenced in text form (e.g. \"A1\").",
+"The reference style: 0 or FALSE means R1C1 style, any other value or omitted means A1 style."
+]
+],
+"LOOKUP": [
+[
+"lookup_value",
+"lookup_vector",
+"[result_vector]"
+],
+"Determines a value in a vector by comparison to values in another vector.",
+[
+"The value to be used for comparison.",
+"The vector (row or column) in which to search.",
+"The vector (row or range) from which the value is to be determined."
+]
+],
+"MATCH": [
+[
+"lookup_value",
+"lookup_array",
+"[match_type]"
+],
+"Defines a position in an array after comparing values.",
+[
+"The value to be used for comparison.",
+"The array (range) in which the search is made.",
+"Type can take the value 1 (first column array ascending), 0 (exact match or wildcard or regular expression match) or -1 (first column array descending) and determines the criteria to be used for comparison purposes."
+]
+],
+"OFFSET": [
+[
+"reference",
+"rows",
+"cols",
+"[height]",
+"[width]"
+],
+"Returns a reference which has been moved in relation to the starting point.",
+[
+"The reference (cell) from which to base the movement.",
+"The number of rows to be moved either up or down.",
+"The number of columns that are to be moved to the left or to the right.",
+"The number of rows of the moved reference.",
+"The number of columns in the moved reference."
+]
+],
+"ROW": [
+[
+"[reference]"
+],
+"Defines the internal row number of a reference.",
+[
+"The reference to a cell or a range."
+]
+],
+"ROWS": [
+[
+"array"
+],
+"Returns the number of rows in a reference or array.",
+[
+"The array (reference) for which the number of rows is to be determined."
+]
+],
+"TRANSPOSE": [
+[
+"array"
+],
+"Array transposition. Exchanges the rows and columns of an array.",
+[
+"The array in which the rows and columns have been transposed."
+]
+],
+"VLOOKUP": [
+[
+"lookup_value",
+"table_array",
+"col_index_num",
+"[range_lookup]"
+],
+"Vertical search and reference to indicated cells.",
+[
+"The value to be found in the first column.",
+"The array or range for referencing.",
+"Column index number in the array.",
+"If the value is TRUE or not given, the search column of the array represents a series of ranges, and must be sorted in ascending order."
+]
+]
+},
+"Database": {
+"DAVERAGE": [
+[
+"database",
+"field",
+"criteria"
+],
+"Returns the average value of all the cells of a data range whose contents match the search criteria.",
+[
+"The range of cells containing data.",
+"Indicates which database field (column) is to be used for the search criteria.",
+"Defines the cell range containing the search criteria."
+]
+],
+"DCOUNT": [
+[
+"database",
+"field",
+"criteria"
+],
+"Counts the cells of a data range whose contents match the search criteria.",
+[
+"The range of cells containing data.",
+"Indicates which database field (column) is to be used for the search criteria.",
+"Defines the cell range containing the search criteria."
+]
+],
+"DCOUNTA": [
+[
+"database",
+"field",
+"criteria"
+],
+"Counts all non-blank cells of a data range where the content corresponds to the search criteria.",
+[
+"The range of cells containing data.",
+"Indicates which database field (column) is to be used for the search criteria.",
+"Defines the cell range containing the search criteria."
+]
+],
+"DGET": [
+[
+"database",
+"field",
+"criteria"
+],
+"Defines the contents of the cell of a data range which matches the search criteria.",
+[
+"The range of cells containing data.",
+"Indicates which database field (column) is to be used for the search criteria.",
+"Defines the cell range containing the search criteria."
+]
+],
+"DMAX": [
+[
+"database",
+"field",
+"criteria"
+],
+"Returns the maximum value from all of the cells of a data range which correspond to the search criteria.",
+[
+"The range of cells containing data.",
+"Indicates which database field (column) is to be used for the search criteria.",
+"Defines the cell range containing the search criteria."
+]
+],
+"DMIN": [
+[
+"database",
+"field",
+"criteria"
+],
+"Returns the minimum of all cells of a data range where the contents correspond to the search criteria.",
+[
+"The range of cells containing data.",
+"Indicates which database field (column) is to be used for the search criteria.",
+"Defines the cell range containing the search criteria."
+]
+],
+"DPRODUCT": [
+[
+"database",
+"field",
+"criteria"
+],
+"Multiplies all cells of a data range where the contents match the search criteria.",
+[
+"The range of cells containing data.",
+"Indicates which database field (column) is to be used for the search criteria.",
+"Defines the cell range containing the search criteria."
+]
+],
+"DSTDEV": [
+[
+"database",
+"field",
+"criteria"
+],
+"Calculates the standard deviation of all cells in a data range whose contents match the search criteria.",
+[
+"The range of cells containing data.",
+"Indicates which database field (column) is to be used for the search criteria.",
+"Defines the cell range containing the search criteria."
+]
+],
+"DSTDEVP": [
+[
+"database",
+"field",
+"criteria"
+],
+"Returns the standard deviation with regards to the population of all cells of a data range matching the search criteria.",
+[
+"The range of cells containing data.",
+"Indicates which database field (column) is to be used for the search criteria.",
+"Defines the cell range containing the search criteria."
+]
+],
+"DSUM": [
+[
+"database",
+"field",
+"criteria"
+],
+"Adds all the cells of a data range where the contents match the search criteria.",
+[
+"The range of cells containing data.",
+"Indicates which database field (column) is to be used for the search criteria.",
+"Defines the cell range containing the search criteria."
+]
+],
+"DVAR": [
+[
+"database",
+"field",
+"criteria"
+],
+"Determines the variance of all the cells in a data range where the contents match the search criteria.",
+[
+"The range of cells containing data.",
+"Indicates which database field (column) is to be used for the search criteria.",
+"Defines the cell range containing the search criteria."
+]
+],
+"DVARP": [
+[
+"database",
+"field",
+"criteria"
+],
+"Determines variance of a population based on all cells in a data range where contents match the search criteria.",
+[
+"The range of cells containing data.",
+"Indicates which database field (column) is to be used for the search criteria.",
+"Defines the cell range containing the search criteria."
+]
+]
+},
+"Text": {
+"CHAR": [
+[
+"number"
+],
+"Converts a code number into a character or letter.",
+[
+"The code value for the character."
+]
+],
+"CLEAN": [
+[
+"text"
+],
+"Removes all nonprintable characters from text.",
+[
+"The text from which nonprintable characters are to be removed."
+]
+],
+"CODE": [
+[
+"text"
+],
+"Returns a numeric code for the first character in a text string.",
+[
+"This is the text for which the code of the first character is to be found."
+]
+],
+"CONCATENATE": [
+[
+"text1",
+"[text2]",
+"..."
+],
+"Combines several text items into one.",
+[
+"Text for the concatenation."
+]
+],
+"DOLLAR": [
+[
+"number",
+"[decimals]"
+],
+"Converts a number to text in currency format.",
+[
+"Value is a number, a reference to a cell containing a number or a formula that results in a number.",
+"Decimal places. Denotes the number of digits to the right of the decimal point."
+]
+],
+"EXACT": [
+[
+"text1",
+"text2"
+],
+"Specifies whether two texts are identical.",
+[
+"The first text to be used for comparing texts.",
+"The second text for comparing texts."
+]
+],
+"FIND": [
+[
+"find_text",
+"within_text",
+"[start_num]"
+],
+"Looks for a string of text within another (case sensitive)",
+[
+"The text to be found.",
+"The text in which a search is to be made.",
+"The position in the text from which the search starts."
+]
+],
+"FIXED": [
+[
+"number",
+"[decimals]",
+"[no_commas]"
+],
+"Formats a number with a fixed number of places after the decimal point and thousands separator.",
+[
+"The number to be formatted.",
+"Decimal places. The number of fixed decimal places that are to be displayed. Default 2.",
+"Thousands separator. If 0 or omitted the locale group separator is used else the separator is suppressed."
+]
+],
+"LEFT": [
+[
+"text",
+"[num_chars]"
+],
+"Returns the first character or characters of a text.",
+[
+"The text where the initial partial words are to be determined.",
+"The number of characters for the start text."
+]
+],
+"LEN": [
+[
+"text"
+],
+"Calculates length of a text string.",
+[
+"The text in which the length is to be determined."
+]
+],
+"LOWER": [
+[
+"text"
+],
+"Converts text to lowercase.",
+[
+"The text in which capitals are converted to lower case letters."
+]
+],
+"MID": [
+[
+"text",
+"start_num",
+"num_chars"
+],
+"Returns a partial text string of a text.",
+[
+"The text in which partial words are to be determined.",
+"The position from which the part word is to be determined.",
+"The number of characters for the text."
+]
+],
+"PROPER": [
+[
+"text"
+],
+"Capitalizes the first letter in all words.",
+[
+"The text in which the beginning of words are to be replaced by capital letters."
+]
+],
+"REPLACE": [
+[
+"old_text",
+"start_num",
+"num_chars",
+"new_text"
+],
+"Replaces characters within a text string with a different text string.",
+[
+"The text in which some characters are to be replaced.",
+"The character position from which text is to be replaced.",
+"The number of characters to be replaced.",
+"The text to be inserted."
+]
+],
+"REPT": [
+[
+"text",
+"number_times"
+],
+"Repeats text a given number of times.",
+[
+"The text to be repeated.",
+"The number of times the text is to be repeated."
+]
+],
+"RIGHT": [
+[
+"text",
+"[num_chars]"
+],
+"Returns the last character or characters of a text.",
+[
+"The text in which the end partial words are to be determined.",
+"The number of characters for the end text."
+]
+],
+"SEARCH": [
+[
+"find_text",
+"within_text",
+"[start_num]"
+],
+"Looks for one text value within another (not case-sensitive).",
+[
+"The text to be found.",
+"The text in which a search is to be made.",
+"The position in the text where the search is started."
+]
+],
+"SUBSTITUTE": [
+[
+"text",
+"old_text",
+"new_text",
+"[instance_num]"
+],
+"Substitutes new text for old text in a string.",
+[
+"The text in which partial words are to be replaced.",
+"The partial string to be (repeatedly) replaced.",
+"The text which is to replace the text string.",
+"Which occurrence of the old text is to be replaced."
+]
+],
+"T": [
+[
+"value"
+],
+"Returns a value if it is text, otherwise an empty string.",
+[
+"The value to be checked and returned if it is text."
+]
+],
+"TEXT": [
+[
+"value",
+"format_text"
+],
+"Converts a number to text according to a given format.",
+[
+"The numeric value to be converted.",
+"The text that describes the format."
+]
+],
+"TRIM": [
+[
+"text"
+],
+"Removes extra spaces from text.",
+[
+"The text in which extra spaces between words are to be deleted."
+]
+],
+"UPPER": [
+[
+"text"
+],
+"Converts text to uppercase.",
+[
+"The text in which lower case letters are to be converted to capitals."
+]
+],
+"VALUE": [
+[
+"text"
+],
+"Converts text to a number.",
+[
+"The text to be converted to a number."
+]
+]
+},
+"Logical": {
+"AND": [
+[
+"logical1",
+"[logical2]",
+"..."
+],
+"Returns TRUE if all arguments are TRUE.",
+[
+"Logical value 1, logical value 2;...are conditions to be tested and each returns either TRUE or FALSE."
+]
+],
+"FALSE": [
+[],
+"Defines the logical value as FALSE.",
+[]
+],
+"IF": [
+[
+"logical_test",
+"[value_if_true]",
+"[value_if_false]"
+],
+"Specifies a logical test to be performed.",
+[
+"Any value or expression which can be either TRUE or FALSE.",
+"The result of the function if the logical test returns a TRUE.",
+"The result of the function if the logical test returns FALSE."
+]
+],
+"NOT": [
+[
+"logical"
+],
+"Reverses the value of the argument.",
+[
+"An expression that can be either TRUE or FALSE."
+]
+],
+"OR": [
+[
+"logical1",
+"[logical2]",
+"..."
+],
+"Returns TRUE if an argument is TRUE.",
+[
+"Logical value 1, logical value 2,... are conditions to be tested and which return either TRUE or FALSE."
+]
+],
+"TRUE": [
+[],
+"Returns the logical value TRUE.",
+[]
+]
+},
+"Information": {
+"CELL": [
+[
+"info_type",
+"[reference]"
+],
+"Determines information about address, formatting or contents of a cell.",
+[
+"String that specifies the type of information.",
+"The position of the cell you want to examine."
+]
+],
+"ERROR.TYPE": [
+[
+"error_val"
+],
+"Returns a number corresponding to one of the error values or #N/A if no error exists",
+[
+"The error value whose identifying number you want to find. Can be the actual error value or a reference to a cell that you want to test."
+]
+],
+"INFO": [
+[
+"type_text"
+],
+"Returns information about the environment.",
+[
+"Can be \"osversion\", \"system\", \"release\", \"numfile\", and \"recalc\"."
+]
+],
+"ISBLANK": [
+[
+"value"
+],
+"Returns TRUE if value refers to an empty cell.",
+[
+"The value to be tested."
+]
+],
+"ISERR": [
+[
+"value"
+],
+"Returns TRUE if the value is an error value not equal to #N/A.",
+[
+"The value to be tested."
+]
+],
+"ISERROR": [
+[
+"value"
+],
+"Returns TRUE if the value is an error value.",
+[
+"The value to be tested."
+]
+],
+"ISLOGICAL": [
+[
+"value"
+],
+"Returns TRUE if the value carries a logical number format.",
+[
+"The value to be tested."
+]
+],
+"ISNA": [
+[
+"value"
+],
+"Returns TRUE if value equals #N/A.",
+[
+"The value to be tested."
+]
+],
+"ISNONTEXT": [
+[
+"value"
+],
+"Returns TRUE if the value is not text.",
+[
+"The value to be tested."
+]
+],
+"ISNUMBER": [
+[
+"value"
+],
+"Returns TRUE if value is a number.",
+[
+"The value to be tested."
+]
+],
+"ISREF": [
+[
+"value"
+],
+"Returns TRUE if value is a reference.",
+[
+"The value to be tested."
+]
+],
+"ISTEXT": [
+[
+"value"
+],
+"Returns TRUE if value is text.",
+[
+"The value to be tested."
+]
+],
+"N": [
+[
+"value"
+],
+"Converts a value to a number.",
+[
+"The value to be interpreted as a number."
+]
+],
+"NA": [
+[],
+"Not available. Returns the error value #N/A.",
+[]
+],
+"TYPE": [
+[
+"value"
+],
+"Returns the data type of a value (1 = number, 2 = text, 4 = Boolean value, 8 = formula, 16 = error value, 64 = array).",
+[
+"The value for which the data type is to be determined."
+]
+]
+}
+}

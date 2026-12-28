@@ -1,0 +1,13 @@
+DIALOG 0,0 202x121 style=80c800c0 title='New Schedule' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  188x8    style=50020000 ex=00000000 'Please specify settings for your new schedule.'
+  STATIC             id=2156     7,  26   19x8    style=50020000 ex=00000000 '&Every'
+  EDIT               id=2102    37,  22   26x14   style=50812082 ex=00000000 ''
+  msctls_updown32    id=2103    57,  22    9x14   style=50000036 ex=00000000 'Spin1'
+  STATIC             id=2157    73,  26   24x8    style=50020000 ex=00000000 'days &at'
+  SysDateTimePick32  id=2109   105,  22   57x14   style=50810009 ex=00000000 ''
+  STATIC             id=2189   166,  26   27x8    style=50020000 ex=00000000 ''
+  STATIC             id=2158     7,  47   22x8    style=50020000 ex=00000000 '&Name:'
+  EDIT               id=2106    37,  45  158x14   style=50810080 ex=00000000 ''
+  BUTTON             id=2188    37,  65  158x28   style=50012403 ex=00000000 '&If my computer is not connected when this scheduled synchronization begins, automatically connect for me'
+  BUTTON             id=1       90, 100   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      145, 100   50x14   style=50010000 ex=00000000 'Cancel'

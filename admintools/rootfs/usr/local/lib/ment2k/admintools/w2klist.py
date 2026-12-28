@@ -3,13 +3,15 @@ Device Manager and Registry Editor, qa/round11/tools). GTK keeps the rows, the k
 only the painting is ours: heading 17 px, rows from 2 px below it, icon 2 px and text 6 px behind the left edge of a column,
 selection from the name on with a dotted focus line, sort arrow behind the title, scroll bar beside the heading."""
 import cairo
+import ment2k_scheme
 import gi
 
 gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
 from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
-WHITE, BLACK, FACE, SHADOW, DARK = (1, 1, 1), (0, 0, 0), (212 / 255, 208 / 255, 200 / 255), (128 / 255,) * 3, (64 / 255,) * 3
+WHITE, BLACK, PAPER = (ment2k_scheme.color(n) for n in ('ButtonHilight', 'WindowText', 'Window'))
+FACE, SHADOW, DARK, HEADING = (ment2k_scheme.color(n) for n in ('ButtonFace', 'ButtonShadow', 'ButtonDkShadow', 'ButtonText'))
 HEAD, GAP, INDENT = 17, 2, 19
 CSS = b"""
 .w2k-list header button, .w2k-list header button:hover, .w2k-list header button:active { padding: 0; margin: 0; border: none; border-image: none;
@@ -24,7 +26,7 @@ CSS = b"""
 def colours(w):
     """(background, text) of the selection, from the colour scheme that is set"""
     out = []
-    for name, spare in (('theme_selected_bg_color', (10 / 255, 36 / 255, 106 / 255)), ('theme_selected_fg_color', WHITE)):
+    for name, spare in (('theme_selected_bg_color', (10 / 255, 36 / 255, 106 / 255)), ('theme_selected_fg_color', (1, 1, 1))):
         ok, c = w.get_style_context().lookup_color(name)
         out.append((c.red, c.green, c.blue) if ok else spare)
     return out
@@ -104,7 +106,7 @@ def sort_arrow(cr, x, y, up):
 
 def _heading(b, cr, col, tv, last, flat):
     w, h = b.get_allocated_width(), HEAD
-    fill(cr, 0, 0, w, h + GAP, WHITE)
+    fill(cr, 0, 0, w, h + GAP, PAPER)
     fill(cr, 0, 0, w, h, FACE)
     title = col.get_title() or ''
     down = bool(b.get_state_flags() & Gtk.StateFlags.ACTIVE) and col.get_clickable()
@@ -129,7 +131,7 @@ def _heading(b, cr, col, tv, last, flat):
     tw = lo.get_pixel_size()[0]
     right = col.get_alignment() == 1.0
     x = w - 6 - tw - (16 if arrow else 0) if right else (w - tw - (20 if arrow else 0)) // 2 if col.get_alignment() == .5 else 7 if flat and tv.get_column(0) is not col else 6
-    put(cr, lo, x + d, 2 + d, BLACK)
+    put(cr, lo, x + d, 2 + d, HEADING)
     if arrow:
         sort_arrow(cr, x + tw + 12 + d, 5 + d, col.get_sort_order() == Gtk.SortType.ASCENDING)
     return True
@@ -174,7 +176,7 @@ class Cell(Gtk.CellRendererText):
         focus = focused(w)
         back, fore = colours(w)
         if not focus:
-            back, fore = FACE, BLACK
+            back, fore = FACE, HEADING
         x, y, wd, h = bg.x, bg.y, bg.width, bg.height
         x0 = x + (18 + self.box() if self.first else 0)
         if self.first and self.state:
@@ -271,7 +273,7 @@ def _overlay(tv, cr):
         cols[0].cell_set_cell_data(tv.get_model(), tv.get_model().get_iter(path), False, False)
         first += r.box()
         wide = min(a.width - first, layout(tv, r.get_property('text') or '').get_pixel_size()[0] + 8)
-    focus_line(cr, a.x + first, a.y, wide, a.height, colours(tv)[0] if sel else WHITE)
+    focus_line(cr, a.x + first, a.y, wide, a.height, colours(tv)[0] if sel else PAPER)
     cr.restore()
     return False
 
@@ -351,7 +353,7 @@ class Branch(Gtk.CellRendererText):
         if m.iter_has_child(it) and (self.root_lines or depth > 1):
             bx, by = ix - INDENT + 4, y + 4
             fill(cr, bx, by, 9, 9, SHADOW)
-            fill(cr, bx + 1, by + 1, 7, 7, WHITE)
+            fill(cr, bx + 1, by + 1, 7, 7, PAPER)
             fill(cr, bx + 2, by + 4, 5, 1, BLACK)
             if not w.row_expanded(path):
                 fill(cr, bx + 4, by + 2, 1, 5, BLACK)
@@ -367,7 +369,7 @@ class Branch(Gtk.CellRendererText):
         if sel:
             back, white = colours(w)
             fill(cr, lx, y, tw + 4, 16, back if focus else FACE)
-            fore = white if focus else BLACK
+            fore = white if focus else HEADING
             if focus:
                 focus_line(cr, lx, y, tw + 4, 16, back, BLACK)
         put(cr, lo, lx + 2, y + 1, fore)

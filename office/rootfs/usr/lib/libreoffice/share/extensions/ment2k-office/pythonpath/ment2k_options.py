@@ -261,7 +261,8 @@ class Settings:
         if self.doc is not None:
             t["ruler"] = (lambda: bool(self.state(".uno:ShowRuler")),
                           lambda v: self.run(".uno:ShowRuler") if bool(self.state(".uno:ShowRuler")) != v else None)
-        conf("popupbutton", "Impress/Misc/Start", "ShowNavigationPanel")
+        for k, name in (("popupbutton", "button"), ("rightmenu", "rightmenu"), ("blackend", "blackend")):     # a running show asks for them (ment2k_show.py)
+            t[k] = (lambda n=name: self.ini(n, "show"), lambda v, n=name: self.set_ini(n, v, "show"))
         conf("undo", "Common/Undo", "Steps")
         t["smartquotes"] = (lambda: self.get("Common/AutoCorrect", "ReplaceDoubleQuote"),
                             lambda v: [self.put("Common/AutoCorrect", n, v) for n in ("ReplaceDoubleQuote", "ReplaceSingleQuote")])
@@ -374,19 +375,19 @@ class Settings:
                 out.append(x)
         return out
 
-    def ini(self, key):
+    def ini(self, key, part="startup"):
         import configparser
         c = configparser.ConfigParser()
         c.read(PPT_INI)
-        return c.get("startup", key, fallback="yes") != "no"
+        return c.get(part, key, fallback="yes") != "no"
 
-    def set_ini(self, key, on):
+    def set_ini(self, key, on, part="startup"):
         import configparser
         c = configparser.ConfigParser()
         c.read(PPT_INI)
-        if not c.has_section("startup"):
-            c.add_section("startup")
-        c.set("startup", key, "yes" if on else "no")
+        if not c.has_section(part):
+            c.add_section(part)
+        c.set(part, key, "yes" if on else "no")
         os.makedirs(os.path.dirname(PPT_INI), exist_ok=True)
         with open(PPT_INI, "w") as f:
             c.write(f)
@@ -514,7 +515,8 @@ class Window:
             self.walls.append(wall)
         self.top = tops[0] if tops else None
         _open.append(self)
-        threading.Thread(target=self.listen, daemon=True).start()
+        self.listener_thread = threading.Thread(target=self.listen, daemon=True)
+        self.listener_thread.start()
 
     def pressed(self, _wall, _ev):
         """a click on Office while the window is open"""
@@ -539,7 +541,15 @@ class Window:
                 continue
             self.later(lambda m=m: self.answer(m))
         self.child.wait()
-        self.later(self.closed)
+        self.later(self.listener_done)
+
+    def listener_done(self):
+        """the listener goes first: were it the last to let go of this object, LibreOffice's text objects would be freed outside the first thread, and that ends the whole
+        program now and then (free(): invalid pointer; measured 2026-12-28, stock LibreOffice too)"""
+        self.listener_thread.join(1)
+        if self.listener_thread.is_alive():
+            log("listener", "still there")
+        self.closed()
 
     def answer(self, m):
         if "set" in m:

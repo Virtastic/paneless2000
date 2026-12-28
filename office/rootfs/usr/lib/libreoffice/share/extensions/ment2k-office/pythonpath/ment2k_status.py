@@ -24,7 +24,7 @@ MODULES = {"com.sun.star.text.TextDocument": "word", "com.sun.star.sheet.Spreads
            "com.sun.star.presentation.PresentationDocument": "powerpoint"}
 LANGUAGES = {"en-US": "English (U.S.)", "en-GB": "English (U.K.)", "en-AU": "English (Australia)", "en-CA": "English (Canada)"}
 WATCH = {"word": ("StatePageNumber", "TrackChanges", "SelectionMode", "InsertMode", "LanguageStatus", "SpellOnline"),
-         "excel": ("StateTableCell", "StatusSelectionMode", "InsertMode", "StatusBarFunc"),
+         "excel": ("StateTableCell", "StatusSelectionMode", "InsertMode", "StatusBarFunc", "StatusDocPos"),
          "powerpoint": ("PageStatus", "LayoutStatus", "SpellOnline", "DiaMode", "OutlineMode", "SlideMasterPage")}
 # boxes from the left edge of the bar: (name, first pixel, width)
 WORD = (("page", 5, 188), ("at", 198, 162), ("REC", 365, 27), ("TRK", 397, 24), ("EXT", 426, 25), ("OVR", 456, 26), ("lang", 487, 65), ("book", 557, 45))
@@ -150,7 +150,9 @@ class Bar(unohelper.Base, XStatusbarController):
         self.ctx, self.frame, self.item, self.app, self.ctrl, self.doc = ctx, None, None, None, None, None
         self.states, self.commands, self.changes, self.keys, self.listeners = {}, None, None, None, []
         self.texts, self.shown, self.pending, self.timer, self.dead = {}, None, False, None, False
+        self.busy = False                       # asking the pointer for its page tells of a changed selection: that must not ask again
         self.line = None                        # (page, top of the line, its number)
+        self.moved = True                       # the pointer went elsewhere or the text changed since it was asked last
         self.words, self.checked, self.last = {}, None, 0.0
         self.mode, self.keymap, self.breaks, self.metric = "Ready", None, None, None
         self.doubled, self.window, self.lost, self.sheets, self.tall, self.again = False, None, False, None, None, False
@@ -301,11 +303,12 @@ class Bar(unohelper.Base, XStatusbarController):
 
     # ---- listening ----
     def soon(self, *_):
-        if not self.pending and not self.dead:
+        if not self.pending and not self.dead and not self.busy:
             self.pending = True
             self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.awt.AsyncCallback", self.ctx).addCallback(_Later(self.refresh), None)
 
     def changed(self):
+        self.moved = True
         self.last = time.monotonic()
         self.soon()
         if self.timer is None and self.app in ("word", "powerpoint"):
@@ -360,7 +363,7 @@ class Bar(unohelper.Base, XStatusbarController):
             return
         self.unwatch()
         self.lost = False
-        self.ctrl, self.doc, self.line, self.checked = ctrl, doc, None, None
+        self.ctrl, self.doc, self.line, self.checked, self.moved = ctrl, doc, None, None, True
         self.app = next((a for s, a in MODULES.items() if doc.supportsService(s)), None)
         self.height()
         if self.sheets:
@@ -434,7 +437,8 @@ class Bar(unohelper.Base, XStatusbarController):
         if name == "InsertMode" and self.app == "excel" and (was is None) != (now is None):
             self.mode = "Ready" if now is None else "Enter" if self.keys and self.keys.typed else "Edit"
         self.states[name] = now
-        self.soon()
+        if was != now:                          # refresh() itself makes Office say the same again after 0.3 s: answering that never ended, and Office
+            self.soon()                         # never got to its other commands (Undo stayed grey, the ruler stood in the wrong place)
 
     # ---- the texts ----
     def refresh(self):
@@ -442,6 +446,7 @@ class Bar(unohelper.Base, XStatusbarController):
         if self.dead:
             return
         self.watch()
+        self.busy = True
         try:
             if self.doc is None and self.app != "excel":
                 self.texts = {}
@@ -449,6 +454,8 @@ class Bar(unohelper.Base, XStatusbarController):
                 {"word": self.word, "excel": self.excel, "powerpoint": self.powerpoint}.get(self.app, dict)()
         except Exception as e:
             log("refresh", type(e).__name__, e)
+        finally:
+            self.busy = False
         now = repr(sorted(self.texts.items()))
         if now != self.shown and self.item is not None:
             self.shown = now
@@ -463,6 +470,11 @@ class Bar(unohelper.Base, XStatusbarController):
         lang = self.states.get("LanguageStatus")
         lang = lang[0] if isinstance(lang, tuple) and lang else lang if isinstance(lang, str) else ""
         t["lang"] = {"English (USA)": "English (U.S.)", "English (UK)": "English (U.K.)", "*": ""}.get(lang, lang)
+        if (self.states.get("StatePageNumber") or ("",))[0].startswith("Pages"):       # several side by side: "Pages 1 and 2 of 4"
+            numbers = numbers[:1] + numbers[-1:]
+        if numbers and not self.moved:          # only scrolled: asking the pointer for its page would bring the view back to it
+            t["page"], t["of"] = numbers[2 if len(numbers) > 2 else 0], "/".join((numbers * 2)[:2])
+            return
         for k in ("page", "sec", "of", "at", "ln", "col"):
             t[k] = ""
         if not numbers:
@@ -470,6 +482,7 @@ class Bar(unohelper.Base, XStatusbarController):
         if not hasattr(self.ctrl, "getViewCursor"):          # Print Preview has no pointer in the text
             t["page"], t["sec"], t["of"] = numbers[0], "1", "/".join((numbers * 2)[:1] + numbers[-1:])
             return
+        self.moved = False
         cur = self.ctrl.getViewCursor()
         page, pages = cur.getPage(), self.ctrl.PageCount
         # "Page 5 of 9 (Page 3)": the number printed on the page, if the author changed it
@@ -590,6 +603,10 @@ class Bar(unohelper.Base, XStatusbarController):
             k = self.keymap[0]
             t["CAPS"], t["NUM"], t["SCRL"] = k.get_caps_lock_state(), k.get_num_lock_state(), k.get_scroll_lock_state()
         if self.ctrl is None:
+            return
+        if not hasattr(self.ctrl, "getSelection"):           # Print Preview has no cells
+            n = re.findall(r"\d+", self.states.get("StatusDocPos") or "")
+            t["mode"], t["sum"] = "Preview: Page %s of %s" % tuple(n[:2]) if len(n) > 1 else "Preview", ""
             return
         cells = self.ctrl.getSelection()
         try:                                    # one cell alone has no sum in Excel

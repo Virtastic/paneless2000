@@ -40,6 +40,13 @@
 <oor:component-data oor:package="org.openoffice" oor:name="Setup">
 <node oor:name="Office"><node oor:name="Factories"><node oor:name="com.sun.star.text.TextDocument"><prop oor:name="ooSetupFactoryTemplateFile" oor:type="xs:string"><value>file:///usr/lib/libreoffice/share/template/common/ment2k-word/Normal.ott</value></prop></node></node></node>
 </oor:component-data>
+<!-- an equation without LibreOffice's sidebar; its signs are in the menu Insert -->
+<oor:component-data oor:package="org.openoffice.Office" oor:name="Views"><node oor:name="Windows"><node oor:name="smath/10336" oor:op="fuse"><prop oor:name="Visible" oor:type="xs:boolean"><value>false</value></prop></node></node></oor:component-data>
+<!-- View > Document Map: a pane at the left that shows the headings; LibreOffice opens it as a window of its own, 16 dots large -->
+<oor:component-data oor:package="org.openoffice.Office" oor:name="Views"><node oor:name="Windows"><node oor:name="swriter/10366" oor:op="fuse"><node oor:name="UserData"><prop oor:name="Data" oor:op="fuse" oor:type="xs:string"><value>V2,H,0,AL:(4,16,0/0/230/500,230;500)</value></prop></node></node></node></oor:component-data>
+<oor:component-data oor:package="org.openoffice.Office" oor:name="Writer"><node oor:name="Navigator"><prop oor:name="RootType" oor:type="xs:int"><value>0</value></prop><prop oor:name="NavigateOnSelect" oor:type="xs:boolean"><value>true</value></prop></node></oor:component-data>
+<!-- a picture stands in the line of text, at the insertion point -->
+<oor:component-data oor:package="org.openoffice.Office" oor:name="Writer"><node oor:name="Content"><node oor:name="Display"><prop oor:name="DefaultAnchor" oor:type="xs:int"><value>2</value></prop></node></node></oor:component-data>
 <oor:component-data oor:package="org.openoffice.Office" oor:name="Views"><node oor:name="Windows"><node oor:name="swriter/10336" oor:op="fuse"><prop oor:name="Visible" oor:type="xs:boolean"><value>false</value></prop></node></node></oor:component-data>
 <oor:component-data oor:package="org.openoffice.Office.UI" oor:name="WriterCommands"><node oor:name="UserInterface"><node oor:name="Commands">
 <node oor:name=".uno:AddDirect" oor:op="replace"><prop oor:name="Label" oor:type="xs:string"> <value xml:lang="en-US">~New</value> </prop> <prop oor:name="Properties" oor:type="xs:int"> <value>1</value> </prop><prop oor:name="TooltipLabel" oor:type="xs:string"><value xml:lang="en-US">New Blank Document</value></prop></node>
@@ -81,4 +88,16 @@
 <node oor:name=".uno:CharBackColor" oor:op="replace"><prop oor:name="Label" oor:type="xs:string"> <value xml:lang="en-US">Character Highlighting Color</value> </prop> <prop oor:name="Properties" oor:type="xs:int"> <value>1</value> </prop><prop oor:name="TooltipLabel" oor:type="xs:string"><value xml:lang="en-US">Highlight</value></prop></node>
 <node oor:name=".uno:Color" oor:op="replace"><prop oor:name="Label" oor:type="xs:string"> <value xml:lang="en-US">Font Color</value> </prop> <prop oor:name="Properties" oor:type="xs:int"> <value>1</value> </prop><prop oor:name="TooltipLabel" oor:type="xs:string"><value xml:lang="en-US">Font Color</value></prop></node>
 </node></node></oor:component-data>
+<!-- Word 2000's own keys for signs, comments and notes -->
+<oor:component-data oor:package="org.openoffice.Office" oor:name="Accelerators"><node oor:name="PrimaryKeys"><node oor:name="Modules"><node oor:name="com.sun.star.text.TextDocument">
+<node oor:name="C_MOD1_MOD2" oor:op="replace"><prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">.uno:InsertText?Text:string=%C2%A9</value></prop></node>
+<node oor:name="R_MOD1_MOD2" oor:op="replace"><prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">.uno:InsertText?Text:string=%C2%AE</value></prop></node>
+<node oor:name="T_MOD1_MOD2" oor:op="replace"><prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">.uno:InsertText?Text:string=%E2%84%A2</value></prop></node>
+<node oor:name="POINT_MOD1_MOD2" oor:op="replace"><prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">.uno:InsertText?Text:string=%E2%80%A6</value></prop></node>
+<node oor:name="E_MOD1_MOD2" oor:op="replace"><prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">.uno:InsertText?Text:string=%E2%82%AC</value></prop></node>
+<node oor:name="SUBTRACT_MOD1_MOD2" oor:op="replace"><prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">.uno:InsertText?Text:string=%E2%80%94</value></prop></node>
+<node oor:name="M_MOD1_MOD2" oor:op="replace"><prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">.uno:InsertAnnotation?Ment2kKey:bool=true</value></prop></node>
+<node oor:name="F_MOD1_MOD2" oor:op="replace"><prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">.uno:InsertFootnote</value></prop></node>
+<node oor:name="D_MOD1_MOD2" oor:op="replace"><prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">.uno:InsertEndnote</value></prop></node>
+</node></node></node></oor:component-data>
 </oor:data>

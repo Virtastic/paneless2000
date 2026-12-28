@@ -1,0 +1,143 @@
+Program=Word; document=document; documents=documents; Document1=Document1; Spelling=<b>Spelling and Grammar</b>; ClickWhere=Click where you want it to appear in the document.
+@ start.htm | Microsoft Word Help | Word, starting to use
+Use Microsoft Word to write letters, reports, and other documents.
+== Getting started
+[new.htm] [open.htm] [save.htm] [print.htm]
+== Working on a document
+[select.htm] [font.htm] [paragraph.htm] [bullets.htm] [table.htm] [headers.htm] [clipart.htm]
+== Finding out more
+[gethelp.htm] [keys.htm]
+%common 0
+%common 1
+@ select.htm | Select text | selecting text; text, selecting; paragraphs, selecting
+* To select any amount of text, drag over it.
+* To select a word, double-click it. To select a paragraph, click it four times.
+* To select a large part, click at its start, scroll to its end, hold down SHIFT, and then click.
+* To select with the keyboard, hold down SHIFT and press the arrow keys. Add CTRL to select word by word.
+* To select the whole document, press CTRL+A.
+@ goto.htm | Go to a page, bookmark, or other place | Go To command; pages, going to; bookmarks
+1. On the <b>Edit</b> menu, click <b>Go To</b>, or press F5.
+2. In the <b>Go to what</b> box, click the kind of place.
+3. Type the number or name, and then click <b>Go To</b>.
+To mark a place so that you can go to it, click <b>Bookmark</b> on the <b>Insert</b> menu, type a name, and then click <b>Add</b>.
+@ symbol.htm | Insert a symbol or the date | symbols; special characters; date and time, inserting; fields
+* To insert a character that is not on your keyboard, click <b>Symbol</b> on the <b>Insert</b> menu, click the character, and then click <b>Insert</b>.
+* To insert the date or time, click <b>Date and Time</b> on the <b>Insert</b> menu, and then click a format. To have the date change with the days, select the <b>Update automatically</b> check box.
+@@ Formatting
+@ font.htm | Change the font, size, or style of text | fonts; bold; italic; underline; text, formatting; font size; color of text
+1. Select the text.
+2. On the Formatting toolbar, click a font in the <b>Font</b> box, a size in the <b>Font Size</b> box, or click <b>Bold</b>, <b>Italic</b>, or <b>Underline</b>.
+For more choices, such as color, superscript, and spacing between characters, click <b>Font</b> on the <b>Format</b> menu.
+! To remove all formatting from selected text, press CTRL+SPACEBAR.
+[paragraph.htm]
+@ paragraph.htm | Align and indent paragraphs, and change line spacing | paragraphs, formatting; alignment; indents; line spacing; centering text; double spacing
+1. Click in the paragraph, or select several paragraphs.
+2. On the <b>Format</b> menu, click <b>Paragraph</b>.
+3. On the <b>Indents and Spacing</b> tab, choose the alignment, the indents, the space before and after, and the line spacing.
+4. Click <b>OK</b>.
+! Quick ways: CTRL+L aligns left, CTRL+E centers, CTRL+R aligns right, CTRL+J justifies. CTRL+1, CTRL+5, and CTRL+2 set single, one-and-a-half, and double line spacing.
+[tabs.htm]
+@ tabs.htm | Set tab stops | tab stops; Tabs command; leaders
+1. Select the paragraphs.
+2. On the <b>Format</b> menu, click <b>Tabs</b>.
+3. In the <b>Tab stop position</b> box, type the distance from the left margin. Under <b>Alignment</b> and <b>Leader</b>, click what you want, and then click <b>Set</b>.
+4. Click <b>OK</b>.
+@ bullets.htm | Make a bulleted or numbered list | bullets; numbered lists; lists; outline numbering
+1. Select the items.
+2. On the Formatting toolbar, click <b>Bullets</b> or <b>Numbering</b>.
+To choose another bullet or another way of numbering, click <b>Bullets and Numbering</b> on the <b>Format</b> menu.
+! To end the list, press ENTER twice.
+@ borders.htm | Add borders and shading | borders; shading; lines around text; page borders
+1. Select the paragraphs or the table cells.
+2. On the <b>Format</b> menu, click <b>Borders and Shading</b>.
+3. Click a setting, a line style, a color, and a width on the <b>Borders</b> tab, or a color on the <b>Shading</b> tab.
+4. Click <b>OK</b>.
+@ styles.htm | Format with styles | styles; headings; Style command; formatting, with styles
+A style is a set of formats with a name. If you change the style, all paragraphs that have it change, too.
+* To use a style, click in the paragraph, and then click the style in the <b>Style</b> box on the Formatting toolbar.
+* To make or change a style, click <b>Style</b> on the <b>Format</b> menu, and then click <b>New</b> or <b>Modify</b>.
+! Give your headings the styles Heading 1, Heading 2, and so on. Word can then make a table of contents from them.
+[toc.htm]
+@ columns.htm | Arrange text in columns, and start with a drop cap | columns; newspaper columns; drop caps
+* On the <b>Format</b> menu, click <b>Columns</b>. Click the number of columns, and then click <b>OK</b>. To start the next column, press CTRL+SHIFT+ENTER.
+* For a large first letter, click in the paragraph, and then click <b>Drop Cap</b> on the <b>Format</b> menu.
+@ changecase.htm | Change capital and small letters | capital letters; case of text; uppercase; lowercase
+1. Select the text.
+2. On the <b>Format</b> menu, click <b>Change Case</b>, and then click what you want.
+! Each time you press SHIFT+F3, the case of the selected text changes.
+@@ Pages
+@ page.htm | Set margins and paper size | margins; paper size; page setup; landscape; orientation of pages
+1. On the <b>File</b> menu, click <b>Page Setup</b>.
+2. Type the margins on the <b>Margins</b> tab. Choose the size and the orientation of the paper on the <b>Paper Size</b> tab.
+3. In the <b>Apply to</b> box, click how much of the document is to change, and then click <b>OK</b>.
+[print.htm]
+@ breaks.htm | Start a new page | page breaks; breaks; new page; sections
+* To start a new page, press CTRL+ENTER.
+* For other kinds of breaks, such as a new column or a new section, click <b>Break</b> on the <b>Insert</b> menu.
+@ headers.htm | Number the pages | page numbers; headers; footers
+1. On the <b>Insert</b> menu, click <b>Page Numbers</b>.
+2. In the <b>Position</b> box, click the top or the bottom of the page. In the <b>Alignment</b> box, click where the number is to stand.
+3. To leave the first page without a number, clear the <b>Show number on first page</b> check box.
+4. Click <b>OK</b>.
+! To type other text in the header or footer, double-click in it at the top or bottom of the page.
+@ footnotes.htm | Insert footnotes, captions, and cross-references | footnotes; endnotes; captions; cross-references
+* To add a note, click where its number is to stand, and then click <b>Footnote</b> on the <b>Insert</b> menu. Click <b>Footnote</b> or <b>Endnote</b>, click <b>OK</b>, and then type the note.
+* To give a picture or table a number and a title, select it, and then click <b>Caption</b> on the <b>Insert</b> menu.
+* To refer to a heading, a note, or a caption, click <b>Cross-reference</b> on the <b>Insert</b> menu.
+@ toc.htm | Make a table of contents or an index | table of contents; indexes; Index and Tables command
+1. Give the headings of the document the styles Heading 1, Heading 2, and Heading 3.
+2. Click where you want the table.
+3. On the <b>Insert</b> menu, click <b>Index and Tables</b>, and then click the <b>Table of Contents</b> tab.
+4. Click <b>OK</b>.
+To mark words for an index, use the <b>Index</b> tab of the same window.
+[styles.htm]
+@ print.htm | Print a document | printing documents; Print command; Print Preview; copies, printing
+1. To see the pages first, click <b>Print Preview</b> on the <b>File</b> menu. Click <b>Close</b> to go back.
+2. On the <b>File</b> menu, click <b>Print</b>.
+3. Choose the printer, the pages, and the number of copies, and then click <b>OK</b>.
+! To print the whole document at once, click <b>Print</b> on the Standard toolbar.
+@@ Tables
+@ table.htm | Make a table | tables, creating; rows; columns in tables; cells
+1. Click where you want the table.
+2. On the <b>Table</b> menu, point to <b>Insert</b>, and then click <b>Table</b>.
+3. Type the number of columns and rows, and then click <b>OK</b>.
+To go to the next cell, press TAB. In the last cell, TAB adds a row.
+[tablechange.htm]
+@ tablechange.htm | Change a table | tables, changing; merging cells; splitting cells; column width; Table AutoFormat; deleting rows
+Click in the table, and then use the <b>Table</b> menu:
+* To add rows or columns, point to <b>Insert</b>. To remove them, point to <b>Delete</b>.
+* To make one cell of several, select them, and then click <b>Merge Cells</b>. To divide a cell, click <b>Split Cells</b>.
+* To choose a finished look, click <b>Table AutoFormat</b>.
+* To repeat the first row on every page, select it, and then click <b>Heading Rows Repeat</b>.
+* To set the width, the height, and the alignment, click <b>Table Properties</b>.
+! To change the width of a column, drag the line beside it.
+[tablesort.htm]
+@ tablesort.htm | Sort and calculate in a table | sorting; calculating in tables; formulas in tables; converting text to a table
+* To sort, click in the table or select paragraphs, and then click <b>Sort</b> on the <b>Table</b> menu.
+* To calculate, click in the cell for the result, and then click <b>Formula</b> on the <b>Table</b> menu. A line opens above the document. To add up the first five cells of the first column, type <b>sum &lt;A1:A5&gt;</b> after the equal sign, and then press ENTER. Columns have letters, and rows have numbers.
+* To make a table from text with tabs or commas, select the text, point to <b>Convert</b> on the <b>Table</b> menu, and then click <b>Text to Table</b>.
+%common 2
+@ equation.htm | Write an equation | equations; formulas, mathematical; mathematical symbols
+1. On the <b>Insert</b> menu, click <b>Object</b>. On the <b>Create New</b> tab, click <b>Microsoft Equation 3.0</b>, and then click <b>OK</b>.
+2. A window opens below the document. Type the equation in it. For example, <b>{a+b} over 2</b> is a fraction, <b>x^2</b> is a power, <b>x_1</b> is a small number below the line, and <b>sqrt x</b> is a square root.
+3. To insert a sign or a form, click it on the <b>Insert</b> menu, or right-click in the window.
+4. When you are done, click in the document outside the equation.
+To change the equation later, double-click it.
+@@ Letters and Working Together
+@ envelopes.htm | Print envelopes and labels | envelopes; labels; mailing labels; addresses
+1. On the <b>Tools</b> menu, click <b>Envelopes and Labels</b>.
+2. Type the addresses on the <b>Envelopes</b> tab, or choose a label on the <b>Labels</b> tab.
+3. Click <b>Print</b>, or click the button that adds it to the document.
+@ changes.htm | Keep track of changes | tracking changes; revisions; comments; reviewing documents; comparing documents
+1. On the <b>Tools</b> menu, point to <b>Track Changes</b>, and then click <b>Highlight Changes</b>.
+2. Select the <b>Track changes while editing</b> check box, and then click <b>OK</b>.
+To take the changes into the text or to remove them, click <b>Accept or Reject Changes</b> on the same menu.
+! To write a remark about the text, select it, and then click <b>Comment</b> on the <b>Insert</b> menu.
+@ protect.htm | Protect a document | protecting documents; passwords; Protect Document command
+1. On the <b>Tools</b> menu, click <b>Protect Document</b>.
+2. Click what others may still do, type a password if you want one, and then click <b>OK</b>.
+! Write the password down and keep it in a safe place. Without it the protection cannot be removed.
+%common 3
+@ keys.htm | Shortcut keys | shortcut keys; keyboard shortcuts; function keys
+{keys}
+%common 4

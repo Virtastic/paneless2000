@@ -35,7 +35,7 @@
       </menu:menu>
       <menu:menuitem menu:id=".uno:SetDocumentProperties" menu:label="Propert~ies" menu:style="text"/>
       <menu:menuseparator/>
-      <menu:menuitem menu:id=".uno:RecentFileList"/>
+      <menu:menuitem menu:id=".uno:RecentFileList" menu:label="~Recent Documents"/>
       <menu:menuseparator/>
       <menu:menuitem menu:id=".uno:Quit" menu:label="E~xit" menu:style="text"/>
     </menu:menupopup>
@@ -83,7 +83,7 @@
       <menu:menuitem menu:id=".uno:InsertDateField" menu:label="Date and ~Time..." menu:style="text"/>
       <menu:menu menu:id=".uno:AutoTextMenu" menu:label="~AutoText">
         <menu:menupopup>
-          <menu:menuitem menu:id=".uno:EditGlossary" menu:label="AutoTe~xt..." menu:style="text"/>
+          <menu:menuitem menu:id="ment2k.office:Shared?AutoText" menu:label="AutoTe~xt..." menu:style="text"/>
         </menu:menupopup>
       </menu:menu>
       <menu:menuitem menu:id=".uno:InsertField" menu:label="~Field..." menu:style="text"/>
@@ -120,16 +120,9 @@
       <menu:menuitem menu:id=".uno:FormatColumns" menu:label="~Columns..."/>
       <menu:menuitem menu:id="ment2k.office:Tabs" menu:label="~Tabs..." menu:style="text"/>
       <menu:menuitem menu:id=".uno:FormatDropcap" menu:label="~Drop Cap..." menu:style="text"/>
-      <menu:menu menu:id=".uno:ChangeCaseMenu" menu:label="Chang~e Case">
-        <menu:menupopup>
-          <menu:menuitem menu:id=".uno:ChangeCaseToSentenceCase" menu:label="~Sentence case." menu:style="text"/>
-          <menu:menuitem menu:id=".uno:ChangeCaseToLower" menu:label="~lowercase" menu:style="text"/>
-          <menu:menuitem menu:id=".uno:ChangeCaseToUpper" menu:label="~UPPERCASE" menu:style="text"/>
-          <menu:menuitem menu:id=".uno:ChangeCaseToTitleCase" menu:label="~Title Case" menu:style="text"/>
-          <menu:menuitem menu:id=".uno:ChangeCaseToToggleCase" menu:label="t~OGGLE cASE" menu:style="text"/>
-        </menu:menupopup>
-      </menu:menu>
+      <menu:menuitem menu:id=".uno:ChangeCaseMenu" menu:label="Chang~e Case..." menu:style="text"/>
       <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:BackgroundMenu" menu:label="Bac~kground..." menu:style="text"/>
       <menu:menuitem menu:id=".uno:NoTheme" menu:label="T~heme..." menu:style="text"/>
       <menu:menuitem menu:id=".uno:AutoFormatRedlineApply" menu:label="~AutoFormat..." menu:style="text"/>
       <menu:menuitem menu:id=".uno:DesignerDialog" menu:label="~Style..." menu:style="text"/>
@@ -142,7 +135,7 @@
       <menu:menuitem menu:id=".uno:SpellingAndGrammarDialog" menu:label="~Spelling and Grammar..."/>
       <menu:menu menu:id=".uno:LanguageMenu" menu:label="~Language">
         <menu:menupopup>
-          <menu:menuitem menu:id=".uno:SetLanguageAllTextMenu" menu:label="~Set Language"/>
+          <menu:menuitem menu:id="ment2k.office:Shared?Language" menu:label="~Set Language..." menu:style="text"/>
           <menu:menuitem menu:id=".uno:ThesaurusDialog" menu:label="~Thesaurus..." menu:style="text"/>
           <menu:menuitem menu:id=".uno:Hyphenate" menu:label="~Hyphenation..." menu:style="text"/>
         </menu:menupopup>
@@ -152,7 +145,7 @@
       <menu:menuitem menu:id=".uno:AutoCorrectDlg" menu:label="~AutoCorrect..." menu:style="text"/>
       <menu:menu menu:id=".uno:ChangesMenu" menu:label="~Track Changes">
         <menu:menupopup>
-          <menu:menuitem menu:id=".uno:TrackChanges" menu:label="~Highlight Changes" menu:style="text"/>
+          <menu:menuitem menu:id="ment2k.office:Shared?HighlightChanges" menu:label="~Highlight Changes..." menu:style="text"/>
           <menu:menuitem menu:id=".uno:AcceptTrackedChanges" menu:label="~Accept or Reject Changes..." menu:style="text"/>
           <menu:menuseparator/>
           <menu:menuitem menu:id=".uno:CompareDocuments" menu:label="~Compare Documents..." menu:style="text"/>
@@ -241,7 +234,7 @@
     <menu:menupopup>
       <menu:menuitem menu:id=".uno:HelpIndex" menu:label="Microsoft Word ~Help"/>
       <menu:menuseparator/>
-      <menu:menuitem menu:id=".uno:ExtendedHelp" menu:label="What's ~This?"/>
+      <menu:menuitem menu:id="ment2k.office:WhatsThis" menu:label="What's ~This?"/>
       <menu:menuseparator/>
       <menu:menuitem menu:id=".uno:About" menu:label="~About Microsoft Word" menu:style="text"/>
     </menu:menupopup>

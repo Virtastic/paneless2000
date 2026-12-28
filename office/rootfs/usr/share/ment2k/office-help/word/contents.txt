@@ -1,0 +1,53 @@
+# made by office/tools/make-help.py
+Microsoft Word Help|start.htm
+Creating, Opening, and Saving Files
+  Create a new document|new.htm
+  Open a document|open.htm
+  Save a document|save.htm
+  Save a document as a Web page|web.htm
+  See or change the properties of a document|properties.htm
+Typing and Editing
+  Undo a mistake|undo.htm
+  Move or copy|copy.htm
+  Find and replace|find.htm
+  Check spelling|spelling.htm
+  Select text|select.htm
+  Go to a page, bookmark, or other place|goto.htm
+  Insert a symbol or the date|symbol.htm
+Formatting
+  Change the font, size, or style of text|font.htm
+  Align and indent paragraphs, and change line spacing|paragraph.htm
+  Set tab stops|tabs.htm
+  Make a bulleted or numbered list|bullets.htm
+  Add borders and shading|borders.htm
+  Format with styles|styles.htm
+  Arrange text in columns, and start with a drop cap|columns.htm
+  Change capital and small letters|changecase.htm
+Pages
+  Set margins and paper size|page.htm
+  Start a new page|breaks.htm
+  Number the pages|headers.htm
+  Insert footnotes, captions, and cross-references|footnotes.htm
+  Make a table of contents or an index|toc.htm
+  Print a document|print.htm
+Tables
+  Make a table|table.htm
+  Change a table|tablechange.htm
+  Sort and calculate in a table|tablesort.htm
+Pictures and Objects
+  Insert a picture from the Clip Gallery|clipart.htm
+  Insert a picture from a file|picture.htm
+  Insert an object from another program|object.htm
+  Insert a hyperlink|hyperlink.htm
+  Write an equation|equation.htm
+Letters and Working Together
+  Print envelopes and labels|envelopes.htm
+  Keep track of changes|changes.htm
+  Protect a document|protect.htm
+Changing the Way Word Works
+  Change menus, toolbars, and shortcut keys|customize.htm
+  Change settings in Word|options.htm
+  Run a macro|macros.htm
+  Shortcut keys|keys.htm
+Getting Help
+  Get help while you work|gethelp.htm

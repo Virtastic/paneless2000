@@ -1,0 +1,7 @@
+DIALOG 0,0 276x140 style=90c800c4 title='IExpress Wizard' font=MS Shell Dlg 8
+  STATIC             id=2100     0,   0   80x140  style=5000120e ex=00000000 '#2200'
+  STATIC             id=2101    92,   0  154x27   style=50020000 ex=00000000 'Finished message'
+  STATIC             id=65535   92,  20  184x32   style=50020000 ex=00000000 'If you want to display a message to the user after installation is complete, select Display Message and type the message; otherwise, select No Message.'
+  BUTTON             id=2124    92,  52  175x15   style=50020009 ex=00000000 'No message.'
+  BUTTON             id=2125    92,  67  175x15   style=50000009 ex=00000000 'Display message:'
+  EDIT               id=2126   104,  85  172x12   style=50830080 ex=00000000 ''

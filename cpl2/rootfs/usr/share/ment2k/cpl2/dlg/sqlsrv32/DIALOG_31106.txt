@@ -1,0 +1,4 @@
+DIALOG 0,0 241x218 style=90c800c4 title='SQL Server ODBC Data Source Test' font=MS Shell Dlg 8
+  BUTTON             id=65535    7,   7  227x185  style=50000007 ex=00000000 'Test Results'
+  EDIT               id=30700   17,  20  206x162  style=50a10804 ex=00000000 ''
+  BUTTON             id=1       95, 197   50x14   style=50010001 ex=00000000 'OK'

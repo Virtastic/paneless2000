@@ -42,6 +42,14 @@ def is_wave(path):
         return False
 
 
+def preferred_only(on=None):
+    """'Use only preferred devices': a setting of the sound service (scripts/ment2k/preferred-only.lua), kept by it for this user"""
+    if on is not None:
+        return run(['wpctl', 'settings', '--save', 'ment2k.preferred-only', 'true' if on else 'false'], 5)
+    m = re.search(r'^\s*Value: (true|false)', run(['wpctl', 'settings', 'ment2k.preferred-only'], 5), re.M)
+    return m and m[1] == 'true'
+
+
 class MuteButton(Gtk.DrawingArea):
     """mmsys.cpl's own flat speaker button: a picture each for normal, under the pointer and pressed, on and muted."""
 
@@ -272,8 +280,12 @@ class SoundsProperties2(cpl.SoundsProperties):
             p.click(vol, lambda k=kind: cpl.sndvol(k))
         p.click(6670, self.advanced)
         p.sensitive(6670, bool(audioadv.cards()))
-        for cid in (6672, 6664, 6669, 6673, 6665):          # nothing plays MIDI here, and every program chooses its device itself
+        for cid in (6672, 6664, 6669, 6673):                # nothing plays MIDI here
             p.sensitive(cid, False)
+        self.only = preferred_only()                        # None: the sound service is not there or does not know it yet
+        p.check(6665, bool(self.only))
+        p.sensitive(6665, self.only is not None)
+        p.w[6665].connect('toggled', self.changed)
 
     def fill_devices(self, kind):
         """The devices of one kind; the preferred one is the sound service's default."""
@@ -409,6 +421,10 @@ class SoundsProperties2(cpl.SoundsProperties):
             super().save()
         finally:
             self.scheme = real
+        now = self.au.check(6665)
+        if self.only is not None and now != self.only and not DRY:
+            preferred_only(now)
+            self.only = now
         if not DRY and GLib.find_program_in_path('gsettings'):
             spawn(['gsettings', 'set', 'org.mate.sound', 'theme-name', CURRENT if tid is None else tid or STOCK])
 

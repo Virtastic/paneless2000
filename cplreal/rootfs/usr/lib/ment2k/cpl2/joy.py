@@ -1,6 +1,6 @@
 """Game Controllers (joy.cpl 101, 117) and a controller's Properties with the live Test page (gcdef.dll 4203), read
 from the kernel's joystick device. Controllers come and go by themselves (USB, Bluetooth), so Add and Remove have
-nothing to do; the kernel takes the axis ranges from the controller, so there is no calibration to store."""
+nothing to do. Calibrate and Reset to default: joywiz.py and joycal.py."""
 import fcntl
 import math
 import os
@@ -26,7 +26,7 @@ class Canvas(Gtk.DrawingArea):
 class ControllerProperties(Sheet):
     def __init__(self, parent, name, dev):
         super().__init__(name + S('gcdef', 1, ' properties'), 'input-gaming', parent=parent)
-        self.fd, self.watch = None, 0
+        self.fd, self.watch, self.dev = None, 0, dev
         self.axes, self.kinds, self.buttons = [], [], []
         try:
             self.fd = os.open('/dev/input/' + dev, os.O_RDONLY | os.O_NONBLOCK)
@@ -40,7 +40,7 @@ class ControllerProperties(Sheet):
         self.build_test()
         fit_sheet(self)
         self.show_all()
-        self.notebook.set_current_page(1)               # Settings has nothing to change, so open on Test
+        self.notebook.set_current_page(1)
         if self.fd is not None:
             self.watch = GLib.io_add_watch(self.fd, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP | GLib.IOCondition.ERR,
                                            self.read)
@@ -58,9 +58,34 @@ class ControllerProperties(Sheet):
             self.fd = None
 
     def build_settings(self):
-        p = add_page(self, DlgPage('gcdef', '4201'))
+        p = self.cal = add_page(self, DlgPage('gcdef', '4201'))
         for cid in (12291, 12350):
-            p.sensitive(cid, False)
+            p.sensitive(cid, self.fd is not None and any(not 16 <= k < 24 for k in self.kinds))
+        p.click(12291, self.calibrate)
+        p.click(12350, self.reset)
+
+    def device(self):
+        import joycal
+        try:
+            return joycal.Device(self.dev)
+        except OSError:
+            cpl.message(self, S('gcdef', 10053, 'Your game controller is not connected correctly.'), Gtk.MessageType.ERROR,
+                        S('gcdef', 10052, 'Game Controller Error'))
+
+    def calibrate(self):
+        import joywiz
+        dev = self.device()
+        if dev:
+            joywiz.Wizard(self, dev, {**{k: 'Slider' for k in range(2, 16)}, **AXIS_NAMES}, dev.close)
+
+    def reset(self):
+        dev = self.device()
+        if dev:
+            try:
+                dev.reset()
+            except OSError as e:
+                cpl.message(self, str(e.strerror or e), Gtk.MessageType.ERROR, S('gcdef', 10052, 'Game Controller Error'))
+            dev.close()
 
     def build_test(self):
         spare = [i for i, k in enumerate(self.kinds) if k in AXIS_NAMES or (k > 1 and k < 16)][:len(BARS)]

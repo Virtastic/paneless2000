@@ -1,0 +1,5 @@
+DIALOG 0,0 227x215 style=80c800c0 title='Wireless' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  213x25   style=50020000 ex=00000000 'The computers of the local network reach this connection through a wireless network that this computer makes. It has a name and a network key.'
+  STATIC             id=65535    7,  40   60x8    style=50020000 ex=00000000 'Network name:'
+  STATIC             id=101     70,  40  150x8    style=50020000 ex=00000000 ''
+  BUTTON             id=102    153,  97   67x14   style=50010000 ex=00000000 'P&roperties...'

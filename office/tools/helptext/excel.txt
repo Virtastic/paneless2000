@@ -1,0 +1,172 @@
+Program=Excel; document=workbook; documents=workbooks; Document1=Book1; Spelling=<b>Spelling</b>; ClickWhere=Click the cell at which it is to appear.
+@ start.htm | Microsoft Excel Help | Excel, starting to use
+Use Microsoft Excel to work with lists and numbers, to calculate, and to draw charts.
+== Getting started
+[new.htm] [open.htm] [save.htm] [print.htm]
+== Working on a worksheet
+[enter.htm] [formula.htm] [function.htm] [format.htm] [chart.htm] [sort.htm]
+== Finding out more
+[gethelp.htm] [keys.htm]
+%common 0
+@@ Working with Data on Worksheets
+@ enter.htm | Enter data in cells | entering data; cells, entering data; numbers, entering; dates, entering; text, entering
+1. Click the cell.
+2. Type the text, number, or date, and then press ENTER to go down or TAB to go right.
+To change what is in a cell, double-click it, or click it and press F2. To empty it, press DELETE.
+! If a cell shows <b>###</b>, the column is too narrow. Double-click the line to the right of its letter.
+[fill.htm]
+@ selectcells.htm | Select cells, rows, and columns | selecting cells; ranges, selecting; rows, selecting; columns, selecting
+* To select a range, drag from the first cell to the last one.
+* To select a row or a column, click its number or letter. To select the whole sheet, press CTRL+A.
+* To add another range, hold down CTRL and drag.
+* To go to a cell, type its name, for example <b>D20</b>, in the box to the left of the formula bar, and then press ENTER.
+@ fill.htm | Fill in a series of numbers or dates | filling cells; series; AutoFill; dates, series of
+1. Type the first value, and in the next cell the second one.
+2. Select both cells.
+3. Drag the small square in the corner of the selection over the cells you want to fill.
+For more choices, point to <b>Fill</b> on the <b>Edit</b> menu, and then click <b>Series</b>.
+! To copy the top cell down, select the cells and press CTRL+D. To copy the left cell to the right, press CTRL+R.
+@ rows.htm | Insert or delete cells, rows, and columns | inserting rows; inserting columns; deleting rows; deleting columns; cells, inserting
+* To insert, select where the new rows, columns, or cells are to be, and then click <b>Rows</b>, <b>Columns</b>, or <b>Cells</b> on the <b>Insert</b> menu.
+* To delete, select them, and then click <b>Delete</b> on the <b>Edit</b> menu.
+* To empty cells but keep them, point to <b>Clear</b> on the <b>Edit</b> menu.
+! Formulas that refer to moved cells are changed for you.
+@ sheets.htm | Work with several worksheets | worksheets; sheets, inserting; sheets, renaming; sheets, moving; workbooks, sheets in
+* To go to another sheet, click its tab at the bottom of the window, or press CTRL+PAGE DOWN.
+* To add one, click <b>Worksheet</b> on the <b>Insert</b> menu.
+* To rename it, point to <b>Sheet</b> on the <b>Format</b> menu, and then click <b>Rename</b>.
+* To move, copy, or delete it, use <b>Move or Copy Sheet</b> or <b>Delete Sheet</b> on the <b>Edit</b> menu.
+! To use a cell of another sheet in a formula, click the other sheet and the cell while you type the formula.
+@ freeze.htm | Keep headings in sight while you scroll | freezing panes; splitting windows; headings, keeping in sight; hiding rows or columns
+1. Click the cell below the row, and to the right of the column, that is to stay in sight.
+2. On the <b>Window</b> menu, click <b>Freeze Panes</b>.
+To let them scroll again, click the command once more.
+%common 1
+@@ Calculating
+@ formula.htm | Enter a formula | formulas, entering; calculating; operators; adding numbers; AutoSum
+1. Click the cell in which the result is to appear.
+2. Type an equal sign, and then the formula, for example <b>=B2*C2</b> or <b>=(A1+A2)/2</b>. Instead of typing the name of a cell, you can click it.
+3. Press ENTER.
+The signs are + (add), - (subtract), * (multiply), / (divide), ^ (power), and & (join text).
+! To add up a column, click the cell below it, click <b>AutoSum</b> on the Standard toolbar, and then press ENTER.
+[references.htm] [function.htm] [errors.htm]
+@ function.htm | Use a function | functions, entering; Paste Function; worksheet functions
+1. Click the cell in which the result is to appear.
+2. On the <b>Insert</b> menu, click <b>Function</b>.
+3. Click a category and a function, and then click <b>OK</b>.
+4. Type the values, or click the cells that have them, and then click <b>OK</b>.
+Each function is described in the book <b>Function Reference</b> on the <b>Contents</b> tab.
+[formula.htm]
+@ references.htm | Refer to cells that stay the same when a formula is copied | references; absolute references; relative references; dollar sign in formulas; copying formulas
+When you copy a formula, the cells it refers to move along with it. To keep one fixed, put a dollar sign before its letter and its number:
+* <b>A1</b> changes in both directions.
+* <b>$A$1</b> always stays the same.
+* <b>$A1</b> keeps the column, and <b>A$1</b> keeps the row.
+! While you type a formula, press F4 to change the reference before the insertion point.
+@ names.htm | Give names to cells | names; cells, naming; ranges, naming
+1. Select the cells.
+2. On the <b>Insert</b> menu, point to <b>Name</b>, and then click <b>Define</b>.
+3. Type a name, and then click <b>OK</b>.
+You can now use the name in formulas, for example <b>=SUM(Sales)</b>.
+@ errors.htm | Correct an error in a formula | errors; error values; #DIV/0!; #NAME?; #REF!; #VALUE!; #N/A; auditing
+* <b>#DIV/0!</b>: the formula divides by zero or by an empty cell.
+* <b>#NAME?</b>: a name or a function is not known. Look for a typing mistake.
+* <b>#REF!</b>: a cell that the formula uses was deleted.
+* <b>#VALUE!</b>: there is text where a number is needed.
+* <b>#N/A</b>: a value was not found.
+To see which cells a formula uses, click it, point to <b>Auditing</b> on the <b>Tools</b> menu, and then click <b>Trace Precedents</b>.
+@ goalseek.htm | Find the value that gives a certain result | Goal Seek; scenarios; what-if analysis
+1. Click the cell with the formula.
+2. On the <b>Tools</b> menu, click <b>Goal Seek</b>.
+3. In the <b>To value</b> box, type the result you want. In the <b>By changing cell</b> box, type the cell that may change.
+4. Click <b>OK</b>.
+To keep several sets of values and to change between them, click <b>Scenarios</b> on the <b>Tools</b> menu.
+@@ Formatting Worksheets
+@ format.htm | Change the look of cells and numbers | number formats; currency; percent; cells, formatting; borders; patterns; alignment in cells; wrapping text
+1. Select the cells.
+2. On the <b>Format</b> menu, click <b>Cells</b>, or press CTRL+1.
+3. Choose the number format on the <b>Number</b> tab, and the look of the cells on the <b>Alignment</b>, <b>Font</b>, <b>Border</b>, and <b>Patterns</b> tabs.
+4. Click <b>OK</b>.
+! A number format changes only what you see. Excel still calculates with the full number.
+[width.htm] [autoformat.htm]
+@ width.htm | Change column width and row height | column width; row height; hiding rows; hiding columns
+* To change it, drag the line to the right of the column's letter or below the row's number. To fit the contents, double-click the line.
+* To type a size, point to <b>Column</b> or <b>Row</b> on the <b>Format</b> menu, and then click <b>Width</b> or <b>Height</b>.
+* To hide a row or column, click <b>Hide</b> on the same menu.
+@ autoformat.htm | Use a finished format, a style, or a format with conditions | AutoFormat; styles; conditional formatting
+* To format a whole table, click in it, and then click <b>AutoFormat</b> on the <b>Format</b> menu.
+* To use or make a style, click <b>Style</b> on the <b>Format</b> menu.
+* To format cells by what is in them, for example negative numbers in red, select them, and then click <b>Conditional Formatting</b> on the <b>Format</b> menu.
+@@ Printing
+@ print.htm | Print a worksheet | printing worksheets; Print Preview; copies, printing; print area
+1. To see the pages first, click <b>Print Preview</b> on the <b>File</b> menu.
+2. On the <b>File</b> menu, click <b>Print</b>.
+3. Choose the printer, what to print, and the number of copies, and then click <b>OK</b>.
+To print only a part of the sheet, select it, point to <b>Print Area</b> on the <b>File</b> menu, and then click <b>Set Print Area</b>.
+[pagesetup.htm]
+@ pagesetup.htm | Set up the pages | page setup; margins; headers; footers; landscape; page breaks; titles, repeating on each page; gridlines, printing
+1. On the <b>File</b> menu, click <b>Page Setup</b>.
+2. Choose the orientation and the scale on the <b>Page</b> tab, the margins on the <b>Margins</b> tab, and the text at the top and bottom on the <b>Header/Footer</b> tab. On the <b>Sheet</b> tab, choose rows to repeat on each page, and gridlines.
+3. Click <b>OK</b>.
+! To see and to move the page breaks, click <b>Page Break Preview</b> on the <b>View</b> menu.
+@@ Charts
+@ chart.htm | Create a chart | charts, creating; Chart Wizard; graphs
+1. Select the cells with the numbers and their headings.
+2. On the <b>Insert</b> menu, click <b>Chart</b>.
+3. Click a type of chart, and follow the steps.
+4. Click <b>Finish</b>.
+! If you change the numbers, the chart changes, too.
+[chartchange.htm]
+@ chartchange.htm | Change a chart | charts, changing; chart type; chart titles; legends; axes; pictures in charts
+1. Double-click the chart. The menu <b>Chart</b> appears.
+2. On the <b>Chart</b> menu, click <b>Chart Type</b>, <b>Source Data</b>, or <b>Chart Options</b>.
+3. To change the look of one part, double-click it.
+4. When you are done, click a cell outside the chart.
+To put a picture in a chart that is open, point to <b>Picture</b> on the <b>Insert</b> menu, and then click <b>Clip Art</b>.
+@@ Lists and Data
+@ sort.htm | Sort a list | sorting; lists, sorting; order of rows
+1. Click a cell in the list.
+2. On the <b>Data</b> menu, click <b>Sort</b>.
+3. In the <b>Sort by</b> box, click the column, and then click <b>Ascending</b> or <b>Descending</b>. You can choose two more columns for rows that are alike.
+4. Click <b>OK</b>.
+[filter.htm]
+@ filter.htm | Show only some rows of a list | filters; AutoFilter; lists, filtering; Advanced Filter
+1. Click a cell in the list.
+2. On the <b>Data</b> menu, point to <b>Filter</b>, and then click <b>AutoFilter</b>.
+3. Click the arrow next to a heading, and then click a value.
+To see all rows again, click <b>Show All</b> on the same menu.
+[subtotals.htm]
+@ subtotals.htm | Add subtotals, and group rows | subtotals; outlines; grouping rows; consolidating data; hiding details
+1. Sort the list by the column that has the groups.
+2. On the <b>Data</b> menu, click <b>Subtotals</b>.
+3. Choose the column, the function, and the columns to be added up, and then click <b>OK</b>.
+Click the small minus and plus signs beside the rows to hide and show the details.
+@ validation.htm | Allow only certain values in cells | validation; restricting data; lists in cells; error messages, own
+1. Select the cells.
+2. On the <b>Data</b> menu, click <b>Validation</b>.
+3. In the <b>Allow</b> box, click the kind of value, and then type the limits, or the items of a list.
+4. Type a message on the other tabs if you want one, and then click <b>OK</b>.
+@ pivot.htm | Summarize a list with a PivotTable report | PivotTable reports; reports; summarizing data
+1. Click a cell in the list. Each column needs a heading.
+2. On the <b>Data</b> menu, click <b>PivotTable and PivotChart Report</b>.
+3. Follow the steps, and drag the headings to the places for rows, columns, and data.
+When the list has changed, click the report, and then click <b>Refresh Data</b> on the <b>Data</b> menu.
+@ textfile.htm | Get data from a text file | text files, importing; CSV files; importing data; Text to Columns command
+1. On the <b>Data</b> menu, point to <b>Get External Data</b>, and then click <b>Import Text File</b>.
+2. Double-click the file, and say how its columns are separated.
+To divide text that is already in one column, select it, and then click <b>Text to Columns</b> on the <b>Data</b> menu.
+%common 2
+@@ Working Together
+@ protect.htm | Protect a worksheet or workbook | protecting worksheets; passwords; locked cells; workbooks, protecting
+1. To leave some cells open for changes, select them, click <b>Cells</b> on the <b>Format</b> menu, and clear the <b>Locked</b> check box on the <b>Protection</b> tab.
+2. On the <b>Tools</b> menu, point to <b>Protection</b>, and then click <b>Protect Sheet</b> or <b>Protect Workbook</b>.
+3. Type a password if you want one, and then click <b>OK</b>.
+! Without the password the protection cannot be removed. Keep it in a safe place.
+@ changes.htm | Keep track of changes, and write comments | tracking changes; comments; reviewing workbooks; shared workbooks
+* To mark what is changed, point to <b>Track Changes</b> on the <b>Tools</b> menu, and then click <b>Highlight Changes</b>.
+* To write a comment, click the cell, and then click <b>Comment</b> on the <b>Insert</b> menu. A small red mark shows that there is one. Rest the pointer on the cell to read it.
+%common 3
+@ keys.htm | Shortcut keys | shortcut keys; keyboard shortcuts; function keys
+{keys}
+%functions
+%common 4

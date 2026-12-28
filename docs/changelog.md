@@ -10,6 +10,54 @@ All tests ran in virtual machines.
 ## Release 22 (not finished)
 
 - **Hibernate** in a virtual machine: where the virtual USB controller would stop the computer at "Hibernating..." for good, Windows now says that it cannot hibernate and stays on.
+- **Active Desktop** (Display > Web, off by default): web pages and pictures on the desktop, a page as wallpaper, updates by a schedule. A page is a picture with working links; nothing runs behind the icons.
+- **Security:** the Deny column works.
+- **Toolbars:** Customize in Explorer and Internet Explorer.
+- **Internet Connection Sharing > Settings:** services and applications, with the administrator's password each time.
+- **Unlock Computer:** an administrator who unlocks somebody else's computer logs that user off, after the original's question.
+- **IExpress** makes self-extracting packages (`iexpress`). They ran in Wine; not tried on a real Windows.
+- **Files:** `.xcf` pictures open in Imaging, `.msg` messages in Outlook Express, `.mdb` databases in Excel, all read-only.
+- **Desktop:** the names under the icons are whole with large fonts, at once.
+- **Word 2000's own windows** for everything that still had LibreOffice's layout: Symbol, Borders and Shading, Columns, Style, Bullets and Numbering, Drop Cap, Table Properties, Footnote and Endnote,
+  Bookmark, Caption, Index and Tables, Cross-reference, Envelopes and Labels, Change Case, Background. What LibreOffice cannot do is greyed (text around tables, Table of Authorities, AutoCaption, art borders).
+- **PowerPoint 2000's own windows** of the Format menu: Font, Bullets and Numbering, Line Spacing, Change Case, Replace Fonts, Slide Layout, Slide Color Scheme, Background with Fill Effects and Colors,
+  Apply Design Template, Format AutoShape/Picture/Text Box/Table; and Insert > Symbol. Designs and textures are LibreOffice's; saving as `.ppt` changes line spacing given in lines (points are kept).
+- **Excel 2000's own windows:** Format Cells (six pages), Page Setup with custom headers and footers, Style, AutoFormat, Row Height, Column Width, Standard Width. Cell patterns, Center Across Selection
+  and the accounting underlines are greyed: LibreOffice has none.
+- **Excel's other windows**, now Excel 2000's: Paste Function, Paste Special, Go To, Find and Replace, Conditional Formatting, Validation, Subtotal, Goal Seek, Consolidate, Text to Columns, Protect Sheet,
+  Move or Copy and more; the Chart Wizard, Chart Type, Source Data and the format windows of charts.
+- **Help** in Word, Excel and PowerPoint opens "Microsoft Word Help" (Excel, PowerPoint) with Contents, Answer Wizard and Index; it works without internet.
+- **Clip Art** in Word, Excel and charts opens Insert ClipArt. LibreOffice's side panel can no longer appear in any Office program; Document Map is a pane at the left.
+- **Excel:** the sheet tabs stay slanted, and a sheet is renamed in its tab, after a worksheet was inserted as an object (before, they became LibreOffice's flat ones until Excel was started again).
+- **What's This?** (Shift+F1) in Word, Excel and PowerPoint is greyed: LibreOffice's own carried out the command you clicked, Print really printed.
+- **Print Preview** of Word and Excel is Office 2000's: Word's preview toolbar with Magnifier, Multiple Pages and Shrink to Fit, Excel's row of buttons with margins to drag.
+- **Word** no longer jumps back to the cursor when you scroll with the scroll bar.
+- **PowerPoint's own windows**, now PowerPoint 2000's: Slide Transition, Custom Animation, Action Settings, Set Up Show, Custom Shows, Rehearse Timings, Header and Footer, Page Setup, Print, Slide Finder,
+  Insert ClipArt, Write-Up and more; the running show with its keys, right-click menu, Slide Navigator and Speaker Notes. LibreOffice's side panel can no longer appear.
+- **PowerPoint** no longer crashes on saving after a chosen custom show was removed (the presentation was lost).
+- **Windows that Word, Excel and PowerPoint share**, now Office 2000's own: Zoom, Spelling, Language, AutoCorrect and AutoText, Hyperlink, Object, Properties, Macros, Paste Special, Links, Highlight Changes,
+  Accept or Reject Changes, Protect Document. Compare, Merge and comments still look like LibreOffice.
+- **Office:** a read-only file opens with "(Read-Only)" in the title and can be typed in, Save asks for another name; saving on a full disk says that the disk is full; High Contrast Black is readable.
+- **Control Panel:** settings that were greyed work now.
+  - Mouse: pointer shadow (on for new users, as in Windows 2000) and Snap To. Display > Effects: Change Icon, 16-colour icons, hidden keyboard letters until Alt is pressed.
+  - Accessibility Options: extra keyboard help, ShowSounds (captions in Media Player), settings for the logon screen and for new users (with the password).
+  - Color schemes such as High Contrast Black also in Internet Explorer, Outlook Express, Word, Excel, Help and the consoles.
+  - Sounds: "Use only preferred devices". Users and Passwords: Certificates. Gaming Options: Calibrate (tried with a simulated controller only).
+  - `control desk.cpl,,3` and its relatives open the right page.
+- **Closing the lid** means standby unless you chose something else (before, the laptop only locked and stayed on). With Hibernate chosen and two users logged on it goes on standby too.
+- **Administrative Tools** (all off until you turn them on, with the password each time):
+  - Data Sources (ODBC) with drivers for SQL Server, Access (reading only) and SQLite.
+  - Auditing of files and folders, with events in the Security Log. A full log never stops the computer.
+  - Messenger: `net send`, `net name`, Send Console Message. It has no passwords, as in Windows 2000, so only the local network can reach it.
+  - The right "Force shutdown from a remote system" can be given; the user at the screen sees System Shutdown with the time left.
+  - `secedit`, `sfc /scannow`, Removable Storage (Mount and Eject), WMI Control (General page).
+- **Locked computer:** an open laptop that is locked goes on standby after the minutes of Power Options; before, it stayed on until the battery was empty.
+- **Read-only fields** with an edge are grey, as in Windows; on the Security page every line of the permissions is whole; a new user's mouse acceleration says Low, at the same speed as before.
+- **Repaired after a week of ordinary use in a test machine** (older releases have these faults):
+  - Internet Explorer: in pages without a document type, as most old sites are, each check box became as tall as the window. Pages on a stick show `E:\...` in the address bar, and `E:\page.htm` can be typed.
+  - Sticks: `E:` is there for every program as soon as the stick is plugged in, times of files on it are right, a stick left in the computer works for the next user, windows of a removed stick close.
+  - Word: Undo and the ruler follow at once, the status bar no longer asks for its state all the time. Save As and Open begin in My Documents. PowerPoint ends when it is closed (it kept 180 to 310 MB); Ctrl+M makes a new slide.
+  - Explorer: long names in List end in "...", the selection stays near a deleted file, Up and Down in the rename box, letter of File > New. WordPad's Bold, Italic and Underline buttons follow the keys.
 
 ## Release 21 (27 December 2026, published): Windows 2000 Service Pack 5
 

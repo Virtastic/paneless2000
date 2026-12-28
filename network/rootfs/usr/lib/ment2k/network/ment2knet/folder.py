@@ -1,6 +1,7 @@
 """'Network and Dial-up Connections' folder, drawn as a Win2K Explorer window
 (menu bar, Standard Buttons, Address bar, Web-view info pane, Large Icons, status bar)."""
 import os
+import ment2k_scheme
 import shutil
 import subprocess
 
@@ -284,11 +285,11 @@ class FolderWindow(Gtk.ApplicationWindow):
 
     def _caption(self, layout, cell, model, it, data=None):
         sel = self.iv.path_is_selected(model.get_path(it))
-        t = GLib.markup_escape_text(model[it][COL_NAME])
+        t, c = GLib.markup_escape_text(model[it][COL_NAME]), ment2k_scheme.colors()
         if sel and not cell.get_property('editable'):
-            cell.set_property('markup', '<span background="#0a246a" foreground="#ffffff">%s</span>' % t)
+            cell.set_property('markup', '<span background="%s" foreground="%s">%s</span>' % (c['Hilight'], c['HilightText'], t))
         else:
-            cell.set_property('markup', '<span foreground="#000000">%s</span>' % t)
+            cell.set_property('markup', '<span foreground="%s">%s</span>' % (c['WindowText'], t))
 
     def _shortcut(self, key):
         """Create Shortcut: Win2K offers to put it on the desktop instead."""

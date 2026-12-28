@@ -1507,6 +1507,18 @@ COMMANDS = (".uno:WordCountDialog", ".uno:InsertBreak", ".uno:InsertTable", ".un
             ".uno:SearchDialog", "slot:5961", ".uno:GotoPage", ".uno:GotoPage?Ment2kKey:bool=true",
             ".uno:FontDialog", ".uno:FontDialog?Ment2kKey:bool=true", ".uno:ParagraphDialog", ".uno:AddDirect",
             ".uno:PageDialog", ".uno:PageFormatDialog", ".uno:DataSort")
+COMMANDS += (".uno:FormatCellDialog", ".uno:RowHeight", ".uno:ColumnWidth", ".uno:AutoFormat")                         # ment2k_excelcells.py; .uno:DesignerDialog is Word's, too
+COMMANDS += (".uno:FormatColumns", ".uno:InsertSymbol", ".uno:BorderDialog", ".uno:DesignerDialog",            # ment2k_wordformat.py
+             ".uno:FormatDropcap", ".uno:InsertFootnoteDialog", ".uno:InsertBookmark", ".uno:ChangeCaseMenu", ".uno:InsertCaptionDialog", ".uno:InsertReferenceField",
+             ".uno:TableDialog", ".uno:BulletsAndNumberingDialog", ".uno:InsertMultiIndex", ".uno:InsertEnvelope", ".uno:BackgroundMenu")                                                                    # ment2k_wordmore.py
+COMMANDS += (".uno:OutlineBullet", ".uno:PresentationLayout", ".uno:ThemeDialog", ".uno:FormatArea", ".uno:FormatLine", ".uno:TransformDialog", ".uno:TextAttributes")      # ment2k_pptformat.py
+
+
+# PowerPoint's boxes and its show (ment2k_ppt.py, ment2k_show.py)
+SHOW_COMMANDS = (".uno:SlideChangeWindow", ".uno:CustomAnimation", ".uno:AnimationEffects", ".uno:PresentationDialog", ".uno:CustomShowDialog", ".uno:HeaderAndFooter", ".uno:InsertPageNumber",
+                 ".uno:InsertDateAndTime", ".uno:InsertDateFieldVar", ".uno:InsertSlideField", ".uno:InsertTable", ".uno:SearchDialog", "slot:5961", ".uno:Print", ".uno:Presentation",
+                 ".uno:PresentationCurrentSlide", ".uno:RehearseTimings", ".uno:ImportSlideFromFile", ".uno:InsertAVMedia", ".uno:HideSlide", ".uno:InsertPage", ".uno:InsertSlide", ".uno:Gallery",
+                 ".uno:Sidebar*", ".uno:DesignerDialog", ".uno:ModifyPage", ".uno:MasterSlidesPanel")     # the last ones open LibreOffice's sidebar
 
 
 class Instead(unohelper.Base, XDispatchProviderInterceptor, XInterceptorInfo):
@@ -1516,16 +1528,25 @@ class Instead(unohelper.Base, XDispatchProviderInterceptor, XInterceptorInfo):
         self.handler, self.slave, self.master, self.off = handler, None, None, False
 
     def getInterceptedURLs(self):
-        return (".uno:ConfigureDialog*",) + COMMANDS
+        return (".uno:ConfigureDialog*",) + COMMANDS + tuple(c for c in SHOW_COMMANDS if c not in COMMANDS)
 
     def queryDispatch(self, url, target, flags):
         if url.Complete.startswith(".uno:ConfigureDialog") and not self.off:
             return self.handler
         real = self.slave.queryDispatch(url, target, flags) if self.slave is not None else None
+        if (url.Complete in SHOW_COMMANDS or url.Complete.startswith(".uno:Sidebar")) and not self.off:
+            try:
+                from ment2k_ppt import take as show_take
+                mine = show_take(self.handler.ctx, self.handler.frame, url, real)
+                if mine is not None:
+                    return mine
+            except Exception as e:
+                log("powerpoint", type(e).__name__, e)
         if url.Complete in COMMANDS and not self.off:
             try:
                 from ment2k_word import take
-                return take(self.handler.ctx, self.handler.frame, url, real)
+                from ment2k_pptformat import take as ppt_format
+                return ppt_format(self.handler.ctx, self.handler.frame, url, take(self.handler.ctx, self.handler.frame, url, real))
             except Exception as e:
                 log("word", type(e).__name__, e)
         return real
@@ -1580,6 +1601,12 @@ def watch(frame, handler):
             return
     i = Instead(handler)
     frame.registerDispatchProviderInterceptor(i)
+    try:
+        from ment2k_ppt import is_ppt, no_sidebar
+        if is_ppt(frame):
+            no_sidebar(handler.ctx, frame)
+    except Exception as e:
+        log("powerpoint", type(e).__name__, e)
     _frames.append((frame, i))
     del _frames[:-200]
 

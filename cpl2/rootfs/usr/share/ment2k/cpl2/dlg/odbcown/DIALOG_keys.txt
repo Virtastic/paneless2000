@@ -1,0 +1,9 @@
+DIALOG 0,0 264x110 style=80c800c4 title='ODBC %s Setup' font=MS Shell Dlg 8
+  STATIC             id=1090    7,   9  72x8  style=50020000 ex=00000000 'Data Source &Name:'
+  EDIT               id=1015   82,   7  118x12  style=50810080 ex=00000000 ''
+  STATIC             id=1091    7,  25  72x8  style=50020000 ex=00000000 '&Description:'
+  EDIT               id=1026   82,  23  118x12  style=50810080 ex=00000000 ''
+  STATIC             id=1092    7,  41  193x8  style=50020000 ex=00000000 '&Keywords and values, one pair on each line:'
+  EDIT               id=1666    7,  51  193x52  style=50b110c4 ex=00000000 ''
+  BUTTON             id=1     207,   7  50x14  style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     207,  25  50x14  style=50010000 ex=00000000 'Cancel'

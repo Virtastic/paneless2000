@@ -1,0 +1,11 @@
+DIALOG 0,0 276x143 style=90c800c4 title='IExpress Wizard' font=MS Shell Dlg 8
+  STATIC             id=2100     0,   0   80x140  style=5000120e ex=00000000 '#2200'
+  STATIC             id=2101    92,   0  173x23   style=50020000 ex=00000000 'Package Name and Options'
+  STATIC             id=65535   90,  25  180x30   style=50020000 ex=00000000 'Enter a 8.3 format filename for the cabinet (CAB) file. If you choose to build a fixed size CAB file(s), only the first FIVE characters will be used as the file\'s base name.'
+  EDIT               id=2127    90,  58  127x14   style=50810080 ex=00000000 ''
+  BUTTON             id=2102   224,  58   50x14   style=50010000 ex=00000000 'B&rowse'
+  BUTTON             id=65535   90,  78  185x62   style=50000007 ex=00000000 'Options'
+  STATIC             id=65535   95,  88  120x23   style=50020000 ex=00000000 'Reserve space in the CAB file for Code Signing:'
+  COMBOBOX           id=2151   220,  88   40x60   style=50210143 ex=00000000 ''
+  BUTTON             id=2152    95, 112  175x12   style=50010003 ex=00000000 'Create fixed size CAB file(s)'
+  BUTTON             id=2147    95, 125  175x12   style=50010003 ex=00000000 'Store files using Long File Name inside Package'

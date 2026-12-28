@@ -1,0 +1,81 @@
+#!/usr/bin/python3 -I
+"""Windows File Checker (sfc.exe): the files of the installed packages against their check sums.
+
+  --list    as anybody: one line for each file that is changed or missing
+  repair    as root, through polkit (org.ment2k.sfc.helper, the password every time): looks again by itself and puts the packages of those files back,
+            in the version that is installed, from Ubuntu's archive.  It takes no names; settings files stay as they are."""
+import fnmatch
+import glob
+import os
+import re
+import subprocess
+import sys
+
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8', 'DEBIAN_FRONTEND': 'noninteractive', 'NEEDRESTART_MODE': 'l', 'APT_LISTCHANGES_FRONTEND': 'none'}
+# files of packages that Windows itself has changed: no other version belongs there
+OURS = ('/usr/share/ment2k/', '/usr/lib/x86_64-linux-gnu/libmousepad.so', '/usr/lib/libreoffice/program/bootstraprc', '/usr/share/applications/atril.desktop')
+NAME = re.compile(r'[a-z0-9][a-z0-9+.-]+(:[a-z0-9]+)?')
+
+
+def run(cmd, **k):
+    return subprocess.run(cmd, env=ENV, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors='surrogateescape', **k)
+
+
+def left_out():
+    """the files that were never installed on purpose (path-exclude in dpkg's settings)"""
+    pats = []
+    for f in sorted(glob.glob('/etc/dpkg/dpkg.cfg.d/*')):
+        try:
+            with open(f, encoding='utf-8') as h:
+                pats += re.findall(r'^path-exclude=(\S+)', h.read(), re.M)
+        except OSError:
+            continue
+    return lambda p: any(fnmatch.fnmatchcase(p, x) or p + '/*' == x for x in pats)
+
+
+def changed():
+    bad, gone = [], left_out()
+    for line in run(['nice', 'dpkg', '--verify']).stdout.splitlines():
+        m = re.match(r'(\S{9})\s+(c )?\s*(/.*)$', line)
+        # not the settings files, and only a changed or missing file: rights a user may not read do not count
+        if m and not m.group(2) and m.group(1)[2] == '5':
+            bad.append(m.group(3))
+        elif line.startswith('missing') and ' c /' not in line and 'Permission denied' not in line:
+            bad.append(line.split(None, 1)[1].split(' (')[0].strip())
+    return [p for p in bad if not p.startswith(OURS) and not (gone(p) and not os.path.exists(p))]
+
+
+def packages(files):
+    out = {}
+    for f in files:
+        for line in run(['dpkg-query', '-S', f]).stdout.splitlines():
+            names, sep, path = line.rpartition(': ')
+            if sep and path == f and not line.startswith('diversion '):
+                for n in names.split(', '):
+                    if NAME.fullmatch(n):
+                        v = run(['dpkg-query', '-W', '-f', '${Version}', n]).stdout.strip()
+                        if v:
+                            out[n] = v
+    return out
+
+
+def main(args):
+    if args == ['--list']:
+        print('\n'.join(changed()))
+        return 0
+    if args != ['repair'] or os.geteuid():
+        print(__doc__, file=sys.stderr)
+        return 2
+    bad = changed()
+    left = dict(packages(bad))
+    for n, v in sorted(left.items()):                                          # one after the other: a package that is no longer offered stops no other one
+        r = run(['apt-get', '-y', '-q', '--reinstall', '--allow-downgrades', '--no-install-recommends', '--no-remove', '-o', 'DPkg::Lock::Timeout=60',
+                 '-o', 'Dpkg::Options::=--force-confold', 'install', '%s=%s' % (n, v)])
+        if r.returncode:
+            print(r.stderr.strip()[-600:], file=sys.stderr)
+    print('\n'.join(changed()))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

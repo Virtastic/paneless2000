@@ -1,0 +1,442 @@
+    1 NtmsMgr Class
+    2 Verdana
+    3 Removable Storage Management
+    4 Removable Storage Extension
+    5 Removable Storage (%1)
+    6 Removable Storage
+    7 Removable Storage
+    8 Removable Storage
+    9 Local
+   10 HighGround Systems, Inc.
+   11 RSM provided to Microsoft by HighGround Systems, Inc. HighGround also offers other storage resource management solutions.  For more information, visit our Web site at http://www.highground.com or call 508-460-5152.
+   12 1.0
+   13 Manages removable storage devices and services.
+   14 Extension Snap-in
+   16 Media Pools
+   17 Physical Locations
+   18 Operator Requests
+   21 Library Unit: 
+   22 Stand-alone Drive
+   23 Robotic Changer
+   24 Media
+   25 Drives
+   26 Work Queue
+   27 Event Log
+   32 Name
+   33 Description
+   34 Application
+   35 User
+   36 Computer
+   37 State
+   38 Type
+   48 Media Pool
+   49 Location
+   50 Media Type
+   51 Barcode
+   52 Home Slot
+   53 Sequence Number
+   54 Library
+   55 Side Name
+   56 Side Number
+   57 Format
+   64 Drive Number
+   66 Device Name
+   67 Port/Bus/Target/LUN
+   68 Last Cleaned
+   69 Vendor
+   70 Product
+   71 Device Type
+   72 Loaded Media
+   80 Queued
+   81 Completed
+   82 Operation
+   96 Submitted
+   97 Description
+   98  on 
+   99 \\
+  120 Initializing
+  121 Disabled
+  122 , 
+  123 Ready
+  124 User disabled
+  125 System disabled
+  126 Needs service
+  127 Not present
+  128 Queued
+  129 In progress
+  130 Completed
+  131 Failed
+  132 Waiting
+  133 Deferred
+  134 Invalid
+  135 Refused
+  136 Active
+  137 Submitted
+  138 Cancelled
+  139 Stopping
+  140 Side %1!u!
+  141 Media 
+  142 Order
+  143 , 
+  144 CD-ROM
+  145 Disk
+  146 Tape
+  147 Loaded
+  148 Unloaded
+  149 Mounted
+  150 Complete
+  151 , 
+  152 Priority
+  153 Inaccessible
+  160 Idle
+  161 In use
+  162 Mounting
+  165 Open
+  166 Unloading
+  168 Requires service
+  169 Unprepared
+  170 Incompatible
+  171 Decommissioned
+  172 Available
+  173 Allocated
+  174 New
+  175 Reserved
+  176 Empty
+  177 Being cleaned
+  178 Dismountable
+  254 Unknown
+  255 ?
+  256 In&ventory\nIdentify all of the media in the library
+  257 &Inject\nInsert media into the library
+  258 &Eject\nRemove the selected media from the library
+  259 D&oor Access\nUnlock the library door
+  260 &Mount\nLoad the selected media into drives
+  261 Di&smount\nUnload the selected media from the drives
+  262 Di&smount\nUnload the media from the selected drives
+  263 &Deallocate\nRemove ownership of the selected media from an application
+  264 &Prepare\nWrite Free media labels on the selected media
+  265 &Clean\nClean the selected drives with a cleaning cartridge
+  266 &Cleaner Management\nPerform drive cleaning tasks
+  267 Mark as &Clean\nMark the drives as having been manually cleaned
+  272 &Complete\nSatisfy the selected requests
+  273 Re&fuse\nCancel the selected requests
+  274 Create &Media Pool\nCreate a new media pool
+  275 &Media Pool\nCreate a new media pool
+  276 &Cancel Request\nCancel the selected requests
+  277 Re-order &Mounts\nChange the mount order
+  278 &Connect\nConnect to the Removable Storage service
+  279 Release Cleaner Slot
+  280 Allocate
+  281 Enable
+  282 Disable
+  288 &All Items
+  289 By Media &Pool
+  320 Connect
+  321 Connect to Server
+  322 Inject
+  323 Inject Media
+  324 Access Door
+  325 Access Door
+  326 Eject
+  327 Eject Media
+  328 New Pool
+  329 New Media Pool
+  340 Prepare
+  341 Prepare Media
+  342 Mount
+  343 Mount Media
+  344 Dismount
+  345 Dismount Media
+  346 Cancel
+  347 Cancel
+  348 Complete
+  349 Complete
+  350 Refuse
+  351 Refuse
+  512 This library has one media slot installed, currently %1.
+  513 This library does not have any slots installed.
+  514 This library has %1!d! of %2!d! slots installed, %3 %4.
+  515 This library has %1!d! of %2!d! slots installed.
+  517 A barcode reader is present.
+  518 A barcode reader is not present.
+  522 This library has no drives.
+  523 This library has 1 drive.
+  524 This library has %1!d! drives.
+  525 %1!d!
+  526 This library contains no media.
+  527 This library contains 1 piece of media.
+  528 This library contains %1!d! pieces of media.
+  529 Unknown
+  530 None
+  531 Full
+  532 Fast
+  533 This library does not have a door.
+  534 closed
+  535 open
+  536 This library has 1 door, currently %1.
+  537 This library has %1!d! doors, %2 %3.
+  538 all
+  539 This library has 1 port, currently %1.
+  540 This library does not have any ports.
+  541 This library has %1!d! ports, %2 %3.
+  542 empty
+  543 filled
+  547 The drive is being cleaned.
+  548 The drive is dismountable.
+  549 The drive is empty.
+  550 The drive contains a piece of media.
+  551 The drive is mounting a piece of media.
+  552 The drive can be opened.
+  553 <<needs classification>>
+  554 %1!d! of %2!d!
+  555 Allocated
+  556 Available
+  557 Completed
+  558 Decommissioned
+  559 Incompatible
+  560 Unclassified
+  561 Unrecognized
+  562 Imported
+  563 Unprepared
+  564 Allocated / Reserved
+  565 < unknown model >
+  566 < unknown manufacturer >
+  567 Slot:
+  568 Drive:
+  569 Port:
+  570 Read / Write
+  571 Read many  / Write once
+  572 Read-only
+  573 %1 (%2)
+  574 On-line library:
+  575 Off-line library:
+  576 Unknown
+  577 New media needed
+  578 Insert cleaning cartridge
+  579 Service needed on hardware
+  580 Media needs moving
+  582 Remove work item
+  583 Disable library
+  584 Enable library
+  585 Disable drive
+  586 Enable drive
+  587 Disable media
+  588 Enable media
+  589 Classify media
+  590 Clean drive
+  591 Dismount media
+  592 Access door
+  593 Eject media
+  594 Inject media
+  595 Inventory library
+  596 Mount media
+  597 Write Free media label
+  598 Update Media ID
+  599 Process Media ID
+  600 Reserve cleaner
+  601 Release cleaner
+  602 Inject cleaner
+  603 Eject cleaner
+  604 Select the computer to manage.
+  605 Side %1!d!
+  606 Device Information
+  607 Changer%1!d!
+  608 \\
+  609 This pool contains %1!d! side of media, %2!d! available.
+  610 This pool contains %1!d! sides of media, %2!d! available.
+  611 This pool cannot contain media because it is a folder for %1!d! media pools.
+  612 This pool cannot contain media because it is a folder for %1!d! media pool.
+  615 (Unspecified)
+  624 Free
+  625 Unrecognized
+  626 Import
+  627 Application-specific
+  628 Unknown
+  640 Use
+  641 Modify
+  642 Control
+  648 Operator Request Properties
+  649 Work Item Properties
+  656 Create a New Media Pool
+  657 New media pool
+  768 The media cannot be ejected because there is no media in the drive.
+  769 A media pool with this name already exists.  Enter a unique name.
+  770 Invalid media pool name.  Enter another name.
+  771 Notifications limit has been reached.
+  772 No sides associated with a physical media object!
+  774 The Removable Storage Service is not yet ready.\n\nDo you want to wait for it to become ready?  This may take several minutes.
+  775 The Removable Storage Service database notification is not responding.
+  776 The connection to the Removable Storage Service has been broken.
+  777 A connection to the Removable Storage Service could not be established.
+  784 Are you sure you want to delete library '%1' and all its contents?
+  785 Are you sure you want to delete media pool '%1'?
+  786 Are you sure you want to delete the selected items?
+  787 Are you sure you want to delete the selected item?
+  788 Are you sure you want to delete '%1'?
+  789 Deallocating media without the knowledge of the owning application can cause the data on it to be lost.\n\n
+  790 %1Are you sure you want to deallocate the selected items?
+  791 %1Are you sure you want to deallocate the selected item?
+  792 Are you sure you want to deallocate '%1'?
+  793 Are you sure you want to deallocate side '%2' of medium '%1'?
+  794 Cannot delete '%1': only 'Not present' libraries can be deleted.
+  795 Cannot delete '%1': only empty media pools can be removed.  Delete or move all the media in this media pool before attempting to delete it.
+  796 Cannot delete '%1': only application media pools can be removed.
+  797 Cannot delete '%1': only media that are off-line can be deleted from the Removable Storage Service database.  Eject the medium from the library before deleting it.
+  798 Cannot delete '%1': media that are Allocated, Completed, or Reserved cannot be deleted from the Removable Storage Service database.
+  799 Cannot delete '%1': only 'Not present' drives can be deleted.
+  800 This operation will destroy the data on the media and move it to a Free media pool.\n\n
+  801 %1Are you sure you want to write Free media labels on the selected media?
+  802 %1Are you sure you want to write a Free media label on the selected medium?
+  803 Are you sure you want to write a Free media label on '%1'?
+  804 The selected media pool cannot accept media because the media pool does not have a default media type.\r\n\r\nPlease select a default media type for the media pool or select a different media pool.
+  805 Cannot move '%1': media can only be moved to a media pool with the same media type.
+  806 Moving a piece of media to a Free media pool will destroy the data on it.\n\nAre you sure you want to write a Free media label on '%1'?
+  807 All of the drives in the library must be empty in order to perform this operation.
+  832 &Enable drive
+  833 &Enable library
+  834 &Enable media
+  835 Enable drive (transition pending in work queue)
+  836 Enable library (transition pending in work queue)
+  837 Enable media (transition pending in work queue)
+  839 Text
+  840 NTMS Object
+  841 NTMS Partition
+  845 Message
+  846 %1 / %2
+  847 %1\\%2
+  848 Slot %1!d!
+  849 %1!d! in progress, %2!d! outstanding
+  850 Media Inject Wizard
+  851 No errors have occurred while adding media into your library.
+  852 You have not added media into your library.
+  853 Your library unit is almost full.  You will not be able to insert the maximum number of pieces of media that your inject port can accept. 
+  854 Your library unit is full.  You will not be able to insert media into the library.
+  855 You may place up to %1!d! pieces of media in the inject port.\r\n\r\nPress "Next" when this has been completed.
+  856 Finish
+  857 You may place 1 piece of media in the inject port.  Press "Next" when this has been completed.
+  858 The selected library unit has no inject ports.  You must add media via the library's door.
+  859 Press "Next" when you have completed adding media and have shut the door.
+  860 Cannot move media between machines.\r\n\r\nPlease eject the media and manually move the media to the other machine.
+  861 The drive is not present in the library.
+  862 Not reserved
+  863 unknown
+  864 This side has been mounted 1 time.
+  865 This side has been mounted %1!d! times.
+  866 This side has never been mounted.
+  867 Please wait while the library becomes ready to accept new media.
+  868 You may press "Cancel" at any time to stop this wizard from waiting for the library.
+  869 Media Eject Wizard
+  870 No errors have occurred while removing media from your library.
+  871 You have not removed media from your library.
+  872 You may now place media in the inject port.\r\n\r\nPress "Next" when this has been completed if the inject port is not automatically closed.
+  873 Please wait while the library becomes ready to perform the operation.
+  874 Please wait until the library door is unlocked.  
+  875 The media can now be removed from the library.  Take the following pieces of media out of library "%1".
+  876 Press "Next" to complete the Wizard.
+  877 Press "Next" to continue ejecting media.
+  878 Cleaner Management Wizard
+  879 Slot
+  880 State
+  881 Available
+  882 Not Available
+  883 Please wait while the cleaning cartridge is made accessible.
+  884 You may now remove the cleaning cartridge from %1.
+  885 You may now open the library door and remove the cleaning cartridge from %1.
+  886 This cleaning cartridge can perform 1 more drive cleaning.
+  887 This cleaning cartridge can perform %1!d! more drive cleanings.  
+  888 This cleaning cartridge can no longer clean drives.  It should not be reused in the future.
+  889 Press "Next" after you have removed the cleaning cartridge from the appropriate location.
+  890 You may select only one drive to clean.
+  891 You may select up to %1!d! drives to clean.
+  892 Please wait while the cleaning cartridge slot is reserved.
+  893 Please wait while the library is made accessible.
+  894 You may now place a cleaning cartridge in %1.
+  897 There was an error while removing the cleaning cartridge.
+  898 There was an error while adding a cleaning cartridge.
+  899 Port %1!d!
+  900 Cleaning Cartridge
+  901 Unknown
+  902 %1 was reserved for the cleaning cartridge.
+  903 Moving this piece of media to a Free media pool of a different media type will destroy the data on it and may also make the media unusable.  Do you wish to continue with this operation?
+  904 Moving this piece of media to a media pool of a different media type will destroy the data on it and may also make the media unusable.  Do you wish to continue with this operation?
+  905 Some of the selected media are not idle.  Please make them idle before running this wizard.
+  906 Some of the selected media are offline.  Only online media can be ejected.
+  907 An error occurred while attempting to eject the media.\r\n\r\n
+  908 Accessing the Library
+  909 Media Inject Complete
+  910 Select Action
+  911 Cleaner Information Needed
+  912 Select Drives
+  913 Follow the instructions below.
+  914 Choose if you want to inject more media.
+  918 Off-line
+  920 A slot could not be reserved for a cleaning cartridge.
+  921 An unspecified error occurred using the wizard.
+  922 - Added a cleaning cartridge
+  923 - Initiated drive cleanings
+  924 - Removed a cleaning cartridge
+  925 You have successfully completed the following tasks:\r\n\r\n%1\r\n%2\r\n%3
+  926 You have chosen to cancel the wizard.
+  927 A slot was reserved for a cleaning cartridge, but a cleaning cartridge could not be found in the library.
+  928 Press "Next" to unreserve the cleaning slot.
+  929 This cleaning cartridge can perform %1!d! more drive cleanings, although there are %2!d! cleanings already queued.
+  930 This cleaning cartridge can perform 1 more drive cleaning, although there is 1 cleaning already queued.
+  931 This cleaning cartridge can perform 1 more drive cleaning, although there are %1!d! cleanings already queued.
+  932 This cleaning cartridge can perform %1!d! more drive cleanings, although there is 1 cleaning already queued.
+  933 Please wait while the library processes the addition of a cleaning cartridge.
+  934 Please wait while the library processes the removal of a cleaning cartridge.
+  935 The library does not support automatic drive cleaning.
+  936 Press "Next" to unlock the library door.
+  937 Press "Next" after you have placed a cleaning cartridge in the appropriate location.
+  938 The wizard will automatically advance once the library finishes processing the addition of the cleaning cartridge.
+  939 Press "Next" to continue.
+  940 The "Add a cleaning cartridge" operation is complete.
+  941 The "Remove a cleaning cartridge" operation is complete.
+  942 You may now open the library door and place a cleaning cartridge in %1.
+  944 Drive cleaning is not supported by this library.
+  945 Drive cleaners are not managed by stand-alone libraries.
+  946 This side has never been allocated.
+  947 This side has been allocated 1 time.
+  948 This side has been allocated %1!d! times.
+  949 %1!d!  (currently full)
+  950 %1!d!  (currently empty)
+  951 %1!d!  (state unknown)
+  952 %1!d!  (slot not present)
+  953 This mount request is number %1!d! in the queue.
+  954 This work item is not a pending mount request.  It cannot be moved in the queue.
+  955 The work item has already been started.
+  960 Confirm Media Preparation
+  961 Confirm Media Move
+  962 Confirm Media Deallocation
+  970 Invalid computer name.
+  971 Select Computer
+  972 Unable to open Computer Selector.
+  976 Cleaner Management Task
+  977 Select the task that you want to perform.
+  978  
+  979  
+  980  
+  981  
+  982 Cleaner Life
+  983 Enter the number of times that the cleaner can be used.
+  984 Cleaner Slot
+  985 A slot in the library will be reserved for the cleaning cartridge.
+  986 Accessing the Library
+  987 Follow the instructions below.
+  988  
+  989  
+  990  
+  991  
+  992 Accessing the Library
+  993 The cleaning cartridge will be made accessible.
+  994  
+  995  
+  996 Drive Select
+  997 Select the drives that you want to clean.
+  998  
+  999  
+ 1000  
+ 1001  
+ 1002 Cleaner Management Task Complete
+ 1003 Choose if you want to perform another cleaner task.
+ 1023 Unknown command

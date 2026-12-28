@@ -1,0 +1,4 @@
+DIALOG 0,0 294x154 style=50c00444 title='Create New Data Source' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  187x26   style=50020000 ex=00000000 'When you click Finish, you will create the data source which you have just configured.  The driver may prompt you for more information.'
+  EDIT               id=1633   100,  37  187x110  style=50b008c4 ex=00000000 ''
+  STATIC             id=65535    0,   0   88x155  style=5000000e ex=00000000 '#1538'

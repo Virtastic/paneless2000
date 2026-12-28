@@ -1,0 +1,8 @@
+DIALOG 0,0 252x218 style=40c00040 title='Security' font=MS Shell Dlg 8
+  SysListView32      id=251      7,   7  169x78   style=5001801d ex=00000200 ''
+  BUTTON             id=252    183,   7   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=253    183,  26   50x14   style=50010000 ex=00000000 '&Remove'
+  STATIC             id=255     15,  90   50x8    style=50020000 ex=00000000 'Permissions:'
+  STATIC             id=256    191,  89   32x8    style=50020001 ex=00000000 'Allow'
+  CHECKLIST          id=258      7, 102  225x86   style=50000049 ex=00010200 ''
+  STATIC             id=104      7, 194  225x19   style=40020000 ex=00000000 'The security settings on this computer only apply to remote users. A local user always has full access to the target computer.'

@@ -1201,7 +1201,7 @@ def xfce_dev_key(name):
 # Win2K's Speed and Acceleration on libinput, which has one speed (-1..1) and a profile: None is the flat profile;
 # Low, Medium and High are the adaptive one, a step slower or faster. xfsettingsd applies both at every logon and when
 # a mouse is plugged in. Never write xfce's Threshold: xfsettingsd answers by setting the slowest speed.
-ACCEL_STEP = {1: -1.0, 2: 0.0, 3: 1.0}      # Low, Medium, High
+ACCEL_STEP = {1: 0.0, 2: 1.0, 3: 2.0}       # Low (a new user's, as in Windows 2000), Medium, High
 
 
 def libinput_motion(device):
@@ -1220,10 +1220,10 @@ def pointer_motion(devices):
             speed = 5 * (1 + m[0])
             if len(m[1]) > 1 and m[1][1]:
                 return speed, 0
-            level = int(xfq('pointers', '/%s/Ment2kAcceleration' % xfce_dev_key(d), '2'))
-            level = level if level in ACCEL_STEP else 2
+            level = int(xfq('pointers', '/%s/Ment2kAcceleration' % xfce_dev_key(d), '1'))
+            level = level if level in ACCEL_STEP else 1
             return min(10.0, max(0.0, (speed - 1 - ACCEL_STEP[level]) / 0.8)), level
-    return 5.0, 2
+    return 5.0, 1
 
 
 def set_pointer_motion(devices, speed, level):
@@ -1521,7 +1521,7 @@ class KeyboardProperties(Sheet):
 
     def draw_caret(self, w, cr):
         if self.caret_on:
-            cr.set_source_rgb(0, 0, 0)
+            __import__("ment2k_scheme").paint(cr, "WindowText")
             cr.rectangle(5, 2, 1, 20)
             cr.fill()
 

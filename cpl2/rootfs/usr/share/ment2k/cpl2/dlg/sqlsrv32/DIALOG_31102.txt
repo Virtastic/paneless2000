@@ -1,0 +1,12 @@
+DIALOG 0,0 322x140 style=90c800c4 title='' font=MS Shell Dlg 8
+  STATIC             id=65535    0,   0   53x106  style=5000100e ex=00000000 '#30100'
+  BUTTON             id=30711   88,   2  222x10   style=50032003 ex=00000000 'Change the &default database to:'
+  COMBOBOX           id=30010  100,  13  166x60   style=50230102 ex=00000000 ''
+  BUTTON             id=30721   88,  28  222x10   style=50032003 ex=00000000 'Attac&h database filename:'
+  EDIT               id=30700  100,  39  166x12   style=50810080 ex=00000000 ''
+  BUTTON             id=30713   88,  53  229x18   style=50032003 ex=00000000 '&Create temporary stored procedures for prepared SQL statements and drop the stored procedures:'
+  BUTTON             id=30703  104,  71  213x10   style=50032009 ex=00000000 '&Only when you disconnect.'
+  BUTTON             id=30704  104,  81  213x18   style=50002009 ex=00000000 '&When you disconnect and as appropriate while you are connected.'
+  BUTTON             id=30714   88,  99  208x10   style=50032003 ex=00000000 '&Use ANSI quoted identifiers.'
+  BUTTON             id=30715   88, 111  208x10   style=50032003 ex=00000000 'Use &ANSI nulls, paddings and warnings.'
+  BUTTON             id=30712   88, 122  208x18   style=50032003 ex=00000000 'Use the &failover SQL Server if the primary SQL Server is not available.'

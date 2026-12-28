@@ -1,0 +1,101 @@
+#!/usr/bin/python3
+"""ment2k-foreign FILE...: files of programs that are not there, in the program of this computer that can show what is in them:
+
+  .msg         a message that Outlook saved          -> Outlook Express, as .eml
+  .mdb .accdb  a database of Microsoft Access        -> Microsoft Excel, one sheet for every table
+  .xcf         a picture of GIMP                     -> Imaging, the visible layers as one picture
+
+What opens is a copy that cannot be written to; the file itself is only read, by readin.py in a box of its own (no network, no home folder)."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.append('/usr/lib/ment2k/cpl2')
+from cplbase import Gtk, GLib, message  # noqa: E402
+
+KINDS = {'msg': ('msg', 'eml', ['ment2k-outlook-express'], 'Outlook Express'), 'mdb': ('mdb', 'xlsx', ['ment2k-office', 'excel'], 'Microsoft Excel'),
+         'accdb': ('mdb', 'xlsx', ['ment2k-office', 'excel'], 'Microsoft Excel'), 'xcf': ('xcf', 'png', ['ment2k-imaging'], 'Imaging')}
+KEEP = os.path.join(GLib.get_user_cache_dir(), 'ment2k', 'foreign')
+SAID = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'foreign.json')
+COPY = ('This is a database of Microsoft Access, which is not installed on this computer. Microsoft Excel shows its tables, every table on a sheet of '
+        'its own. It is a copy that cannot be changed; queries, forms and reports are not shown.')
+
+
+def tidy():
+    """copies of earlier days"""
+    os.makedirs(KEEP, 0o700, exist_ok=True)
+    for n in os.listdir(KEEP):
+        p = os.path.join(KEEP, n)
+        if os.path.isdir(p) and not os.path.islink(p) and time.time() - os.lstat(p).st_mtime > 86400:
+            shutil.rmtree(p, ignore_errors=True)
+
+
+def convert(kind, path, out):
+    box = ['bwrap', '--unshare-all', '--die-with-parent', '--new-session', '--cap-drop', 'ALL', '--clearenv', '--setenv', 'PATH', '/usr/bin', '--setenv', 'HOME', '/tmp',
+           '--setenv', 'LANG', 'C.UTF-8', '--ro-bind', '/usr', '/usr', '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64', '--symlink', 'usr/bin', '/bin',
+           '--ro-bind-try', '/etc/alternatives', '/etc/alternatives', '--ro-bind-try', '/etc/ld.so.cache', '/etc/ld.so.cache', '--ro-bind-try', '/etc/ImageMagick-7', '/etc/ImageMagick-7',
+           '--proc', '/proc', '--dev', '/dev', '--tmpfs', '/tmp', '--ro-bind', path, '/in', '--bind', out, '/out', '--chdir', '/tmp',
+           '/usr/bin/python3', '-I', '/usr/lib/ment2k/foreign/readin.py', kind]
+    lim = ['prlimit', '--as=%d' % (3 << 30), '--fsize=%d' % (1 << 30), '--cpu=100', '--core=0']
+    p = subprocess.Popen(lim + box, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    loop = GLib.MainLoop()
+    GLib.child_watch_add(GLib.PRIORITY_DEFAULT, p.pid, lambda _pid, st: (setattr(p, 'end', st), loop.quit()))
+    late = GLib.timeout_add_seconds(150, lambda: p.kill() or False)
+    loop.run()
+    if p.end == 0 or not late:
+        GLib.source_remove(late)
+    err = p.stderr.read().decode('utf-8', 'replace')
+    if p.end and err.strip():
+        sys.stderr.write(err[-600:])
+    return p.end == 0
+
+
+def once(name):
+    """has this been said to the user already?"""
+    try:
+        with open(SAID) as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        d = {}
+    if d.get(name):
+        return True
+    d[name] = True
+    os.makedirs(os.path.dirname(SAID), exist_ok=True)
+    with open(SAID, 'w') as f:
+        json.dump(d, f)
+    return False
+
+
+def show(path):
+    path = os.path.realpath(path)
+    base = os.path.basename(path)
+    stem, _dot, ext = base.rpartition('.')
+    if ext.lower() not in KINDS:
+        return message(None, 'Windows cannot open this file:\n\nFile: %s' % base, Gtk.MessageType.ERROR, 'Windows')
+    kind, new, program, title = KINDS[ext.lower()]
+    if not os.access(path, os.R_OK):
+        return message(None, 'Cannot open %s: Access is denied.' % base if os.path.exists(path) else 'Cannot find the file %s.' % base, Gtk.MessageType.ERROR, title)
+    tidy()
+    out = tempfile.mkdtemp(dir=KEEP)
+    made = os.path.join(out, 'x.' + new)
+    if not convert(kind, path, out) or not os.path.isfile(made) or os.path.islink(made):
+        shutil.rmtree(out, ignore_errors=True)
+        what = {'msg': 'message', 'mdb': 'database', 'xcf': 'picture'}[kind]
+        return message(None, '%s cannot be opened. It is not a %s this computer can read, it is damaged, or it is protected with a password.' % (base, what), Gtk.MessageType.ERROR, title)
+    if kind == 'mdb' and not once('mdb'):
+        message(None, COPY, Gtk.MessageType.INFO, title)
+    name = os.path.join(out, stem[:200] + '.' + new)
+    os.rename(made, name)
+    os.chmod(name, 0o400)
+    subprocess.Popen(program + [name], start_new_session=True)
+    return None
+
+
+for a in sys.argv[1:]:
+    if a.startswith('file:'):
+        a = GLib.filename_from_uri(a)[0]
+    show(a)

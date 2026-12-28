@@ -1,0 +1,8 @@
+  100 Send Console Message
+  101 SendConsoleMessageApp Class
+  105 Send Console Message...
+  106 Send a message to a list of recipients
+  200 Recipient already exists.
+  201 Not all recipients received the message.\nThis could be due to an invalid computer name, or because the recipient computer is unavailable.\nCheck each recipient computer name and then re-send.
+  202 Message could not be sent.
+  203 1 message recipient could not be contacted.

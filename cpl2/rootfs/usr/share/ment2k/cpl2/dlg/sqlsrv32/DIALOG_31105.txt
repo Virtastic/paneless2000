@@ -1,0 +1,6 @@
+DIALOG 0,0 241x218 style=80c800c4 title='ODBC Microsoft SQL Server Setup' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  227x18   style=50020001 ex=00000000 'A new ODBC data source will be created with the following configuration:'
+  EDIT               id=30700    7,  25  227x165  style=50a30804 ex=00000000 ''
+  BUTTON             id=30716    7, 197   78x14   style=50010001 ex=00000000 '&Test Data Source...'
+  BUTTON             id=1      150, 197   40x14   style=50010000 ex=00000000 'OK'
+  BUTTON             id=2      194, 197   40x14   style=50010000 ex=00000000 'Cancel'

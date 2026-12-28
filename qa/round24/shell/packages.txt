@@ -1,0 +1,5 @@
+# package | why | installed size with new dependencies | services, menu entries, tray icons, groups
+mdbtools 1.0.1-0.1build1 (universe) | .mdb and .accdb files: tables read for Excel (ment2k-foreign) | about 500 KB with libmdb3t64, libmdbsql3t64 | none
+python3-numpy 1:2.3.5+ds-3ubuntu1 (main) | .xcf pictures: layers put together (foreign/xcf.py) | about 39 MB with python3-numpy-dev, libblas3, liblapack3, libgfortran5 | none (command line tools f2py, numpy-config only)
+# Already in the image and used: python3-olefile, python3-pil, bubblewrap, acl.
+# Only to rebuild the IExpress stub, never in the image: gcc-mingw-w64-i686-win32, binutils-mingw-w64-i686.

@@ -6,7 +6,8 @@ adapter's old settings back. Its name tells which connection is shared: ment2k-i
 
 With more than one adapter that could be the local network the page shows the original's own second form: "For local network:" with a list.
 A wireless adapter that can be an access point is one of them: the computer then makes a wireless network of its own (WPA2, a network key is
-always needed). Its name and key are asked in "Wireless Network Properties", once more with the Settings button."""
+always needed). Its name and key are asked in "Wireless Network Properties", once more on a page of the Settings window.
+Settings (icsset.py): the applications and services of the original."""
 import sys
 
 import gi
@@ -120,7 +121,7 @@ class SharingPage(DlgPage):
             called = names(client)
             self.combo(LANS, [(d.get_iface(), called.get(d.get_iface(), d.get_iface())) for d in self.lans], self.lan)
             self.on(LANS, 'changed', self.other)
-            self.click(SETTINGS, self.settings)
+        self.click(SETTINGS, self.lists)
         self.on(ENABLE, 'toggled', self.other)
         self.grey()
 
@@ -131,7 +132,7 @@ class SharingPage(DlgPage):
         on = self.check(ENABLE)
         self.sensitive(LANTEXT, on)
         self.sensitive(LANS, on)
-        self.sensitive(SETTINGS, on and self.wireless())
+        self.sensitive(SETTINGS, on)
 
     def other(self, *_):
         if LANS in self.w:
@@ -144,6 +145,10 @@ class SharingPage(DlgPage):
         if self.net:
             return self.net[0]
         return bytes(w.get_ssid().get_data()).decode('utf-8', 'replace') if w and w.get_ssid() else GLib.get_host_name()[:32]
+
+    def lists(self):
+        import icsset
+        icsset.Settings(self.get_toplevel(), *((self.ssid, self.settings) if self.wireless() else ()))
 
     def settings(self):
         got = own_network(self.get_toplevel(), self.ssid())

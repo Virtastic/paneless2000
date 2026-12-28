@@ -174,7 +174,7 @@ POWERPOINT = (394, 306, [['View', 'General', 'Edit', 'Print', 'Save', 'Spelling 
     'View': [
         head(14, 'Show'), check('startbox', 13, 34, 'Startup &dialog'), check('newslide', 13, 53, '&New slide dialog'), check('statusbar', 13, 72, '&Status bar'), check('ruler', 13, 91, '&Vertical ruler'),
         check('', 13, 110, '&Windows in taskbar', True),
-        head(136, 'Slide show'), check('', 13, 156, '&Popup menu on right mouse click', True), check('popupbutton', 13, 175, 'Show popup menu &button'), check('', 13, 194, '&End with black slide', True)],
+        head(136, 'Slide show'), check('rightmenu', 13, 156, '&Popup menu on right mouse click', True), check('popupbutton', 13, 175, 'Show popup menu &button'), check('blackend', 13, 194, '&End with black slide', True)],
     'General': [
         head(14, 'General options'), check('', 13, 34, 'Provide &feedback with sound to screen elements'), check('recent.on', 13, 55, '&Recently used file list:'), spin('recent', 150, 55, 52, 1, 9), text(210, 56, '&entries'),
         check('', 13, 77, '&Link sounds with file size greater than', True), spin('', 232, 77, 57, 0, 0, shown='100'), text(296, 78, '&Kb', off=True),

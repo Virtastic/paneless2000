@@ -1,0 +1,18 @@
+window	state	proof (tests/excelcells.py: keys through XTEST, every result asked from the workbook; whole test at 1x and 2x; windows looked at beside real pictures)	what is grey or differs, and why
+Excel: Format Cells, Number	works	steps number, custom: the categories one after the other, own code added, refused and deleted, .xls saved and opened again; compare-formatcells.png (Excel 2000 pictures)	the sample of a small number as a date is one day earlier than Excel's (7 is 6-Jan-00): LibreOffice's calendar
+Excel: Format Cells, Alignment	works	step align: horizontal, vertical, indent, turn, wrap, merge with Undo, .xls; by hand: stacked text, shrink to fit; Tab order walked; Excel 2000 picture	Center Across Selection cannot be chosen: LibreOffice has none
+Excel: Format Cells, Font	works	step font: font, style, size, underline, colour from the list, strikethrough, superscript, Normal font, .xls; picture beside Excel XP's (no Excel 2000 one found)	the two accounting underlines; superscript and subscript for cells that hold no text: LibreOffice has neither
+Excel: Format Cells, Border	works	step border: presets, two line styles, .xls; by hand: single sides, both diagonals, colour; picture beside Excel 2003's	the slanted dash-dot line; double lines are LibreOffice's nearest width
+Excel: Format Cells, Patterns	works	step patterns: a colour from the palette, .xls; picture beside Excel 2003's	cell patterns can be seen but not chosen: LibreOffice fills cells with one colour only
+Excel: Format Cells, Protection	works	step protect: locked, hidden, .xls	no real picture of this page on Windows found
+Excel: Format Cells, mixed selection and two ranges	works	step many: differing values empty or grey tick, what is not touched stays, one step of Undo	
+Excel: Page Setup, Page	works	step page: orientation, scale, fit to, paper, first page number, .xls; Tab order walked; Excel 2000 picture	Print quality (nothing behind it); Options... without a real printer
+Excel: Page Setup, Margins	works	step page: six margins, centring; picture follows the field in use; Excel 2000 picture	
+Excel: Page Setup, Header/Footer	works	step header: ready-made and custom parts with fonts, fields stay fields after .xls; View > Header and Footer opens this page; Excel 2000 pictures	own drawn buttons
+Excel: Page Setup, Sheet	works	step sheet: print area, titles, gridlines, headings, comments, page order; ranges pointed at with the mouse; Excel 2000 picture	Black and white, Comments 'As displayed on sheet': LibreOffice has neither; the ranges when opened from Print Preview, as in Excel; no real picture of the small range window found
+Excel: Style, Modify	works	step styles: apply, add, modify, delete, Undo; Excel 2000 picture	Merge... with only one workbook open
+Excel: Merge Styles	works	by hand at 1x with two workbooks: the style of the other book arrived	no real picture found; not in the test script
+Excel: AutoFormat	works	step auto: a format on one cell of a table, Options, None, Undo, .xls; both messages seen (no table, two ranges); Excel 2000 picture (its author cut out a row)	no picture of the Options part in Excel 2000 found, taken from later versions
+Excel: Row Height, Column Width, Standard Width	works	steps sizes, standard: values, wrong entries refused, Undo, .xls	no real pictures found; Standard Width needs patches/excel-menubar.patch for its menu row
+Excel: these windows on a protected sheet	works	step locked: greyed, refused when called another way, nothing changes; Page Setup stays, as in Excel	
+Excel: High Contrast Black	partial	all pages, AutoFormat and Style looked at with the text colour that office-shared brings	with today's boxes.py alone drawn texts are black on black: needs office-shared's BLACK = INK

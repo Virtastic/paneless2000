@@ -1,0 +1,22 @@
+function / fault	state	proof
+Internet Explorer: old web pages (no document type): every check box and radio button became as tall as the window and tore the page apart	repaired	compare-old-page-checkbox.png, compare-old-pages.png; seen at 2x and 1x, also a frame page with a form table
+Internet Explorer: old web pages: drop-down lists and number fields had Firefox's own arrows	repaired	compare-old-pages.png; pages with a document type look the same as before
+Word: status bar asked for its state for ever: Undo stayed grey, ruler wrong, three refreshes a second	repaired	compare-word-statusbar.png (Undo blue after typing, ruler starts at the margin)
+Word, Excel, PowerPoint: Save As and Open began in C:\home\user instead of My Documents	repaired	compare-office-save-folder.png; Word and PowerPoint tried, a new second user too
+Stick plugged in after logon: E: did not exist for Open boxes, Internet Explorer, DOS and Windows programs until opened in My Computer	repaired	2x: in use within 5 s, plugged in repeatedly, Notepad opened E:\readme.txt; after Stop it stays out of use
+Stick left in the computer: the next user could not open it (in use for the first one only)	repaired	1x: test > anna > test, E: opened each time (sessions ended with loginctl); with the Log Off box the stick was released within 16 s
+Files on sticks (FAT) showed times several hours wrong, and files written here had wrong times elsewhere	repaired	2x: 09:39 instead of 04:39; written file read raw with mdir: 9:49; time zone changed and back; computer clock unchanged
+PowerPoint: the whole Office process stayed in memory without a window after closing (180-310 MB)	repaired	2x: start box cancelled / edited and No / Word beside it: process gone each time; 1x: start box cancelled
+Internet Explorer: C:\run\media\user\KINGSTON\... in title, address and status bar for pages on a stick; typing e:\page.html did not work	repaired	after-ie-stick-address.png
+Explorer: windows of a removed stick stayed open with files that no longer exist	repaired	2x: two E: windows closed after Stop, others stayed
+Explorer, Open and Save As, List and Small Icons: long names ran into the next column	repaired	compare-list-names.png; the full name is in the tip (tip not looked at)
+Explorer: after a file came, went or was deleted the keyboard position jumped to the first item	repaired	2x: new file: Down goes to the next item; delete: the item that took its place
+Explorer: Up/Down in the one-line rename box (List, Details, Small Icons) moved the selection behind it	repaired	1x, List: Home, Down, Down, X gives ReXchnungen, the selection stays
+Explorer: File > New had the letter N instead of W	repaired	2x: Alt+F, W, F makes a folder
+PowerPoint: Ctrl+M (New Slide) did nothing	repaired	2x: slide 2 comes, the menu shows Ctrl+M
+WordPad: Bold, Italic, Underline buttons not pressed after Ctrl+B/I/U	repaired	2x: seen
+Outlook Express: Thunderbird's logo on the taskbar when the account wizard stands alone (main window closed first)	repaired	1x: seen before and after
+Word: disk full while saving says 'insufficient user rights' and 'Untitled 1'	open	part office-shared: Word 2000 says that the disk is full; nothing is lost, the document stays open
+control desk.cpl,,3 opens Background instead of Settings	open	part controls: page number after the commas is not used
+Internet Explorer: script messages (alert) show a globe and the server's name as a heading	open	Firefox's protection against pages that pretend to be the system; left as it is
+Small helper processes for pictures (glycin) stay as long as the program that used them	open	about 0.9 MB each, seen with ps

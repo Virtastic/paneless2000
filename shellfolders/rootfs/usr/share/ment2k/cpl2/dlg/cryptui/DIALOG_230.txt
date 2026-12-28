@@ -1,0 +1,13 @@
+DIALOG 0,0 252x218 style=80c820c8 title='Advanced Options' font=MS Shell Dlg 8
+  NativeFontCtl      id=65535   0,   0    0x0    style=50000003 ex=00000000 ''
+  BUTTON             id=65535   7,   7  238x118  style=50000007 ex=00000000 'Certificate purpose'
+  STATIC             id=65535  16,  22  196x17   style=50020000 ex=00000000 'Select one or more purposes to be listed under Advanced Purposes.'
+  STATIC             id=65535  16,  44   93x8    style=50020000 ex=00000000 '&Certificate purposes:'
+  SysListView32      id=1124   16,  55  222x62   style=5081c00d ex=00000000 'Certificate Purpose'
+  BUTTON             id=65535   7, 130  238x64   style=50000007 ex=00000000 'Export format'
+  STATIC             id=65535  15, 142  218x17   style=50020000 ex=00000000 'Select the default drag and drop export format when dragging a certificate to a file folder.'
+  STATIC             id=65535  15, 164   48x8    style=50020000 ex=00000000 '&Export format:'
+  COMBOBOX           id=1125   70, 162  168x56   style=50210003 ex=00000000 ''
+  BUTTON             id=1126   15, 180  218x10   style=50010003 ex=00000000 '&Include all certificates in the certification path'
+  BUTTON             id=1     139, 197   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     195, 197   50x14   style=50010000 ex=00000000 'Cancel'

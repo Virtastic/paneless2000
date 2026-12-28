@@ -762,7 +762,10 @@ _m2k_winapp() {
   _M2K_APP=() _M2K_SHIFT=1
   n=${n%.exe}; k=$n
   if [[ $n == control && -n $a ]]; then
-    a=${a%%,*}                                     # main.cpl,1
+    if [[ ${a%%,*} == *.cpl && -n ${_m2k_apps[${a%%,*}]} && ( $a == *,* || -n $3 ) ]] && type -P ment2k-control >/dev/null; then
+      _M2K_APP=(ment2k-control); return 0          # desk.cpl,,3   main.cpl @1
+    fi
+    a=${a%%,*}
     if [[ -n ${_m2k_apps["control $a"]} ]]; then k="control $a"; _M2K_SHIFT=2
     elif [[ $a == *.cpl && -n ${_m2k_apps[$a]} ]]; then k=$a; _M2K_SHIFT=2; fi
   fi
@@ -781,7 +784,7 @@ _m2k_realargs() {   # C:\x\a.txt, ..\a.txt -> real paths, in _M2K_ARGS (Explorer
   done
 }
 _m2k_runapp() {   # name args...
-  if _m2k_winapp "$1" "$2"; then
+  if _m2k_winapp "$1" "$2" "$3"; then
     shift $_M2K_SHIFT; _m2k_realargs "$@"
     ( trap '' HUP; setsid "${_M2K_APP[@]}" "${_M2K_ARGS[@]}" >/dev/null 2>&1 & )
   else _m2k_notfound "$1"; fi

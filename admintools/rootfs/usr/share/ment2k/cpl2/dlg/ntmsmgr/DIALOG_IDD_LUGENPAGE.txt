@@ -1,0 +1,12 @@
+DIALOG 0,0 252x218 style=48c00040 title='General' font=MS Shell Dlg 8
+  STATIC             id=1211     8,  20   47x8    style=50020000 ex=00000000 '&Name:'
+  EDIT               id=1210    56,  17  189x14   style=50810080 ex=00000000 ''
+  STATIC             id=1187     8,  37   47x8    style=50020000 ex=00000000 '&Description:'
+  EDIT               id=1186    56,  34  189x14   style=50810080 ex=00000000 ''
+  STATIC             id=1213     7,  55   47x8    style=50020000 ex=00000000 'State:'
+  STATIC             id=1212    58,  55   84x8    style=50020000 ex=00000000 ''
+  BUTTON             id=1191     7,  80  238x54   style=50000007 ex=00000000 'Inventory'
+  STATIC             id=1190    13,  96   66x8    style=50020000 ex=00000000 '&Inventory method:'
+  COMBOBOX           id=1189    85,  95  105x64   style=50210003 ex=00000000 ''
+  BUTTON             id=1185    13, 117  138x10   style=50010003 ex=00000000 '&Perform full inventory on mount failure'
+  BUTTON             id=1188     7, 149  178x10   style=50010003 ex=00000000 '&Enable library'

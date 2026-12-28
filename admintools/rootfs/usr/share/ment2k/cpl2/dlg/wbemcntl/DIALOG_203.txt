@@ -1,0 +1,9 @@
+DIALOG 0,0 252x218 style=40c00040 title='Advanced' font=MS Sans Serif 8
+  STATIC             id=65535   17,  15  212x21   style=50020000 ex=00000000 'Specify advanced settings in Windows Management on a Windows 2000 or Windows NT computer.'
+  STATIC             id=1049    17,  50   63x8    style=50020000 ex=00000000 'Repository location:'
+  STATIC             id=1045    87,  50  158x8    style=50020000 ex=00000000 '35 chars'
+  STATIC             id=65535   17,  74  104x8    style=50020000 ex=00000000 'Default namespace for scripting :'
+  EDIT               id=1051    17,  84  175x14   style=50000880 ex=00000000 ''
+  BUTTON             id=1052   195,  84   50x14   style=50010000 ex=00000000 '&Change...'
+  BUTTON             id=1015    20, 133  225x8    style=50010003 ex=00000000 '&Allow scripting access to WMI Services from ASP.'
+  STATIC             id=1056    32, 146  198x55   style=50020000 ex=00000000 'Note that if this is selected, all ASP scripts will access Windows Management services using the account under which IIS is run (most commonly NT authority\\system).'

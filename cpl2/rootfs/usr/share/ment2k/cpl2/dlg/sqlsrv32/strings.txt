@@ -1,0 +1,66 @@
+40001 Microsoft SQL Server Login
+40002 table
+40003 owner
+40004 database
+40005 stored procedure
+40006 (local)
+40008 Microsoft SQL Server DSN Configuration
+40009 %s cannot be used as a data source name.
+40011 Help is not available
+40013 %s is already a data source name.\nOverwrite?
+40014 Invalid character in data source name.
+40015 %s is not an existing data source name.
+40016 Do you want to convert your SQL Server 16 bit DSNs to 32 bit?
+40017 Filling listbox requires a valid Login Id and Password
+40018 Filling listbox failed:\nSQLState: '%s'\n SQL Server Error: %ld\n%s
+40019 Connection failed:\nSQLState: '%s'\nSQL Server Error: %ld\n%s\n
+40020 &Server:
+40021 (Default)
+40022 Unknown translator
+40023 Select Log File
+40024 Log Files(*.log)|*.log|All Files(*.*)|*.*|
+40025 Query Logging Threshold field must be numeric
+40026 At %s the following query executed in %lu milliseconds
+40027 <No ODBC translator selected>
+40028 Configure
+40029 Create a New Data Source to SQL Server
+40030 <Unable to display>
+40031 skipped
+40032 Row
+40033 Column
+40034 Microsoft SQL Server ODBC Driver Version %02u.%02u.%04u
+40035 Do not create temporary procedures
+40036 Drop temporary procedures on disconnect
+40037 Explicitly drop temporary procedures
+40038 Running connectivity tests...
+40039 Attempting connection
+40040 Connection established
+40041 Verifying option settings
+40042 Disconnecting from server
+40043 TESTS COMPLETED SUCCESSFULLY!
+40044 TESTS FAILED!
+40048 The database entered is not valid
+40501 Data Source Name
+40502 Data Source Name
+40503 Data Source Description
+40504 Driver
+40505 Server
+40506 Login ID
+40507 Password
+40508 AppName
+40509 WorkStation ID
+40510 Database
+40511 Language
+40514 Translate Character Data
+40515 Log Long Running Queries
+40516 Query Log File
+40517 Query Log Time
+40518 Log Driver Statistics
+40519 Statistics File
+40520 Use Integrated Security
+40521 Use Regional Settings
+40522 Prepared Statements Option
+40523 Use Failover Server
+40524 Use ANSI Quoted Identifiers
+40525 Use ANSI Null, Paddings and Warnings
+40526 Attach Database Filename

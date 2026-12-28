@@ -1,0 +1,7 @@
+DIALOG 0,0 276x140 style=90c800c4 title='IExpress Wizard' font=MS Shell Dlg 8
+  STATIC             id=2100     0,   0   80x140  style=5000120e ex=00000000 '#2200'
+  STATIC             id=2101    92,   0  154x27   style=50020000 ex=00000000 'Create package'
+  STATIC             id=2131    92,  20  184x32   style=50020000 ex=00000000 'You are now ready to create your package.  Click Next to start the process.  It can take several minutes to finish.'
+  STATIC             id=2132    92,  20  184x32   style=50020000 ex=00000000 'Your package has been created.  Click Finish when you are ready to quit.'
+  STATIC             id=2133    92,  52   30x8    style=50020000 ex=00000000 'Status:'
+  EDIT               id=2134    92,  62  184x78   style=50b10804 ex=00000000 ''

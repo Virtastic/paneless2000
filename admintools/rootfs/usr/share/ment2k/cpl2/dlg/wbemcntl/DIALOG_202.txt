@@ -1,0 +1,12 @@
+DIALOG 0,0 252x218 style=40c00040 title='Logging' font=MS Sans Serif 8
+  STATIC             id=1068    13,  15  190x11   style=50020000 ex=00000000 'Specify the logging level, size, and location of logging files.'
+  BUTTON             id=1025     7,  45  238x59   style=50020007 ex=00000000 'Logging level '
+  BUTTON             id=1002    19,  57   43x10   style=50010009 ex=00000000 '&Disabled'
+  BUTTON             id=1003    19,  70   67x10   style=50010009 ex=00000000 '&Errors only'
+  BUTTON             id=1004    19,  84  218x10   style=50010009 ex=00000000 '&Verbose (includes extra information for Microsoft troubleshooting)'
+  BUTTON             id=65535    7, 123  238x82   style=50000007 ex=00000000 'Log file attributes '
+  STATIC             id=1023    18, 137   69x8    style=50020000 ex=00000000 '&Maximum size (bytes):'
+  EDIT               id=1005    19, 147   84x14   style=50812080 ex=00000000 ''
+  STATIC             id=1024    17, 171   30x8    style=50020000 ex=00000000 '&Location:'
+  EDIT               id=1006    17, 181  154x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1007   176, 181   50x14   style=50010000 ex=00000000 '&Browse...'

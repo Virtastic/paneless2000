@@ -27,6 +27,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
+import ment2k_scheme
 from ment2k_menu import popup_at
 
 try:
@@ -342,10 +343,10 @@ class TitleCell(Gtk.CellRendererText):
         lay = widget.create_pango_layout(self.get_property("text") or "")
         w, h = lay.get_pixel_size()
         x, y = cell.x, cell.y
-        cr.set_source_rgb(0, 0, 0)
+        ment2k_scheme.paint(cr, "WindowText")
         if flags & Gtk.CellRendererState.SELECTED:
             w += 4
-            cr.set_source_rgb(10 / 255, 36 / 255, 106 / 255)
+            ment2k_scheme.paint(cr, "Hilight")
             cr.rectangle(x, y, w, cell.height)
             cr.fill()
             if widget.has_focus():
@@ -360,7 +361,7 @@ class TitleCell(Gtk.CellRendererText):
                             if (k + r) % 2 == on:
                                 cr.rectangle(x + k, y + r, 1, 1)
                     cr.fill()
-            cr.set_source_rgb(1, 1, 1)
+            ment2k_scheme.paint(cr, "HilightText")
         cr.move_to(x + 2, y + (cell.height - h) // 2)
         PangoCairo.show_layout(cr, lay)
 
@@ -396,6 +397,8 @@ class HelpWindow(Gtk.Window):
             # drawn by GTK like the rest: on the graphics card a closed menu left a grey hole in the page
             self.web.get_settings().set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.NEVER)
             frame.add(self.web)
+            self.scheme()
+            Gtk.Settings.get_default().connect("notify::gtk-theme-name", self.scheme)
         else:
             self.web = None
             sw = Gtk.ScrolledWindow()
@@ -404,6 +407,27 @@ class HelpWindow(Gtk.Window):
             frame.add(sw)
         self.paned.pack2(frame, True, False)
         self.open_topic(start)
+
+    def scheme(self, *_):
+        """Display > Appearance: the topics in the scheme's window colours and its scroll bar. The start page is a picture and stays."""
+        m, c = self.web.get_user_content_manager(), ment2k_scheme.load().get("colors")
+        m.remove_all_style_sheets()
+        if not c:
+            return
+        arrow = lambda d, k: "url(\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'>" \
+            "<path fill='%s' d='%s'/></svg>\")" % (c[k].replace("#", "%23"), d)
+        up, down = "M7 6h1v1h1v1h1v1h1v1h-7v-1h1v-1h1v-1h1z", "M4 6h7v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z"
+        css = ("body:not(.start) { background: %(Window)s !important; color: %(WindowText)s !important; }"
+               "::-webkit-scrollbar-track { background: %(Scrollbar)s !important; }"
+               "::-webkit-scrollbar-thumb, ::-webkit-scrollbar-button:single-button { background-color: %(ButtonFace)s !important; background-image: none;"
+               " box-shadow: inset -1px -1px %(ButtonDkShadow)s, inset 1px 1px %(ButtonLight)s, inset -2px -2px %(ButtonShadow)s,"
+               " inset 2px 2px %(ButtonHilight)s !important; }") % c
+        if ment2k_scheme.rgb("Window")[1] < .5:
+            css += "body:not(.start) a { color: %(HotTrackingColor)s !important; }" % c
+        for way, d in (("decrement", up), ("increment", down)):
+            for off, k in (("", "ButtonText"), (":disabled", "GrayText")):
+                css += "::-webkit-scrollbar-button:single-button:vertical:%s%s { background-image: %s !important; }" % (way, off, arrow(d, k))
+        m.add_style_sheet(WebKit2.UserStyleSheet(css, WebKit2.UserContentInjectedFrames.ALL_FRAMES, WebKit2.UserStyleLevel.USER, None, None))
 
     # toolbar ---------------------------------------------------------------
     def tool(self, name, label, cb):

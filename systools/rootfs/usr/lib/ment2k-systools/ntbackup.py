@@ -5,6 +5,7 @@ Backend: ntbackup_engine (tar + zstd archives, catalog, logs).  Scheduled jobs a
 (~/.config/systemd/user/ment2k-backup-<n>.timer) that run `ment2k-ntbackup --run-job <json>`.
 """
 import calendar
+import ment2k_scheme
 import datetime
 import json
 import os
@@ -1167,7 +1168,7 @@ class BackupWindow(Gtk.Window):
 
     def _draw_cal(self, w, cr):
         W, H, head, cw, ch = self._cal_geom(w)
-        cr.set_source_rgb(0xd4 / 255., 0xd0 / 255., 0xc8 / 255.)
+        ment2k_scheme.paint(cr, "ButtonFace")
         cr.paint()
         cr.set_line_width(1)
         lay = w.create_pango_layout('')
@@ -1178,7 +1179,7 @@ class BackupWindow(Gtk.Window):
         for i, dn in enumerate(('Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat')):
             lay.set_text(dn, -1)
             tw = lay.get_pixel_size()[0]
-            cr.set_source_rgb(0, 0, 0)
+            ment2k_scheme.paint(cr, "ButtonText")
             cr.move_to(int(i * cw + (cw - tw) / 2), 2)
             from gi.repository import PangoCairo
             PangoCairo.show_layout(cr, lay)
@@ -1188,18 +1189,18 @@ class BackupWindow(Gtk.Window):
                 x, y = int(c * cw), int(head + r * ch)
                 x2, y2 = int((c + 1) * cw), int(head + (r + 1) * ch)
                 inmonth = day.month == first.month
-                cr.set_source_rgb(*((1, 1, 1) if inmonth else (0xd4 / 255., 0xd0 / 255., 0xc8 / 255.)))
+                ment2k_scheme.paint(cr, 'Window' if inmonth else 'ButtonFace')
                 cr.rectangle(x, y, x2 - x, y2 - y)
                 cr.fill()
                 cr.set_source_rgb(0.5, 0.5, 0.5)
                 cr.rectangle(x + 0.5, y + 0.5, x2 - x - 1, y2 - y - 1)
                 cr.stroke()
                 if day == today:
-                    cr.set_source_rgb(0x0a / 255., 0x24 / 255., 0x6a / 255.)
+                    ment2k_scheme.paint(cr, "Hilight")
                     cr.rectangle(x + 1, y + 1, x2 - x - 2, 14)
                     cr.fill()
                 lay.set_text(str(day.day), -1)
-                cr.set_source_rgb(*((1, 1, 1) if day == today else ((0, 0, 0) if inmonth else (0.5, 0.5, 0.5))))
+                ment2k_scheme.paint(cr, 'HilightText' if day == today else 'WindowText' if inmonth else 'GrayText')
                 cr.move_to(x + 3, y + 1)
                 PangoCairo.show_layout(cr, lay)
                 k = 0

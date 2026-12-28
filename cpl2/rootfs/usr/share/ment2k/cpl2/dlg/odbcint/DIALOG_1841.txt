@@ -1,0 +1,12 @@
+DIALOG 0,0 290x174 style=800000c0 title='' font=MS Shell Dlg 8
+  SysListView32      id=1884     7,  28  208x97   style=50810007 ex=00000000 'List1'
+  STATIC             id=65535    8,  12   27x8    style=50020000 ex=00000000 'Look &in:'
+  COMBOBOX           id=1887    41,  10  152x72   style=50210003 ex=00000000 ''
+  BUTTON             id=1889   198,   9   17x14   style=50010000 ex=00000000 '&Up'
+  BUTTON             id=1852   233,   9   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=1853   233,  27   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=1890   233,  45   50x14   style=50010000 ex=00000000 '&Configure...'
+  BUTTON             id=1888   233,  81   50x14   style=50010000 ex=00000000 '&Set Directory'
+  STATIC             id=65535   45, 140  232x36   style=50020000 ex=00000000 'An ODBC File data source allows you to connect to a data provider.  File DSNs can be shared by users who have the same drivers installed.'
+  STATIC             id=65535   13, 143   18x20   style=50000003 ex=00000000 '#8706'
+  BUTTON             id=65535    7, 132  276x36   style=50000007 ex=00000000 ''

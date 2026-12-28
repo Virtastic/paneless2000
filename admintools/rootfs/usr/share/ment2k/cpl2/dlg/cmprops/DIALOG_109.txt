@@ -1,0 +1,13 @@
+DIALOG 0,0 175x213 style=80c800c0 title='Shut Down' font=MS Sans Serif 8
+  BUTTON             id=65535    7,  30  161x72   style=50000007 ex=00000000 'A&ction'
+  BUTTON             id=1017    15,  44   79x10   style=50030009 ex=00000000 '&Log off Current User'
+  BUTTON             id=1019    15,  58   50x10   style=50000009 ex=00000000 'Shut &down'
+  BUTTON             id=1005    15,  73   39x10   style=50000009 ex=00000000 '&Restart'
+  BUTTON             id=1021    15,  86   98x10   style=50000009 ex=00000000 '&Power down (if supported)'
+  BUTTON             id=65535    7, 109  161x66   style=50000007 ex=00000000 '&Force Apps Closed:'
+  BUTTON             id=1024    15, 121   35x10   style=50030009 ex=00000000 '&Never'
+  BUTTON             id=1022    15, 137  149x10   style=58000009 ex=00000000 'If &Hung (Windows 2000 or later Only)'
+  BUTTON             id=1023    15, 154   92x10   style=50000009 ex=00000000 '&Always (could lose data)'
+  BUTTON             id=1       30, 192   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2       95, 192   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535    9,   7  159x22   style=50020000 ex=00000000 'Set the shut-down or log-off actions you want to occur on the computer you are managing'

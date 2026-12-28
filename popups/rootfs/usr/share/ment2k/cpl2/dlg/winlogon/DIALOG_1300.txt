@@ -1,0 +1,7 @@
+DIALOG 0,0 184x139 style=90c800c0 title='System Shutdown' font=MS Shell Dlg 8
+  STATIC             id=1306    33,  11  147x42   style=50020000 ex=00000000 'This system is shutting down. Please save all work in progress and log off. Any unsaved changes will be lost. This shutdown was initiated by %s\\%s.'
+  STATIC             id=102     21,  59   85x8    style=50020002 ex=00000000 'Time before shutdown :'
+  BUTTON             id=104     30,  73  146x58   style=50000007 ex=00000000 'Message'
+  STATIC             id=1305    36,  83  137x45   style=50020000 ex=00000000 'Text'
+  STATIC             id=1303   114,  59   41x8    style=50020000 ex=00000000 '00:00:00'
+  STATIC             id=65535    7,  12   18x20   style=50000003 ex=00000000 '#32513'

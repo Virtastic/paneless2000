@@ -1,7 +1,8 @@
 """The Security page of a file or folder (rshx32.dll on aclui.dll, dialogs 103, 104, 108): the real rights of the file system.
 
 ext4 and btrfs know three rights (read, write, execute) for the owner, a group, everybody and, through access control lists,
-any other user or group. They have no refusals, so the Deny column is grey. "Full Control" has the right to change the rights,
+any other user or group. They have no refusals: a Deny
+is what aclmodel.py makes of it, the entries that are left when it has been taken off. "Full Control" has the right to change the rights,
 which only the owner has. Only the owner's own files can be changed here; other people's are shown until he takes them on the
 Owner page: ment2k-owner-helper does that, and asks for an administrator's password every time."""
 import json
@@ -14,6 +15,8 @@ import subprocess
 
 from gi.repository import Gio
 from cplbase import DRY, GLib, Gtk, cpl, log, message
+import aclmodel
+import auditpage
 from aclui import AclPage, Entry, EVERYONE, names_view, picture, shown
 from sharing import shown_path, yes
 from w2kdlg import DlgPage, S, add_page, fit_sheet
@@ -113,6 +116,13 @@ def spec(change, st, folder, deep=False):
     return (['-m', ','.join(put)] if put else []) + (['-x', ','.join(gone)] if gone else [])
 
 
+def differ(raw, want):
+    """what has to change in a list {who: bits}; None: goes"""
+    out = {w: v for w, v in want.items() if raw.get(w, 8 if w != EVERYONE else 0) & (15 if w not in raw else 7) != v}
+    out.update({w: None for w in raw if w not in want})
+    return out
+
+
 def setfacl(args, path):
     if DRY:
         log('would run setfacl', args, path)
@@ -124,51 +134,82 @@ def setfacl(args, path):
 class SecurityPage(AclPage):
     def __init__(self, path, folder, changed):
         self.path, self.folder = path, folder
-        self.was, self.st = read(path)
-        self.own = 'user:' + name_of(self.st.st_uid)
-        super().__init__(FOLDER if folder else FILE, [Entry(w, v) for w, v in self.was.items()], R | X, changed, can_deny=False,
+        self.load()
+        super().__init__(FOLDER if folder else FILE, [Entry(w, *v) for w, v in self.was.items()], R | X, changed,
                          editable=self.st.st_uid == os.getuid(), title=TITLE, keep=lambda e: e.who == self.own, limit=lambda e: P)
         o = self.outer[1005]
         o.set_no_show_all(False)
         self.click(1005, lambda: Advanced(self))
 
+    def load(self):
+        """raw: the list {who: bits}; was: what the page shows {who: (allow, deny)}"""
+        self.raw, self.st = read(self.path)
+        self.own = 'user:' + name_of(self.st.st_uid)
+        self.was = aclmodel.explain(self.path, self.raw, self.own)
+
     def rows(self):
-        every = next((e.allow for e in self.entries if e.who == EVERYONE), 0) & 7
-        return {e.who: e.allow | every for e in self.entries}        # as in Windows: what everybody may, everyone listed may too
+        return {e.who: (e.allow, e.deny) for e in self.entries}
 
     def apply(self):
         """False: the window stays open"""
         now, top = self.rows(), self.get_toplevel()
-        change = {w: v for w, v in now.items() if v != self.was.get(w)}
-        change.update({w: None for w in self.was if w not in now})
-        if not change:
+        if now == self.was:
             return True
-        if not now[self.own] & R and not yes(top, 'You have denied everyone access to %s.  No one will be able to access %s and only the owner will be able '
-                                             'to change the permissions.\n\nDo you wish to continue?' % ((os.path.basename(self.path),) * 2), TITLE):
+        want = aclmodel.make(now, self.own)
+        home, name = os.path.realpath(os.path.expanduser('~')), os.path.basename(self.path)
+        if want[self.own] & 7 != 7 and (home + '/').startswith(os.path.realpath(self.path).rstrip('/') + '/'):
+            message(top, '%s holds the settings you log on with. You cannot deny yourself access to it.' % shown_path(self.path), Gtk.MessageType.ERROR, TITLE)
             return False
+        if not want[self.own] & R:
+            if not yes(top, S('aclui', 19).replace('%1', name), TITLE):
+                return False
+        elif any(d & ~self.was.get(w, (0, 0))[1] for w, (_a, d) in now.items()) and not yes(top, S('aclui', 31), TITLE):
+            return False
+        change = differ(self.raw, want)
+        edits = {w: v for w, v in now.items() if v != self.was.get(w)}
+        edits.update({w: None for w in self.was if w not in now})
         deep = False
         if self.folder:
             deep = self.ask_deep()
             if deep is None:
                 return False
-        bad = setfacl(spec(change, self.st, self.folder), self.path)
-        if not bad and deep:
-            bad = self.inside(change)
+        bad = setfacl(spec(change, self.st, self.folder), self.path) if change else ''
+        if not bad:
+            aclmodel.remember(self.path, now, want)
+            if deep:
+                bad = self.inside(change, edits if aclmodel.denies(now) or aclmodel.denies(self.was) else None)
         if bad:
             message(top, S('aclui', 17).replace('%n%n%1', '\n\n' + bad).replace('%2', self.path), Gtk.MessageType.ERROR, TITLE)
             return False
         self.way_in([w for w, v in change.items() if v and w not in (EVERYONE, self.own)])
-        self.was, self.st = read(self.path)
-        self.entries[:] = [Entry(w, v) for w, v in self.was.items()]
+        self.load()
+        self.entries[:] = [Entry(w, *v) for w, v in self.was.items()]
         self.fill()
         return True
+
+    @staticmethod
+    def refuse(path, st, edits):
+        raw, st = read(path)
+        own = 'user:' + name_of(st.st_uid)
+        rows = aclmodel.explain(path, raw, own)
+        for w, v in edits.items():
+            if v is None:
+                rows.pop(w, None)
+            else:                                               # programs and folders only are run, not every document
+                rows[w] = v if st.st_mode & 0o111 else (v[0] & ~X, v[1])
+        want = aclmodel.make(rows, own)
+        change = differ(raw, want)
+        bad = setfacl(spec(change, st, stat.S_ISDIR(st.st_mode)), path) if change else ''
+        if not bad:
+            aclmodel.remember(path, rows, want)
+        return bad
 
     def new_owner(self):
         """the owner has changed: read everything again; what was changed here and not stored yet stays"""
         now = self.rows()
         mine = {w: now.get(w) for w in set(now) | set(self.was) if now.get(w) != self.was.get(w) and w != self.own}
-        self.was, self.st = read(self.path)
-        self.own, self.editable = 'user:' + name_of(self.st.st_uid), self.st.st_uid == os.getuid()
+        self.load()
+        self.editable = self.st.st_uid == os.getuid()
         rows = dict(self.was)
         if self.editable:
             for w, v in mine.items():
@@ -176,11 +217,12 @@ class SecurityPage(AclPage):
                     rows.pop(w, None)
                 elif v is not None:
                     rows[w] = v
-        self.entries[:] = [Entry(w, v) for w, v in rows.items()]
+        self.entries[:] = [Entry(w, *v) for w, v in rows.items()]
         self.fill()
 
-    def inside(self, change):
-        """everything below that belongs to this user; files and folders with a leading dot (settings, keys) are left alone"""
+    def inside(self, change, edits=None):
+        """edits {who: (allow, deny) or None}: refusals are worked out for every item from the entries it has itself.
+        Everything below that belongs to this user; files and folders with a leading dot (settings, keys) are left alone"""
         bad = ''
         for d, dirs, files in os.walk(self.path):
             dirs[:] = [n for n in dirs if not n.startswith('.') and not os.path.islink(os.path.join(d, n))]
@@ -191,7 +233,7 @@ class SecurityPage(AclPage):
                 except OSError:
                     continue
                 if st.st_uid == os.getuid() and not stat.S_ISLNK(st.st_mode):
-                    bad = setfacl(spec(change, st, stat.S_ISDIR(st.st_mode), True), p) or bad
+                    bad = (setfacl(spec(change, st, stat.S_ISDIR(st.st_mode), True), p) if edits is None else self.refuse(p, st, edits)) or bad
         return bad
 
     def ask_deep(self):
@@ -249,15 +291,17 @@ class Advanced(cpl.Sheet):
             deep = subprocess.run(['getfacl', '-pdc', '--', page.path], capture_output=True, text=True).stdout.strip()
         except OSError:
             deep = ''
-        for e in page.entries:
-            v = e.allow
+        for e, kind, v in [(e, k, v) for e in page.entries for k, v in (('Deny', e.deny), ('Allow', e.allow)) if v or k == 'Allow' and not e.deny]:
             text = rights.get(v if v & 7 == 7 else v & 7) or ' + '.join(t for t, b in (('Read', R), ('Write', W_), ('Execute', X)) if v & b) or 'None'
-            store.append([e.who, picture(e.who), 'Allow', e.name, text, ('This folder, subfolders and files' if deep else 'This folder only') if page.folder else 'This object only'])
+            store.append([e.who, picture(e.who), kind, e.name, text, ('This folder, subfolders and files' if deep else 'This folder only') if page.folder else 'This object only'])
         a = DlgPage('aclui', '104', custom={2001: lambda _c: cpl.sunken(names_view(store, [('Type', 60), ('Name', 160), ('Permission', 110), ('Apply to', 110)]))})
         for i in (2002, 2003, 2004, 2005, 2006, 2008):       # changed on the Security page itself
             a.hide(i)
         a.w[2007].get_buffer().set_text(S('aclui', 66))
         add_page(self, a)
+        self.audit = auditpage.AuditPage(page, self.changed) if auditpage.allowed() else None
+        if self.audit:
+            add_page(self, self.audit)
         self.owner = OwnerPage(page, self.changed)
         add_page(self, self.owner)
         fit_sheet(self)
@@ -265,7 +309,7 @@ class Advanced(cpl.Sheet):
 
     def on_apply(self):
         """False: the window stays open"""
-        if not self.owner.apply():
+        if not self.owner.apply() or self.audit and not self.audit.apply():
             return False
         self.apply.set_sensitive(False)
         return True

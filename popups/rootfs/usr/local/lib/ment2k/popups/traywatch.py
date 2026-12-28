@@ -84,10 +84,12 @@ class Drives:
             return
         self.man.connect('object-added', self._added)
         self.man.connect('object-removed', self._gone)
+        self.man.connect('interface-added', lambda _m, o, _i: self._use(o))      # a disc is put into a drive that was there before
         self.man.connect('interface-proxy-properties-changed', self._props)
         for o in self.man.get_objects():
             self._look(o)
             self._disc(o, False)                     # a disc that was in before the logon stays silent
+            self._use(o)
         self.changed()
 
     @staticmethod
@@ -103,6 +105,13 @@ class Drives:
         mp = self.prop(o, 'Filesystem', 'MountPoints')
         if mp is not None:
             self.mounted[o.get_object_path()] = paths(mp)
+
+    def _use(self, o):
+        try:
+            import stickready
+            stickready.look(self, o)
+        except Exception as e:                       # noqa: BLE001 - the icon and the notices must stay
+            print('traywatch: stickready: %r' % e, file=sys.stderr)
 
     def _disc(self, o, play=True):
         """AutoPlay: the drive has just got a disc with music on it."""
@@ -130,6 +139,7 @@ class Drives:
     def _added(self, _m, o):
         self._look(o)
         self._disc(o)
+        self._use(o)
         op = self.prop(o, 'Job', 'Operation')
         if op in ('filesystem-unmount', 'drive-eject', 'drive-power-off'):      # someone is stopping it properly
             for p in self.prop(o, 'Job', 'Objects') or []:
@@ -438,9 +448,12 @@ class Watch:
 
     def slept(self, _c, _s, _p, _i, _sig, args):
         if args.unpack()[0]:
+            self.began = time.time()
             return
         import powerschemes
         why = powerschemes.hiber.read(powerschemes.hiber.FAILED).strip() if powerschemes.hiber else ''
+        if why and os.stat(powerschemes.hiber.FAILED).st_mtime < getattr(self, 'began', 0) - 1:
+            why = ''                                          # of an earlier try, and shown then
         if why:                                               # ment2k-hibernate looked first and gave it up: nothing was lost
             import popdlg
             popdlg.message('System Hibernate Failed', why, 'warning')
@@ -459,6 +472,21 @@ class Watch:
             popdlg.message('System Standby Failed',
                            'A device driver is preventing the machine from entering standby. Please close all applications and '
                            'try again. If the problem persists, you may need to update this driver.', 'warning')
+
+
+def controllers():
+    """The calibration of game controllers (cplreal/ joycal.py): at logon, and whenever one is plugged in"""
+    tool = ['python3', '-I', '/usr/lib/ment2k/cpl2/joycal.py', 'apply']
+    conf = os.path.expanduser('~/.config/ment2k/controllers.json')
+    m = Gio.File.new_for_path('/dev/input').monitor_directory(Gio.FileMonitorFlags.NONE, None)
+
+    def seen(_m, f, _o, ev):
+        if ev == Gio.FileMonitorEvent.CREATED and f.get_basename().startswith('js') and os.path.exists(conf):
+            GLib.timeout_add(1500, lambda: spawn(tool) and False)       # not before the logon service has given it to this user
+    m.connect('changed', seen)
+    if os.path.exists(conf):
+        spawn(tool)
+    return m
 
 
 def start(tray):
@@ -493,4 +521,23 @@ def start(tray):
         w.ups = upswatch.start(spawn)
     except Exception as e:                                # noqa: BLE001
         print('traywatch: upswatch: %r' % e, file=sys.stderr)
+    try:
+        import msgwatch                                   # messages from other computers, while the service Messenger runs
+        w.messages = msgwatch.start()
+    except Exception as e:                                # noqa: BLE001
+        print('traywatch: msgwatch: %r' % e, file=sys.stderr)
+    try:
+        import remoteshut                                 # an order from another computer to shut down
+        w.remoteshut = remoteshut.start(spawn)
+    except Exception as e:                                # noqa: BLE001
+        print('traywatch: remoteshut: %r' % e, file=sys.stderr)
+    try:
+        w.controllers = controllers()
+    except Exception as e:                                # noqa: BLE001
+        print('traywatch: controllers: %r' % e, file=sys.stderr)
+    try:
+        import lidwatch                                   # a closed laptop never stays on
+        w.lid = lidwatch.Lid()
+    except Exception as e:                                # noqa: BLE001
+        print('traywatch: lidwatch: %r' % e, file=sys.stderr)
     return w

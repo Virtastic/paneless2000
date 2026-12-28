@@ -1,0 +1,5 @@
+DIALOG 0,0 276x140 style=90c800c4 title='IExpress Wizard' font=MS Shell Dlg 8
+  STATIC             id=2100     0,   0   80x140  style=5000120e ex=00000000 '#2200'
+  STATIC             id=2101    92,   0  154x27   style=50020000 ex=00000000 'Package title'
+  STATIC             id=65535   92,  20  184x24   style=50020000 ex=00000000 'Type the title of your package in the following  box.  This title will appear on all dialog boxes that the user sees.'
+  EDIT               id=2106    92,  44  184x12   style=50810080 ex=00000000 ''

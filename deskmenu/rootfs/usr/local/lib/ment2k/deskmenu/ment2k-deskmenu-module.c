@@ -1537,6 +1537,7 @@ created (Ctx *c, const gchar *path)
 }
 
 #include "ment2k-scraps.h"
+#include "ment2k-webdesk.h"
 
 /* ---- actions */
 enum {
@@ -1545,7 +1546,7 @@ enum {
   A_PASTE_SHORTCUT, A_DELETE, A_OPENWITH, A_ARR_NAME, A_ARR_TYPE, A_ARR_SIZE, A_ARR_DATE, A_AUTOARRANGE,
   A_LINEUP, A_REFRESH, A_NEW_FOLDER, A_NEW_SHORTCUT, A_NEW_BRIEFCASE, A_NEW_BMP, A_NEW_WORDPAD, A_NEW_TXT,
   A_NEW_WAV, A_AD_CUSTOMIZE, A_AD_NEWITEM, A_AD_WEB, A_AD_ICONS, A_SENDTO, A_UNDO, A_SHARING, A_RUNAS, A_OPENBY,
-  A_NEW_OTHER
+  A_NEW_OTHER, A_AD_LOCK, A_AD_SYNC
 };
 
 static const gchar *
@@ -1847,6 +1848,8 @@ on_activate (GtkMenuItem *mi, gpointer data)
   case A_REFRESH:     /* xfdesktop's own: it hides the view until all files are read; reloading only the model lets every icon take the first free slot */
     if (G_IS_ACTION_GROUP (g_application_get_default ()))
       g_action_group_activate_action (G_ACTION_GROUP (g_application_get_default ()), "reload", NULL);
+    if (W.show)
+      wd_run ("sync", NULL, NULL);
     break;
   case A_NEW_FOLDER: case A_NEW_BRIEFCASE: {
     gchar *p = unique_child (desk, act == A_NEW_FOLDER ? "New Folder" : "New Briefcase", "");
@@ -1885,13 +1888,15 @@ on_activate (GtkMenuItem *mi, gpointer data)
     break;
   }
   case A_AD_CUSTOMIZE: case A_AD_NEWITEM: {
-    const gchar *argv[] = { "ment2k-cpl2", "display", "Web", NULL };
+    const gchar *argv[] = { "ment2k-cpl2", act == A_AD_NEWITEM ? "webnew" : "display", act == A_AD_NEWITEM ? NULL : "Web", NULL };
     spawn (argv);
     break;
   }
-  case A_AD_WEB:
-    gtk_check_menu_item_set_active (GTK_CHECK_MENU_ITEM (mi), FALSE);
-    msgbox ("Active Desktop", "Active Desktop is not available on this computer.", GTK_MESSAGE_INFO);
+  case A_AD_WEB: case A_AD_LOCK:
+    wd_run (act == A_AD_WEB ? "show" : "lock", gtk_check_menu_item_get_active (GTK_CHECK_MENU_ITEM (mi)) ? "on" : "off", NULL);
+    break;
+  case A_AD_SYNC:
+    wd_run ("sync", NULL, NULL);
     break;
   case A_AD_ICONS: {
     gboolean on = gtk_check_menu_item_get_active (GTK_CHECK_MENU_ITEM (mi));
@@ -2441,13 +2446,12 @@ build_desktop (GtkWidget *m, Ctx *c)
   gboolean can_paste = X.clip_can (X.clip_get (gdk_display_get_default ()));
   GtkWidget *ad = sub (m, "Active &Desktop");
   item (ad, "&Customize My Desktop", A_AD_CUSTOMIZE, c, FALSE, TRUE);
-  /* no web pages on the desktop: nothing to add, show, lock or synchronize */
-  item (ad, "&New Desktop Item...", A_AD_NEWITEM, c, FALSE, FALSE);
+  item (ad, "&New Desktop Item...", A_AD_NEWITEM, c, FALSE, TRUE);
   sep (ad);
-  check (ad, "Show &Web Content", A_AD_WEB, c, FALSE, FALSE);
+  check (ad, "Show &Web Content", A_AD_WEB, c, W.show, TRUE);
   check (ad, "Show &Desktop Icons", A_AD_ICONS, c, c->iv && gtk_widget_get_mapped (c->iv), TRUE);
-  check (ad, "Lock Desktop &Items", 0, c, FALSE, FALSE);
-  item (ad, "S&ynchronize", 0, c, FALSE, FALSE);
+  check (ad, "Lock Desktop &Items", A_AD_LOCK, c, W.lock, W.show);
+  item (ad, "S&ynchronize", A_AD_SYNC, c, FALSE, W.show);
   sep (m);
   GtkWidget *ar = sub (m, "Arrange &Icons");
   item (ar, "by &Name", A_ARR_NAME, c, FALSE, TRUE);
@@ -2960,6 +2964,31 @@ icon_tooltip (GtkWidget *iv, GtkTreeIter *it, gint x, gint y, gboolean keyboard,
   return TRUE;
 }
 
+/* another font for the names of the icons (Appearance, Accessibility Wizard): xfdesktop keeps the size it measured for every name, so the
+   names were cut off until the desktop started again. Its "icon-font-size-set" makes it measure all of them. */
+static gboolean
+names_measure (gpointer iv)
+{
+  gboolean own;
+  g_object_set_data (iv, "ment2k-measure", NULL);
+  g_object_get (iv, "icon-font-size-set", &own, NULL);
+  g_object_set (iv, "icon-font-size-set", !own, NULL);
+  g_object_set (iv, "icon-font-size-set", own, NULL);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+names_font (GtkWidget *iv, gpointer data)
+{
+  gchar *now = pango_font_description_to_string (pango_context_get_font_description (gtk_widget_get_pango_context (iv)));
+  const gchar *was = g_object_get_data (G_OBJECT (iv), "ment2k-font");
+  if (was && strcmp (was, now) && !g_object_get_data (G_OBJECT (iv), "ment2k-measure")) {
+    g_object_set_data (G_OBJECT (iv), "ment2k-measure", GINT_TO_POINTER (1));
+    g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, names_measure, g_object_ref (iv), g_object_unref);
+  }
+  g_object_set_data_full (G_OBJECT (iv), "ment2k-font", now, g_free);
+}
+
 static gboolean
 realize_hook (GSignalInvocationHint *ih, guint n, const GValue *pv, gpointer data)
 {
@@ -2967,6 +2996,7 @@ realize_hook (GSignalInvocationHint *ih, guint n, const GValue *pv, gpointer dat
   if (!strcmp (G_OBJECT_TYPE_NAME (o), "XfceDesktop") && !g_object_get_data (o, "ment2k-deskmenu-hooked")) {
     g_object_set_data (o, "ment2k-deskmenu-hooked", GINT_TO_POINTER (1));
     /* "event" runs before "button-press-event", where xfdesktop's own handler is connected first */
+    wd_hook (GTK_WIDGET (o));
     g_signal_connect (o, "event", G_CALLBACK (desktop_press), NULL);
   }
   if (!strcmp (G_OBJECT_TYPE_NAME (o), "XfdesktopIconView")) {
@@ -2980,12 +3010,15 @@ realize_hook (GSignalInvocationHint *ih, guint n, const GValue *pv, gpointer dat
       g_object_set_data (o, "ment2k-deskmenu-hooked", GINT_TO_POINTER (1));
       g_signal_connect (o, "notify::model", G_CALLBACK (view_model_notify), NULL);
       g_signal_connect_swapped (o, "icon-moved", G_CALLBACK (view_icon_moved), NULL);
+      wd_hook (GTK_WIDGET (o));        /* before icon_view_event: a page's link or bar is not the desktop's background */
       g_signal_connect (o, "event", G_CALLBACK (icon_view_event), NULL);
       if (g_signal_lookup ("query-icon-tooltip", G_OBJECT_TYPE (o))) {
         g_signal_connect (o, "query-icon-tooltip", G_CALLBACK (icon_tooltip), NULL);
         g_object_set (o, "tooltip-icon-column", -1, "tooltip-text-column", -1, NULL);      /* no answer of ours: no box at all */
       }
       scrap_watch (GTK_WIDGET (o));
+      g_signal_connect_after (o, "style-updated", G_CALLBACK (names_font), NULL);
+      names_font (GTK_WIDGET (o), NULL);
     }
     hook_model (last_iv);
   }

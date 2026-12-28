@@ -1519,6 +1519,7 @@ tip_text (GtkLabel *l, GParamSpec *p, gpointer d)
 }
 
 #include "sheet-tabs.h"
+#include "save-failed.h"
 
 /* A document that is not there any more. LibreOffice: "/home/user/x.doc does not exist."; Word 2000's words: Microsoft KB 224016; Excel's: the Office
  * 2007 form of its article 325573 (the original could not be read). PowerPoint's own words were not found: LibreOffice's sentence, with the Windows path. */
@@ -1532,6 +1533,10 @@ missing_file (GObject *label, GParamSpec *p, gpointer d)
   if (g_object_get_data (G_OBJECT (w), "ment2k-missing"))
     return;
   text = g_strdup (gtk_label_get_text (GTK_LABEL (label)));
+  if (save_failed (G_OBJECT (label), w, app, text)) {
+    g_free (text);
+    return;
+  }
   if (text && text[0] == '/' && !strchr (text, '\n') && g_str_has_suffix (text, tail)) {
     g_object_set_data (G_OBJECT (w), "ment2k-missing", w);
     if (!app)                                                  /* started with that document: there is no window yet */
@@ -2311,6 +2316,7 @@ on_show (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
     if (!GTK_IS_DIALOG (w) && gtk_window_get_window_type (w) == GTK_WINDOW_TOPLEVEL && !g_object_get_data (w, "ment2k-frame")) {
       g_object_set_data (w, "ment2k-frame", w);
       g_signal_connect (w, "notify::title", G_CALLBACK (frame_name), NULL);
+      g_signal_connect (w, "notify::is-active", G_CALLBACK (frame_active), NULL);
       g_signal_connect (w, "notify::icon-name", G_CALLBACK (frame_name), NULL);
       frame_name (w, NULL, NULL);
     }
@@ -2548,6 +2554,11 @@ G_GNUC_END_IGNORE_DEPRECATIONS
   g_signal_add_emission_hook (g_signal_lookup ("map", GTK_TYPE_WIDGET), 0, on_map, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("changed", GTK_TYPE_EDITABLE), 0, on_changed, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("button-press-event", GTK_TYPE_WIDGET), 0, tab_click, NULL, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("button-press-event", GTK_TYPE_WIDGET), 0, tab_mouse, NULL, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("button-release-event", GTK_TYPE_WIDGET), 0, tab_mouse, NULL, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("motion-notify-event", GTK_TYPE_WIDGET), 0, tab_mouse, NULL, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("drag-motion", GTK_TYPE_WIDGET), 0, tab_dragged, NULL, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("drag-drop", GTK_TYPE_WIDGET), 0, tab_dragged, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("button-press-event", GTK_TYPE_WIDGET), 0, bar_click, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("button-press-event", GTK_TYPE_WIDGET), 0, free_bar_click, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("button-release-event", GTK_TYPE_WIDGET), 0, free_bar_click, NULL, NULL);

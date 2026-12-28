@@ -71,11 +71,20 @@ def main():
         r.accept_label = stock.get(a.accept_label, a.accept_label)
         if r.accept_label and r.accept_label.startswith('gtk-'):
             r.accept_label = None
+        if r.title == 'Insert Image':                   # Word, Excel, PowerPoint: Insert > Picture > From File, in Office 2000's words
+            r.title, r.accept_label = 'Insert Picture', 'In_sert'
+            insert = True
+        else:
+            insert = False
         for fv in a.filter_variant:
             try:
                 r.filters.append(Filter.from_variant_text(fv))
             except Exception:
                 pass
+        if insert:
+            import re
+            for f in r.filters:
+                f.name = re.sub(r'^<?All images>?', 'All Pictures', re.sub(r'^<?All formats>?', 'All Files', f.name))
         r.current_filter = a.current_filter if a.current_filter >= 0 else 0
         for c in a.choice:
             parts = c.split('\t')
@@ -128,7 +137,11 @@ def main():
             out.append('MARGINS ' + ','.join('%.4f' % x for x in res['margins']))
             if res.get('printer'):
                 out.append('SET printer\t' + res['printer'])
-    sys.stdout.write('\n'.join(out) + '\n')
+    try:
+        sys.stdout.write('\n'.join(out) + '\n')
+        sys.stdout.flush()
+    except BrokenPipeError:                             # the program that asked has ended meanwhile: nobody to tell, and no crash
+        os._exit(1)
     sys.stdout.flush()
 
 

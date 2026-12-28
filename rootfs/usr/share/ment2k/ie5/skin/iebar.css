@@ -1,0 +1,121 @@
+/* Standard Buttons toolbar after View > Toolbars > Customize... (iebar.sys.mjs). Only with the attributes it sets: the untouched bar is userChrome.css's own. */
+@namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
+#personal-bookmarks[ment2k-off] { display: none !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text] #stop-reload-button { display: contents !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text] [ment2k-pic] { order: var(--ment2k-order) !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text="under"] { height: 37px !important; min-height: 37px !important; max-height: 37px !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] { height: 28px !important; min-height: 28px !important; max-height: 28px !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"][ment2k-text="under"] { height: 41px !important; min-height: 41px !important; max-height: 41px !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text] [ment2k-off] { display: none !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text] [ment2k-pic]:not(.ment2k-bar-line) { width: auto !important; min-width: 24px !important; height: 22px !important; margin: 0 !important; padding: 0 3px !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text] [ment2k-pic]:not(.ment2k-bar-line, [disabled]):is(:hover:active, [open], [checked]) { padding: 1px 2px 0 4px !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text] [ment2k-pic]:is(#ment2k-search-button, #ment2k-mail-button)::before { display: none !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text] .toolbarbutton-menu-dropmarker { display: none !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text] [ment2k-pic] > .toolbarbutton-icon { display: flex !important; width: 16px !important; min-width: 16px !important; height: 16px !important; image-rendering: pixelated; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text] [ment2k-pic] > .toolbarbutton-text { display: none !important; background: none !important; font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; color: #000 !important; padding: 0 !important; min-height: 0 !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text="right"] :is(#back-button, #ment2k-search-button, #ment2k-favorites-button, #ment2k-history-button) > .toolbarbutton-text { display: flex !important; margin: 0 0 1px 2px !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text="under"] [ment2k-pic]:not(.ment2k-bar-line) { flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; height: 35px !important; padding: 2px 3px 0 !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text="under"] [ment2k-pic] > .toolbarbutton-text { display: flex !important; margin: 1px 0 0 !important; }
+/* the arrows of Back, Forward, Mail and Size */
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text] :is([ment2k-pic="back"], [ment2k-pic="forward"]) { padding-inline-end: 0 !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text] #ment2k-size-button::after { content: ""; flex: none; width: 5px; height: 3px; margin: 1px 0 0 2px; border: 3px solid transparent; border-top-color: #000; border-bottom: 0; box-sizing: border-box; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text="under"] :is(#back-button, #forward-button) { padding-inline: 3px 15px !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text="under"] :is(#back-button, #forward-button)::after { position: absolute !important; right: 0; top: 0; height: 100%; background-position: 3px 50%; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text="under"] :is(#ment2k-mail-button, #ment2k-size-button) { min-width: 36px !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-text="under"] :is(#ment2k-mail-button, #ment2k-size-button)::after { position: absolute !important; right: 2px; top: 9px; }
+.ment2k-bar-line { width: 2px; align-self: stretch; margin: 2px 3px 2px 2px; border-left: 1px solid #808080; border-right: 1px solid #fff; box-sizing: border-box; }
+/* large icons */
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic]:not(.ment2k-bar-line) { height: 26px !important; min-width: 28px !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"][ment2k-text="under"] [ment2k-pic]:not(.ment2k-bar-line) { height: 39px !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic] > .toolbarbutton-icon { width: 20px !important; min-width: 20px !important; height: 20px !important; }
+/* the pictures: browselc.dll's own, in both sizes */
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="back"] { list-style-image: url("ieb/back-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="back"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/back-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="back"][disabled] { list-style-image: url("ieb/back-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="forward"] { list-style-image: url("ieb/forward-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="forward"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/forward-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="forward"][disabled] { list-style-image: url("ieb/forward-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="stop"] { list-style-image: url("ieb/stop-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="stop"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/stop-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="stop"][disabled] { list-style-image: url("ieb/stop-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="refresh"] { list-style-image: url("ieb/refresh-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="refresh"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/refresh-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="refresh"][disabled] { list-style-image: url("ieb/refresh-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="home"] { list-style-image: url("ieb/home-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="home"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/home-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="home"][disabled] { list-style-image: url("ieb/home-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="search"] { list-style-image: url("ieb/search-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="search"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/search-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="search"][disabled] { list-style-image: url("ieb/search-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="favorites"] { list-style-image: url("ieb/favorites-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="favorites"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/favorites-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="favorites"][disabled] { list-style-image: url("ieb/favorites-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="history"] { list-style-image: url("ieb/history-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="history"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/history-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="history"][disabled] { list-style-image: url("ieb/history-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="mail"] { list-style-image: url("ieb/mail-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="mail"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/mail-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="mail"][disabled] { list-style-image: url("ieb/mail-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="print"] { list-style-image: url("ieb/print-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="print"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/print-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="print"][disabled] { list-style-image: url("ieb/print-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="full"] { list-style-image: url("ieb/full-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="full"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/full-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="full"][disabled] { list-style-image: url("ieb/full-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="size"] { list-style-image: url("ieb/size-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="size"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/size-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="size"][disabled] { list-style-image: url("ieb/size-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="cut"] { list-style-image: url("ieb/cut-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="cut"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/cut-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="cut"][disabled] { list-style-image: url("ieb/cut-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="copy"] { list-style-image: url("ieb/copy-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="copy"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/copy-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="copy"][disabled] { list-style-image: url("ieb/copy-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="paste"] { list-style-image: url("ieb/paste-cold-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="paste"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/paste-hot-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="small"] [ment2k-pic="paste"][disabled] { list-style-image: url("ieb/paste-disabled-16.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="back"] { list-style-image: url("ieb/back-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="back"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/back-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="back"][disabled] { list-style-image: url("ieb/back-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="forward"] { list-style-image: url("ieb/forward-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="forward"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/forward-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="forward"][disabled] { list-style-image: url("ieb/forward-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="stop"] { list-style-image: url("ieb/stop-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="stop"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/stop-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="stop"][disabled] { list-style-image: url("ieb/stop-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="refresh"] { list-style-image: url("ieb/refresh-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="refresh"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/refresh-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="refresh"][disabled] { list-style-image: url("ieb/refresh-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="home"] { list-style-image: url("ieb/home-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="home"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/home-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="home"][disabled] { list-style-image: url("ieb/home-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="search"] { list-style-image: url("ieb/search-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="search"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/search-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="search"][disabled] { list-style-image: url("ieb/search-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="favorites"] { list-style-image: url("ieb/favorites-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="favorites"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/favorites-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="favorites"][disabled] { list-style-image: url("ieb/favorites-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="history"] { list-style-image: url("ieb/history-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="history"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/history-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="history"][disabled] { list-style-image: url("ieb/history-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="mail"] { list-style-image: url("ieb/mail-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="mail"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/mail-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="mail"][disabled] { list-style-image: url("ieb/mail-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="print"] { list-style-image: url("ieb/print-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="print"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/print-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="print"][disabled] { list-style-image: url("ieb/print-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="full"] { list-style-image: url("ieb/full-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="full"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/full-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="full"][disabled] { list-style-image: url("ieb/full-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="size"] { list-style-image: url("ieb/size-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="size"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/size-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="size"][disabled] { list-style-image: url("ieb/size-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="cut"] { list-style-image: url("ieb/cut-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="cut"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/cut-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="cut"][disabled] { list-style-image: url("ieb/cut-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="copy"] { list-style-image: url("ieb/copy-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="copy"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/copy-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="copy"][disabled] { list-style-image: url("ieb/copy-disabled-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="paste"] { list-style-image: url("ieb/paste-cold-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="paste"]:not([disabled]):is(:hover, [open]) { list-style-image: url("ieb/paste-hot-20.png") !important; }
+#ment2k-buttons-bar#ment2k-buttons-bar[ment2k-icons="large"] [ment2k-pic="paste"][disabled] { list-style-image: url("ieb/paste-disabled-20.png") !important; }

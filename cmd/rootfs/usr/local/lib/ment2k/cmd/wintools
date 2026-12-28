@@ -1880,12 +1880,9 @@ def rundll32(args):
         n = re.split(r"[ ,]", re.split(r"[\\/]", a)[-1])[0].lower()
         if not n:
             return away(["ment2k-control-panel"])
-        page = re.search(r",,(\d+)$", a.replace(" ", ""))
         r = launcher("control " + n) or launcher(n)
         if r:
-            if n == "desk.cpl" and page:
-                r = r + [page.group(1)]
-            return away(r)
+            return away(["ment2k-control", a] if n.endswith(".cpl") and re.search(r"\.cpl\W", a, re.I) and shutil.which("ment2k-control") else r)
         message("Control Panel", "Cannot find the file '%s' (or one of its components). Make sure the path and filename are correct and that all required libraries are available." % n)
         return 1
     if d in ("url", "shdocvw") and f in ("fileprotocolhandler", "openurl"):
@@ -4410,42 +4407,34 @@ def w32tm(args):
     return 1
 
 
-# files of packages that Windows itself has changed: no other version belongs there
-OURS = ("/usr/share/ment2k/", "/usr/lib/x86_64-linux-gnu/libmousepad.so", "/usr/lib/libreoffice/program/bootstraprc", "/usr/share/applications/atril.desktop")
-
-
-def left_out():
-    """The files that were never installed on purpose (path-exclude in dpkg's settings) -> a function that knows them"""
-    pats = []
-    for f in sorted(glob.glob("/etc/dpkg/dpkg.cfg.d/*")):
-        try:
-            with open(f) as h:
-                pats += re.findall(r"^path-exclude=(\S+)", h.read(), re.M)
-        except OSError:
-            continue
-    return lambda p: any(fnmatch.fnmatchcase(p, x) or p + "/*" == x for x in pats)
-
-
 @tool("sfc")
 def sfc(args):
     k = args[0].lower() if args else ""
+    helper = "/usr/local/libexec/ment2k-sfc-helper"
+
+    def files(cmd):
+        r = subprocess.run(cmd, capture_output=True, text=True, errors="surrogateescape", env=dict(os.environ, **C), stdin=subprocess.DEVNULL)
+        return r.returncode, [p for p in r.stdout.splitlines() if p]
     if k == "/scannow":
         out("\nMicrosoft(R) Windows 2000 Windows File Checker Version 5.00\n(C) 1999 Microsoft Corp. All rights reserved\n")
         out("Please wait while Windows verifies that all protected Windows files are\nintact and in their original versions...")
         sys.stdout.flush()
-        r = subprocess.run(["nice", "dpkg", "--verify"], capture_output=True, text=True, env=C, stdin=subprocess.DEVNULL)
-        bad = []
-        for l in r.stdout.splitlines():
-            m = re.match(r"(\S{9})\s+(c )?\s*(/.*)$", l)
-            # not the settings files, and only a changed or missing file: rights a user may not read do not count
-            if m and not m.group(2) and m.group(1)[2] == "5" or l.startswith("missing") and " c /" not in l and "Permission denied" not in l:
-                bad.append(m.group(3) if m else l.split(None, 1)[1].split(" (")[0].strip())
-        gone = left_out()
-        bad = [p for p in bad if not p.startswith(OURS) and not (gone(p) and not os.path.exists(p))]
+        _c, bad = files([helper, "--list"])
         for p in bad:
             out(winpath(p))
-        out("\n%d protected file(s) differ from their original versions." % len(bad) if bad else "\nAll protected files are intact.")
-        return int(bool(bad))
+        if not bad:
+            out("\nAll protected files are intact.")
+            return 0
+        out("\n%d protected file(s) differ from their original versions.\nWindows now replaces them..." % len(bad))
+        sys.stdout.flush()
+        code, still = files(["pkexec", helper, "repair"])
+        if code:                                             # 126, 127: the question for the password was closed
+            err("You must be an administrator running a console session in order to use the Windows File Checker utility.")
+            return 1
+        for p in still:
+            out(winpath(p))
+        out("\nThese %d file(s) could not be replaced. Connect to the Internet and try again." % len(still) if still else "\nThe files were replaced with their original versions.")
+        return int(bool(still))
     if k in ("/scanonce", "/scanboot", "/cancel", "/enable", "/quiet", "/purgecache") or k.startswith("/cachesize"):
         err("You must be an administrator running a console session in order to use the Windows File Checker utility.")
         return 1
@@ -4457,19 +4446,36 @@ def sfc(args):
 def secedit(args):
     k = args[0].lower() if args else ""
     if k == "/refreshpolicy":
-        err("Error to propagate policy.\nThis computer does not belong to a domain; its settings are in Control Panel.")
-        return 1
+        if len(args) < 2 or args[1].lower() not in ("machine_policy", "user_policy"):
+            return _secedit_usage()
+        if not os.path.exists("/var/lib/ment2k/domain/state.json"):
+            err("Error to propagate policy.\nThis computer does not belong to a domain; its settings are in Control Panel.")
+            return 1
+        if args[1].lower() == "machine_policy" and subprocess.run(["systemctl", "start", "--no-block", "ment2k-domain-policy.service"], capture_output=True).returncode:
+            err("Error to propagate policy.\nAccess is denied.")
+            return 1
+        out("Group policy propagation from the domain has been initiated for this computer. It may take a few minutes for the propagation to complete and the "
+            "new policy to take effect. Please check Application Log for errors, if any.")
+        return 0
     if k in ("/analyze", "/configure", "/export", "/validate"):
-        cfg = next((args[i + 1] for i, a in enumerate(args[:-1]) if a.lower() == "/cfg"), args[1] if k == "/validate" and len(args) > 1 else None)
-        db = any(a.lower() == "/db" for a in args)
-        if k in ("/analyze", "/configure") and not db:
-            err("The /DB FileName must be provided. See help for the usage on /DB.")
-            return 1
-        if cfg is None or not os.path.isfile(userpath(cfg) or ""):
-            err("Can't open the template.")
-            return 1
-        err("Task is completed with error.\nSecurity templates cannot be applied to this computer.")
-        return 1
+        a = [args[0]]
+        for i, x in enumerate(args[1:], 1):                  # names of files come in Windows' form
+            path = args[i - 1].lower() in ("/db", "/cfg", "/log") or k == "/validate" and i == 1
+            a.append(os.path.abspath(userpath(x) or x) if path else x)
+        env = dict(os.environ, MENT2K_SECEDIT_NAME=args[1] if len(args) > 1 else "")
+        sys.stdout.flush()
+        r = subprocess.run(["/usr/bin/python3", "/usr/local/lib/ment2k/admintools/secedit.py"] + a, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        if r.returncode != 87:
+            if r.stdout:
+                out(r.stdout.rstrip("\n"))
+            if r.returncode:
+                broken = "Traceback" in r.stderr
+                err("Task is completed with error." if broken or not r.stderr.strip() else "\n".join(l for l in r.stderr.splitlines() if l and "Gtk-" not in l and "Warning" not in l))
+            return int(bool(r.returncode))
+    return _secedit_usage()
+
+
+def _secedit_usage():
     out("secedit /analyze [/DB filename] [/CFG filename] [/log logpath] [/verbose] [/quiet]\nsecedit /configure [/DB filename] [/CFG filename] [/overwrite] [/areas area1 area2...] [/log logpath] [/verbose] [/quiet]\n"
         "secedit /export [/mergedPolicy] [/DB filename] [/CFG filename] [/areas area1 area 2...] [/log logPath] [/verbose] [/quiet]\nsecedit /validate filename\nsecedit /refreshpolicy {machine_policy | user_policy} [/enforce]")
     return 0

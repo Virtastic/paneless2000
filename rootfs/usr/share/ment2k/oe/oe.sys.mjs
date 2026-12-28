@@ -19,6 +19,7 @@ const BASE = "chrome://ment2k-oe/content/";
 const earlyHooks = [], docHooks = [], loadHooks = [], sheets = [], plainHooks = [], checks = [];
 const commands = new Map();
 let log = () => {}, share = "", build = "", healthy = false;
+let LIVE, look;        // live.sys.mjs: switches and colour schemes of Control Panel while this program runs
 let chromeHandle;      // keeps chrome://ment2k-oe/ registered (see ment2k.cfg)
 
 const matches = (rule, uri) => (rule instanceof RegExp ? rule.test(uri) : uri === rule || uri.startsWith(rule + "?") || uri.startsWith(rule + "#"));
@@ -136,6 +137,10 @@ export const OE = {
     ({ share, build, log, handle: chromeHandle } = o);
     // clean exits count as healthy starts
     Services.obs.addObserver(() => markHealthy(), "quit-application-granted");
+    try {
+      LIVE = ChromeUtils.importESModule(BASE + "live.sys.mjs");
+      look = LIVE.follow({ manifest: share + "/chrome.manifest", parts: [["oe", "ment2k-oe", share]], pages: ["imap", "mailbox", "news", "news-message", "imap-message", "mailbox-message", "file"], sheets: uri => (OE.plain ? [] : [...sheetsFor(uri)]), service: [[BASE + "skin/scrollbars.css", "AGENT_SHEET"]] });
+    } catch (e) { OE.err("Control Panel", e); }
     for (const name of moduleFiles()) {
       try {
         const m = ChromeUtils.importESModule(BASE + "modules/" + name);
@@ -149,6 +154,8 @@ export const OE = {
   /** Called by the main window module once its self-check passed. */
   markHealthy() { markHealthy(); if (!OE.plain) Services.prefs.clearUserPref("ment2k.oe.fails"); },
   get share() { return share; },
+  /** Display > Effects or Accessibility Options: letters and focus rectangles are there all the time */
+  cuesAlways() { try { return !!LIVE?.cuesAlways(); } catch (e) { return false; } },
 };
 
 function markHealthy() {
@@ -191,7 +198,7 @@ function forEachDoc(win, fn) {
 function keyCues(win, root) {
   let from = null;
   try { from = win.opener?.document?.documentElement; } catch (e) {}
-  if (from?.hasAttribute("oe-keys")) root.setAttribute("oe-keys", "");
+  if (from?.hasAttribute("oe-keys") || LIVE?.cuesAlways()) root.setAttribute("oe-keys", "");
   win.addEventListener("keydown", e => { if (e.key == "Alt" || e.key == "F10") root.setAttribute("oe-keys", ""); }, true);
 }
 
@@ -200,6 +207,7 @@ function ready(doc) {
   const uri = doc.documentURI, win = doc.defaultView;
   const call = (h, where) => { if (!OE.plain) { try { h.fn(win, doc); } catch (e) { OE.err(where + " " + uri, e); } } };
   if (doc.documentElement.classList.contains("w2k")) keyCues(win, doc.documentElement);
+  if (/^chrome:/.test(uri) && win.opener && win.browsingContext.topChromeWindow == win) win.addEventListener("load", () => LIVE?.snap(win), { once: true });
   for (const h of docHooks) if (matches(h.uri, uri)) call(h, "document");
   const late = loadHooks.filter(h => matches(h.uri, uri)), chk = checks.filter(c => matches(c.uri, uri));
   if (!late.length && !chk.length) return;

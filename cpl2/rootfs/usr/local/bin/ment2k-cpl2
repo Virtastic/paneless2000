@@ -11,6 +11,7 @@ Win2K dialog templates (see /usr/lib/ment2k/cpl2/w2kdlg.py), driving the real Li
   ment2k-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
   ment2k-cpl2 access [TAB]    Accessibility Options (XKB AccessX / xfconf accessibility)
   ment2k-cpl2 accwiz [FILE]   Accessibility Wizard (FILE: settings it saved, .acw)
+  ment2k-cpl2 iexpress [/N [/Q]] [FILE]   IExpress Wizard: self-extracting packages (FILE: a .sed)
   ment2k-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
   ment2k-cpl2 wuaucpl         Automatic Updates (apt timers, unattended-upgrades; winupdate/)
   ment2k-cpl2 intl [TAB]      Regional Options (locale, keyboard layouts)
@@ -100,9 +101,15 @@ iconview.ment2k-white text:selected, iconview.ment2k-white:selected text { backg
 APPLETS = {
     'system': ('sysdm', 'SystemProperties'),
     'telephon': ('telephon', 'PhoneModem'),
+    'odbcad': ('odbcad', 'Administrator'),
+    'dcomcnfg': ('dcomcnfg', 'Configuration'),
+    'syskey': ('syskey', 'show'),
     'display': ('display', 'DisplayProperties'),
     'desk': ('display', 'DisplayProperties'),
     'themes': ('themes', 'show'),
+    'webnew': ('webitems', 'new_item'),
+    'webitem': ('webitems', 'show'),
+    'ietoolbar': ('tbcustomize', 'ietoolbar'),
     'connection': ('connprops', 'ConnectionProperties'),
     'tcpip': ('tcpip', 'show'),
     'wlanlogon': ('eap', 'relogon'),
@@ -112,6 +119,7 @@ APPLETS = {
     'powercfg': ('power', 'PowerProperties'),
     'access': ('access', 'AccessibilityOptions'),
     'accwiz': ('accwiz', 'AccessibilityWizard'),
+    'iexpress': ('iexpress', 'show'),
     'timedate': ('timedate', 'DateTimeProperties'),
     'wuaucpl': ('wuaucpl', 'AutomaticUpdates'),
     'intl': ('intl', 'RegionalOptions'),
@@ -226,6 +234,8 @@ def start(what, args):
     except Exception as e:
         alt = FALLBACK.get(what)
         if not alt:
+            if not args and isinstance(e, TypeError) and e.__traceback__.tb_next is None:     # started by hand without saying for what
+                sys.exit('ment2k-cpl2 %s: %s' % (what, e))
             raise
         if not args and ('{}' in alt or what == 'netconnect'):              # started by hand without saying for what: no window, as with a wrong switch
             sys.exit('ment2k-cpl2 %s: %s' % (what, e))

@@ -1,0 +1,6 @@
+DIALOG 0,0 276x140 style=90c800c4 title='IExpress Wizard' font=MS Shell Dlg 8
+  STATIC             id=2100     0,   0   80x140  style=5000120e ex=00000000 '#2200'
+  STATIC             id=2101    92,   0  154x27   style=50020000 ex=00000000 'Modify or create'
+  STATIC             id=65535   92,  20  184x40   style=50020000 ex=00000000 'You have selected an existing Self Extraction Directive file. If you want to make modifications to it, select Modify Self Extraction Directive file; otherwise, you can skip to the package creation page by selecting Create Package.'
+  BUTTON             id=2136    92,  60  175x15   style=50020009 ex=00000000 'Create Package.'
+  BUTTON             id=2135    92,  75  175x15   style=50000009 ex=00000000 'Modify Self Extraction Directive file.'

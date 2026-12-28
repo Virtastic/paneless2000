@@ -34,7 +34,7 @@ def windows():
 def press_no(w):
     """a question with only Yes and No has no working X, as in Windows"""
     for top in tops(w[0]) if w else ():
-        if top and (top.get_name() or '') == w[2]:
+        if top:                                              # not by its name: GTK calls a message box "Question", whatever its title says
             names = {(n.get_name() or '').replace('_', ''): n for n in walk(top) if n.get_role() == Atspi.Role.PUSH_BUTTON and showing(n)}
             if set(names) == {'Yes', 'No'}:
                 try:
@@ -124,6 +124,7 @@ def press_all(pid, title, trail, log, level, start):
         name = ''
         if pages:
             try:
+                pages = lists(top) or pages                  # asked again: after a box was open the old answers can be empty, and the page was left out
                 name = pages[0].get_child_at_index(page).get_name() or str(page)
                 pages[0].select_child(page)
                 time.sleep(0.7)

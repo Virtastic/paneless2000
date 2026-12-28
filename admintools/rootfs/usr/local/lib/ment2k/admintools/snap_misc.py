@@ -163,9 +163,8 @@ def perflogs_node():
 
 
 def removable_node():
-    t = ('Removable Storage manages tape and optical media libraries. Removable drives on '
-         'this computer appear in Disk Management and Logical Drives.')
-    return stub('Removable Storage', 'removable', t)
+    import snap_removable
+    return snap_removable.make_node()
 
 
 def indexing_node():

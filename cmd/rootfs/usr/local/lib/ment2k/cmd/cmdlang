@@ -1311,6 +1311,8 @@ class Cmd:
         keys = [(n, 0)]
         if n == "control" and args:
             a = args[0].lower().split(",")[0]
+            if a.endswith(".cpl") and a in self.table() and (len(args) > 1 or "," in args[0]) and shutil.which("ment2k-control"):
+                return ["ment2k-control"], 0                       # desk.cpl,,3   main.cpl @1
             keys = [("control " + a, 1), (a, 1)] if a.endswith(".cpl") else [("control " + a, 1), (n, 0)]
         elif n == "mmc" and args:
             keys = [(re.split(r"[\\/]", args[0].lower())[-1], 1)]

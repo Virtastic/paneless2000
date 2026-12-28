@@ -27,7 +27,7 @@ base = ':root input:is([type="checkbox" i], [type="radio" i])'
 head = "\n".join((
  base + "@NOT@ { appearance: none !important; background: none center / min(13px, 100%) min(13px, 100%) no-repeat !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; box-sizing: border-box !important; min-width: 13px !important; min-height: 13px !important; transition: none !important; }",
  base + "@NOT@ { line-height: 0 !important; text-indent: 0 !important; }",      # the bottom of the box stands on the line of the text, whatever margins the page sets
- base + "@NOT@::before { content: \"\" !important; display: inline-block !important; position: static !important; float: none !important; width: 0 !important; height: 100% !important; min-height: 13px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; vertical-align: baseline !important; visibility: hidden !important; }",
+ base + "@NOT@::before { content: \"\" !important; display: inline-block !important; position: static !important; float: none !important; width: 0 !important; height: 100% !important; min-height: 13px !important; max-height: 48px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; vertical-align: baseline !important; visibility: hidden !important; }",
  base + "@NOT@::after { content: none !important; }",
  base + "@NOT@:focus-visible { outline: 1px dotted #000; outline-offset: 1px; }"))
 thumb = url([(c, int(x), int(y), int(w)) for x, y, w, c in re.findall(r'<rect x="(\d+)" y="(\d+)" width="(\d+)" height="1" fill="(#\w+)"', open(THUMB).read())], 11, 21)

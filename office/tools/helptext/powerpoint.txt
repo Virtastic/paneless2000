@@ -1,0 +1,117 @@
+Program=PowerPoint; document=presentation; documents=presentations; Document1=Presentation1; Spelling=<b>Spelling</b>; ClickWhere=Go to the slide on which it is to appear.
+@ start.htm | Microsoft PowerPoint Help | PowerPoint, starting to use
+Use Microsoft PowerPoint to make slides and to show them.
+== Getting started
+[new.htm] [open.htm] [save.htm] [print.htm]
+== Working on a presentation
+[newslide.htm] [text.htm] [design.htm] [clipart.htm] [animation.htm] [show.htm]
+== Finding out more
+[gethelp.htm] [keys.htm]
+%common 0
+@@ Slides
+@ newslide.htm | Add a slide | slides, adding; new slides; AutoLayout; slide layout
+1. On the <b>Insert</b> menu, click <b>New Slide</b>, or press CTRL+M.
+2. Click a layout, and then click <b>OK</b>. The slide is added after the one you see.
+To give a slide another layout later, click <b>Slide Layout</b> on the <b>Format</b> menu.
+! To make a copy of a slide, click <b>Duplicate Slide</b> on the <b>Insert</b> menu. To remove a slide, click <b>Delete Slide</b> on the <b>Edit</b> menu.
+[order.htm]
+@ order.htm | Change the order of slides | Slide Sorter view; slides, moving; order of slides
+1. On the <b>View</b> menu, click <b>Slide Sorter</b>.
+2. Drag a slide to its new place.
+3. To work on a slide again, double-click it.
+@ fromfile.htm | Insert slides from another presentation or an outline | slides from files; outlines, inserting; presentations, combining
+1. Go to the slide after which the new slides are to be.
+2. On the <b>Insert</b> menu, click <b>Slides from Files</b> or <b>Slides from Outline</b>.
+3. Choose the file, and then choose the slides.
+@ views.htm | Use the views | views; Normal view; Notes Page view; notes; Slide Sorter view
+The buttons are at the lower left of the window, and the commands on the <b>View</b> menu.
+* <b>Normal</b>: work on one slide. Type notes for the speaker below it.
+* <b>Slide Sorter</b>: see all slides as small pictures.
+* <b>Notes Page</b>: see a slide together with its notes, as they are printed.
+* <b>Slide Show</b>: show the slides on the whole screen.
+%common 1
+@@ Text
+@ text.htm | Type and format text on a slide | text, entering; text boxes; fonts; line spacing; alignment
+1. Click a box that says <b>Click to add title</b> or <b>Click to add text</b>, and then type.
+2. To put text anywhere else, click <b>Text Box</b> on the <b>Insert</b> menu, and then drag on the slide.
+3. To change the look, select the text, and then use the Formatting toolbar, or <b>Font</b>, <b>Alignment</b>, and <b>Line Spacing</b> on the <b>Format</b> menu.
+[bullets.htm]
+@ bullets.htm | Change bullets and numbering | bullets; numbered lists; lists
+1. Click in the text, or select several lines.
+2. On the <b>Format</b> menu, click <b>Bullets and Numbering</b>.
+3. Click a bullet or a way of numbering, and then click <b>OK</b>.
+! To move a line one level to the right, press TAB at its beginning. To move it back, press SHIFT+TAB.
+@ headerfooter.htm | Put the date, a slide number, or a footer on slides | headers; footers; slide numbers; date and time
+1. On the <b>View</b> menu, click <b>Header and Footer</b>.
+2. Choose what is to appear on slides, or on notes and handouts.
+3. Click <b>Apply</b> for this slide, or <b>Apply to All</b>.
+@@ Design
+@ design.htm | Change the design of a presentation | design templates; color schemes; backgrounds; Apply Design Template command
+* To use a finished design, click <b>Apply Design Template</b> on the <b>Format</b> menu, and then double-click a design.
+* To change the colors, click <b>Slide Color Scheme</b> on the <b>Format</b> menu.
+* To change what is behind the text, click <b>Background</b> on the <b>Format</b> menu.
+[master.htm]
+@ master.htm | Change all slides at once | slide master; masters; logos on every slide
+What you change on the master changes on all slides that use it, for example the font of the titles, or a picture that is to appear on each slide.
+1. On the <b>View</b> menu, point to <b>Master</b>, and then click <b>Slide Master</b>.
+2. Make the changes.
+3. To go back, click <b>Normal</b> on the <b>View</b> menu.
+@ colors.htm | Change the color and lines of an object | colors; lines; fill effects; AutoShapes; objects, formatting; transparent colors
+1. Click the object.
+2. On the <b>Format</b> menu, click <b>Colors and Lines</b>.
+3. Choose a color for the inside and for the line. For patterns, pictures, and colors that blend, click <b>Fill Effects</b> in the list of colors.
+4. Click <b>OK</b>.
+! To draw a shape, click it on the Drawing toolbar, and then drag on the slide.
+@@ Tables and Charts
+@ table.htm | Put a table or a chart on a slide | tables; charts; organization charts
+* On the <b>Insert</b> menu, click <b>Table</b>, type the number of columns and rows, and then click <b>OK</b>.
+* On the <b>Insert</b> menu, click <b>Chart</b>. To change the numbers, double-click the chart.
+! Slide layouts with a table or a chart have a place for it already.
+[newslide.htm]
+%common 2
+@@ Sounds, Movies, and Animation
+@ sound.htm | Add a sound or a movie | sounds; music; movies; video; recording sounds; Clip Gallery
+1. Go to the slide.
+2. On the <b>Insert</b> menu, point to <b>Movies and Sounds</b>, and then click what you want to add.
+3. When you are asked, say whether it is to play automatically, or when you click it.
+To record your own voice, click <b>Record Sound</b> on the same menu.
+@ animation.htm | Animate text and objects | animation; effects; Custom Animation; Preset Animation; order of animation
+1. Go to the slide.
+2. On the <b>Slide Show</b> menu, click <b>Custom Animation</b>.
+3. Select the check box next to each object that is to move. Choose the effect on the <b>Effects</b> tab, and the order on the <b>Order & Timing</b> tab.
+4. To see it, click <b>Preview</b>. Then click <b>OK</b>.
+! For a quick effect, select the object, and then point to <b>Preset Animation</b> on the <b>Slide Show</b> menu.
+[transition.htm]
+@ transition.htm | Choose how one slide changes to the next | slide transitions; transitions; automatic slide shows
+1. On the <b>Slide Show</b> menu, click <b>Slide Transition</b>.
+2. Click an effect and a speed. Under <b>Advance</b>, choose whether the next slide comes at a click or after some seconds.
+3. Click <b>Apply</b> for this slide, or <b>Apply to All</b>.
+@ action.htm | Jump to a slide, a file, or a Web page during a show | action buttons; Action Settings; hyperlinks in slide shows
+1. Select the text or the object, or draw a button from <b>Action Buttons</b> on the <b>Slide Show</b> menu.
+2. On the <b>Slide Show</b> menu, click <b>Action Settings</b>.
+3. Click <b>Hyperlink to</b>, choose where to go, and then click <b>OK</b>.
+@@ Showing and Printing
+@ show.htm | Run a slide show | slide shows, running; showing slides; presenting; drawing during a slide show
+1. On the <b>Slide Show</b> menu, click <b>View Show</b>, or press F5.
+2. To go on, click, or press SPACEBAR, ENTER, or PAGE DOWN. To go back, press PAGE UP or BACKSPACE.
+3. To go to a certain slide, type its number and press ENTER.
+4. To end the show, press ESC.
+! Right-click during a show for more commands, for example to draw on a slide with a pen.
+[setup.htm]
+@ setup.htm | Set up a slide show | Set Up Show command; rehearsing; custom shows; hiding slides; kiosk
+* To show only some slides, or to have the show run without end, click <b>Set Up Show</b> on the <b>Slide Show</b> menu.
+* To measure how long you talk about each slide, click <b>Rehearse Timings</b>.
+* To leave a slide out of the show, go to it, and then click <b>Hide Slide</b>.
+* To make a show of chosen slides in an order of its own, click <b>Custom Shows</b>.
+@ print.htm | Print slides, handouts, and notes | printing slides; handouts; notes, printing; copies, printing
+1. On the <b>File</b> menu, click <b>Print</b>.
+2. In the <b>Print what</b> box, click <b>Slides</b>, <b>Handouts</b>, <b>Notes Pages</b>, or <b>Outline View</b>. For handouts, choose how many slides are on a page.
+3. Choose the slides and the number of copies, and then click <b>OK</b>.
+@ packandgo.htm | Show a presentation on another computer | Pack and Go; other computers, showing presentations on
+1. Save the presentation.
+2. On the <b>File</b> menu, click <b>Pack and Go</b>, and follow the steps.
+! If the other computer does not have the fonts of your presentation, the text can look different. Look through the slides there before you show them.
+%common 3
+@ keys.htm | Shortcut keys | shortcut keys; keyboard shortcuts; function keys
+{keys}
+%common 4

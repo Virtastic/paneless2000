@@ -1,0 +1,11 @@
+DIALOG 0,0 217x164 style=80c800c0 title='Internet Connection Sharing Service' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   54x8    style=50020000 ex=00000000 '&Name of service:'
+  EDIT               id=1552     7,  17  203x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535    7,  37   66x8    style=50020000 ex=00000000 '&Service port number:'
+  EDIT               id=1553     7,  47  203x14   style=50812080 ex=00000000 ''
+  BUTTON             id=1554   105,  64   30x10   style=50000009 ex=00000000 '&TCP'
+  BUTTON             id=1555   160,  64   31x10   style=50000009 ex=00000000 '&UDP'
+  STATIC             id=65535    7,  77  178x8    style=50020000 ex=00000000 'Na&me or address of server computer on private network:'
+  EDIT               id=1556     7,  87  203x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1      105, 143   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      160, 143   50x14   style=50010000 ex=00000000 'Cancel'

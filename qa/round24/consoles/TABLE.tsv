@@ -1,0 +1,35 @@
+function	state	proof
+Data Sources (ODBC)	works	unixODBC behind odbcad32's own windows: User, System (password every time) and File DSN added, configured, removed and read back with odbcinst/isql; SQL Server wizard with its connection test against tests/tds-server.py; drivers for SQL Server, Access (.mdb, reading) and SQLite; Tracing writes a log, Connection Pooling stored and used; helper tests/odbc-helper.py 25 of 25; kept after a restart; compare-odbc.png. Windows programs in Wine see the sources; ADO in Wine connects, but its recordsets fail (Wine's msado15)
+Administrative Tools folder	partial	Data Sources (ODBC) added, opened by double click. Out on purpose: Telnet Server Administration (owner: no telnet server), Component Services (no COM+)
+Component Services, dcomcnfg	partial	dcomcnfg shows the DCOM applications of Wine's registry and their General page, look only (Default Properties greyed); COM+ applications, packages and distributed transactions do not exist here, so no Component Services console
+Telnet Server Administration	missing	stays out: the owner decided that no telnet server runs here
+wmimgmt.msc	works	opened from Start > Run, 1x and 2x: WMI Control
+ntmsmgr.msc	works	opened from Start > Run, 1x and 2x, see Removable Storage
+ntmsoprq.msc	works	opened from Start > Run: Operator Requests; the list is empty because nothing here asks an operator
+comexp.msc	impossible	no COM+ in the system or in Wine; nothing real could be shown
+WMI Control	partial	node in Computer Management in the original's place (compare-compmgmt.png) and own console; General shows the real computer, processor, system and release; Logging, Backup/Restore, Security and Advanced are greyed: there is no repository
+Removable Storage (30 help pages)	partial	media pools, library, drive, media, side with all Properties from the real drives; Mount and Eject really mount and open the drive (disc in the test machine), list follows by itself, Work Queue with items. Greyed: Create Media Pool, Clean, Prepare, Enable and Disable, options: no tape library and no media database. Drives with one slot only
+secedit, gpresult, sfc	works	secedit /export, /validate, /analyze (log and database shared with the console), /configure with password (minimum password length read back in PAM's settings), /refreshpolicy; sfc /scannow, see sfc
+sfc	works	/usr/bin/isql broken on purpose: found as C:\WINNT\system32\isql, password, package put back in the installed version, file identical again. Names no file itself: the helper takes no names. Other switches of the original answer that they are not available
+syskey	partial	window of syskey.exe; shows whether the disk is encrypted (LUKS), look only: that is chosen in Setup; seen on an unencrypted machine only
+net name /add, net send	works	tests/messenger.sh, all PASS: between two addresses, to a user, computer, added name, /domain and /users; a stopped service receives nothing; control characters and too long texts cut; system accounts get nothing; message box with sender and address; Send Console Message in Computer Management
+gpedit faxserv ciadv ntmsmgr wmimgmt comexp .msc	partial	all open from Start > Run except comexp (no COM+)
+irprops.cpl, odbccp32.cpl, fax.cpl	partial	odbccp32.cpl opens Data Sources; irprops.cpl needs an infrared port
+accwiz winchat conf dialer progman packager syskey setup	partial	syskey opens; winchat stays out: NetDDE does not exist here, NetMeeting has Chat
+Audit files and folders; halt when the log is full	partial	tests/audit.sh, all PASS: success and failure of opening, writing, deleting, attributes, permissions and owner as Security Log events 560, 562, 564 with user and program; off until an entry and Audit object access are set. The halt stays out: a full log must never stop the computer
+Advanced: Auditing	works	page and Auditing Entry from aclui.dll's templates, compare-auditing.png; inheritance, copy or remove, reset of child objects; stored with password; administrators only
+Audit Policy	works	"Audit object access" can be changed (password) and is what the kernel's rules follow; the others as before
+User Rights Assignment	works	"Force shutdown from a remote system" can be changed (password); the others stay look only
+Domain, remote shutdown	works	tests/remote-shutdown.sh, no FAIL: rpcclient and our own window to the test machine over SMB; without the right "Access is denied"; the box System Shutdown counts down with sender and text, can be aborted; nothing listens before the right is given. Domain names are accepted in the list; not tried in a real domain, nor "Always" (force)
+Security Templates, Security Configuration and Analysis	partial	as before; secedit uses the same database and templates
+Disk images (write an ISO or a raw image)	n/a	Windows 2000 had no such function (diskcopy, diskettes only): not built, as the instructions say
+Who may do what (polkit)	partial	one right can be given, see User Rights Assignment; the others look only: giving them would weaken a protection
+Trace Logs	impossible	ETW's kernel events have no counterpart that Performance could read
+Dynamic disks, volumes over several disks (24 help pages)	missing	a Pixelbook has one disk; turning a disk into LVM in place risks data
+LVM, RAID, encryption of a disk	missing	the same reason; opening an encrypted disk works
+Driver Verifier	missing	for authors of drivers; it can stop the computer
+Emergency Repair Disk	greyed	no registry hives and no NT boot files to save
+Recovery Console	partial	as before: F8 modes and the set-up stick
+Memory dump	greyed	the owner's decision
+Statistics over days (sysstat)	missing	its files are not Performance's log format
+dxdiag: Network page, Test DirectPlay	missing	no counterpart of DirectPlay
