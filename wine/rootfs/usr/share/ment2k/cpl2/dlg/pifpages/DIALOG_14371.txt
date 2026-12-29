@@ -1,0 +1,12 @@
+DIALOG 0,0 227x200 style=90c000c8 title='Screen' font=MS Shell Dlg 8
+  BUTTON             id=14461    7,   7  213x44   style=50000007 ex=00000000 'Usage'
+  BUTTON             id=14463   13,  21   50x9    style=50000009 ex=00000000 '&Full-screen'
+  BUTTON             id=14462   13,  34   50x9    style=50000009 ex=00000000 '&Window'
+  STATIC             id=14465  115,  21   33x9    style=50020000 ex=00000000 'Initial si&ze:'
+  COMBOBOX           id=14466  151,  19   50x80   style=50010003 ex=00000000 ''
+  BUTTON             id=14467    7,  55  213x32   style=50000007 ex=00000000 'Window'
+  BUTTON             id=14469   13,  69  118x9    style=50010003 ex=00000000 '&Restore settings at startup'
+  BUTTON             id=14470    7,  91  213x44   style=50000007 ex=00000000 'Performance'
+  BUTTON             id=14471   13, 105  118x9    style=50010003 ex=00000000 'Fast ROM &emulation'
+  BUTTON             id=14472   13, 118  118x9    style=50010003 ex=00000000 'Dynamic &memory allocation'
+  STATIC             id=14560    7,  11  213x28   style=40020000 ex=00000000 'Properties not supported in MS-DOS mode are not available. For more information, click the Advanced button on the Program tab.'

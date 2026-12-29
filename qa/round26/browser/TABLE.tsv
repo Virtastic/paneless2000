@@ -1,0 +1,15 @@
+# function	state	proof
+Security, Content, Connections, Programs, Advanced	partial	Restore Defaults and OK with the browser closed: read back from the browser after its start. ALT text, page hit pings, script errors, friendly errors tried live; the rest without a counterpart is grey; caret browsing only read back as a setting. compare-security.png, compare-advanced.png, 1x and 2x
+Default applications: browser, mail	works	Outlook Express, Options > General: another program set as default for mail and news, Make Default pressed, gio mime and helpers.rc read back
+Internet Explorer: Content Advisor, Profile Assistant	partial	Content Advisor works as a list of approved and disapproved sites; ratings left out; Profile Assistant opens the Address Book. Sites blocked and opened, wrong password, cancelled administrator question, power cut during writing. windows-content-advisor.png
+Internet Explorer: proxy, security zones, cache, AutoComplete	works	zones: scripts, cookies, objects and downloads blocked for listed sites and their subdomains, also after a restart; Local intranet dialog not tried
+Outlook Express: menus and 19 windows	works	folder menu, handler lines, logs, news commands tried in the test machine with own test servers, no real account
++programs: Internet Explorer: Text Size	works	kept after F5, link, other site and restart (read from the browser)
++programs: Internet Explorer: title during Refresh	works	title read every 15 ms while the page loads again
++programs: Internet Explorer: Send > Page By E-mail, Mail and News > Send Page	works	message with picture received by the test server; with Outlook Express closed and an account present not tried
++programs: Internet Explorer: Send > Shortcut to Desktop	works	icon on the desktop opens the page
++programs: Outlook Express: Subscribe, Unsubscribe, Cancel Message, ROT13	works	Unsubscribe read back from the newsrc file, cancel article received by the test server, foreign articles grey; Subscribe only seen as grey in a subscribed group; ROT13 result read
++programs: Outlook Express: newsgroup names in full	works	picture of the folder list
++programs: Outlook Express: troubleshooting logs	works	Pop3, Smtp, InetNews, Imap4 written, for the user only; the test password is in none of them
++programs: Outlook Express: news: and mailto: links	works	both opened with Outlook Express closed
++programs: Outlook Express: meeting invitations	partial	Accept, Tentative, Decline: one right answer each at the test server; own window; offline: Outbox, sent later; cancelled, published, not on the list. A failed answer is not kept; Details is Thunderbird's window; encrypted not tried. windows-invitation-news.png

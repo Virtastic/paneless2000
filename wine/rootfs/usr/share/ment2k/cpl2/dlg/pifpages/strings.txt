@@ -1,0 +1,14 @@
+ 4148 Normal window
+ 4149 Minimized
+ 4150 Maximized
+ 9808 None
+ 9810 Auto
+ 9812 C:\WINDOWS> dir\nDirectory of C:\WINDOWS\nSYSTEM       <DIR>     03-01-95\nWIN      COM    22,087 03-01-95\nWIN      INI    11,728 03-01-95\nWELCOME  EXE    19,539 03-01-95\n
+ 9815 Cannot update the properties for this program. The shortcut or .pif may be read-only, or another program may be modifying them.\nClose all copies of this program, and then try again.
+ 9819 The specified value for Conventional Memory is invalid.\nSpecify Auto or a value from %u to %u.
+ 9820 The specified value for Expanded (EMS) Memory is invalid.\nSpecify Auto or a value from %u to %u.
+ 9821 The specified value for Extended (XMS) Memory is invalid.\nSpecify Auto or a value from %u to %u.
+ 9829 Default
+ 9830 25 lines
+ 9831 43 lines
+ 9832 50 lines

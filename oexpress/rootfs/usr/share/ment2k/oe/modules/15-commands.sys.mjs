@@ -80,8 +80,7 @@ export function init(OE) {
   const withAccount = cmd => win => { if (OE.needAccount(win)) go(win, cmd, cmd == "cmd_forwardAttachment" ? undefined : other(win)); };
   for (const [id, cmd] of [["message.reply", "cmd_replySender"], ["message.replyall", "cmd_replyall"], ["message.replygroup", "cmd_replyGroup"],
     ["message.forward", "cmd_forwardInline"], ["message.forwardattach", "cmd_forwardAttachment"]])
-    reg(id, withAccount(cmd), win => (hasIdentity() ? can(win, cmd) : hdrs(win).length == 1 && !cmd.includes("Group")), cmd.includes("Group") ? { hidden: notNews } : undefined);
-  for (const id of ["news.cancel", "message.rot13"]) if (!OE.has(id)) reg(id, () => {}, () => false, { hidden: notNews });
+    reg(id, withAccount(cmd), win => hdrs(win).length > 0 && (hasIdentity() ? can(win, cmd) : hdrs(win).length == 1 && !cmd.includes("Group")), cmd.includes("Group") ? { hidden: notNews } : undefined);
 
   // ---- delete, move, copy
   reg("message.delete", win => {
@@ -152,7 +151,6 @@ export function init(OE) {
 
   // ---- folders
   const canEdit = f => !!f && !f.isServer && f.canRename;
-  reg("folder.open", win => {}, () => true);
   if (!OE.has("folder.new")) reg("folder.new", win => ctx(win).a3.folderPane.newFolder(folder(win) || S.MailServices.accounts.localFoldersServer.rootFolder), win => !!ctx(win).a3);
   reg("folder.rename", win => {
     const a = ctx(win).a3, f = folder(win), v = { value: f.localizedName, text: "&Name:", title: "Rename Folder" };
@@ -169,6 +167,7 @@ export function init(OE) {
   }, win => !!ctx(win).a3 && OE.has("folder.choose") && canEdit(folder(win)));
   reg("folder.delete", win => {                                  // Thunderbird asks; its wording comes from locale/*.properties
     const f = folder(win);
+    if (f.server.type == "nntp" && OE.leaveGroup) return OE.leaveGroup(win);      // a newsgroup is not deleted, one unsubscribes from it
     if (!f.deletable) { OE.messageBox(win, { text: "This is a special folder and cannot be deleted.", icon: "error" }); return; }
     ctx(win).a3.folderPane.deleteFolder(f);
   }, win => !!ctx(win).a3 && !!folder(win) && !folder(win).isServer);

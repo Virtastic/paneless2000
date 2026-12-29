@@ -29,9 +29,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | [Control Panel](#controlpanel) | 153 | 16 | 4 | 3 | 1 | 0 |
 | [Administrative Tools](#consoles) | 177 | 13 | 10 | 0 | 6 | 4 |
 | [Explorer, network and sharing](#shellnet) | 131 | 7 | 9 | 4 | 6 | 3 |
-| [Programs and accessories](#programs) | 308 | 18 | 9 | 1 | 3 | 3 |
-| [Command Prompt](#cmdline) | 117 | 9 | 0 | 0 | 0 | 2 |
-| **All** | **904** | **63** | **32** | **8** | **16** | **12** |
+| [Programs and accessories](#programs) | 316 | 20 | 8 | 1 | 3 | 3 |
+| [Command Prompt](#cmdline) | 120 | 9 | 0 | 0 | 0 | 1 |
+| **All** | **922** | **66** | **31** | **9** | **16** | **11** |
 
 <a id="controlpanel"></a>
 
@@ -621,7 +621,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Programs and accessories
 
 <details>
-<summary><b>342 functions</b></summary>
+<summary><b>351 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -685,7 +685,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Internet Explorer: Work Offline | File | Firefox | yes |
 | Internet Explorer: Synchronize, Show Related Links, Tip of the Day | Tools, View |  | partly |
 | Internet Explorer: Organize Favorites, Import and Export | Favorites, File | Firefox | yes |
-| Internet Explorer: Content Advisor, Profile Assistant | Internet Options > Content |  | greyed out |
+| Internet Explorer: Content Advisor, Profile Assistant | Internet Options > Content |  | partly |
 | Internet Explorer: proxy, security zones, cache, AutoComplete | Internet Options | Firefox settings | yes |
 | HyperTerminal: serial line, TCP/IP, files both ways, capture | HyperTerminal | own program | yes |
 | HyperTerminal: phone calls, wait for a call | Call | needs a modem | yes |
@@ -967,6 +967,15 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Excel: Chart > 3-D View |  |  | yes |
 | Excel: X Error Bars page of a scatter or bubble chart |  |  | yes |
 | Outlook Express, daily security update |  |  | yes |
+| Internet Explorer: Text Size |  |  | yes |
+| Internet Explorer: title during Refresh |  |  | yes |
+| Internet Explorer: Send > Page By E-mail, Mail and News > Send Page |  |  | yes |
+| Internet Explorer: Send > Shortcut to Desktop |  |  | yes |
+| Outlook Express: Subscribe, Unsubscribe, Cancel Message, ROT13 |  |  | yes |
+| Outlook Express: newsgroup names in full |  |  | yes |
+| Outlook Express: troubleshooting logs |  |  | yes |
+| Outlook Express: news: and mailto: links |  |  | yes |
+| Outlook Express: meeting invitations |  |  | partly |
 
 </details>
 
@@ -975,7 +984,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Command Prompt
 
 <details>
-<summary><b>128 functions</b></summary>
+<summary><b>130 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -1077,7 +1086,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | debug: D E F H L M N Q R S U W | Command Prompt, console program | own code | yes |
 | edit | Command Prompt, console program | Notepad | yes |
 | hostname, chcp, diskperf | Command Prompt, console program | system | yes |
-| append, fastopen, nlsfunc, setver, share, graftabl, graphics, forcedos, mem, exe2bin | Command Prompt, console program | texts | not possible |
+| append, fastopen, nlsfunc, setver, share, graftabl, graphics, forcedos, mem, exe2bin | Command Prompt, console program | texts | yes |
 | Programs by name, with or without .exe, with path, with %SystemRoot% | Start > Run, name typed | programs.txt | yes |
 | Arguments: notepad "C:\...\r&t file.txt", cmd /k ... | Start > Run, name typed | ment2k-startmenu | yes |
 | Console programs open a window | Start > Run, name typed | cmd /c NAME | yes |
@@ -1107,6 +1116,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | start priorities, /min /max /wait |  |  | yes |
 | grpconv and other names of Linux programs |  |  | yes |
 | drivers\etc and PATH |  |  | yes |
+| MS-DOS programs typed, in .BAT, start, start /wait, > &lt; \|, ERRORLEVEL |  |  | yes |
+| detection by file header; damaged and too big programs |  |  | yes |
 
 </details>
 

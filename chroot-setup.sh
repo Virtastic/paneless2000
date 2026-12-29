@@ -238,6 +238,7 @@ cp -a "$S/iefonts/rootfs/." /   # after logon-browser: replaces its ie5 toolbar 
 
 log "Internet Options: the Win2K Internet Properties sheet for Internet Explorer/Firefox (inetcpl/)"
 cp -a "$S/inetcpl/rootfs/." /
+chown root:root /usr/local/libexec/ment2k-advisor-helper /usr/share/polkit-1/actions/org.ment2k.advisor.policy; chmod 755 /usr/local/libexec/ment2k-advisor-helper /usr/lib/ment2k/ie-shortcut
 chmod 755 /usr/local/bin/ment2k-inetcpl
 python3 -m compileall -q /usr/lib/ment2k/inetcpl
 cat >> /etc/xdg/mimeapps.list <<'MIME'
@@ -865,6 +866,7 @@ PKG22=(
   xl2tpd strongswan-starter strongswan-swanctl libstrongswan-standard-plugins
   mdbtools python3-numpy                              # round 24, shell: .mdb files (ment2k-foreign), .xcf pictures (foreign/xcf.py)
   unixodbc odbcinst tdsodbc odbc-mdbtools libsqliteodbc # round 24, consoles: Data Sources (ODBC) with drivers for SQL Server, Access and SQLite; no service
+  dosbox-x                                            # round 26, dosbox: the MS-DOS machine behind wine/dosrun.py; dosview.so there is made for this version
   fcitx5-table-cangjie3 fcitx5-table-quick3 fcitx5-table-zhengma fcitx5-table-array30-large fcitx5-module-fullwidth fcitx5-module-chttrans
 )
 for p in "${PKG22[@]}"; do apt-get "${APT[@]}" install -y -qq --no-install-recommends "$p" >/dev/null || echo "  !! round22: package $p missing"; done

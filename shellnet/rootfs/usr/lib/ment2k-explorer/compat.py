@@ -76,8 +76,8 @@ def lnk_target(path):
         return None
 
 
-def program(it):
-    """the Windows program behind an item of Explorer, or None"""
+def program(it, kinds=('pe', 'win16')):
+    """the Windows program behind an item of Explorer, or None; kinds: what wine/dosrun.py calls it"""
     path = it.path
     if not path or it.is_dir:
         return None
@@ -86,20 +86,20 @@ def program(it):
             words = shlex.split((it.extra.get('exec') or '').replace('\\\\', '\\').replace('%%', '%'))
         except ValueError:
             return None
-        words = [w for w in words if re.search(r'(?i)\.(exe|com|scr|lnk)$', w)]
+        words = [w for w in words if re.search(r'(?i)\.(exe|com|pif|scr|lnk)$', w)]
         path = unix(words[0]) if words else None
     if path:
         path = os.path.realpath(path)
     if path and path.lower().endswith('.lnk'):
         path = lnk_target(path)
         path = os.path.realpath(path) if path else None
-    if not path or not re.search(r'(?i)\.(exe|com|scr)$', path) or not os.path.isfile(path):
+    if not path or not re.search(r'(?i)\.(exe|com|pif|scr)$', path) or not os.path.isfile(path):
         return None
     try:
         kind = subprocess.run([KIND, 'kind', path], capture_output=True, text=True, timeout=5).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return None
-    return path if kind in ('pe', 'win16') else None
+    return path if kind in kinds else None
 
 
 def noted():

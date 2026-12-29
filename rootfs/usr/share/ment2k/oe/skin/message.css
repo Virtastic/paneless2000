@@ -4,7 +4,7 @@
 #messagepaneboxwrapper, #messagepanebox { background: var(--face) !important; border: 0 !important; margin: 0 !important; min-width: 0 !important; }
 #messagepanebox { box-sizing: border-box; border: 1px solid !important; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow) !important; padding: 1px !important;
   background: linear-gradient(var(--dkshadow), var(--dkshadow)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--dkshadow), var(--dkshadow)) 0 0 / 1px 100% no-repeat, linear-gradient(var(--face), var(--face)) 100% 0 / 1px 100% no-repeat, linear-gradient(var(--face), var(--face)) 0 100% / 100% 1px no-repeat, #fff !important; }
-:root[oe-header-ok] :is(#msgHeaderView, #singleMessage), #imip-bar, #calendarInvitationDisplayContainer { display: none !important; }
+:root[oe-header-ok] :is(#msgHeaderView, #singleMessage), :root[oe-notices-ok] #imip-bar, #calendarInvitationDisplayContainer { display: none !important; }
 :root[oe-header-ok] :is(#attachmentView, #attachment-splitter) { display: none !important; }
 :root[oe-notices-ok] #mail-notification-top { visibility: collapse !important; height: 0 !important; min-height: 0 !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; }
 #messagepane { background: #fff !important; border: 0 !important; margin: 0 !important; }
@@ -30,6 +30,10 @@
 .oe-notice:hover { background: var(--sel); color: #fff; }
 .oe-notice > i { flex: none; width: 16px; height: 16px; margin-right: 6px; background: image-set(url("art/list.png") 1x, url("art/list@2.png") 2x) calc(var(--n, 39) * -16px) 0 no-repeat; } .oe-notice[data-value="draftMsgContent"] > i { --n: 27; }
 .oe-notice.warn > i { background: image-set(url("art/misc.png") 1x, url("art/misc@2.png") 2x) -112px 0 no-repeat; }
+/* a meeting request: the line with Accept, Tentative, Decline */
+.oe-notice.invite, .oe-notice.invite:hover { background: #ffffe1; color: #000; padding: 4px 6px; flex-wrap: wrap; } .oe-notice.invite > span { flex: 1 1 200px; margin-right: 6px; } .oe-notice.invite > i { --n: 9; }
+.oe-notice > button { appearance: none !important; flex: none !important; min-width: 75px !important; height: 23px !important; box-sizing: border-box !important; margin: 0 0 0 6px !important; padding: 0 8px !important; background: var(--face) !important; color: #000 !important; font: var(--oefont) !important; border: 1px solid !important; border-color: #fff #404040 #404040 #fff !important; border-radius: 0 !important; box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 var(--face) !important; outline: none !important; }
+.oe-notice > button:active:not(:disabled) { border-color: #404040 #fff #fff #404040 !important; box-shadow: inset 1px 1px 0 #808080 !important; } .oe-notice > button:disabled { color: #808080 !important; text-shadow: 1px 1px 0 #fff !important; } .oe-notice > button:focus-visible > span { outline: 1px dotted #000 !important; outline-offset: 1px !important; }
 #findToolbar { background: var(--face) !important; border-top: 1px solid var(--hilite) !important; }
 /* signed and encrypted: ribbon and padlock of msoeres.dll, "Security:" line, details (modules/82-security.sys.mjs) */
 .oe-secbtn { appearance: none !important; position: absolute !important; top: 3px !important; width: 30px !important; height: 30px !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;

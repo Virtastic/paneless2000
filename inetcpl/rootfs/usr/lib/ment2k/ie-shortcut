@@ -1,0 +1,15 @@
+#!/usr/bin/python3 -I
+"""ie-shortcut ADDRESS TITLE: Internet Explorer's File > Send > Shortcut to Desktop. Explorer's own code makes the shortcut and marks it as ours."""
+import subprocess
+import sys
+
+sys.path.insert(0, '/usr/lib/ment2k-explorer')
+import shortcuts  # noqa: E402
+from gi.repository import GLib  # noqa: E402
+
+desk = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or GLib.get_home_dir() + '/Desktop'
+try:
+    shortcuts.make(desk, sys.argv[1], sys.argv[2].strip() or None)
+except (GLib.Error, OSError) as e:
+    print(e, file=sys.stderr)
+    subprocess.run(['/usr/bin/zenity', '--error', '--title=Internet Explorer', '--text=The shortcut could not be created.'])

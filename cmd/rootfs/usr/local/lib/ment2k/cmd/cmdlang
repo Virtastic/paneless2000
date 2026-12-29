@@ -419,6 +419,19 @@ def words(s, delims=DELIM, quotes=False):
     return res
 
 
+def is_dos(path):
+    """an MS-DOS program by its header (wine/dosrun.py looks closer)"""
+    try:
+        with open(path, "rb") as f:
+            h = f.read(64)
+            if h[:2] not in (b"MZ", b"ZM"):
+                return path.lower().endswith((".com", ".pif"))
+            f.seek(int.from_bytes(h[60:64], "little"))
+            return f.read(2) not in (b"PE", b"NE")
+    except OSError:
+        return False
+
+
 # ---- the environment --------------------------------------------------------------------------------
 def quicker(pid, nice):
     """A higher priority for a process of this user, from the service that also gives it to the sound programs (rtkit: for whoever sits at
@@ -1480,7 +1493,7 @@ class Cmd:
                 err("The system cannot execute the specified program.")
                 return 1
             if what.lower().endswith((".exe", ".com", ".msi", ".lnk", ".pif", ".scr", ".vbs", ".vbe", ".js", ".jse", ".wsf")):
-                return self.external((["env", "MENT2K_BATCH=1"] if self.batch or not self.interactive else []) + [WINE, "cmd", what] + args)
+                return self.external((["env", "MENT2K_BATCH=1"] if self.batch or not self.interactive else []) + [WINE, "cmd", what] + args, not is_dos(what))
             return self.external([WINE, "open", what] + args)
         if kind == "folder":
             if os.path.isdir(what) and re.search(r"[\\/]$", name):
@@ -1604,14 +1617,19 @@ class Cmd:
             self.say_title(" - " + getattr(self, "typed", ""))
             sys.stdout.flush()
 
-    def external(self, argv):
+    def external(self, argv, echo=True):
         flush()
         tty = None if self.piped else term_state()
+        if tty and not echo:                                  # what is typed until the program looks for keys shows when it is read
+            import termios
+            termios.tcsetattr(0, termios.TCSADRAIN, tty[:3] + [tty[3] & ~termios.ECHO] + tty[4:])
         self.say_command()
         pid = os.fork()
         if pid == 0:
             for s in (signal.SIGINT, signal.SIGQUIT, signal.SIGPIPE, signal.SIGTSTP):
                 signal.signal(s, signal.SIG_DFL)
+            if WINE in argv[:3]:                               # its window comes up in front, as in detached()
+                os.environ["DESKTOP_STARTUP_ID"] = "cmd-%d_TIME%d" % (os.getpid(), int(self.clock * 1000) & 0xFFFFFFFF)
             try:
                 os.execve(argv[0] if "/" in argv[0] else shutil.which(argv[0]) or argv[0], argv, os.environ)
             except OSError as e:
@@ -2725,10 +2743,24 @@ class Editor:
         while b:
             b = b[os.write(1, b):]
 
+    early = b""
+
+    def typed_before(self):
+        """One byte of what was typed while an MS-DOS program ran that did not read it (wine/dosrun.py leaves it here), or nothing"""
+        try:
+            f = os.path.join(os.environ["XDG_RUNTIME_DIR"], "ment2k-typed-%d" % os.getpgrp())
+            with open(f, "rb") as h:
+                self.early += h.read(4096)
+            os.unlink(f)
+        except (OSError, KeyError):
+            pass
+        b, self.early = self.early[:1], self.early[1:]
+        return b
+
     def key(self):
         """-> a character, or the name of a key in a tuple"""
         while True:
-            b = os.read(0, 1)
+            b = self.typed_before() or os.read(0, 1)
             if not b:
                 raise EOFError
             if b == b"\x1b":
@@ -2748,7 +2780,7 @@ class Editor:
                 continue
             n = 3 if b[0] >= 0xF0 else 2 if b[0] >= 0xE0 else 1 if b[0] >= 0xC0 else 0
             for _ in range(n):
-                b += os.read(0, 1)
+                b += self.typed_before() or os.read(0, 1)
             return b.decode("utf-8", "surrogateescape")
 
     def read(self, prompt):

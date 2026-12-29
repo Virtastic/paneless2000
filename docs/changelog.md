@@ -21,6 +21,10 @@ All tests ran in virtual machines.
 - **Properties > Summary** can be changed: title, subject, author and more, kept in Office documents, pictures and MP3 files, and beside every other file. Libraries and programs show their version.
 - **Search** finds words inside Word, Excel, PDF and rich text files, and files that are newer than the index; "Search slow files" works.
 - **File types:** 77 more types have Windows' names; `.ht`, `.nfo`, `.theme`, `.fon`, `.evt`, `.bkf` and `.scf` open with the right program. "Hide protected operating system files" works.
+- **MS-DOS programs** start by themselves, as in Windows 2000: typed in the Command Prompt they run in the same window (also with `>`, `|` and in batch files), by double-click or Start > Run in a window of their own. Their Properties have the pages Program, Font, Memory, Screen and Misc. DOSBox-X does the work out of sight. 16-bit Windows programs go to Wine.
+- **Windows programs** started from the Command Prompt open in front (until release 22 they opened behind it).
+- **Internet Explorer:** security zones work (Restricted sites run no scripts, set no cookies, download nothing), Text Size stays, Send Page sends the page, Content Advisor blocks or allows sites with a supervisor password.
+- **Outlook Express:** meeting invitations can be accepted or declined, "default Mail handler" is asked of the system, Unsubscribe and ROT13 work, logs are written.
 - **Command Prompt:** `assoc` and `ftype` change file types; `reg`, `net use /persistent`, `net user /times` and `/scriptpath`, `net time /setsntp`, `net config server`,
   `sfc /scanonce`, `netsh interface` and the priorities of `start` do what they say. The files in `C:\WINNT\system32\drivers\etc` can be saved from Notepad and `edit` with the password.
 

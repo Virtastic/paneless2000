@@ -1,0 +1,438 @@
+:CONFIGFILE_INTRO
+# This is the configuration file for MS-DOS %s. (Please use the latest version of MS-DOS)
+# Lines starting with a # are comment lines and are ignored by MS-DOS.
+# They are used to (briefly) document the effect of each option.
+# To write out ALL options, use command 'config -all' with -wc or -writeconf options.
+
+.
+:CONFIG_ADVANCED_OPTION
+Advanced options (see full configuration reference file [MS-DOS.full.conf] for more details)
+.
+:CONFIG_TOOL
+MS-DOS Configuration Tool
+.
+:LOGGING_OUTPUT
+MS-DOS logging output
+.
+:INTRO_MESSAGE
+Welcome to MS-DOS, a free and complete DOS emulation package.
+MS-DOS creates a DOS shell which looks like the plain DOS.
+You can also run Windows 3.x and 9x/Me inside the DOS machine.
+.
+:PROGRAM_CONFIG_CONFDIR
+MS-DOS %s user configuration directory: 
+%s
+
+
+.
+:PROGRAM_CONFIG_WORKDIR
+MS-DOS's working directory: 
+%s
+
+
+.
+:PROGRAM_CONFIG_USAGE
+The MS-DOS command-line configuration utility. Supported options:
+-wc (or -writeconf) without parameter: Writes to primary loaded config file.
+-wc (or -writeconf) with filename: Writes file to the config directory.
+-wl (or -writelang) with filename: Writes the current language strings.
+-ln (or -langname) Displays (without arguments) or specifies the language name.
+-wcp [filename] Writes file to program directory (MS-DOS or filename).
+-wcd Writes to the default config file in the config directory.
+-all, -mod Use with -wc, -wcp, or -wcd to write ALL or only modified options.
+-wcboot, -wcpboot, or -wcdboot will reboot MS-DOS after writing the file.
+-bootconf (or -bc) reboots with specified config file (or primary loaded file).
+-norem Use this with -wc, -wcp, or -wcd to not write config option remarks.
+-l Lists MS-DOS's configuration parameters.
+-h, -help, -? Shows this help; add the word "sections" for a list of sections.
+-h, -help, -? section / property Shows info on a specific section or property.
+-axclear Clears the [autoexec] section.
+-axadd [line] Adds a line to the [autoexec] section.
+-axtype Prints the content of the [autoexec] section.
+-avistart, -avistop Starts or stops AVI recording.
+-securemode Enables secure mode where features like mounting will be disabled.
+-startmapper Starts the MS-DOS mapper editor.
+-gui Starts the graphical configuration tool.
+-get "section property" returns the value of the property (also to %%CONFIG%%).
+-set (-setf for force) "section property=value" sets the value of the property.
+
+.
+:PROGRAM_CONFIG_HLP_SECTLIST
+MS-DOS configuration contains the following sections:
+
+
+.
+:PROGRAM_CONFIG_PRINT_STARTUP
+
+MS-DOS was started with the following command line parameters:
+%s
+
+.
+:PROGRAM_MOUNT_USAGE
+Mounts directories or drives in the host system as MS-DOS drives.
+Usage: ←[34;1m←[32;1mMOUNT←[0m ←[37;1mdrive←[0m ←[36;1mlocal_directory←[0m [option]←[0m
+ ←[37;1mdrive←[0m            Drive letter where the directory or drive will be mounted.
+ ←[36;1mlocal_directory←[0m  Local directory or drive in the host system to be mounted.
+ [option]         Option(s) for mounting. The following options are accepted:
+ -t               Specify the drive type the mounted drive to behave as.
+                  Supported drive type: dir, floppy, cdrom, overlay
+ (Note that 'overlay' redirects writes for mounted drive to another directory)
+ -label [name]    Set the volume label name of the drive (all upper case).
+ -nl              Use next available drive letter if the drive is mounted.
+ -ro              Mount the drive in read-only mode.
+ -pr              Specify the path is relative to the config file location.
+ -cd              Generate a list of local CD drive's "drive #" values.
+ -usecd [drive #] For direct hardware emulation such as audio playback.
+ -ioctl           Use lowest level hardware access (following -usecd option).
+ -aspi            Use the installed ASPI layer (following -usecd option).
+ -freesize [size] Specify the free disk space of drive in MB (KB for floppies).
+ -nocachedir      Enable real-time update and do not cache the drive.
+ -z drive         Move virtual drive Z: to a different letter.
+ -o               Report the drive as: local, remote.
+ -q               Quiet mode (no message output).
+ -u               Unmount the drive.
+ ←[32;1m-examples        Show some usage examples.←[0m
+Type MOUNT with no parameters to display a list of mounted drives.
+.
+:PROGRAM_MOUNT_EXAMPLE
+A basic example of MOUNT command:
+
+←[32;1mMOUNT c %s←[0m
+
+This makes the directory %s act as the C: drive inside MS-DOS.
+The directory has to exist in the host system. If the directory contains
+space(s), be sure to properly quote the directory with double quotes,
+e.g. %s
+
+Some other usage examples of MOUNT:
+
+←[32;1mMOUNT←[0m                            - list all mounted drives
+←[32;1mMOUNT -cd←[0m                        - list all local CD drives
+←[32;1mMOUNT d %s←[0m            - mount the D: drive to the directory
+←[32;1mMOUNT c %s -t cdrom←[0m      - mount the C: drive as a CD-ROM drive
+←[32;1mMOUNT c %s -ro←[0m           - mount the C: drive in read-only mode
+←[32;1mMOUNT c %s -label TEST←[0m   - mount the C: drive with the label TEST
+←[32;1mMOUNT c %s -nocachedir ←[0m  - mount C: without caching the drive
+←[32;1mMOUNT c %s -freesize 128←[0m - mount C: with 128MB free disk space
+←[32;1mMOUNT c %s -u←[0m            - force mount C: drive even if it's mounted
+←[32;1mMOUNT c %s -t overlay←[0m  - mount C: with overlay directory on top
+←[32;1mMOUNT c -u←[0m                       - unmount the C: drive
+
+.
+:PROGRAM_INTRO
+←[2J←[32;1mWelcome to MS-DOS←[0m, an open-source x86 emulator with sound and graphics.
+MS-DOS creates a shell for you which looks just like the plain DOS.
+
+←[31;1mMS-DOS will stop/exit without a warning if an error occurred!←[0m
+
+
+
+.
+:PROGRAM_INTRO_MENU_UP
+MS-DOS Introduction
+.
+:PROGRAM_INTRO_MENU_BASIC_HELP
+
+←[1m   ←[1m←[KMOUNT allows you to connect real hardware to MS-DOS's emulated PC.←[0m
+
+.
+:PROGRAM_INTRO_MENU_CDROM_HELP
+
+←[1m   ←[1m←[KTo mount your CD-ROM in MS-DOS, you need to specify additional options
+   when mounting the CD-ROM.←[0m
+
+.
+:PROGRAM_INTRO_MENU_USAGE_HELP
+
+←[1m   ←[1m←[KAn overview of the command line options you can give to MS-DOS.←[0m
+
+.
+:PROGRAM_INTRO_MENU_INFO_HELP
+
+←[1m   ←[1m←[KHow to get more information about MS-DOS.←[0m
+
+.
+:PROGRAM_INTRO_USAGE_TOP
+←[2J←[32;1mAn overview of the command line options you can give to MS-DOS.←[0m
+Windows users must open cmd.exe or edit the shortcut to MS-DOS for this.
+
+MS-DOS [name] [-exit] [-version] [-fastlaunch] [-fullscreen]
+         [-conf congfigfile] [-lang languagefile] [-machine machinetype]
+         [-startmapper] [-noautoexec] [-scaler scaler | -forcescaler scaler]
+         [-o options] [-c command] [-set <section property=value>]
+
+
+.
+:PROGRAM_INTRO_USAGE_1
+←[33;1m  name←[0m
+○If name is a directory it will mount that as the C: drive.
+○If name is an executable it will mount the directory of name
+○as the C: drive and execute name.
+
+←[33;1m  -exit←[0m
+○MS-DOS will close itself when the DOS application name ends.
+
+←[33;1m  -version←[0m
+○Outputs version information and exit. Useful for frontends.
+
+←[33;1m  -fastlaunch←[0m
+○Enables fast launch mode (skip BIOS logo and welcome banner).
+
+←[33;1m  -fullscreen←[0m
+○Starts MS-DOS in fullscreen mode.
+
+.
+:PROGRAM_INTRO_USAGE_2
+←[33;1m  -conf←[0m configfile
+○Start MS-DOS with the options specified in configfile.
+○See the documentation for more details.
+
+←[33;1m  -lang←[0m languagefile
+○Start MS-DOS using the language specified in languagefile.
+
+←[33;1m  -startmapper←[0m
+○Enter the keymapper directly on startup. Useful for people with
+○keyboard problems.
+
+←[33;1m  -machine←[0m machinetype
+○Setup MS-DOS to emulate a specific type of machine. Valid choices:
+○hercules, cga, cga_mono, mcga, mda, pcjr, tandy, ega, vga, vgaonly,
+○pc98, vesa_nolfb, vesa_oldvbe, svga_paradise, svga_s3 (default).
+○The machinetype affects both the video card and available sound cards.
+
+.
+:PROGRAM_INTRO_INFO
+←[32;1mInformation:←[0m
+
+For information about basic mount, type ←[34;1mintro mount←[0m
+For information about CD-ROM support, type ←[34;1mintro cdrom←[0m
+For information about usage, type ←[34;1mintro usage←[0m
+
+For the latest version of MS-DOS, go to its homepage:←[34;1m
+
+←[34;1mhttps://MS-DOS/←[0m or ←[34;1mhttp://MS-DOS←[0m
+
+For more information about MS-DOS, please take a look at its Wiki:
+
+←[34;1mhttps://MS-DOS/wiki←[0m
+
+.
+:PROGRAM_INTRO_CDROM
+←[2J←[32;1mHow to mount a Real/Virtual CD-ROM Drive in MS-DOS:←[0m
+MS-DOS provides CD-ROM emulation on several levels.
+
+The ←[33mbasic←[0m level works on all CD-ROM drives and normal directories.
+It installs MSCDEX and marks the files read-only.
+Usually this is enough for most games:
+←[34;1mmount d ←[0;31mD:\←[34;1m -t cdrom←[0m   or   ←[34;1mmount d C:\example -t cdrom←[0m
+If it doesn't work you might have to tell MS-DOS the label of the CD-ROM:
+←[34;1mmount d C:\example -t cdrom -label CDLABEL←[0m
+
+The ←[33mnext←[0m level adds some low-level support.
+Therefore only works on CD-ROM drives:
+←[34;1mmount d ←[0;31mD:\←[34;1m -t cdrom -usecd ←[33m0←[0m
+
+The ←[33mlast←[0m level of support depends on your Operating System:
+For ←[1mWindows 2000←[0m, ←[1mWindows XP←[0m and ←[1mLinux←[0m:
+←[34;1mmount d ←[0;31mD:\←[34;1m -t cdrom -usecd ←[33m0 ←[34m-ioctl←[0m
+For ←[1mWindows 9x←[0m with a ASPI layer installed:
+←[34;1mmount d ←[0;31mD:\←[34;1m -t cdrom -usecd ←[33m0 ←[34m-aspi←[0m
+
+Replace ←[0;31mD:\←[0m with the location of your CD-ROM.
+Replace the ←[33;1m0←[0m in ←[34;1m-usecd ←[33m0←[0m with the number reported for your CD-ROM if you type:
+←[34;1mmount -cd←[0m
+
+.
+:PROGRAM_BOOT_PRINT_ERROR
+Boots MS-DOS from a floppy / PCjr cartridge or hard disk image.
+
+←[34;1mBOOT [driveletter:|drivenumber] [-convertfat|-convertfatro|-noconvertfat]←[0m
+←[34;1mBOOT floppyimg1.img [floppyimg2.img ...] [-E <command>]←[0m
+←[34;1mBOOT harddrive.img←[0m
+
+  driveletter      A: for floppy, C: or D: for hard drive.
+  drivenumber      0 for floppy, 2 or 3 for hard drive.
+  (The drive must already be mounted by the ←[34;1mIMGMOUNT←[0m command.)
+  floppyimg.img    Specify one or more floppy / PCjr images to boot.
+                   Multiple images create a swap list for drive A:.
+  harddrive.img    Specify a single hard disk image to boot from drive C:.
+  Add a leading colon (:) to treat the image as write-protected.
+
+  [-E <command>]   Specify a command string for PCjr cartridge images.
+  [-L driveletter] Ignored option, accepted only for compatibility.
+
+Examples:
+←[32;1mBOOT A:←[0m       Boot from drive A: if it is mounted and bootable.
+←[32;1mBOOT disk1.img disk2.img←[0m Boot from floppy images using a swap list on drive A:.
+←[32;1mBOOT :DOS.IMG←[0m Boot from floppy image DOS.IMG in write-protected mode.
+
+.
+:PROGRAM_KEYB_SHOWHELP
+Configures a keyboard for a specific language.
+
+Usage: ←[32;1mKEYB←[0m [keyboard layout ID [codepage number [codepage file]]]
+  layout ID        Name of layout or keyboard file (.kl) to load
+  codepage number  Number of codepage to load
+  codepage file    .cpi/.cpx file including specified codepage information
+  (.kl, .cpi/.cpx files shall be placed under the directory where MS-DOS
+   executable exists.)
+
+Some examples:
+  ←[32;1mKEYB←[0m          Display currently loaded codepage.
+  ←[32;1mKEYB sp←[0m       Load the Spanish (SP) layout, use an appropriate codepage.
+  ←[32;1mKEYB sp 850←[0m   Load the Spanish (SP) layout, use codepage 850.
+  ←[32;1mKEYB sp 850 mycp.cpi←[0m Same as above, but use file mycp.cpi.
+  ←[32;1mKEYB sp_mod 850←[0m      Load keyboard layout from sp_mod.kl, use codepage 850.
+
+.
+:PROGRAM_TITLE_HELP
+Sets the window title for the MS-DOS window.
+
+TITLE [string]
+
+  string       Specifies the title for the MS-DOS window.
+
+.
+:PROGRAM_CFGTOOL_HELP
+Starts MS-DOS's graphical configuration tool.
+
+CFGTOOL
+
+Note: You can also use CONFIG command for command-line configurations.
+
+.
+:PROGRAM_INTRO_HELP
+A full-screen introduction to MS-DOS.
+
+INTRO [/RUN] [CDROM|MOUNT|USAGE|WELCOME]
+
+.
+:PROGRAM_CAPMOUSE_HELP
+Captures or releases the mouse inside MS-DOS.
+
+CAPMOUSE [/C|/R]
+  /C Capture the mouse
+  /R Release the mouse
+
+.
+:PROGRAM_DRIVE_WARN
+Do you really want to give MS-DOS access to your real %s drive %s ?
+.
+:PROGRAM_WARN_QUICKLAUNCH
+Quick launch automatically mounts drive C in MS-DOS.
+Drive C has already been mounted. Do you want to continue?
+.
+:QUIT_DISABLED
+Quitting from MS-DOS with this is currently disabled.
+.
+:QUIT_CONFIRM
+This will quit from MS-DOS.
+Are you sure?
+.
+:QUIT_GUEST_DISABLED
+You cannot quit MS-DOS while running a guest system.
+.
+:QUIT_FILE_OPEN_DISABLED
+You cannot quit MS-DOS while one or more files are open.
+.
+:QUIT_FILE_OPEN_CONFIRM
+It may be unsafe to quit from MS-DOS right now
+because one or more files are currently open.
+Are you sure to quit anyway now?
+.
+:QUIT_PROGRAM_DISABLED
+You cannot quit MS-DOS while running a program or game.
+.
+:SHELL_CMD_DATE_HELP_LONG
+DATE [[/T] [/H] [/S] | date]
+  date:       New date to set
+  /S:         Permanently use host time and date as DOS time
+  /F:         Switch back to MS-DOS internal time (opposite of /S)
+  /T:         Only display date
+  /H:         Synchronize with host
+
+.
+:SHELL_EXECUTE_DRIVE_ACCESS_CDROM
+Do you want to give MS-DOS access to your real CD-ROM drive %c [Y/N]?
+.
+:SHELL_EXECUTE_DRIVE_ACCESS_FLOPPY
+Do you want to give MS-DOS access to your real floppy drive %c [Y/N]?
+.
+:SHELL_EXECUTE_DRIVE_ACCESS_REMOVABLE
+Do you want to give MS-DOS access to your real removable drive %c [Y/N]?
+.
+:SHELL_EXECUTE_DRIVE_ACCESS_NETWORK
+Do you want to give MS-DOS access to your real network drive %c [Y/N]?
+.
+:SHELL_EXECUTE_DRIVE_ACCESS_FIXED
+Do you really want to give MS-DOS access to your real hard drive %c [Y/N]?
+.
+:SHELL_STARTUP_TITLE
+Welcome to MS-DOS !
+.
+:SHELL_STARTUP_HEAD1_PC98
+←[36mGetting Started with MS-DOS:←[37m                                    
+.
+:SHELL_STARTUP_INFO_PC98
+←[36mMS-DOS is now running in ←[32mJapanese NEC PC-98←[36m emulation mode.←[37m     
+.
+:SHELL_STARTUP_TEXT3_PC98
+←[32mMS-DOS project ←[33mhttps://MS-DOS/     ←[36mComplete DOS emulations←[37m
+←[32mMS-DOS guide   ←[33mhttps://MS-DOS/wiki←[37m ←[36mDOS, Windows 3.x and 9x←[37m
+←[32mMS-DOS support ←[33mhttps://github.com/joncampbell123/MS-DOS/issues←[37m
+.
+:SHELL_STARTUP_HEAD1
+←[36mGetting started with MS-DOS:                                              ←[37m
+.
+:SHELL_STARTUP_TEXT1
+Type ←[32mHELP←[37m to see the list of shell commands, ←[32mINTRO←[37m for a brief introduction.
+You can also complete various tasks in MS-DOS through the ←[33mdrop-down menus←[37m.
+.
+:SHELL_STARTUP_HEAD3
+←[36mMS-DOS project on the web:                                                ←[37m
+.
+:SHELL_STARTUP_TEXT3
+←[32mHomepage of project←[37m: ←[33mhttps://MS-DOS/           ←[36mComplete DOS emulations←[37m
+←[32mUser guides on Wiki←[37m: ←[33mhttps://MS-DOS/wiki←[32m       ←[36mDOS, Windows 3.x and 9x←[37m
+←[32mIssue or suggestion←[37m: ←[33mhttps://github.com/joncampbell123/MS-DOS/issues      ←[37m
+.
+:SHELL_STARTUP_LAST
+HAVE FUN WITH MS-DOS !
+.
+:SHELL_CMD_HELP_HELP
+Shows MS-DOS command help.
+
+.
+:SHELL_CMD_VER_HELP
+Displays or sets MS-DOS's reported DOS version.
+
+.
+:SHELL_CMD_VER_HELP_LONG
+VER [/R]
+VER [SET] number or VER SET [major minor]
+
+  /R                 Display MS-DOS's Git commit version and build date.
+  [SET] number       Set the specified number as the reported DOS version.
+  SET [major minor]  Set the reported DOS version in major and minor format.
+
+  ←[0mE.g., ←[37;1mVER 6.0←[0m or ←[37;1mVER 7.1←[0m sets the DOS version to 6.0 and 7.1, respectively.
+  On the other hand, ←[37;1mVER SET 7 1←[0m sets the DOS version to 7.01 instead of 7.1.
+
+Type VER without parameters to display MS-DOS and the reported DOS version.
+
+.
+:SHELL_CMD_VER_VER
+Windows 2000
+
+.
+:SHELL_CMD_COMMAND_HELP
+Starts the MS-DOS command shell.
+
+The following options are accepted:
+
+  /C    Executes the specified command and returns.
+  /K    Executes the specified command and continues running.
+  /P    Loads a permanent copy of the command shell.
+  /INIT Initializes the command shell.
+
+.

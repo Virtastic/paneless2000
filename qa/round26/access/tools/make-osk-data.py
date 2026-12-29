@@ -1,5 +1,8 @@
+"""make-osk-data.py WORK OUT PROJECT: makes keys.json and the small pictures of the On-Screen Keyboard (share/ment2k-accessories/osk) from the CD's osk.exe.
+WORK holds what was taken out of osk.exe: tables.json (its four key tables by address: 128 records each, as numbers), res/*.bmp (its bitmaps by name),
+MENUKEYUP.png and MENUKEYDN.png (its two icons). The finished files are in the project; this is only needed to make them again."""
 import json, cairo, os, re, struct, sys
-S='/tmp/ment2k-scratch/r26-access/'; O=sys.argv[1]+'/'
+S=sys.argv[1]+'/'; O=sys.argv[2]+'/'
 t=json.load(open(S+'tables.json'))
 names={'101':'0x10076ef','102':'0x10101a5','106':'0x100bbb1','block':'0x1003238'}
 out={}
@@ -26,7 +29,7 @@ def mask(n,name,on):
     s.mark_dirty(); s.write_to_png(O+name+'.png'); print(n,name,w,h,c)
 w=lambda v:min(v)>230
 for n,m in (('IDB_UP','up'),('IDB_DOWN','down'),('IDB_LEFT','left'),('IDB_RIGHT','right'),('IDB_KANJI','kanji'),('IDB_KANA','kana'),('IDB_HENKAN','henkan'),('IDB_MHENKAN','mhenkan'),('IDB_BITMAP7','eisu')): mask(n,m,w)
-flag=eval(re.search(r'FLAG = (\[.*?\])',open('%s/popups/tools/build_osk.py'%sys.argv[2]).read(),re.S)[1])
+flag=eval(re.search(r'FLAG = (\[.*?\])',open('%s/popups/tools/build_osk.py'%sys.argv[3]).read(),re.S)[1])
 W=max(map(len,flag)); s=cairo.ImageSurface(cairo.FORMAT_ARGB32,W,len(flag)); d=s.get_data()
 C=dict(k=0xff000000,r=0xffff0000,g=0xff00ff00,b=0xff0000ff,y=0xffffff00)
 for y,l in enumerate(flag):

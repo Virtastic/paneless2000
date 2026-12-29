@@ -468,12 +468,13 @@ class Console(Gtk.Window):
         self.mark = self.mark_anchor = None      # Mark mode's cursor and selection corner (column, row)
         self.mode = None               # None | 'Mark' | 'Select' | 'Scroll'
         self.settings = Settings(title)
+        self.settings.values.update(ASKED)
         self.buffer_h = 300
         self.hover = None
         self.pressed = None
         self.set_decorated(False)
         self.set_app_paintable(True)
-        self.set_icon_name("utilities-terminal")
+        self.set_icon_name(ICON[-1])
         self.set_wmclass("cmd.exe", "Command Prompt")
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
                         Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
@@ -847,7 +848,7 @@ class Console(Gtk.Window):
         if Console._icon_cache is None:
             theme = Gtk.IconTheme.get_default()
             try:
-                Console._icon_cache = theme.load_icon("utilities-terminal", 16, 0)
+                Console._icon_cache = theme.load_icon(ICON[-1], 16, 0)
             except GLib.Error:
                 Console._icon_cache = False
         return Console._icon_cache or None
@@ -2167,6 +2168,8 @@ def tt_icon(selected):
 
 
 STATE = []                             # --min, --max: how START wants the window
+ASKED = {}                             # --font 8x12, --fullscreen: the .pif of an MS-DOS program (wine/dosrun.py)
+ICON = ["utilities-terminal"]          # --icon NAME
 
 
 def parse_args(argv):
@@ -2197,6 +2200,14 @@ def parse_args(argv):
             cwd = a.split("=", 1)[1]
         elif a in ("--min", "--max"):
             STATE.append(a)
+        elif a == "--icon":
+            ICON.append(argv[i + 1])
+            i += 1
+        elif a == "--font":
+            ASKED.update(font="raster", font_size=argv[i + 1])
+            i += 1
+        elif a == "--fullscreen":
+            ASKED["display"] = "fullscreen"
         elif a in ("-h", "--help"):
             print(__doc__ or "usage: ment2k-console [--title T] [--working-directory D] [-x CMD...]")
             sys.exit(0)

@@ -1,0 +1,10 @@
+DIALOG 0,0 227x200 style=90c020cc title='Font' font=MS Shell Dlg 8
+  BUTTON             id=14475    7,   7  103x71   style=50000007 ex=00000000 'Available types'
+  BUTTON             id=14476   13,  22   58x8    style=50000009 ex=00000000 '&Bitmap only'
+  BUTTON             id=14477   13,  39   60x10   style=50000009 ex=00000000 '&TrueType only'
+  BUTTON             id=14478   13,  56   60x10   style=50000009 ex=00000000 'Both &font types'
+  STATIC             id=14473  116,   7   35x8    style=50020000 ex=00000000 'Font si&ze:'
+  LISTBOX            id=14474  116,  17  103x63   style=50a11053 ex=00000000 ''
+  STATIC             id=14479    7,  83   95x8    style=50020000 ex=00000000 'Window preview:'
+  STATIC             id=14480  116,  83   95x8    style=50020000 ex=00000000 'Font preview:'
+  STATIC             id=14560    7,  11  213x28   style=40020000 ex=00000000 'Properties not supported in MS-DOS mode are not available. For more information, click the Advanced button on the Program tab.'

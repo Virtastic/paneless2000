@@ -150,9 +150,51 @@ export function init(OE) {
     junkContent: () => ({ text: "This message was marked as junk mail. If it is not junk, click here.", run: (am, n) => n.querySelectorAll("button")[n.querySelectorAll("button").length - 1]?.click() || am.commandController.doCommand("cmd_markAsNotJunk") }),
     draftMsgContent: () => ({ text: "This message has not been sent. Click here to edit it.", run: am => am.MsgComposeDraftMessage() }),
   };
+  // ---- a meeting request. What is possible is decided by Thunderbird's own invitation bar (imip-bar.js), which stays hidden underneath: our
+  // buttons start its actions, so its rules hold (nothing is sent before a click, never an answer to an encrypted invitation).
+  const ANSWERS = [["Accept", "ACCEPTED", "You accepted this invitation."], ["Tentative", "TENTATIVE", "You accepted this invitation tentatively."], ["Decline", "DECLINED", "You declined this invitation."]];
+  const wait = (am, ok) => new Promise(res => { let n = 0; const t = am.setInterval(() => { if (ok() || ++n > 50) { am.clearInterval(t); res(ok()); } }, 100); });
+  /** The calendar the answer is kept in is off until it is needed: the first answer turns on the one on this computer. */
+  const calendarOn = async am => {
+    const { cal } = am, man = cal.manager;
+    if (man.getCalendars().some(c => cal.acl.isCalendarWritable(c))) return true;
+    let c = man.getCalendars().find(x => x.type == "storage" && !x.readOnly);
+    if (!c) { c = man.createCalendar("storage", Services.io.newURI("moz-storage-calendar://")); c.name = "Home"; man.registerCalendar(c); }
+    c.setProperty("disabled", false);
+    const item = am.calImipBar.loadingItipItem; if (!item) return false;
+    am.calImipBar.showImipBar(item, item.receivedMethod);                     // Thunderbird looks at the message once more, now with a calendar
+    return wait(am, () => am.calImipBar.itipItem == item && !!am.calImipBar.actionFunc);
+  };
+  const invitation = (am, doc) => {
+    const bar = doc.getElementById("imip-bar"), I = am.calImipBar, uri = am.gMessageURI;
+    if (!bar || bar.collapsed || !I?.loadingItipItem) return null;
+    const line = (text, ...b) => OE.el(doc, "div", { class: "oe-notice invite", "data-value": "invitation" }, OE.el(doc, "i", {}), OE.el(doc, "span", {}, text), ...b);
+    if (am.oeAnswer?.uri == uri) return line(am.oeAnswer.text);
+    const shown = id => { const b = doc.getElementById(id); return b && !b.hidden ? b : null; }, locked = am.gEncryptedURIService?.isEncrypted(uri);
+    const off = shown("imipGoToCalendarButton"), method = I.loadingItipItem.receivedMethod, words = off ? am.cal.itip.getMethodText(method) : bar.querySelector(".msgNotificationBarText").textContent;
+    const button = (label, fn) => {
+      const b = OE.el(doc, "button", { type: "button" }, OE.el(doc, "span", {}, label));
+      b.addEventListener("click", async e => {
+        e.stopPropagation(); for (const x of b.parentNode.querySelectorAll("button")) x.disabled = true;
+        try { await fn(); } catch (x) { OE.err("invitation", x); }
+        if (am.gMessageURI == uri) redraw(am, doc);
+      });
+      return b;
+    };
+    const ready = async () => { if (await calendarOn(am) && am.gMessageURI == uri) return true; if (am.gMessageURI == uri) OE.messageBox(am.browsingContext.topChromeWindow, { text: "The calendar could not be opened. Your answer has not been sent.", icon: "error" }); return false; };
+    if (shown("imipAcceptButton") || shown("imipAcceptRecurrencesButton") || (off && method == "REQUEST")) {
+      const to = I.loadingItipItem.getItemList()[0]?.organizer, who = to?.commonName || to?.id?.replace(/^mailto:/i, "") || "the organizer";
+      return line(words + (locked ? "  It is encrypted: your answer is kept in your calendar, but not sent." : ""), ...ANSWERS.map(([l, st, done]) => button(l, async () => {
+        if (await ready() && I.executeAction(st, "AUTO")) am.oeAnswer = { uri, text: done + (locked ? "  No answer was sent." : Services.io.offline ? "  The answer is in the Outbox." : `  The answer is being sent to ${who}.`) };
+      })));
+    }
+    if (off) return line(words, ...(method == "PUBLISH" ? [button("Add to Calendar", async () => { if (await ready() && I.executeAction()) am.oeAnswer = { uri, text: "The meeting has been added to your calendar." }; })] : []));
+    return line(words, ...["imipAddButton", "imipUpdateButton", "imipDeleteButton", "imipReconfirmButton", "imipDeclineCounterButton", "imipRescheduleButton", "imipDetailsButton"].map(shown).filter(Boolean).map(b => button(b.getAttribute("label").replace("\u2026", "..."), () => b.doCommand())));
+  };
+  const redraw = (am, doc) => { try { notices(am, doc); } catch (e) { doc.documentElement.removeAttribute("oe-notices-ok"); OE.err("notices", e); } };
   const notices = (am, doc) => {
     const src = doc.getElementById("mail-notification-top"), host = doc.getElementById("oe-notices"), top = am.browsingContext.topChromeWindow;
-    host.replaceChildren();
+    host.replaceChildren(...[invitation(am, doc)].filter(Boolean));
     for (const n of src.querySelectorAll("notification-message")) {
       const v = n.getAttribute("value");
       if (v == "mdnRequested") {
@@ -189,7 +231,8 @@ export function init(OE) {
     am.oeHeader = () => { try { build(am, doc, own); doc.documentElement.toggleAttribute("oe-header-ok", true); } catch (e) { doc.documentElement.removeAttribute("oe-header-ok"); OE.err("header", e); } };
     am.gMessageListeners.push({ onStartHeaders() {}, onEndHeaders: am.oeHeader, onEndAttachments: am.oeHeader });
     am.oeHeader();
-    const watch = () => { try { notices(am, doc); } catch (e) { doc.documentElement.removeAttribute("oe-notices-ok"); OE.err("notices", e); } };
+    const watch = () => redraw(am, doc), imip = doc.getElementById("imip-bar");
+    if (imip) new am.MutationObserver(watch).observe(imip, { attributes: true, attributeFilter: ["hidden", "collapsed"], childList: true, characterData: true, subtree: true });
     new am.MutationObserver(watch).observe(doc.getElementById("mail-notification-top"), { childList: true, subtree: true });
     const b = am.getMessagePaneBrowser();
     const style = () => {

@@ -5099,10 +5099,14 @@ def loadfix(args):
     return subprocess.run([os.path.join(LIB, "cmdlang"), "/c", " ".join('"%s"' % a if re.search(r"[\s&|<>^()]", a) else a for a in args)]).returncode if args else 0
 
 
+for _n in ("mem", "exe2bin", "forcedos"):
+    COMMANDS[_n] = lambda args, n=_n: 0 if n == "forcedos" and "/?" in args and usage(n) else getattr(_load("dostools.py"), n)(args, W, out, err)
+
+
 # Not used by Windows 2000 either: taken only so that the files of old programs go on (help book ntcmds, "MS-DOS commands")
 fixed("", 0, ("share", "nlsfunc", "fastopen", "append", "setver", "graftabl", "graphics"))
 # Programs for 16-bit MS-DOS and OS/2: there is no such system in this one
-fixed("The system cannot execute the specified program.", 1, ("exe2bin", "mem", "command.com", "forcedos", "os2", "pax", "nw16", "vwipxspx", "redir", "dosx", "mscdexnt", "krnl386", "win"))
+fixed("The system cannot execute the specified program.", 1, ("command.com", "os2", "pax", "nw16", "vwipxspx", "redir", "dosx", "mscdexnt", "krnl386", "win"))
 fixed("Unable to open transport \\Device\\NwlnkIpx.", 1, ("ipxroute",))
 fixed("Could not access ATM Call Manager", 1, ("atmadm",))
 fixed("Error in Registry settings. It is most likely that the Microsoft Telnet Service has not been installed.", 1, ("tlntadmn",))

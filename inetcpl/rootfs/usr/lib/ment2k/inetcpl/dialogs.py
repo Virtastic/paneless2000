@@ -5,6 +5,7 @@ import re
 
 from cplbase import Gtk, Pango, spawn
 import store as S
+import zones as Z
 from ui import (OK_CANCEL, YES_NO, Page, Swatch, Node, CheckTree, ask, check, combo, custom, dialog, edit, fill_list, group, icon, listbox,
                 push, radio, run, selected, tell, text, trackbar, updown)
 
@@ -27,7 +28,8 @@ def delete_files(parent, br, st):
         text(32, 22, 166, 16, 'You can also delete all your offline content stored locally.'),
         check(1449, 32, 45, 166, 8, '&Delete all offline content'),
         push(1, 94, 60, 50, 14, 'OK'), push(2, 148, 60, 50, 14, 'Cancel')])
-    p.help({1449: 'The browser does not keep a separate copy of pages for viewing offline, so this check box has no effect. '
+    p.sensitive(1449, False)
+    p.help({1449: 'The browser does not keep a separate copy of pages for viewing offline, so there is nothing to delete. '
                   'Information saved by Web sites, such as cookies, is not deleted.'})
     if run(dialog(parent, p)):
         result(parent, br.delete('cache'), 'Your temporary Internet files')
@@ -473,12 +475,12 @@ def accessibility(parent, br, st):
 
 
 # ----------------------------------------------------------------------------- Security
-def zone_sites(parent, st, zone, title, iconname, secure):
-    """Trusted and Restricted sites: the list is kept, nothing more, and the dialog says so."""
-    key, skey = 'sites_' + zone, 'https_' + zone
-    sites = list(st.get(key, []))
+def zone_sites(parent, zs, zone, title, iconname, secure):
+    """The Web sites of a zone. Kept in the sheet until OK or Apply there."""
+    z = zs.z[zone]
+    before = list(z['sites'])
     rows = [icon(9, 11, iconname),
-            text(37, 11, 206, 17, 'You can add and remove Web sites from this zone. The list is saved, but the browser treats all Web sites alike.'),
+            text(37, 11, 206, 17, 'You can add and remove Web sites from this zone. All Web sites in this zone will use the zone\'s security settings.'),
             text(9, 47, 150, 8, 'A&dd this Web site to the zone:'), edit(1010, 9, 57, 177, 12), push(1028, 193, 56, 50, 14, '&Add'),
             text(9, 78, 98, 8, '&Web sites:'), listbox(1026, 9, 88, 177, 49), push(1003, 193, 88, 50, 14, '&Remove'),
             push(1, 136, 168, 50, 14, 'OK'), push(2, 193, 168, 50, 14, 'Cancel')]
@@ -487,103 +489,144 @@ def zone_sites(parent, st, zone, title, iconname, secure):
     p = Page('sites', title, 252, 191, rows)
     d = dialog(parent, p, title)
     if secure:
-        p.check(1023, st.get(skey, True))
-        p.help({1023: 'Only addresses that begin with https:// can be added to the list. It does not change how the browser opens them.'})
+        p.check(1023, z['https'])
+        p.help({1023: 'Only addresses that begin with https:// can be added to the list.'})
+    if zone == 'restricted':
+        p.help({1010: 'Type the address of a Web site, for example www.example.com. It counts for http and https, and for all names that end with it.'})
 
     def show():
-        fill_list(p.w[1026], [(s, s) for s in sites])
-        p.sensitive(1003, bool(sites))
+        fill_list(p.w[1026], [(s, s) for s in z['sites']])
+        p.sensitive(1003, bool(z['sites']))
 
     def add():
-        s = p.text(1010).strip()
-        if '://' not in s:
-            s = ('https://' if secure and p.check(1023) else 'http://') + s
-        if not re.fullmatch(r'(https?|ftp|\*)://[^\s/]+(/\S*)?', s):
-            tell(d, 'The site name you entered is not valid. It must begin with http:// or https://.', WARN)
-            return
-        if secure and p.check(1023) and not s.startswith('https://'):
-            tell(d, 'Sites added to this zone must use the https:// prefix.', WARN)
-            return
-        other = 'restricted' if zone == 'trusted' else 'trusted'
-        if s in sites or s in st.get('sites_' + other, []):
-            tell(d, 'The site you specified already exists in a zone.', WARN)
-            return
-        sites.append(s)
+        s, bad = Z.site(p.text(1010), secure and p.check(1023))
+        if bad:
+            tell(d, bad, WARN)
+            return False
+        if zs.where(s):
+            tell(d, 'The site you specified already exists in a zone.  Please remove the site from that zone before adding it to the current zone.', WARN)
+            return False
+        z['sites'].append(s)
         p.text(1010, '')
         show()
+        return True
 
     def remove():
         i, _s = selected(p.w[1026])
         if i is not None:
-            del sites[i]
+            del z['sites'][i]
             show()
     p.click(1028, add)
     p.click(1003, remove)
     p.on(1010, 'changed', lambda e: p.sensitive(1028, bool(e.get_text().strip())))
     p.sensitive(1028, False)
     show()
-    if run(d):
-        st.put(**{key: sites, skey: p.check(1023) if secure else False})
+
+    def accept():
+        return add() if p.text(1010).strip() else True       # an address still in the box belongs to the list too
+    if run(d, accept):
+        if secure:
+            z['https'] = p.check(1023)
+        return z['sites'] != before or secure
+    z['sites'][:] = before
+    return False
 
 
-def intranet_sites(parent, st):
-    names = ('intranet_local', 'intranet_bypass', 'intranet_unc')
+def intranet_sites(parent, zs):
+    z = zs.z['intranet']
     p = Page('intranet', 'Local intranet', 250, 106, [
         icon(7, 7, 'intranet'),
-        text(34, 7, 209, 17, 'These settings are saved, but the browser treats Web sites on the local intranet like all other Web sites.'),
+        text(34, 7, 209, 17, 'Use the settings below to define which Web sites are included in the local intranet zone.'),
         check(1011, 34, 34, 209, 10, 'Include all local (intranet) sites not listed in other &zones'),
         check(1008, 34, 47, 209, 10, 'Include all sites that bypass the &proxy server'),
         check(1540, 34, 60, 209, 10, 'Include all &network paths (UNCs)'),
         push(1532, 85, 87, 50, 14, '&Advanced...'), push(1, 139, 87, 50, 14, 'OK'), push(2, 193, 87, 50, 14, 'Cancel')])
     d = dialog(parent, p)
-    for cid, n in zip((1011, 1008, 1540), names):
-        p.check(cid, st.get(n, True))
-    p.click(1532, lambda: zone_sites(d, st, 'intranet', 'Local intranet', 'intranet', True))
+    before = list(z['sites'])
+    p.check(1011, z['local'])
+    p.check(1008, z['bypass'])
+    p.check(1540, False)
+    p.sensitive(1540, False)
+    p.help({1011: 'Names without a dot, such as http://server.', 1008: 'Addresses under Exceptions in the proxy settings, while a proxy server is in use.',
+            1540: 'Not available. Folders of other computers open in Windows Explorer, not as Web pages.'})
+    p.click(1532, lambda: zone_sites(d, zs, 'intranet', 'Local intranet', 'intranet', True))
     if run(d):
-        st.put(**{n: p.check(cid) for cid, n in zip((1011, 1008, 1540), names)})
+        z['local'], z['bypass'] = p.check(1011), p.check(1008)
+        return True
+    z['sites'][:] = before
+    return False
 
 
-# What the browser really does, whatever zone a site is in. Shown, not changeable.
+# (name, choices, what the browser does by itself, key in zones.py or None). Without a key the browser has nothing that could be chosen.
+DEP = ('Disable', 'Enable', 'Prompt')
 CUSTOM = [
     ('ActiveX controls and plug-ins', 'g-browse', [
-        ('Download signed ActiveX controls', ('Disable', 'Enable', 'Prompt'), 'Disable'),
-        ('Download unsigned ActiveX controls', ('Disable', 'Enable', 'Prompt'), 'Disable'),
-        ('Initialize and script ActiveX controls not marked as safe', ('Disable', 'Enable', 'Prompt'), 'Disable'),
-        ('Run ActiveX controls and plug-ins', ('Administrator approved', 'Disable', 'Enable', 'Prompt'), 'Disable'),
-        ('Script ActiveX controls marked safe for scripting', ('Disable', 'Enable', 'Prompt'), 'Disable')]),
+        ('Download signed ActiveX controls', DEP, 'Disable', None),
+        ('Download unsigned ActiveX controls', DEP, 'Disable', None),
+        ('Initialize and script ActiveX controls not marked as safe', DEP, 'Disable', None),
+        ('Run ActiveX controls and plug-ins', ('Administrator approved',) + DEP, 'Enable', 'plugins'),
+        ('Script ActiveX controls marked safe for scripting', DEP, 'Disable', None)]),
     ('Cookies', 'g-http', [
-        ('Allow cookies that are stored on your computer', ('Disable', 'Enable', 'Prompt'), 'Enable'),
-        ('Allow per-session cookies (not stored)', ('Disable', 'Enable', 'Prompt'), 'Enable')]),
+        ('Allow cookies that are stored on your computer', DEP, 'Enable', 'cookies'),
+        ('Allow per-session cookies (not stored)', DEP, 'Enable', 'session')]),
     ('Downloads', 'g-http', [
-        ('File download', ('Disable', 'Enable'), 'Enable'),
-        ('Font download', ('Disable', 'Enable', 'Prompt'), 'Enable')]),
+        ('File download', ('Disable', 'Enable'), 'Enable', 'download'),
+        ('Font download', DEP, 'Enable', 'font')]),
     ('Microsoft VM', 'g-vm', [
-        ('Java permissions', ('Custom', 'Disable Java', 'High safety', 'Low safety', 'Medium safety'), 'Disable Java')]),
+        ('Java permissions', ('Custom', 'Disable Java', 'High safety', 'Low safety', 'Medium safety'), 'Disable Java', None)]),
+    ('Miscellaneous', 'g-browse', [('Submit nonencrypted form data', DEP, 'Enable', 'submit')]),
     ('Scripting', 'g-browse', [
-        ('Active scripting', ('Disable', 'Enable', 'Prompt'), 'Enable'),
-        ('Scripting of Java applets', ('Disable', 'Enable', 'Prompt'), 'Disable')])]
+        ('Active scripting', DEP, 'Enable', 'script'),
+        ('Scripting of Java applets', DEP, 'Disable', None)])]
+WHY = {'Prompt': 'The browser cannot ask each time. Choose Enable or Disable.', 'Administrator approved': 'The browser has no list of approved controls.',
+       None: 'The browser does not run ActiveX controls or Java, so this cannot be changed.'}
 
 
-def custom_level(parent, st):
+def custom_level(parent, z, zone):
+    """True if the zone was changed"""
+    now = Z.rules(z)
     nodes = []
     for g, ic, items in CUSTOM:
         nodes.append(Node('group', g, 0, icon=ic))
-        for name, opts, real in items:
+        for name, opts, real, key in items:
             nodes.append(Node('group', name, 1, icon=ic))
-            nodes += [Node('radio', o, 2, key=name, radio=name, on=o == real) for o in opts]
+            nodes += [Node('radio', o, 2, key=(key, o), radio=name, on=o == real, grey=key is None or o not in ('Disable', 'Enable')) for o in opts]
     tree = CheckTree(nodes, None)
     p = Page('custom', 'Security Settings', 231, 234, [
-        text(7, 7, 217, 8, '&Settings used by the browser in every zone:'), custom(1024, 7, 19, 217, 145),
+        text(7, 7, 217, 8, '&Settings:'), custom(1024, 7, 19, 217, 145),
         group(7, 170, 217, 37, 'Reset custom settings'),
         text(12, 186, 30, 8, '&Reset to:', 1021), combo(1022, 47, 184, 115), push(1020, 168, 183, 50, 14, 'R&eset'),
         push(1, 119, 213, 50, 14, 'OK'), push(2, 174, 213, 50, 14, 'Cancel')],
         custom={1024: lambda c: tree.scrolled()})
     d = dialog(parent, p)
-    tree.on_toggle = lambda n: tell(d, 'The browser uses the same settings for all Web sites, and this one cannot be changed here.')
-    p.combo(1022, ['Medium'], 'Medium')
-    for cid in (1021, 1022, 1020):
-        p.sensitive(cid, False)
-    run(d)
+    ask_it = 'Are you sure you want to change the security settings for this zone?'
+
+    def show(rules):
+        now.update(rules)
+        for n in nodes:
+            if n.kind == 'radio' and n.key[0]:
+                n.on = n.key[1] == ('Disable' if now[n.key[0]] == Z.NO else 'Enable')
+        tree.queue_draw()
+
+    def toggle(n):
+        if n.grey:
+            tell(d, WHY[n.key[1] if n.key[0] else None])
+        else:
+            show({n.key[0]: Z.NO if n.key[1] == 'Disable' else Z.OK})
+    tree.on_toggle = toggle
+    show({})
+    p.combo(1022, [(str(i), LEVELS[i]) for i in (1, 2, 3, 4)], str(Z.DEFAULT[zone]))
+    p.click(1020, lambda: ask(d, ask_it, YES_NO, WARN, 'Warning!') and show(Z.HIGH if p.w[1022].get_active_id() == '1' else Z.FREE))
+    p.help({1024: 'What Web sites in this zone may do. Disable takes something away from them. Enable leaves it as the browser itself handles it; '
+                  'its own protection stays on in every zone. Grey choices do not exist in the browser.',
+            1022: 'High takes away scripts, cookies, downloads and plug-in content. The other levels leave everything to the browser.'})
+    if run(d, lambda: now == Z.rules(z) or bool(ask(d, ask_it, YES_NO, WARN, 'Warning!'))) and now != Z.rules(z):
+        z['custom'] = dict(now)
+        return True
+    return False
+
+
+LEVELS = {1: 'High', 2: 'Medium', 3: 'Medium-low', 4: 'Low'}
 
 
 # ----------------------------------------------------------------------------- Content
@@ -803,14 +846,16 @@ def proxy_advanced(parent, a):
                 src = own[k]
             p.text(hid, src[0])
             p.text(pid, str(src[1] or ''))
-            p.sensitive(hid, not on)
-            p.sensitive(pid, not on)
+            p.sensitive(hid, not on and k not in ('ftp', 'gopher'))
+            p.sensitive(pid, not on and k not in ('ftp', 'gopher'))
     p.on(1118, 'toggled', same)
     for cid in (1103, 1108):
         p.on(cid, 'changed', lambda *_: p.check(1118) and same())
     if a['same']:
         same()
-    note = 'Saved only. The browser no longer opens %s addresses.'
+    for cid in (1106, 1110, 1107, 1111):
+        p.sensitive(cid, False)
+    note = 'Not available. The browser no longer opens %s addresses.'
     p.help({1106: note % 'FTP', 1110: note % 'FTP', 1107: note % 'Gopher', 1111: note % 'Gopher',
             1104: 'Addresses that are reached without the proxy server, for example *.example.com or 192.168.*'})
     out = {}

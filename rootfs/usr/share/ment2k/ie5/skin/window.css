@@ -91,3 +91,14 @@ notification-message .container { border-radius: 0 !important; background: #ffff
 #ContentSelectDropdown > xul|menupopup > xul|menuitem[indented] > :is(.menu-text, .menu-highlightable-text) { margin-inline-start: 18px !important; }
 #ContentSelectDropdown > xul|menupopup > xul|menucaption { appearance: none !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; color: #000 !important; font: italic bold 13.333px Arial, "Liberation Sans", sans-serif !important; }
 #ContentSelectDropdown > xul|menupopup > :is(xul|menuitem, xul|menucaption) > .menu-icon, #ContentSelectDropdown > xul|menupopup > xul|menuitem::before { display: none !important; }
+
+/* the zone of the page in the status bar (zones.sys.mjs), with the pictures of inetcpl.cpl */
+:root[ment2k-zone="intranet"] { --ment2k-zone: "Local intranet" !important; --ment2k-zone-icon: image-set(url("chrome://ment2k-ie5/content/skin/zone-intranet.png") 1x, url("chrome://ment2k-ie5/content/skin/zone-intranet@2.png") 2x) !important; }
+:root[ment2k-zone="trusted"] { --ment2k-zone: "Trusted sites" !important; --ment2k-zone-icon: image-set(url("chrome://ment2k-ie5/content/skin/zone-trusted.png") 1x, url("chrome://ment2k-ie5/content/skin/zone-trusted@2.png") 2x) !important; }
+:root[ment2k-zone="restricted"] { --ment2k-zone: "Restricted sites" !important; --ment2k-zone-icon: image-set(url("chrome://ment2k-ie5/content/skin/zone-restricted.png") 1x, url("chrome://ment2k-ie5/content/skin/zone-restricted@2.png") 2x) !important; }
+
+/* a page with errors in its scripts: the yellow sign in place of the page's picture at the left of the status bar, and the words of shdoclc.dll (13110) */
+#ment2k-errors { display: none !important; }
+:root[ment2k-errors]:not([inFullscreen], [chromehidden~="status"]) #ment2k-errors { display: block !important; position: fixed !important; left: 2px !important; bottom: 1px !important; width: 18px !important; height: 18px !important; z-index: 2147483647 !important; background: #d4d0c8 image-set(url("warn.png") 1x, url("warn@2.png") 2x) no-repeat 1px 1px / 16px 16px !important; }
+:root[ment2k-errors] #statuspanel[inactive] > #statuspanel-label::before { content: "Done, but with errors on page." !important; }
+#nav-bar[ment2k-noaddress] > #nav-bar-customization-target > :is(#urlbar-container, #ment2k-go-button), #nav-bar[ment2k-noaddress="all"], #nav-bar[ment2k-noaddress]::before { display: none !important; }

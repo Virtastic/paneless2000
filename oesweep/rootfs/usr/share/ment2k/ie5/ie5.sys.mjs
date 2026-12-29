@@ -39,24 +39,25 @@ const OE = ["/usr/local/bin/ment2k-outlook-express", "/usr/local/bin/thunderbird
 const bar = (w, id) => (w.SidebarController || w.SidebarUI).toggle(id);
 const barOpen = (w, id) => { const s = w.SidebarController || w.SidebarUI; return s.isOpen && s.currentID == id; };
 const spec = w => w.gBrowser.currentURI.spec;
-const size = (w, v) => { w.ZoomManager.useFullZoom = false; w.gBrowser.selectedBrowser.fullZoom = 1; w.gBrowser.selectedBrowser.textZoom = v; };
-const sized = (w, v) => Math.abs((w.gBrowser.selectedBrowser.textZoom || 1) - v) < 0.06;
 const dlg = (w, f, wd, h) => { const o = [...Services.wm.getEnumerator("ment2k-ie5:" + f)].find(x => x.opener == w); if (o) return o.focus(); w.openDialog(BASE + f + ".xhtml", "_blank", `chrome,titlebar,dialog=yes,dependent,centerscreen,resizable=no,width=${wd},height=${h}`, w); };
 const find = w => dlg(w, "find", 362, 91);
 const IEBAR = ChromeUtils.importESModule(BASE + "iebar.sys.mjs?" + (() => { try { return file("/usr/share/ment2k/ie5/iebar.sys.mjs").lastModifiedTime; } catch (e) { return 0; } })());
+const module = n => ChromeUtils.importESModule(BASE + n + "?" + (() => { try { return file("/usr/share/ment2k/ie5/" + n).lastModifiedTime; } catch (e) { return 0; } })());
+const MORE = module("more.sys.mjs"), ZONES = module("zones.sys.mjs");      // commands and switches; the security zones
+export const sendPage = w => MORE.sendPage(w);
 const S = null;                                                    // separator
 // [text with & before the underlined letter, shortcut, what it does, {off, check, id}]; an array of these = submenu
-const mailItems = [["Read &Mail", "", () => start(OE, [])], ["Ne&w Message...", "", () => start(OE, ["-compose"])], ["Send a &Link...", "", w => RUN(w, "menu_sendLink")], ["Send &Page...", "", w => RUN(w, "menu_sendLink")], S, ["Read &News", "", () => start(OE, [])]];
+const mailItems = [["Read &Mail", "", () => start(OE, [])], ["Ne&w Message...", "", () => start(OE, ["-compose"])], ["Send a &Link...", "", w => RUN(w, "menu_sendLink")], ["Send &Page...", "", w => MORE.sendPage(w)], S, ["Read &News", "", () => start(OE, [])]];
 const cb = (w, c) => { const m = w.document.getElementById("ment2k-orig-" + c) || w.document.getElementById(c); return m && m.getAttribute("disabled") == "true"; };
 const cmdOff = c => w => w.document.getElementById(c)?.getAttribute("disabled") == "true";
-const TOOLBARS = [["&Standard Buttons", "", w => tool(w, "ment2k-buttons-bar"), { check: w => !w.document.getElementById("ment2k-buttons-bar")?.collapsed }], ["&Address Bar", "", () => {}, { check: () => true, off: () => true }], ["&Links", "", () => IEBAR.links(!IEBAR.links()), { check: () => IEBAR.links() }], ["&Radio", "", () => {}, { off: () => true }], S, ["&Customize...", "", () => IEBAR.customize()]];
-const TEXTSIZE = [["Lar&gest", 1.5], ["&Larger", 1.25], ["&Medium", 1], ["&Smaller", 0.85], ["Sm&allest", 0.7]].map(([t, v]) => [t, "", w => size(w, v), { check: w => sized(w, v), radio: true }]);
+const TOOLBARS = [["&Standard Buttons", "", w => tool(w, "ment2k-buttons-bar"), { check: w => !w.document.getElementById("ment2k-buttons-bar")?.collapsed }], ["&Address Bar", "", () => IEBAR.address(!IEBAR.address()), { check: () => IEBAR.address() }], ["&Links", "", () => IEBAR.links(!IEBAR.links()), { check: () => IEBAR.links() }], ["&Radio", "", () => {}, { off: () => true }], S, ["&Customize...", "", () => IEBAR.customize()]];
+const TEXTSIZE = [["Lar&gest", 4], ["&Larger", 3], ["&Medium", 2], ["&Smaller", 1], ["Sm&allest", 0]].map(([t, n]) => [t, "", () => MORE.textSize(n), { check: () => MORE.textSize() == n, radio: true }]);
 const MENUS = {
   "menu_FilePopup": [
     ["&New", [["&Window", "Ctrl+N", w => w.OpenBrowserWindow()], ["&InPrivate Window", "Ctrl+Shift+P", w => w.OpenBrowserWindow({ private: true })], S, ["&Message", "", () => start(OE, ["-compose"])], ["&Contact", "", () => start(OE, ["-addressbook"])]]],
-    ["&Open...", "Ctrl+O", w => dlg(w, "open", 341, 145)], ["&Save", "Ctrl+S", w => w.saveBrowser(w.gBrowser.selectedBrowser), { off: cmdOff("Browser:SavePage") }], ["Save &As...", "", w => w.saveBrowser(w.gBrowser.selectedBrowser), { off: cmdOff("Browser:SavePage") }], S,
+    ["&Open...", "Ctrl+O", w => dlg(w, "open", 341, 145)], ["Ed&it with Notepad", "", w => MORE.edit(w), { off: w => !MORE.canEdit(w), text: () => "Edit with " + (MORE.editor()?.name || "Notepad") }], ["&Save", "Ctrl+S", w => w.saveBrowser(w.gBrowser.selectedBrowser), { off: cmdOff("Browser:SavePage") }], ["Save &As...", "", w => w.saveBrowser(w.gBrowser.selectedBrowser), { off: cmdOff("Browser:SavePage") }], S,
     ["Page Set&up...", "", w => dlg(w, "page", 387, 379)], ["&Print...", "Ctrl+P", w => RUN(w, "cmd_print"), { off: cmdOff("cmd_print") }], S,
-    ["S&end", [["&Page By E-mail...", "", w => RUN(w, "menu_sendLink")], ["&Link By E-mail...", "", w => RUN(w, "menu_sendLink")]]], S,
+    ["S&end", [["&Page By E-mail...", "", w => MORE.sendPage(w)], ["&Link By E-mail...", "", w => RUN(w, "menu_sendLink")], ["&Shortcut to Desktop", "", w => MORE.shortcut(w), { off: w => !/^(https?|ftp|file)$/.test(w.gBrowser.currentURI.scheme) }]]], S,
     ["&Import and Export...", "", importWizard], S,
     ["P&roperties", "", w => RUN(w, "View:PageInfo")], ["&Work Offline", "", w => w.BrowserOffline.toggleOfflineStatus(), { check: () => Services.io.offline }], ["&Close", "", w => RUN(w, "cmd_closeWindow")]],
   "menu_EditPopup": [["Cu&t", "Ctrl+X", w => w.goDoCommand("cmd_cut"), { off: cmdOff("cmd_cut") }], ["&Copy", "Ctrl+C", w => w.goDoCommand("cmd_copy"), { off: cmdOff("cmd_copy") }], ["&Paste", "Ctrl+V", w => w.goDoCommand("cmd_paste"), { off: cmdOff("cmd_paste") }], S,
@@ -92,7 +93,7 @@ function build(win, pop, list, first) {
     n.setAttribute("ment2k-ie5", "true"); if (first) pop.insertBefore(n, first); else pop.append(n); made.push(n);
   }
   pop.addEventListener("popupshowing", ev => { if (ev.target != pop) return; for (const n of made) { const o = n.oe; if (!o) continue;
-    try { if (o.off) n.toggleAttribute("disabled", !!o.off(win)); if (o.check) { if (o.check(win)) n.setAttribute("checked", "true"); else n.removeAttribute("checked"); } } catch (e) { err(n.getAttribute("label"), e); } } });
+    try { if (o.text) n.setAttribute("label", o.text(win)); if (o.off) n.toggleAttribute("disabled", !!o.off(win)); if (o.check) { if (o.check(win)) n.setAttribute("checked", "true"); else n.removeAttribute("checked"); } } catch (e) { err(n.getAttribute("label"), e); } } });
   return made;
 }
 function menus(win) {
@@ -267,6 +268,7 @@ function names(win) {
 
 function ready(doc) {
   dress(doc); const win = doc.defaultView; if (!win) return;
+  if (/^chrome:\/\/browser\/content\/places\/(bookmarksSidebar|historySidebar)\.xhtml/.test(doc.documentURI)) win.addEventListener("load", () => MORE.folders(doc), { once: true });
   if (/^chrome:\/\/browser\/content\/browser\.xhtml/.test(doc.documentURI)) { try { if (doc.documentElement.getAttribute("windowtype") == "navigator:browser") { menus(win); contextMenu(win); } } catch (e) { err("menus", e); } return; }
   if (DIALOG.test(doc.documentURI) && win.browsingContext.topChromeWindow == win) { const r = doc.documentElement; if (!r.hasAttribute("icon")) r.setAttribute("icon", "main-window"); }
   if (DIALOG.test(doc.documentURI) || doc.documentURI.startsWith(BASE)) if (win.browsingContext.topChromeWindow == win) win.addEventListener("load", () => LIVE?.snap(win), { once: true });
@@ -313,6 +315,7 @@ async function downloads(win) {
   await list.addView({
     onDownloadAdded(d) {
       if (!live || d.succeeded || d.source?.url?.startsWith("about:")) return;
+      if (ZONES.forbidden(d)) { ZONES.tell(); list.remove(d).catch(e => err("download", e)); d.finalize(true).catch(() => {}); return; }      // Internet Options > Security: no downloads from this zone
       const tool = { download: d, show: null, cancel: () => d.cancel().then(() => d.removePartialData()).catch(e => err("cancel", e)), list: () => { const w = Services.wm.getMostRecentWindow("navigator:browser"); if (w) w.openTrustedLinkIn("about:downloads", "window"); } }; tool.wrappedJSObject = tool; open.set(d, tool);
       const w = Services.wm.getMostRecentWindow("navigator:browser"); Services.ww.openWindow(w, BASE + "dl.xhtml", "_blank", "chrome,titlebar,dialog=yes,centerscreen,resizable=no,width=368,height=236", tool);
     },
@@ -376,6 +379,8 @@ export function begin(dir, own) {
   try { ChromeUtils.registerWindowActor("Ment2kPdf", { child: { esModuleURI: BASE + "pdf.sys.mjs", events: { DOMContentLoaded: {} } }, allFrames: true, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("PDF bar", e); }
   try { ChromeUtils.registerWindowActor("Ment2kScroll", { child: { esModuleURI: BASE + "scroll.sys.mjs", events: { DOMContentLoaded: {}, pageshow: {}, resize: {} } }, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("scroll bar", e); }
   try { ChromeUtils.registerWindowActor("Ment2kBoxes", { child: { esModuleURI: BASE + "boxes.sys.mjs", events: { DOMContentLoaded: {}, pageshow: {}, load: { capture: true } } }, allFrames: true, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("check boxes", e); }
+  try { const m = BASE + "errors.sys.mjs"; ChromeUtils.registerWindowActor("Ment2kErrors", { parent: { esModuleURI: m }, child: { esModuleURI: m, events: { error: { capture: true } } }, allFrames: true, messageManagerGroups: ["browsers"], matches: ["http://*/*", "https://*/*", "file:///*"], safeForUntrustedWebProcess: true }); } catch (e) { err("script errors", e); }
+  try { ZONES.begin(); } catch (e) { err("zones", e); }
   try { tempFolder(); } catch (e) { err("temporary folder", e); }
   // the user may change these; they are Firefox's own switches
   const d = Services.prefs.getDefaultBranch("");
@@ -393,6 +398,6 @@ export function begin(dir, own) {
     const url = "chrome://places/locale/places.properties", t = readText(url).replace(/^(\w+)=.*$/gm, (l, k) => Object.hasOwn(words, k) ? k + "=" + words[k] : l);
     handle.push(Cc["@mozilla.org/addons/addon-manager-startup;1"].getService(Ci.amIAddonManagerStartup).registerChrome(Services.io.newFileURI(file(dir + "/chrome.manifest")), [["override", url, "data:text/plain;charset=utf-8," + encodeURIComponent(t)]]));
   } catch (e) { err("folder names", e); }
-  const watch = { observe(s, topic) { try { if (topic == "browser-delayed-startup-finished") { keysAndTabs(s); menus(s); contextMenu(s); padlock(s); names(s); bars(s); letters(s); paths(s); if (s.PrintUtils?.getPrintSettings) pageSetup(s); if (!watching) { watching = true; downloads(s).catch(e => err("downloads", e)); } } else ready(s); } catch (e) { err(topic, e); } } };
+  const watch = { observe(s, topic) { try { if (topic == "browser-delayed-startup-finished") { keysAndTabs(s); menus(s); contextMenu(s); padlock(s); names(s); bars(s); letters(s); paths(s); MORE.begin(s); ZONES.follow(s); if (s.PrintUtils?.getPrintSettings) pageSetup(s); if (!watching) { watching = true; downloads(s).catch(e => err("downloads", e)); } } else ready(s); } catch (e) { err(topic, e); } } };
   Services.obs.addObserver(watch, "chrome-document-interactive"); Services.obs.addObserver(watch, "content-document-interactive"); Services.obs.addObserver(watch, "browser-delayed-startup-finished");
 }

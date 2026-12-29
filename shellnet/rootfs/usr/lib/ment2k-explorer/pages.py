@@ -43,14 +43,20 @@ def can_share(it):
 
 
 def compatibility(it, changed):
-    """[the Compatibility tab] of a Windows program or a shortcut to one"""
+    """[the Compatibility tab] of a Windows program or a shortcut to one, the tabs of an MS-DOS program"""
     if it.is_dir or it.kind not in ('file', 'launcher') or not os.path.exists('/usr/lib/ment2k/wine/dosrun.py'):
         return []
     try:
         load()
         import compat
         p = compat.page(it, changed)
-        return [p] if p else []
+        if p:
+            return [p]
+        path = compat.program(it, ('dos', 'pif'))            # an MS-DOS program: Program, Font, Memory, Screen, Misc
+        if path:
+            import dospages
+            return dospages.tabs(path, changed)
+        return []
     except Exception as e:
         sys.stderr.write('Compatibility: %s: %s\n' % (type(e).__name__, e))
         return []

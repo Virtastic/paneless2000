@@ -1,0 +1,8 @@
+[Desktop Entry]
+# The package's own menu entry stays out of the Start menu, Open With and Run: MS-DOS programs start by themselves (wine/dosrun.py)
+Type=Application
+Name=MS-DOS
+Exec=/usr/bin/dosbox-x
+Icon=ment2k-msdos
+NoDisplay=true
+Hidden=true

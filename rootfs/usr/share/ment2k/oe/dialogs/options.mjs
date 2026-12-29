@@ -19,6 +19,24 @@ const each = (id, list, k, k2, d) => [id, () => { const l = list(); return l.len
 const num = (p, id, lo, hi, text) => { const v = +p.get(id); if (p.c[id].input.disabled || (v >= lo && v <= hi && p.get(id) !== "")) return true; msg(text || `Please enter a value between ${lo} and ${hi}.`); p.focus(id); return false; };
 const spin = (p, id, lo, hi) => { p.c[id].spin.min = lo; p.c[id].spin.max = hi; };
 
+// ---- "This application is the default Mail / News handler": the desktop's own setting (mimeapps.list; for the Start menu and the mail key also
+// helpers.rc), always with our own starter ment2k-outlook-express.desktop. Thunderbird's own function would write a starter that goes around it.
+const OURS = "ment2k-outlook-express.desktop", SCHEMES = { Mail: ["mailto"], News: ["news", "nntp", "snews"] };
+const gio = () => Cc["@mozilla.org/gio-service;1"].getService(Ci.nsIGIOService), appId = a => { try { return a.QueryInterface(Ci.nsIGIOMimeApp).id; } catch (e) { return ""; } };
+const helpers = () => { const e = Services.env.get("XDG_CONFIG_HOME"); return PathUtils.join(e.startsWith("/") ? e : PathUtils.join(Services.dirsvc.get("Home", Ci.nsIFile).path, ".config"), "xfce4", "helpers.rc"); };
+const isHandler = what => { try { return SCHEMES[what].every(s => appId(gio().getAppForURIScheme(s)) == OURS); } catch (e) { return false; } };
+async function makeHandler(what) {
+  try {
+    const all = gio().getAppsForURIScheme("mailto"), our = Array.from({ length: all.length }, (_, i) => all.queryElementAt(i, Ci.nsIGIOMimeApp)).find(a => a.id == OURS);
+    if (!our) throw new Error(OURS + " is not registered");
+    for (const s of SCHEMES[what]) our.setAsDefaultForURIScheme(s);
+    if (what == "Mail") {
+      const f = helpers(), t = await IOUtils.readUTF8(f).catch(() => "");
+      if (/^MailReader=/m.test(t)) await IOUtils.writeUTF8(f, t.replace(/^MailReader=.*$/m, "MailReader=ment2k-outlook-express"), { tmpPath: f + ".new" });
+    }
+  } catch (e) { OE.err("default " + what, e); msg(`Outlook Express could not be made the default ${what} handler.`); }
+}
+
 // ---------------------------------------------------------------------------------------------- General
 const general = { name: "General", key: "o51", hide: [2033], ...art({ 2171: 17, 2172: 1, 2173: 18 }),
   init(p) {
@@ -29,9 +47,8 @@ const general = { name: "General", key: "o51", hide: [2033], ...art({ 2171: 17, 
       [1003, () => String(mail()[0]?.biffMinutes || I("mail.server.default.check_time", 10)), v => { for (const s of mail()) s.biffMinutes = +v; prefs.setIntPref("mail.server.default.check_time", +v); }]]);
     p.enable(2037, false); spin(p, 1003, 1, 480); p.c[1105].combo.list = ["Do not connect"]; p.set(1105, "Do not connect"); p.enable(1105, false);
     const up = () => p.enable(1003, p.get(1002)); p.on(1002, up); up(); for (const c of p.anon) if (/connected at this time/.test(c.el.textContent)) c.el.setAttribute("disabled", "true");
-    let sh = null; try { sh = Cc["@mozilla.org/mail/shell-service;1"].getService(Ci.nsIShellService); } catch (e) {}
-    const st = () => { for (const [t, btn, bit, what] of [[2139, 2137, sh?.MAIL, "Mail"], [2140, 2138, sh?.NEWS, "News"]]) { let d = false; try { d = sh.isDefaultClient(false, bit); } catch (e) {} p.text(t, `This application is ${d ? "the" : "NOT the"} default ${what} handler`); p.enable(btn, !!sh && !d); } }; st();
-    p.on(2137, () => { sh.setDefaultClient(false, sh.MAIL); st(); }); p.on(2138, () => { sh.setDefaultClient(false, sh.NEWS); st(); }); for (const i of [2137, 2138]) p.c[i].el.dataset.nodirty = "1";
+    const st = () => { for (const [t, btn, what] of [[2139, 2137, "Mail"], [2140, 2138, "News"]]) { const d = isHandler(what); p.text(t, `This application is ${d ? "the" : "NOT the"} default ${what} handler`); p.enable(btn, !d); } }; st();
+    p.on(2137, async () => { await makeHandler("Mail"); st(); }); p.on(2138, async () => { await makeHandler("News"); st(); }); for (const i of [2137, 2138]) p.c[i].el.dataset.nodirty = "1";
   },
   check: p => !p.get(1002) || num(p, 1003, 1, 480), apply: save };
 
@@ -211,7 +228,7 @@ const maintenance = { name: "Maintenance", key: "o53", text: { 3502: "MB of wast
     p.set(2061, r0?.retainByPreference == Ci.nsIMsgRetentionSettings.nsMsgRetainByAge).set(2062, r0?.daysToKeepHdrs || 5); p.r0 = [p.get(2061), p.get(2062)].join();
     p.enable(2134, servers("imap").length > 0); p.enable(2061, news().length > 0); p.enable(2066, false);
     p.set(2096, /^(All|Debug)$/.test(S("mailnews.smtp.loglevel"))).set(2079, /^(All|Debug)$/.test(S("mailnews.nntp.loglevel"))).set(2119, I("logging.IMAP") > 0); p.enable(2198, false); p.g0 = [2096, 2079, 2119].map(i => p.get(i)).join();
-    p.c[2096].label.dataset.help = p.c[2079].label.dataset.help = "Records the conversation with the server in the Error Console (Tools, Options, Advanced).";
+    for (const [i, f] of [[2096, "Pop3.log and Smtp.log"], [2079, "InetNews.log"], [2119, "Imap4.log"]]) p.c[i].label.dataset.help = `Records the conversation with the server in ${f} in the store folder.`;
     const up = () => { p.enable([2071, 3501, 3502], p.get(2145)); p.enable([2062, 3500], !p.c[2061].input.disabled && p.get(2061)); }; p.on([2145, 2061], up); up();
     p.on(2067, () => { child("options-cleanup", { owner: own() }); }).on(1065, () => { child("options-store"); }); for (const i of [2067, 1065]) p.c[i].el.dataset.nodirty = "1";
   },
@@ -220,7 +237,9 @@ const maintenance = { name: "Maintenance", key: "o53", text: { 3502: "MB of wast
     save(p); const r = [p.get(2061), p.get(2062)].join(); if (r != p.r0 && !p.c[2061].input.disabled) { p.r0 = r; for (const s of news()) { const t = s.retentionSettings; t.retainByPreference = p.get(2061) ? Ci.nsIMsgRetentionSettings.nsMsgRetainByAge : Ci.nsIMsgRetentionSettings.nsMsgRetainAll; t.daysToKeepHdrs = +p.get(2062); s.retentionSettings = t; } }
     const g = [2096, 2079, 2119].map(i => p.get(i)).join(); if (g == p.g0) return; p.g0 = g;
     for (const i of [2096, 2079]) for (const k of LOGS[i]) p.get(i) ? prefs.setStringPref(k, "All") : prefs.clearUserPref(k);
-    if (p.get(2119)) { prefs.setCharPref("logging.config.LOG_FILE", logFile()); prefs.setIntPref("logging.IMAP", 4); msg(`Outlook Express now records its conversation with IMAP servers in this file:\n${winPath(logFile())}\n\nThe file can contain parts of your messages. Turn the log off when you no longer need it.`, { icon: "info" }); } else if (I("logging.IMAP")) { prefs.clearUserPref("logging.IMAP"); prefs.clearUserPref("logging.config.LOG_FILE"); }
+    if (p.get(2119)) { prefs.setCharPref("logging.config.LOG_FILE", logFile()); prefs.setBoolPref("logging.config.clear_on_startup", false); prefs.setBoolPref("logging.config.sync", true); prefs.setIntPref("logging.IMAP", 4); } else if (I("logging.IMAP")) { prefs.clearUserPref("logging.IMAP"); prefs.clearUserPref("logging.config.LOG_FILE"); prefs.clearUserPref("logging.config.clear_on_startup"); prefs.clearUserPref("logging.config.sync"); }
+    const f = [[2096, "Pop3.log, Smtp.log"], [2079, "InetNews.log"], [2119, "Imap4.log"]].filter(x => p.get(x[0])).map(x => x[1]).join(", ");
+    if (f) msg(`Outlook Express now records its conversation with the servers in this folder:\n${winPath(PathUtils.profileDir)}\n\nFiles: ${f}. They can contain parts of your messages. Turn the log off when you no longer need it.`, { icon: "info" });
   } };
 export function store() { const p = dialog("o7", { ok: () => true }); p.set(1066, winPath(PathUtils.profileDir)); p.enable(1067, false); }
 

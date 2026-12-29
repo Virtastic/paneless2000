@@ -1,0 +1,9 @@
+DIALOG 0,0 298x65 style=90c820c8 title='Windows PIF Settings' font=MS Shell Dlg 8
+  BUTTON             id=14570    3,   3  229x47   style=50020007 ex=00000000 'Custom MS-DOS initialization files'
+  STATIC             id=10       6,  16   70x10   style=50020000 ex=00000000 '&Autoexec filename:'
+  EDIT               id=14571   75,  15  150x12   style=50830080 ex=00000000 ''
+  STATIC             id=11       6,  32   70x10   style=50020000 ex=00000000 '&Config filename:'
+  EDIT               id=14572   75,  31  150x12   style=50830080 ex=00000000 ''
+  BUTTON             id=14573    3,  54  140x10   style=50010002 ex=00000000 'Compatible &timer hardware emulation'
+  BUTTON             id=14525  237,   7   32x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=14529  237,  26   32x14   style=50010000 ex=00000000 'Cancel'

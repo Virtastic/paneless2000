@@ -1,4 +1,5 @@
 """The six tabs of Internet Options / Internet Properties."""
+import json
 import os
 import re
 import shutil
@@ -8,7 +9,9 @@ import sys
 from cplbase import Gtk, Gdk, Sheet, spawn, edge, fill, rgb, WINDOW, SELBG, FACE
 from gi.repository import Gio, GLib, Pango, PangoCairo
 import w2kdlg
+import advisor
 import dialogs as D
+import zones as Z
 import store as S
 from ui import (YES_NO, Page, CheckTree, Node, VTrackbar, ask, check, combo, custom, draw_icon, edit, fill_list, group, icon, listbox,
                 push, radio, selected, tell, text, updown)
@@ -107,10 +110,15 @@ ZONES = [('internet', 'Internet', "This zone contains all Web sites you haven't 
          ('intranet', 'Local intranet', "This zone contains all Web sites that are on your organization's intranet.", 3),
          ('trusted', 'Trusted sites', 'This zone contains Web sites that you trust not to damage your computer or data.', 4),
          ('restricted', 'Restricted sites', 'This zone contains Web sites that could potentially damage your computer or data.', 1)]
-LEVELS = {1: 'High', 2: 'Medium', 3: 'Medium-low', 4: 'Low'}
-LEVEL_NOTE = ('- This level is saved, but it has no effect on Web sites',
-              "- The browser's own protection is the same in every zone",
-              '- ActiveX controls never run, at any level')
+LEVELS = D.LEVELS
+LEVEL_NOTE = {
+    1: '- The safest way to browse, but also the least functional\n- Scripts, downloads and plug-in content are disabled\n'
+       '- Cookies are disabled (some Web sites will not work)\n- Appropriate for sites that might have harmful content',
+    2: '- Safe browsing and still functional\n- Prompts before downloading files\n- ActiveX controls will not be downloaded\n'
+       '- Appropriate for most Internet sites',
+    3: '- Same as Medium, with the same prompts\n- ActiveX controls will not be downloaded\n- Appropriate for sites on your local network (intranet)',
+    4: '- Same as Medium: the browser keeps all its safeguards\n- ActiveX controls will not be downloaded\n- Appropriate for sites that you absolutely trust',
+    None: 'Custom settings.\n- To change the settings, click Custom Level.\n- To use the recommended settings, click Default Level.'}
 
 
 class ZoneList(Gtk.DrawingArea):
@@ -184,18 +192,21 @@ class Security(Page):
             push(1018, 89, 193, 72, 14, '&Custom Level...'), push(1531, 168, 193, 72, 14, '&Default Level')],
             custom={1566: lambda c: self.list, 1567: lambda c: self.slider})
         self.sheet = sheet
-        self.saved = dict(sheet.st.get('zone_levels', {}))
-        self.levels = {k: self.saved.get(k, lv) if self.saved.get(k, lv) in LEVELS else lv for k, _n, _d, lv in ZONES}
-        self.now = dict(self.levels)
+        self.z = Z.Zones(sheet.br, sheet.st)
         self.click(1019, self.sites)
-        self.click(1018, lambda: D.custom_level(sheet, sheet.st))
-        self.click(1531, lambda: (self.slider.set_value(ZONES[self.list.sel][3] - 1, True)))
+        self.click(1018, self.custom)
+        self.click(1531, self.default)
         self.show_zone(0)
-        level = ('Windows used this level to decide what Web sites in a zone may do. Here it is only saved. '
-                 'The browser protects you in the same way on every Web site, and nothing you choose on this tab makes that weaker or stronger.')
-        self.help({1566: 'The four zones of Windows. The browser treats Web sites in all of them alike.', 1567: level, 1568: level, 1578: level,
-                   1019: 'Shows the list of Web sites in this zone. The list is only saved.',
-                   1018: 'Shows what the browser allows Web sites to do.', 1531: 'Moves the slider to the level Windows recommends for this zone.'})
+        if self.z.old:
+            GLib.idle_add(sheet.changed)
+        level = ('High takes scripts, cookies, downloads and plug-in content away from the Web sites in the zone. The other levels leave them to the browser, '
+                 'which protects you in the same way in all zones. No level makes that protection weaker.')
+        self.help({1566: 'The four zones of Windows. Click a zone to see its Web sites and settings.', 1567: level, 1568: level, 1578: level,
+                   1019: 'Shows the list of Web sites in this zone.', 1018: 'Chooses one by one what Web sites in this zone may do.',
+                   1531: 'Goes back to the level Windows recommends for this zone.'})
+
+    def cur(self):
+        return self.z.z[ZONES[self.list.sel][0]]
 
     def bold(self, cid, s):
         self.w[cid].set_text(s)
@@ -209,38 +220,59 @@ class Security(Page):
         self.bold(1576, name)
         self.text(1516, desc)
         self.sensitive(1019, key != 'internet')
-        self.slider.set_value(self.now[key] - 1)
         self.level()
 
     def level(self):
-        lv = self.now[ZONES[self.list.sel][0]]
-        self.bold(1578, LEVELS[lv])
-        self.text(1568, '\n'.join(LEVEL_NOTE))
+        z = self.cur()
+        lv = None if z['custom'] else z['level']
+        self.bold(1578, LEVELS.get(lv, 'Custom'))
+        self.text(1568, LEVEL_NOTE[lv])
+        self.w[1567].set_opacity(0 if lv is None else 1)     # without a level there is no slider
+        self.slider.set_sensitive(lv is not None)
+        if lv:
+            self.slider.set_value(lv - 1)
         self.sensitive(1531, lv != ZONES[self.list.sel][3])
 
     def moved(self, v):
-        self.now[ZONES[self.list.sel][0]] = v + 1
+        self.cur()['level'] = v + 1
         self.level()
         self.sheet.changed()
 
+    def default(self):
+        self.cur().update(custom=None, level=ZONES[self.list.sel][3])
+        self.level()
+        self.sheet.changed()
+
+    def custom(self):
+        if D.custom_level(self.sheet, self.cur(), ZONES[self.list.sel][0]):
+            self.level()
+            self.sheet.changed()
+
     def sites(self):
         key, name, _d, _l = ZONES[self.list.sel]
-        if key == 'intranet':
-            D.intranet_sites(self.sheet, self.sheet.st)
-        else:
-            D.zone_sites(self.sheet, self.sheet.st, key, name, key, key == 'trusted')
+        if D.intranet_sites(self.sheet, self.z) if key == 'intranet' else D.zone_sites(self.sheet, self.z, key, name, key, key == 'trusted'):
+            self.sheet.changed()
 
     def apply(self, new):
-        if self.now != self.levels:
-            self.sheet.st.put(zone_levels=self.now)
-            self.levels = dict(self.now)
+        if not self.z.changed():
+            return None
+        was = json.loads(self.z.was)
+        for key, name, _d, best in ZONES:
+            z = self.z.z[key]
+            if not z['custom'] and z['level'] > best and (z['level'] != was[key]['level'] or was[key]['custom']):
+                if not ask(self.sheet, 'The recommended security level for this zone is "%s".\n\nThe security level that you have chosen is lower than this.\n\n'
+                                       'Are you sure you want to change the security level?' % LEVELS[best], YES_NO, Gtk.MessageType.WARNING, 'Warning!'):
+                    return False
+        new[Z.PREF] = self.z.value()
+        self.z.done()
+        return None
 
 
 class Content(Page):
     def __init__(self, sheet):
         super().__init__('content', 'Content', 252, 218, [
             group(7, 7, 238, 49, 'Content Advisor'), icon(14, 18, 'advisor'),
-            text(41, 18, 194, 19, 'Ratings help you control the Internet content that can be viewed on this computer.'),
+            text(41, 18, 194, 19, 'Content Advisor helps you control the Web sites that can be viewed on this computer.'),
             push(601, 112, 37, 60, 14, '&Enable...'), push(619, 176, 37, 60, 14, 'Se&ttings...'),
             group(7, 58, 238, 54, 'Certificates'), icon(14, 71, 'certificate'),
             text(41, 70, 193, 17, 'Use certificates to positively identify yourself, certification authorities, and publishers.'),
@@ -250,17 +282,23 @@ class Content(Page):
             push(321, 176, 137, 60, 14, 'A&utoComplete...'),
             text(41, 176, 128, 19, 'Microsoft Profile Assistant stores your personal information.'),
             push(1530, 176, 176, 60, 14, 'My P&rofile...')])
-        self.click(601, lambda: tell(sheet, 'Content Advisor is not available. The browser does not read content ratings, '
-                                            'so it does not block any page because of its rating.', title='Content Advisor'))
+        self.click(601, lambda: (advisor.enable(sheet), self.look()))
+        self.click(619, lambda: (advisor.change(sheet), self.look()))
+        self.look()
         certs = lambda: spawn(['firefox', '--chrome', 'chrome://pippki/content/certManager.xhtml'])
         self.click(511, certs)
         self.click(515, certs)
         self.click(321, lambda: D.autocomplete(sheet, sheet.br, sheet.st))
         self.click(1530, lambda: spawn(['ment2k-outlook-express', '-addressbook']))
-        self.help({601: 'Content Advisor is not available. The browser does not read content ratings.',
-                   619: 'Not available, because Content Advisor is not available.',
+        self.help({601: 'Turns on or off the list of Web sites that can always or never be opened in Internet Explorer. It needs the supervisor password. '
+                        'It counts for everybody who uses this computer, but only in Internet Explorer, not in other programs.',
+                   619: 'Changes the list of approved Web sites and the supervisor password.',
                    511: "Opens the browser's certificate manager.", 515: "Opens the browser's certificate manager.",
                    321: 'Chooses what AutoComplete remembers, and clears it.', 1530: 'Opens the Address Book.'})
+
+    def look(self):
+        self.w[601].set_label('_Disable...' if advisor.state()['on'] else '_Enable...')
+        self.sensitive(619, advisor.installed())
 
     def apply(self, new):
         pass
@@ -277,7 +315,7 @@ def nm_connections():
 
 
 class Connections(Page):
-    MODES = {1621: 'never', 1622: 'absent', 1623: 'always'}
+    MODES = (1621, 1622, 1623)
 
     def __init__(self, sheet):
         super().__init__('connections', 'Connections', 252, 217, [
@@ -296,31 +334,24 @@ class Connections(Page):
         self.click(1552, lambda: spawn(['ment2k-cpl2', 'netwizard']))
         self.click(1549, self.remove)
         self.click(1457, lambda: spawn(['ment2k-cpl2', 'netprops', selected(self.w[1559])[1]]))
-        self.click(1582, self.set_default)
         self.click(1580, lambda: D.lan_settings(sheet, sheet.br, st))
-        self.mode = st.get('dial', 'never')
-        for cid, m in self.MODES.items():
-            self.check(cid, m == self.mode)
-        self.default = st.get('dial_default', '')
+        self.check(1621, True)
         self.fill()
-        self.watch(sheet.changed, tuple(self.MODES))
+        dial = 'Not available. The browser never dials: connections are started from the network icon on the taskbar.'
         self.help({1453: 'Connects this computer to a network.', 1559: 'Your mobile, broadband and virtual private network connections.',
-                   1621: 'Saved only. Network connections are started from the network icon on the taskbar.',
-                   1622: 'Saved only. Network connections are started from the network icon on the taskbar.',
-                   1623: 'Saved only. Network connections are started from the network icon on the taskbar.',
+                   1621: dial,
+                   1622: dial,
+                   1623: dial,
                    1574: 'Not available. No security check is made before a connection is dialed.',
                    1580: 'Changes the proxy server settings of the browser.'})
 
     def fill(self):
         rows = nm_connections()
-        names = dict((u, n) for n, u in rows)
-        if self.default not in names:
-            self.default = ''
-        fill_list(self.w[1559], [(n + (' (Default)' if u == self.default else ''), u) for n, u in rows])
-        self.text(1583, names.get(self.default, 'None'))
-        for cid in (1549, 1457, 1582, 1585, 1583, *self.MODES):
+        fill_list(self.w[1559], rows)
+        for cid in (1549, 1457):
             self.sensitive(cid, bool(rows))
-        self.sensitive(1574, False)
+        for cid in (1582, 1585, 1583, 1574, *self.MODES):      # nothing here dials by itself
+            self.sensitive(cid, False)
 
     def remove(self):
         _i, uuid = selected(self.w[1559])
@@ -330,16 +361,8 @@ class Connections(Page):
                 tell(self.sheet, 'The connection could not be deleted.', Gtk.MessageType.WARNING)
             self.fill()
 
-    def set_default(self):
-        self.default = selected(self.w[1559])[1] or ''
-        self.sheet.st.put(dial_default=self.default)
-        self.fill()
-
     def apply(self, new):
-        m = next((m for cid, m in self.MODES.items() if self.check(cid)), 'never')
-        if m != self.mode:
-            self.mode = m
-            self.sheet.st.put(dial=m)
+        pass
 
 
 def set_mail_program(a):
@@ -395,7 +418,7 @@ class Programs(Page):
                 if any(x in c for x in cats):
                     can.setdefault(a.get_id(), a)
             dflt = Gio.AppInfo.get_default_for_type(types[0], False) if types else None
-            cur = dflt.get_id() if dflt and (types[0].startswith('x-scheme') or dflt.get_id() in can) else st.get('program_' + key, '')
+            cur = (sheet.v['ment2k.ie.html_editor'] or 'org.xfce.mousepad.desktop') if key == 'html_editor' else dflt.get_id() if dflt and (types[0].startswith('x-scheme') or dflt.get_id() in can) else st.get('program_' + key, '')
             if dflt and cur == dflt.get_id():
                 can.setdefault(cur, dflt)
             if cur not in can:
@@ -405,16 +428,16 @@ class Programs(Page):
             self.was[key] = cur
         self.chk = bool(sheet.v['ment2k.ie.check_default'])
         self.check(303, self.chk)
-        self.ftp = st.get('ftp_ie', True)
-        self.check(310, self.ftp)
+        self.check(310, False)
+        self.sensitive(310, False)
         self.click(4849, self.reset)
         self.watch(sheet.changed)
-        self.help({1610: 'Saved only. The browser has no Edit button that would use it.',
+        self.help({1610: 'The program that opens when you click Edit with on the File menu of Internet Explorer.',
                    301: 'The program that opens when you click an e-mail address.', 302: 'The program that opens news: addresses.',
                    313: 'The program that opens addresses for Internet calls.', 304: 'The program that opens calendar files.',
                    306: 'The program that opens address cards.', 4849: 'Goes back to the original search provider and, if you want, the original home page.',
                    303: 'Asks when Internet Explorer starts, if another program opens Web pages.',
-                   310: 'Saved only. The browser no longer opens FTP addresses.'})
+                   310: 'Not available. The browser no longer opens FTP addresses.'})
 
     def reset(self):
         also = Gtk.CheckButton.new_with_mnemonic('Also reset my _home page')
@@ -437,6 +460,9 @@ class Programs(Page):
             if i == self.was[key]:
                 continue
             self.was[key] = i
+            if key == 'html_editor':
+                new['ment2k.ie.html_editor'] = i or None
+                continue
             self.sheet.st.put(**{'program_' + key: i})
             a = Gio.DesktopAppInfo.new(i) if i else None
             for t in types if a else ():
@@ -450,37 +476,35 @@ class Programs(Page):
         if self.check(303) != self.chk:
             self.chk = self.check(303)
             new['ment2k.ie.check_default'] = self.chk
-        if self.check(310) != self.ftp:
-            self.ftp = self.check(310)
-            self.sheet.st.put(ftp_ie=self.ftp)
 
 
 # ----------------------------------------------------------------------------- Advanced
 # ('pref', label, pref, value when ticked, value when cleared)  works
-# ('store', label, key, default)                                 only remembered
-# ('fixed', label, ticked, why)                                  what the browser really does; cannot be changed
+# ('fixed', label, ticked, why)                                  what the browser really does; cannot be changed: grey
 OLD = 'The browser does not support %s, because it is no longer secure. It always uses newer versions.'
 PRINT_BG = ('print.print_bgcolor', 'print.print_bgimages')
 ADVANCED = [
     ('Accessibility', 'g-access', [
-        ('store', 'Always expand ALT text for images', 'alt_text', False),
-        ('store', 'Move system caret with focus/selection changes', 'move_caret', False)]),
+        ('pref', 'Always expand ALT text for images', 'ment2k.ie.alt_text', True, False),
+        ('pref', 'Move system caret with focus/selection changes', 'accessibility.browsewithcaret', True, False)]),
     ('Browsing', 'g-browse', [
-        ('store', 'Always send URLs as UTF-8', 'utf8_urls', True),
+        ('fixed', 'Always send URLs as UTF-8', True, 'The browser always does this. It cannot be turned off here.'),
         ('fixed', 'Automatically check for Internet Explorer updates', True,
          'The browser is updated together with the rest of the system. This cannot be changed here.'),
-        ('store', 'Close unused folders in History and Favorites', 'close_folders', True),
-        ('store', 'Disable script debugging', 'no_script_debug', True),
-        ('store', 'Display a notification about every script error', 'script_errors', False),
-        ('store', 'Enable Install On Demand', 'install_on_demand', True),
-        ('store', 'Enable offline items to be synchronized on a schedule', 'offline_sync', True),
-        ('store', 'Enable page hit counting', 'hit_counting', True),
-        ('store', 'Enable page transitions', 'page_transitions', True),
-        ('store', 'Enable Personalized Favorites Menu', 'personal_favorites', True),
+        ('pref', 'Close unused folders in History and Favorites', 'ment2k.ie.close_folders', True, False),
+        ('pref', 'Disable script debugging', 'ment2k.ie.no_script_debug', True, False),
+        ('pref', 'Display a notification about every script error', 'ment2k.ie.script_errors', True, False),
+        ('fixed', 'Enable Install On Demand', False, 
+         'The browser does not install parts of Windows or other programs for a Web page.'),
+        ('fixed', 'Enable offline items to be synchronized on a schedule', False, 
+         'The browser does not keep Web pages for offline use.'),
+        ('pref', 'Enable page hit counting', 'browser.send_pings', True, False),
+        ('fixed', 'Enable page transitions', False, 'The browser does not support the page transitions of Internet Explorer.'),
+        ('fixed', 'Enable Personalized Favorites Menu', False, 'The Favorites menu always shows all favorites.'),
         ('pref', 'Notify when downloads complete', 'browser.download.alwaysOpenPanel', True, False),
         ('pref', 'Reuse windows for launching shortcuts', 'browser.link.open_newwindow.override.external', 1, 2),
-        ('store', 'Show friendly HTTP error messages', 'friendly_errors', True),
-        ('store', 'Show friendly URLs', 'friendly_urls', False),
+        ('pref', 'Show friendly HTTP error messages', 'browser.http.blank_page_with_error_response.enabled', False, True),
+        ('pref', 'Show friendly URLs', 'ment2k.ie.friendly_urls', True, False),
         ('pref', 'Show Go button in Address bar', 'ment2k.ie.go_button', True, False),
         ('desktop', 'Show Internet Explorer on the desktop'),
         ('radios', 'Underline links', 'ment2k.ie.underline', [('Always', 'always'), ('Hover', 'hover'), ('Never', 'never')]),
@@ -490,16 +514,17 @@ ADVANCED = [
         ('pref', 'Use HTTP 1.1', 'network.http.version', '1.1', '1.0'),
         ('pref', 'Use HTTP 1.1 through proxy connections', 'network.http.proxy.version', '1.1', '1.0')]),
     ('Microsoft VM', 'g-vm', [
-        ('store', 'Java console enabled (requires restart)', 'java_console', False),
-        ('store', 'Java logging enabled', 'java_logging', False),
-        ('store', 'JIT compiler for virtual machine enabled (requires restart)', 'java_jit', True)]),
+        ('fixed', 'Java console enabled (requires restart)', False, 'The browser does not run Java.'),
+        ('fixed', 'Java logging enabled', False, 'The browser does not run Java.'),
+        ('fixed', 'JIT compiler for virtual machine enabled (requires restart)', False, 'The browser does not run Java.')]),
     ('Multimedia', 'g-media', [
         ('pref', 'Play animations', 'image.animation_mode', 'normal', 'none'),
         ('pref', 'Play sounds', 'media.volume_scale', '1.0', '0.0'),
         ('pref', 'Play videos', 'media.autoplay.default', 1, 5),
         ('pref', 'Show image download placeholders', 'browser.display.show_image_placeholders', True, False),
         ('pref', 'Show pictures', 'permissions.default.image', 1, 2),
-        ('store', 'Smart image dithering', 'dithering', True)]),
+        ('fixed', 'Smart image dithering', False, 
+         'The browser shows pictures in all their colors, so there is nothing to dither.')]),
     ('Printing', 'g-print', [('pref', 'Print background colors and images', PRINT_BG, True, False)]),
     ('Search from the Address bar', 'g-search', [
         ('radios', 'When searching', '@search', [('Display results, and go to the most likely site', 'both'),
@@ -511,7 +536,7 @@ ADVANCED = [
         ('fixed', 'Check for server certificate revocation (requires restart)', True, 'The browser always checks this. It cannot be turned off here.'),
         ('pref', 'Do not save encrypted pages to disk', 'browser.cache.disk_cache_ssl', False, True),
         ('pref', 'Empty Temporary Internet Files folder when browser is closed', '@empty_cache_on_exit', True, False),
-        ('store', 'Enable Profile Assistant', 'profile_assistant', True),
+        ('fixed', 'Enable Profile Assistant', False, 'The browser never gives your personal information to a Web site by itself.'),
         ('fixed', 'Use Fortezza', False, 'The browser does not support Fortezza.'),
         ('fixed', 'Use PCT 1.0', False, OLD % 'PCT 1.0'), ('fixed', 'Use SSL 2.0', False, OLD % 'SSL 2.0'),
         ('fixed', 'Use SSL 3.0', False, OLD % 'SSL 3.0'), ('fixed', 'Use TLS 1.0', False, OLD % 'TLS 1.0'),
@@ -574,7 +599,7 @@ def desktop_icon(show=None):
 
 class Advanced(Page):
     def __init__(self, sheet):
-        self.sheet, st, v = sheet, sheet.st, sheet.v
+        self.sheet, v = sheet, sheet.v
         nodes = []
         for g, ic, items in ADVANCED:
             nodes.append(Node('group', g, 0, icon=ic))
@@ -582,22 +607,19 @@ class Advanced(Page):
                 if it[0] == 'radios':
                     nodes.append(Node('group', it[1], 1, icon=ic))
                     if it[2] == '@search':
-                        cur = 'off' if v['keyword.enabled'] is False else st.get('search', 'both')
-                        cur = 'both' if cur == 'off' and v['keyword.enabled'] else cur
+                        cur = 'off' if v['keyword.enabled'] is False else 'results'      # the only two things the browser can do
                     else:
                         cur = v[it[2]]
-                    nodes += [Node('radio', lab, 2, key=(it, val), radio=it[2], on=val == cur) for lab, val in it[3]]
+                    nodes += [Node('radio', lab, 2, key=(it, val), radio=it[2], on=val == cur, grey=val in ('both', 'go')) for lab, val in it[3]]
                     continue
                 if it[0] == 'pref':
                     names = it[2] if isinstance(it[2], tuple) else (it[2],)
                     on = all(v[n] == it[3] for n in names)
-                elif it[0] == 'store':
-                    on = st.get('adv_' + it[2], it[3])
                 elif it[0] == 'desktop':
                     on = desktop_icon()
                 else:
                     on = it[2]
-                nodes.append(Node('check', it[1], 1, key=(it, None), on=bool(on)))
+                nodes.append(Node('check', it[1], 1, key=(it, None), on=bool(on), grey=it[0] == 'fixed'))
         self.tree = CheckTree(nodes, self.toggled)
         self.was = [n.on for n in nodes]
         self.reset = set()
@@ -605,14 +627,17 @@ class Advanced(Page):
             text(7, 7, 60, 11, '&Settings:'), custom(1439, 7, 20, 238, 170), push(1526, 172, 197, 73, 14, '&Restore Defaults')],
             custom={1439: lambda c: self.tree.scrolled()})
         self.click(1526, self.restore)
-        self.help({1439: 'Click a check box to turn a setting on or off. Settings the browser does not have are only saved. Security settings '
-                         'the browser does not let you change show what it really does, and tell you so when you click them.',
+        self.help({1439: 'Click a check box to turn a setting on or off. Grey settings show what the browser '
+                         'really does and cannot be changed; click one to see why.',
                    1526: 'Puts all settings in this list back to the way they were when Windows was installed.'})
 
     def toggled(self, n):
         it, _val = n.key
         if it[0] == 'fixed':
             tell(self.sheet, it[3])
+            return
+        if n.grey:
+            tell(self.sheet, 'The browser either shows the results of a search or does not search. It never picks a Web site for you.')
             return
         if n.kind == 'radio':
             for m in self.tree.nodes:
@@ -631,17 +656,14 @@ class Advanced(Page):
             self.reset.add(it[1])
             if it[0] == 'pref':
                 n.on = all(S.dflt_of(x) == it[3] for x in (it[2] if isinstance(it[2], tuple) else (it[2],)))
-            elif it[0] == 'store':
-                n.on = it[3]
             elif it[0] == 'desktop':
                 n.on = True
             elif it[0] == 'radios':
-                n.on = val == ('both' if it[2] == '@search' else S.dflt_of(it[2]))
+                n.on = val == ('results' if it[2] == '@search' else S.dflt_of(it[2]))
         self.tree.queue_draw()
         self.sheet.changed()
 
     def apply(self, new):
-        keep = {}
         for i, n in enumerate(self.tree.nodes):
             if n.kind == 'group' or (n.on == self.was[i] and n.key[0][1] not in self.reset):
                 continue
@@ -651,19 +673,14 @@ class Advanced(Page):
             if it[0] == 'pref':
                 for name in it[2] if isinstance(it[2], tuple) else (it[2],):
                     new[name] = None if back else it[3] if n.on else it[4]
-            elif it[0] == 'store':
-                keep['adv_' + it[2]] = n.on
             elif it[0] == 'desktop':
                 n.on = self.was[i] = desktop_icon(n.on) and n.on
             elif it[0] == 'radios' and n.on:
                 if it[2] == '@search':
-                    keep['search'] = val
                     new['keyword.enabled'] = False if val == 'off' else None
                 else:
                     new[it[2]] = None if back else val
         self.reset.clear()
-        if keep:
-            self.sheet.st.put(**keep)
 
 
 # ----------------------------------------------------------------------------- the sheet
@@ -671,7 +688,7 @@ class InternetOptions(Sheet):
     def __init__(self, title):
         super().__init__(title, 'ment2k-inetcpl', apply_cb=self.save)
         self.br, self.st = S.Browser(), S.Store()
-        self.v = self.br.get([HOME, DAYS, 'ment2k.ie.check_default'] + advanced_prefs())
+        self.v = self.br.get([HOME, DAYS, 'ment2k.ie.check_default', 'ment2k.ie.html_editor'] + advanced_prefs())
         self.pages = []
         for cls in (General, Security, Content, Connections, Programs, Advanced):
             page = cls(self)

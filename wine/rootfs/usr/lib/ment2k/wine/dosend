@@ -1,0 +1,37 @@
+#!/usr/bin/python3
+"""dosend ending TITLE WINDOW: Windows' box when the window of an MS-DOS program is closed while the program runs. Exit code 10: End Now"""
+import sys
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkX11", "3.0")
+from gi.repository import Gdk, GdkX11, Gtk
+sys.path.insert(1, "/usr/local/lib/ment2k/popups")
+import popdlg
+
+rc = [0]
+
+
+def answer(what):
+    rc[0] = 10 if what == "end" else 0
+    Gtk.main_quit()
+
+
+d = popdlg.Dialog("End Program - " + sys.argv[2], 232, 134, answer)               # winsrv.dll's box, as ment2k-console has it
+popdlg.no_letters(d)
+d.icon("application-x-executable", 7, 8)
+d.text(36, 8, 185, 24, "The system cannot end this program because it is waiting for a response from you.")
+d.text(36, 32, 185, 16, "To return to Windows and check the status of the program, click Cancel.")
+d.text(36, 60, 185, 30, "If you choose to end the program immediately, you will lose any unsaved data. To end the program now, click End Now.")
+d.button(123, 112, 46, 14, "_End Now", "end")
+d.button(175, 112, 46, 14, "Cancel", "cancel", default=True)
+d.realize()
+owner = GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(), int(sys.argv[3]))
+if owner:
+    d.get_window().set_transient_for(owner)
+d.connect("destroy", lambda *_a: Gtk.main_quit())
+d.popup()
+d.present_with_time(GdkX11.x11_get_server_time(d.get_window()))
+Gtk.main()
+sys.exit(rc[0])

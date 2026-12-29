@@ -706,7 +706,7 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
       "**Start > Programs** and in **Control Panel > Add/Remove Programs**, where you also remove them. 32-bit and 64-bit programs can work, except those with "
       "copy protection or their own drivers."),
     P("**Older programs:** if one refuses to run because of the Windows version, right-click it, choose **Properties > Compatibility** and pick Windows 95, 98 or "
-      "NT 4.0. MS-DOS programs need DOSBox: type `install-games dosbox` in the Command Prompt once."),
+      "NT 4.0. MS-DOS programs run too, in the Command Prompt or in a window of their own."),
     P("**Visual Basic and MFC programs:** the files that programs written in Visual Basic 5 and 6 and Visual C++ 6 expect are included. "
       "Scripts (`.vbs` and `.js`) run when you double-click them, so open only those you trust."),
     H3("Linux programs", "linux-apps"),

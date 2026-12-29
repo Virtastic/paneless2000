@@ -382,12 +382,16 @@ class VTrackbar(Gtk.DrawingArea):
 
 
 # ----------------------------------------------------------------------------- tree with check boxes
-class Node:
-    """kind: 'group' (icon), 'check' or 'radio' (nodes with the same radio name exclude each other)."""
+GREY = (128, 128, 128)
 
-    def __init__(self, kind, label, level, key=None, icon=None, radio=None, on=False):
+
+class Node:
+    """kind: 'group' (icon), 'check' or 'radio' (nodes with the same radio name exclude each other).
+    grey: nothing in the browser can be changed by it; the mark shows what the browser does."""
+
+    def __init__(self, kind, label, level, key=None, icon=None, radio=None, on=False, grey=False):
         self.kind, self.label, self.level, self.key = kind, label, level, key
-        self.icon, self.radio, self.on = icon, radio, on
+        self.icon, self.radio, self.on, self.grey = icon, radio, on, grey
 
 
 class CheckTree(Gtk.DrawingArea):
@@ -422,30 +426,30 @@ class CheckTree(Gtk.DrawingArea):
             if n.kind == 'group':
                 draw_icon(cr, n.icon, x, y, 16)
             elif n.kind == 'check':
-                self.box(cr, x + 1, y + 1, n.on)
+                self.box(cr, x + 1, y + 1, n.on, GREY if n.grey else (0, 0, 0))
             else:
-                self.dot(cr, x + 2, y + 2, n.on)
+                self.dot(cr, x + 2, y + 2, n.on, GREY if n.grey else (0, 0, 0))
             lay = self.create_pango_layout(n.label)
             tw, th = lay.get_pixel_size()
             tx = x + self.STEP
             if i == self.sel:
                 fill(cr, tx - 2, y, tw + 4, self.ROW, SELBG if self.has_focus() else FACE)
-            rgb(cr, (255, 255, 255) if i == self.sel and self.has_focus() else (0, 0, 0))
+            rgb(cr, (255, 255, 255) if i == self.sel and self.has_focus() else GREY if n.grey else (0, 0, 0))
             cr.move_to(tx, y + (self.ROW - th) // 2)
             PangoCairo.show_layout(cr, lay)
         return True
 
     @staticmethod
-    def box(cr, x, y, on):
+    def box(cr, x, y, on, ink=(0, 0, 0)):
         """flat 13 px check box as the tree draws it: black frame, black tick"""
-        fill(cr, x, y, 13, 13, (0, 0, 0))
+        fill(cr, x, y, 13, 13, ink)
         fill(cr, x + 1, y + 1, 11, 11, WINDOW)
         if on:
             for i, h in enumerate((5, 6, 7, 6, 5, 4, 3)):
-                fill(cr, x + 3 + i, y + h, 1, 3, (0, 0, 0))
+                fill(cr, x + 3 + i, y + h, 1, 3, ink)
 
     @staticmethod
-    def dot(cr, x, y, on):
+    def dot(cr, x, y, on, ink=(0, 0, 0)):
         cr.save()
         cr.translate(x + 6, y + 6)
         cr.set_line_width(1)
@@ -453,7 +457,7 @@ class CheckTree(Gtk.DrawingArea):
         cr.new_path()                            # the label drawn before left a current point
         cr.arc(0, 0, 5.5, 0, 6.2832)
         cr.fill_preserve()
-        rgb(cr, (0, 0, 0))
+        rgb(cr, ink)
         cr.stroke()
         if on:
             cr.arc(0, 0, 2.2, 0, 6.2832)
@@ -462,7 +466,7 @@ class CheckTree(Gtk.DrawingArea):
 
     def toggle(self, i):
         n = self.nodes[i]
-        if n.kind != 'group' and not (n.kind == 'radio' and n.on):
+        if n.kind != 'group' and (n.grey or not (n.kind == 'radio' and n.on)):
             self.on_toggle(n)                    # the owner decides, then sets n.on
             self.queue_draw()
 

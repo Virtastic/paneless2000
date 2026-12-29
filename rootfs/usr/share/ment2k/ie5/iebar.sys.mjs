@@ -1,7 +1,7 @@
 /* The Standard Buttons toolbar of Internet Explorer 5 as the user wants it (View > Toolbars > Customize...). The window for it is ment2k-cpl2 ietoolbar
  * (comctl32's own dialog); here its answer is kept in ment2k.ie.toolbar and drawn. Without that setting nothing is touched: ment2k.cfg's own bar.
  * Firefox's buttons are never moved or taken away, only ordered and hidden by a style sheet (skin/iebar.css), so every one of them is there after Reset. */
-const PREF = "ment2k.ie.toolbar", LINKS = "ment2k.ie.links", XUL = "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+const PREF = "ment2k.ie.toolbar", LINKS = "ment2k.ie.links", ADDRESS = "ment2k.ie.addressbar", XUL = "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
 const OWN = { back: "back-button", forward: "forward-button", stop: "stop-button", refresh: "reload-button", home: "home-button", search: "ment2k-search-button",
   favorites: "ment2k-favorites-button", history: "ment2k-history-button", mail: "ment2k-mail-button", print: "print-button" };
 const DEFAULT = ["back", "forward", "stop", "refresh", "home", "-", "search", "favorites", "history", "-", "mail", "print"];
@@ -34,6 +34,7 @@ export function draw(win, sizes, build) {
   for (const id of Object.values(OWN)) { const n = doc.getElementById(id); if (n) { n.style.removeProperty("--ment2k-order"); n.removeAttribute("ment2k-off"); n.removeAttribute("ment2k-pic"); } }
   for (const a of ["text", "icons"]) if (plain) tb.removeAttribute("ment2k-" + a); else tb.setAttribute("ment2k-" + a, s[a]);
   const links = doc.getElementById("personal-bookmarks"); if (links) links.toggleAttribute("ment2k-off", !Services.prefs.getBoolPref(LINKS, true));
+  const nav = doc.getElementById("nav-bar"), a = Services.prefs.getBoolPref(ADDRESS, true), l = Services.prefs.getBoolPref(LINKS, true); if (nav) { if (a) nav.removeAttribute("ment2k-noaddress"); else nav.setAttribute("ment2k-noaddress", l ? "links" : "all"); }
   if (plain) return;
   s.buttons.forEach((k, i) => {
     let n = OWN[k] ? doc.getElementById(OWN[k]) : null;
@@ -52,6 +53,7 @@ export function start(win, sizes, build) {
   Services.prefs.addObserver("ment2k.ie.", { observe() { for (const w of windows()) try { draw(w, sizes, build); } catch (e) { Services.console.logStringMessage("ment2k-ie5: toolbar: " + e); } } });
 }
 export const links = on => on === undefined ? Services.prefs.getBoolPref(LINKS, true) : Services.prefs.setBoolPref(LINKS, on);
+export const address = on => on === undefined ? Services.prefs.getBoolPref(ADDRESS, true) : Services.prefs.setBoolPref(ADDRESS, on);
 let open = null;
 export async function customize() {
   if (open) return;

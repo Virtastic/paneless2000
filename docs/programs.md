@@ -8,7 +8,7 @@
 
 Double-click a `.exe` or `.msi` file, as in Windows. The first one takes a moment while Windows prepares itself. Installed programs appear in **Start > Programs** and in **Control Panel > Add/Remove Programs**, where you also remove them. 32-bit and 64-bit programs can work, except those with copy protection or their own drivers.
 
-**Older programs:** if one refuses to run because of the Windows version, right-click it, choose **Properties > Compatibility** and pick Windows 95, 98 or NT 4.0. MS-DOS programs need DOSBox: type `install-games dosbox` in the Command Prompt once.
+**Older programs:** if one refuses to run because of the Windows version, right-click it, choose **Properties > Compatibility** and pick Windows 95, 98 or NT 4.0. MS-DOS programs run too, in the Command Prompt or in a window of their own.
 
 **Visual Basic and MFC programs:** the files that programs written in Visual Basic 5 and 6 and Visual C++ 6 expect are included. Scripts (`.vbs` and `.js`) run when you double-click them, so open only those you trust.
 

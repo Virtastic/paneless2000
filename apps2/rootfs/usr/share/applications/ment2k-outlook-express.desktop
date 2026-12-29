@@ -11,7 +11,7 @@ Terminal=false
 StartupNotify=true
 StartupWMClass=thunderbird
 Categories=Network;Email;
-MimeType=x-scheme-handler/mailto;message/rfc822;application/x-xpinstall;text/calendar;text/vcard;text/x-vcard;
+MimeType=x-scheme-handler/mailto;x-scheme-handler/news;x-scheme-handler/nntp;x-scheme-handler/snews;message/rfc822;application/x-xpinstall;text/calendar;text/vcard;text/x-vcard;
 Keywords=Email;E-mail;Mail;Outlook;Express;OE;Newsgroups;
 Actions=compose;contacts;
 

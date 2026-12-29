@@ -46,6 +46,9 @@ FALLBACK = {
     'font.default.x-western': 'serif', 'font.name.serif.x-western': 'Times New Roman',
     'font.name.sans-serif.x-western': 'Arial', 'font.name.monospace.x-western': 'Courier New',
     'font.size.variable.x-western': 16, 'font.size.monospace.x-western': 13,
+    'ment2k.ie.zones': '', 'accessibility.browsewithcaret': False, 'browser.send_pings': False,
+    'browser.http.blank_page_with_error_response.enabled': False, 'ment2k.ie.alt_text': False, 'ment2k.ie.close_folders': True,
+    'ment2k.ie.no_script_debug': True, 'ment2k.ie.script_errors': False, 'ment2k.ie.friendly_urls': False, 'ment2k.ie.html_editor': '',
     '@empty_cache_on_exit': False,
 }
 

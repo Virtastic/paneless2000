@@ -1,0 +1,16 @@
+function	state	proof
+gpedit.msc	works	97 policies of the CD's system.adm in User and Computer Configuration, with their Explain texts, text, number and list values; set, cancelled and cleared in the machine, file read back, effect seen without a new logon
+Group Policy	works	same console; Not Configured / Enabled / Disabled, Previous and Next Policy; a cancelled password question writes nothing
+Audit Policy	partial	8 of 9 categories switch what the Security Log shows, process tracking is switched in the kernel (events 592, 612, 608, 621, 680, 681 read); directory service access is grey (no directory)
+User Rights Assignment	partial	log on locally, deny, access from the network, deny, change the system time, shut down, eject: set through the window, tried as a second user (greeter, pkcheck, smbclient); load drivers and take ownership are grey (nothing finer than an administrator exists)
+Security Options: look	works	new and changeable: restrict anonymous, machine account password, eject; read back with testparm and polkit
+Do not display last user name in logon screen	works	as before; the policy of the same name in Computer Configuration uses this setting
+Who may do what (polkit)	works	see User Rights Assignment; rules only say NO or AUTH_SELF, never YES
+secedit, gpresult, sfc	works	gpresult /v lists the local policies with their values
++consoles: Policies typed into Registry Editor	works	NoRun and others under HKCU (this user) and HKLM (everybody) ...\Policies, by hand and from a .reg file: same effect as gpedit; proof-regedit-norun.png
++consoles: Policies: Start menu, taskbar, desktop, Explorer, Control Panel, System, Windows Update, Offline Files, Task Scheduler, printers	works	each effect seen in the program itself; NoDrives also in Open/Save; hiding is no protection
++consoles: Policies: RestrictRun, DisallowRun	works	refused from Run, Explorer and Command Prompt with Windows' "Restrictions" text; like in Windows not a protection
++consoles: Policies: screen saver, its password and its time	works	marquee after 2 minutes, locked at the first key, controls grey in Display
++consoles: Scripts (Logon/Logoff)	works	run as the user; logoff script wrote its file as test, output 0664 test:test
++consoles: Scripts (Startup/Shutdown)	works	root, only from a root-owned folder, added after the password; a hanging script ends at the time limit and the logon screen comes; not in safe mode; compare-scripts.png
++consoles: Policies: Internet Explorer, NetMeeting, Active Desktop, Installer, MMC snap-ins	n/a	not wanted by the task
