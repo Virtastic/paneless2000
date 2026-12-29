@@ -214,3 +214,4 @@ refs/
 /qa/round9/programs/rootfs/
 /qa/round9/shellnet/patches/
 /qa/round9/shellnet/rootfs/
+qa/round26/*/tree/
