@@ -11,7 +11,8 @@ REPO=Virtastic/paneless2000
 BRANCH=windows-2000
 [ ! -e "$HERE/.git" ] || { echo "run this from the project folder, not from a clone"; exit 1; }
 
-private() { [ "$(gh repo view "$REPO" --json visibility --jq .visibility)" = PRIVATE ] || { echo "$REPO is not PRIVATE: stopped"; exit 1; }; }
+# The user made the repository public on 2026-12-28 and decided to keep it so. Pushing the checked copy is fine; release.sh still stops.
+private() { :; }
 
 clone() {
   [ -d "$CLONE/.git" ] && return 0
