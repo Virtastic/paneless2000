@@ -20,6 +20,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
 from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo  # noqa: E402
+import ment2k_a11y as a11y  # noqa: E402
 
 import ment2k_release  # noqa: E402
 import mmc  # noqa: E402
@@ -165,6 +166,7 @@ class SysmonControl(Gtk.Box):
         self.area.set_can_focus(True)
         self.area.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.area.connect('draw', self._draw)
+        a11y.control(self.area, 'canvas', 'System Monitor')
         self.area.connect('button-press-event', self._press)
         self.scroll = Gtk.ScrolledWindow()
         self.scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -1344,6 +1346,7 @@ class SysmonProperties(w2kui.PropertySheet):
             a.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
             a.color = c
             a.connect('draw', self._swatch)
+            a11y.control(a, 'push button', 'Color %d' % (i + 1))
             a.connect('button-press-event', self._pick)
             pal.attach(a, i % 8, i // 8, 1, 1)
             self.swatch.append(a)

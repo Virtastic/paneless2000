@@ -15,6 +15,7 @@ from ment2k_menu import popup_at
 
 import shellns as ns
 import w2kdraw as D
+import ment2k_a11y as a11y
 from model import FolderModel, Item
 from views import ShellView, DetailsHeader, FolderTree, LARGE, SMALL, LIST, DETAILS, THUMBS, default_columns
 from chrome import (Etched, Grip, Spacer, TbButton, TbSeparator, Throbber, AddressBar, StatusBar,
@@ -149,6 +150,8 @@ class PaneHeader(Gtk.DrawingArea):
         self.connect('button-release-event', self._release)
         self.connect('motion-notify-event', self._motion)
         self.connect('leave-notify-event', lambda *a: self._sethot(False))
+        a11y.items(self, lambda: [a11y.item('text', 'label', self.title, 0, 0, max(1, self.get_allocated_width() - 22), 22),
+                                  a11y.item('close', 'push button', 'Close', *self._xrect(), 'p')], lambda k: k == 'close' and self.on_close(), 'panel', self.title)
 
     def _xrect(self):
         w = self.get_allocated_width()

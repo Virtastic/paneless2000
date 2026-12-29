@@ -1,0 +1,8 @@
+# keys/: names of drawn controls for Narrator and Magnifier (libment2k-a11y.so). Sourced by /etc/X11/Xsession.
+if [ -f /usr/local/lib/ment2k/a11y/libment2k-a11y.so ]; then
+  case ":${GTK3_MODULES:-}:" in
+    *libment2k-a11y.so*) ;;
+    *) GTK3_MODULES=${GTK3_MODULES:+$GTK3_MODULES:}/usr/local/lib/ment2k/a11y/libment2k-a11y.so
+       export GTK3_MODULES ;;
+  esac
+fi

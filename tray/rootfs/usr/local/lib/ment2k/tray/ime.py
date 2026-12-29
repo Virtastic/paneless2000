@@ -3,6 +3,7 @@ is its panel (the kimpanel D-Bus interface) and draws what Windows 2000's IMEs s
 the list and says which input locale is in use; a user without one never starts any of it."""
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -435,8 +436,13 @@ class Ime:
 
     def keyboard(self, _ev=None):
         """The soft keyboard: Windows' On-Screen Keyboard, which types through the IME"""
-        if subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "onboard"], stdout=subprocess.DEVNULL).returncode:
-            GLib.spawn_async(["onboard"], flags=GLib.SpawnFlags.SEARCH_PATH)
+        try:                                        # open: its own name on the bus says which process to close
+            pid = Gio.bus_get_sync(Gio.BusType.SESSION, None).call_sync(
+                "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetConnectionUnixProcessID",
+                GLib.Variant("(s)", ("org.ment2k.OnScreenKeyboard",)), None, 0, 2000, None).unpack()[0]
+            os.kill(pid, signal.SIGTERM)
+        except (GLib.Error, OSError):
+            GLib.spawn_async(["osk"], flags=GLib.SpawnFlags.SEARCH_PATH)
 
     def items(self):
         eng, st = inputs.engine(self.entry), self.st

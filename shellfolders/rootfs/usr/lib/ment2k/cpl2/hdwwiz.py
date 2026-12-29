@@ -7,6 +7,7 @@ import threading
 import hwinfo
 from cplbase import Gtk, Gdk, GLib, cpl, dry_spawn, message, sunken, DRY, log, rgb, WINDOW
 from gi.repository import Gio
+import ment2k_a11y as a11y  # noqa: E402
 from w2kdlg import mx, my, Etched
 
 W, H = 498, 314                      # page area: watermark 164 x 314
@@ -66,6 +67,7 @@ def _area(w, h, draw):
     da = Gtk.DrawingArea()
     da.set_size_request(w, h)
     da.connect('draw', draw)
+    a11y.decor(da)
     return da
 
 

@@ -13,6 +13,7 @@ import cairo
 
 from .common import (Gtk, Gdk, GLib, MenuBuilder, about, help_topics, load_ini, save_ini, app_window,
                      message, fill, FACE, BLACK, WHITE, NAVY)
+import ment2k_a11y as a11y
 from .cards import Deck, CW, CH, BACKS, GHOST, MARK_X, MARK_O, ANIM, card_id, is_red
 from .res import SysFont, dialog
 
@@ -25,6 +26,12 @@ HINTS = {"Deal": "Deal a new game", "Undo": "Undo last action", "Deck...": "Choo
          "Options...": "Change Solitaire options", "Exit": "Exit Solitaire", "Contents": "Index of Solitaire help topics",
          "Search for Help on...": "Search the Help Engine for a specific topic", "How to Use Help": "Help using help",
          "About Solitaire": "About Solitaire"}         # sol.exe strings 1000-1004, 2000, 65506-65508
+
+
+def card_name(rank, suit):
+    """for screen readers"""
+    r = ("Ace", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Jack", "Queen", "King")[rank]
+    return "%s of %s" % (r, ("Clubs", "Diamonds", "Hearts", "Spades")[suit])
 
 
 class Solitaire:
@@ -87,6 +94,8 @@ class Solitaire:
         self.sb = Gtk.DrawingArea()
         self.sb.set_size_request(-1, STATUS_H)
         self.sb.connect("draw", self.draw_status)
+        a11y.items(self.da, self.names, lambda k: k == "stock" and not self.anim and self.click_stock(), "panel", "Solitaire")
+        a11y.text(self.sb, lambda: " ".join(t for t in (self.status_text, "" if self.scoring == "none" else "Score: %d" % self.score, "Time: %d" % self.seconds if self.timed else "") if t))
         inner.pack_start(self.sb, False, False, 0)
         self.win.connect("key-press-event", self.on_key)
         self.status_text = ""
@@ -97,6 +106,24 @@ class Solitaire:
         self.deal()
         self.win.show_all()
         self.sb.set_visible(self.statusbar)
+
+    def names(self):
+        """For screen readers: the piles as they lie; a card that is face down keeps its secret"""
+        if self.anim:
+            return []
+        out = [a11y.item("stock", "push button", "Deck: %s" % ("%d cards" % len(self.stock) if self.stock else "empty"), self.colx(0), TOP_Y, CW, CH, "p")]
+        if self.waste:
+            out.append(a11y.item("waste", "list item", "Dealt: " + card_name(*self.waste[-1][0]), self.waste_positions()[-1], TOP_Y, CW, CH))
+        for i, f in enumerate(self.found):
+            out.append(a11y.item("f%d" % i, "list item", "Suit stack %d: %s" % (i + 1, card_name(*f[-1][0]) if f else "empty"), self.colx(3 + i), TOP_Y, CW, CH))
+        for i, p in enumerate(self.tab):
+            ys = self.tab_positions(i)
+            if not p:
+                out.append(a11y.item("t%d" % i, "list item", "Row stack %d: empty" % (i + 1), self.colx(i), self.tab_y(), CW, CH))
+            for k, (c, up) in enumerate(p):
+                h = CH if k == len(p) - 1 else ys[k + 1] - ys[k]
+                out.append(a11y.item("t%d.%d" % (i, k), "list item", "Row stack %d: %s" % (i + 1, card_name(*c) if up else "card face down"), self.colx(i), ys[k], CW, h))
+        return out
 
     def set_hint(self, text):
         self.status_text = text

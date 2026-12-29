@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation
 from .common import (Gtk, Gdk, GLib, W2KButton, DLG_FONT, MenuBuilder, RED, BLUE, MAGENTA, TEXT, FACE,
                      fill, sunken, thin_sunken, etched, draw_text, about, help_topics,
                      load_ini, save_ini, app_window)
+import ment2k_a11y as a11y
 from .calcengine import Engine
 from . import res
 
@@ -144,6 +145,16 @@ class Calculator:
         bg = Gtk.DrawingArea()
         bg.set_size_request(W, H)
         bg.connect("draw", self.draw_bg)
+
+        def shown():
+            x, y, dw, dh = SCI_DISPLAY if self.sci else STD_DISPLAY
+            out = [a11y.item("display", "text", self.eng.display(), x, y, dw, dh, "r")]
+            if self.eng.memory != 0:
+                out.append(a11y.item("memory", "label", "M", *(SCI_MEM if self.sci else STD_MEMBOX)))
+            if self.sci and self.eng.parens:
+                out.append(a11y.item("parens", "label", "(=%d" % len(self.eng.parens), *SCI_PAREN))
+            return out
+        a11y.items(bg, shown, None, "panel", "Calculator")
         fx.put(bg, 0, 0)
         self.bg = bg
         self.eng.scientific = self.sci

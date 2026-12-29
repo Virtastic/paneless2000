@@ -23,6 +23,7 @@ import gi
 gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Pango", "1.0")
 from gi.repository import GdkPixbuf, Pango  # noqa: E402
+import ment2k_a11y as a11y  # noqa: E402
 from ment2k_menu import popup_at
 
 from w2k.common import (Gtk, Gdk, GLib, PangoCairo, MenuBuilder, about, help_topics, app_window, message,
@@ -137,6 +138,7 @@ class TBButton(Gtk.DrawingArea):
 
     def __init__(self, strip, dstrip, index, tip, on_click, toggle=False, dropdown=False):
         super().__init__()
+        a11y.live(self, lambda: ('toggle button' if self.toggle else 'push button', self.get_tooltip_text() or '', 'p' + ('P' if self.checked else '') + ('' if self.enabled else 'd')), self._read)
         self.strip, self.dstrip, self.index = strip, dstrip, index
         self.on_click = on_click
         self.toggle = toggle
@@ -152,6 +154,13 @@ class TBButton(Gtk.DrawingArea):
         self.connect("button-release-event", self._release)
         self.connect("enter-notify-event", lambda *a: self._hover(True))
         self.connect("leave-notify-event", lambda *a: self._hover(False))
+
+    def _read(self):
+        """pressed by a screen reader"""
+        if self.enabled and self.on_click:
+            if self.toggle:
+                self.checked = not self.checked
+            self.on_click(self)
 
     def set_checked(self, on):
         if on != self.checked:
@@ -253,6 +262,7 @@ class Ruler(Gtk.DrawingArea):
 
     def __init__(self, app):
         super().__init__()
+        a11y.live(self, lambda: ('ruler', 'Ruler', ''))
         self.app = app
         self.set_size_request(-1, self.H)
         self.first = strip_pixbuf("ruler-first.png")
@@ -395,6 +405,7 @@ class Ruler(Gtk.DrawingArea):
 class StatusBar(Gtk.DrawingArea):
     def __init__(self):
         super().__init__()
+        a11y.text(self, lambda: self.text)
         self.text = READY
         self.set_size_request(-1, 18)
         self.connect("draw", self._draw)
@@ -544,6 +555,8 @@ class WordPad:
         for c, gap in ((self.font_combo, 8), (self.size_combo, 8), (self.script_combo, 8)):
             self.fmt_band.add_widget(c.w2k_field)
             self.fmt_band.gap(gap)
+        for c, n in ((self.font_combo, "Font"), (self.size_combo, "Font Size"), (self.script_combo, "Font Script")):
+            a11y.name(c, n)
         self.font_combo.get_child().connect("activate", lambda e: self.apply_font(e.get_text()))
         self.font_combo.connect("changed", self._font_changed)
         self.size_combo.get_child().connect("activate", lambda e: self.apply_size(e.get_text()))

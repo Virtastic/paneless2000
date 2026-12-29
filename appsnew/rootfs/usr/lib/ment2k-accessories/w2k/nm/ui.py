@@ -6,6 +6,7 @@ import cairo
 
 from ..common import (FACE, HILIGHT, SHADOW, WINDOW, Gdk, GLib, Gtk, Pango, edge, fill, focus_rect, install_css, message, sunken)  # noqa: F401
 from ..res import blit, dialog, w2kdlg
+import ment2k_a11y as a11y  # noqa: E402
 
 SHARE = os.environ.get("MENT2K_NM_SHARE", "/usr/share/ment2k/netmeeting")
 ICON = "ment2k-netmeeting"
@@ -114,6 +115,7 @@ class Strip(Gtk.DrawingArea):
 
     def __init__(self, name, w, h, tip, cb, cols=1, face=0):
         super().__init__()
+        a11y.live(self, lambda: ('push button', self.get_accessible().get_name() or self.get_tooltip_text() or '', 'pf' + ('F' if self.has_focus() else '')), lambda: self.cb and self.cb())
         self.name, self.bw, self.bh, self.cb, self.col, self.cols, self.face = name, w, h, cb, 0, cols, face
         self.down = self.over = False
         self.set_size_request(w, h)
@@ -197,6 +199,7 @@ class Status(Gtk.DrawingArea):
 
     def __init__(self, panes=(), grip=False):
         super().__init__()
+        a11y.text(self, lambda: self.over or ', '.join(t for t in [self.text] + self.more if t))
         self.text, self.panes, self.pics, self.more, self.grip = "", list(panes), [], [""] * len(panes), grip
         self.over = None
         self.set_size_request(-1, 20)
@@ -417,6 +420,7 @@ class Bar(Gtk.DrawingArea):
 
     def __init__(self, black=False):
         super().__init__()
+        a11y.live(self, lambda: ('progress bar', 'Level', ''))
         self.v, self.rim = 0, ((0, 0, 0),) * 2 if black else (SHADOW, HILIGHT)
         self.connect("draw", self._draw)
 

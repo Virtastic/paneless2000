@@ -1,0 +1,40 @@
+    1 On-Screen Keyboard
+    4 Cannot create dialog
+    5 Registry damaged.
+    6 Registry access error
+    7 Memory limited.
+    8 Security failure.
+    9 Cannot register keyboard class.
+   10 No mouse is installed. Program will quit.
+   11 Cannot switch to the language. You can switch manually by the indicator in the taskbar.
+   12 Cannot create Keyboard Window.
+   13 Error in create key.
+   14 Cannot load icon.
+   15 http://www.madenta.com/sd2k
+   16 mailto:sales@madenta.com
+   17 Cannot open switch port. Scanning will not be available.
+   18 The setting in registry is damaged.\nPlease reinstall On-Screen Keyboard.
+   19 Cannot install mouse hook.
+   20 Cannot install journal hook.
+   21 About box
+   22 Credits box
+   23 Thank you
+   24 Cannot uninstall mouse hook.
+   25 Cannot uninstall journal hook.
+   26 &Add to Utility Manager
+   27 &Remove from Utility Manager
+   28 Warning message
+   29 Space
+   30 Enter
+   31 F2
+   32 F3
+   33 F4
+   34 F5
+   35 F6
+   36 F7
+   37 F8
+   38 F9
+   39 F12
+   40 http://www.microsoft.com/enable/
+   41 On-Screen Keyboard does not work in remote sessions.
+   42 Set focus to the application window into which you want to type.

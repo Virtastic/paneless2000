@@ -80,6 +80,7 @@ class DrawnDialog(Gtk.Fixed):
         self.ops.append(fn)
 
     def label(self, s, x, y, width=None, mnemonic=False):
+        self._said = getattr(self, "_said", []) + [(x, y, s)]
         self.paint(lambda cr, w: w2k.text(cr, w, x, y, s() if callable(s) else s, width=width,
                                           mnemonic=mnemonic, show_mnemonic=self.show_mnemonics))
 
@@ -107,6 +108,9 @@ class DrawnDialog(Gtk.Fixed):
             e.set_invisible_char("*")
         e.set_text(text)
         self.put(e, x + self.OX, y + self.OY)
+        by = next((s for lx, ly, s in reversed(getattr(self, "_said", [])) if lx < x and abs(ly - y) < 10 and isinstance(s, str)), "")
+        if by and e.get_accessible() is not None:                  # the painted text in front of it, never what is typed
+            e.get_accessible().set_name(by.replace("&", "").replace("_", "").rstrip(":"))
         return e
 
 

@@ -9,6 +9,7 @@ import shutil
 import struct
 
 from cplbase import Gtk, Gdk, GLib, cpl, read, run, spawn, message, paint, pick_tab, DRY, log
+import ment2k_a11y as a11y  # noqa: E402
 import audioadv
 import hwinfo
 import sounddev
@@ -55,6 +56,7 @@ class MuteButton(Gtk.DrawingArea):
 
     def __init__(self, clicked):
         super().__init__()
+        a11y.live(self, lambda: ('toggle button', 'Mute', 'pf' + ('P' if self.muted else '') + ('F' if self.has_focus() else '')), lambda: self.clicked())
         self.clicked, self.muted, self.state = clicked, False, 0
         self.set_can_focus(True)
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK |

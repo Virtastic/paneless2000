@@ -20,6 +20,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import GLib, Gtk, Gdk, Pango  # noqa: E402
 
+import ment2k_a11y as a11y  # noqa: E402
 import st_common as st  # noqa: E402
 import sticons  # noqa: E402
 import bkwizard  # noqa: E402
@@ -1138,6 +1139,7 @@ class BackupWindow(Gtk.Window):
         box.pack_start(top, False, False, 0)
         self.cal = Gtk.DrawingArea()
         self.cal.connect('draw', self._draw_cal)
+        a11y.items(self.cal, self._cal_items, None, 'calendar', 'Backup jobs')
         self.cal.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.cal.connect('button-press-event', self._cal_click)
         box.pack_start(self.cal, True, True, 0)
@@ -1200,6 +1202,18 @@ class BackupWindow(Gtk.Window):
             return day == datetime.date.fromisoformat(cal.split()[0])
         except ValueError:
             return False
+
+    def _cal_items(self):
+        """for a screen reader: every day with its jobs"""
+        W, H, head, cw, ch = self._cal_geom(self.cal)
+        start = self.cal_date - datetime.timedelta(days=(self.cal_date.weekday() + 1) % 7)
+        jobs, out = self.jobs(), []
+        for i in range(42):
+            day = start + datetime.timedelta(days=i)
+            n = sum(1 for _n, cal in jobs if self._job_on(cal, day))
+            out.append(a11y.item(str(i), 'list item', day.strftime('%A, %B ') + str(day.day) + (', %d backup job%s' % (n, 's' if n > 1 else '') if n else ''),
+                                 i % 7 * cw, head + i // 7 * ch, cw, ch))
+        return out
 
     def _cal_geom(self, w):
         W, H = w.get_allocated_width(), w.get_allocated_height()

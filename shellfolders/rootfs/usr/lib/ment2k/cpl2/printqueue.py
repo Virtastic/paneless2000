@@ -14,6 +14,7 @@ import time
 
 from cplbase import Gtk, Gdk, GLib, Pango, dry_spawn, edge, fill, FACE, message, sunken, surface, cpl
 from gi.repository import Gio
+import ment2k_a11y as a11y  # noqa: E402
 from ment2k_menu import popup_at
 import ment2k_region as region
 import cupsinfo
@@ -103,6 +104,7 @@ class StatusBar(Gtk.DrawingArea):
 
     def __init__(self):
         super().__init__()
+        a11y.text(self, lambda: self.help or self.text)
         self.set_size_request(-1, 20)
         self.text = self.help = ''
         self.connect('draw', self.draw)

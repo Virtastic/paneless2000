@@ -17,6 +17,7 @@ from .common import Gtk, Gdk, GLib, Pango, about, config_dir, draw_text, help_to
 from .res import dialog, w2kdlg
 from . import cddrive
 from .cdengine import Engine
+import ment2k_a11y as a11y
 
 SHARE = os.environ.get("MENT2K_CD_SHARE", "/usr/share/ment2k/cdplayer")
 ICON = "ment2k-cdplayer"
@@ -379,6 +380,7 @@ class Window(Gtk.Window):
         self.da.set_has_tooltip(True)
         self.da.connect("query-tooltip", self.tip)
         self.connect("key-press-event", self.key)
+        a11y.items(self.da, self.names, lambda n: self.popup(n, None) if n in ("options", "track", "disc") else self.do(n), "panel", S(3101))
         for sig in ("focus-in-event", "focus-out-event"):
             self.connect(sig, lambda *_: self.da.queue_draw())
         self.connect("realize", lambda *_: self.shape())
@@ -509,6 +511,20 @@ class Window(Gtk.Window):
         if 451 <= x < 466 and 121 <= y < 136:
             return "mute"
         return "led" if 372 <= x < 455 and 32 <= y < 88 else None
+
+    def names(self):
+        """For screen readers: the display's texts, the buttons with the words of their descriptions, the volume knob"""
+        p, o = self.p, self.store.opt
+        said = [p.album["artist"], p.album["title"], p.album["tracks"][p.index], "%s %d" % (S(19), p.disc.tracks[p.index][0]), p.time_text()] if p.disc else [p.note]
+        out = [a11y.item("display", "label", ", ".join(t for t in said if t), 28, 32, 420, 56)]
+        for n, x, t in CAPTION:
+            out.append(a11y.item(n, "push button", S(58020 if n == "tiny" and self.tiny else t), x, 7, 14, 14, "p"))
+        if self.tiny:
+            return out
+        for n, _p, x, y, w, t, *_r in BUTTONS:
+            out.append(a11y.item(n, "push button", S(58001 if n == "play" and p.state == "play" else t), x, y, w, 19, "p"))
+        return out + [a11y.item("mute", "toggle button", S(58011), 451, 121, 15, 15, "p" + ("P" if o["mute"] else "")),
+                      a11y.item("knob", "slider", S(58017), 402, 92, 46, 46, "", round(o["volume"] * 100), 0, 100)]
 
     def tip(self, w, x, y, kb, tt):
         n = self.hit(x, y)

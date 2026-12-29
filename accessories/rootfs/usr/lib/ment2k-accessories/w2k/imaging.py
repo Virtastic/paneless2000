@@ -14,6 +14,7 @@ from PIL import Image
 
 from .common import (Gtk, Gdk, GLib, about, app_window, message, load_ini, save_ini, FACE, WHITE, BLACK, SHADOW, DKSHADOW, HILIGHT,
                      NAVY, fill, edge, sunken, thin_sunken, draw_text)
+import ment2k_a11y as a11y
 from .res import surface, blit, dialog, w2kdlg, fix_page
 from . import filetools, imgdoc as D
 
@@ -135,6 +136,12 @@ class Bar(Gtk.DrawingArea):
         self.connect("leave-notify-event", lambda *_: app.menu_help(None))
         self.connect("query-tooltip", self.tip)
         self.gaps = {}
+        self.cells = []
+
+        def names():
+            return [a11y.item(b[0], "push button", self.title(b), x, y, w, h, "p" + ("P" if app.checked(b[0]) else "") + ("" if app.enabled(b[0]) else "d"))
+                    for b, x, y, w, h in self.cells if not isinstance(b, str)]
+        a11y.items(self, names, lambda k: app.enabled(int(k)) and app.run(int(k)), "tool bar", {"std": "Standard", "img": "Imaging", "ann": "Annotation"}.get(name, "Toolbar"))
 
     def layout(self):
         big = self.app.opt("large")
@@ -217,11 +224,15 @@ class Bar(Gtk.DrawingArea):
             self.queue_draw()
         self.app.menu_help(b[0] if b else None)
 
+    @staticmethod
+    def title(b):
+        t = S(b[0]).split("\n")
+        return (t[1] if len(t) > 1 else t[0]).replace("\\", "/")
+
     def tip(self, _w, x, y, _k, tip):
         for b, bx, by, w, h in self.cells:
             if bx <= x < bx + w and by <= y < by + h and not isinstance(b, str):
-                t = S(b[0]).split("\n")
-                tip.set_text((t[1] if len(t) > 1 else t[0]).replace("\\", "/"))
+                tip.set_text(self.title(b))
                 r = Gdk.Rectangle()
                 r.x, r.y, r.width, r.height = bx, by, w, h
                 tip.set_tip_area(r)
@@ -333,6 +344,11 @@ class Imaging:
         self.status.connect("draw", self.draw_status)
         vb.pack_start(self.status, False, False, 0)
         self.help_id = None
+        a11y.live(self.area, lambda: ("canvas", "Page", ""))
+        a11y.live(self.tarea, lambda: ("canvas", "Thumbnails", ""))
+        a11y.text(self.status, lambda: getattr(self, "said", ""))
+        for w, n in ((self.zoom_box, "Zoom"), (self.zoom_box.get_child(), "Zoom"), (self.page_box, "Page")):
+            a11y.name(w, n)
         self.can_paste = False
         Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).connect("owner-change", self.clip_changed)
         self.clip_changed()
@@ -560,6 +576,7 @@ class Imaging:
         if self.page:
             c = next((c.text for c in w2kdlg().load("imgcmn", 3102)[1] if c.id == kind[self.page.kind]), "")
             info = c.replace("&", "")
+        self.said = ", ".join(x for x in (t, pg, info) if x)
         for x, pw, s in ((W - 236, 98, pg), (W - 136, 118, info)):
             thin_sunken(cr, x, 2, pw, 19)
             draw_text(cr, w, s, x + 3, 5, BLACK)

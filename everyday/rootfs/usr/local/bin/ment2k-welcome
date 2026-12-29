@@ -15,6 +15,7 @@ doubled with nearest-neighbour filtering, text is rendered natively).
 """
 import configparser
 import os
+import re
 import shutil
 import sys
 
@@ -182,6 +183,11 @@ class Welcome(Gtk.Window):
         self.area.connect("motion-notify-event", self.on_motion)
         self.area.connect("leave-notify-event", lambda *_: self.set_hover(-1))
         self.area.connect("button-release-event", self.on_click)
+        try:                                    # names of the painted links and texts, for Narrator
+            import ment2k_a11y as a11y
+            a11y.items(self.area, lambda: self.parts(a11y), lambda k: do_action(ITEMS[int(k)][5]) if k.isdigit() else None, "panel", "Getting Started")
+        except ImportError:
+            pass
         fixed.put(self.area, 0, 0)
 
         self.check = Gtk.CheckButton()
@@ -228,6 +234,12 @@ class Welcome(Gtk.Window):
         self.exit.grab_focus()
         # welcome.exe draws the dotted focus rectangle on Exit from the start (GTK hides it until a key press)
         self.connect("map-event", lambda *_: GLib.idle_add(self.set_focus_visible, True) and False)
+
+    def parts(self, a11y):
+        title, body = ITEMS[self.hover][2:4] if self.hover >= 0 else ("Getting Started", TIPS[self.tip][0])
+        return [a11y.item(str(i), "link", re.sub("<[^>]*>", "", it[0]), 0, BANNER_H + i * ROW, LEFT_W, ROW - 1, "p") for i, it in enumerate(ITEMS)] + [
+            a11y.item("banner", "label", "Microsoft Windows 2000 Professional", 0, 0, CW, BANNER_H),
+            a11y.item("text", "label", title + ". " + body, TEXT_X, 105, CW - TEXT_X, 180)]
 
     def next_tip(self):
         self.tip = (self.tip + 1) % len(TIPS)

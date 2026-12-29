@@ -1,0 +1,7 @@
+DIALOG 0,0 250x97 style=80c800c0 title='On-Screen Keyboard' font=MS Shell Dlg 8
+  BUTTON             id=1      192,  76   50x14   style=50010001 ex=00000000 'OK'
+  STATIC             id=1064    36,   9  207x34   style=50020000 ex=00000000 'On-Screen Keyboard provides a minimum level of functionality for mobility-impaired users. Mobility-impaired users will need a utility program with higher functionality for daily use.'
+  STATIC             id=32515    7,   8   21x20   style=50000003 ex=00000000 'APP_OSK'
+  Link Window        id=1086    36,  53  207x12   style=50010000 ex=00000000 '<A>http://www.microsoft.com/enable/</A>'
+  STATIC             id=1087    36,  43  207x9    style=50020000 ex=00000000 'For a list of Windows-based accessibility utilities, see'
+  BUTTON             id=1058    36,  78  148x13   style=50010003 ex=00000000 '&Do not show this message again'

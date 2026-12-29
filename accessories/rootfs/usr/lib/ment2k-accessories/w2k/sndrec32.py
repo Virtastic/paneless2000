@@ -14,6 +14,7 @@ import tempfile
 from .common import (Gtk, Gdk, GLib, MenuBuilder, about, help_topics, app_window, message, FACE, WHITE, BLACK,
                      SHADOW, DKSHADOW, HILIGHT, fill, raised, pushed, push_button, vline, DLG_FONT, thin_sunken, edge, draw_text, focus_rect,
                      load_ini, save_ini)
+import ment2k_a11y as a11y
 from . import res
 from .sndwave import Sound, NotWave, Unsupported
 
@@ -93,6 +94,7 @@ class SoundRecorder:
         self.da.connect("button-release-event", self.on_release)
         self.da.connect("motion-notify-event", self.on_motion)
         vb.pack_start(self.da, False, False, 0)
+        a11y.items(self.da, self.names, lambda k: self.enabled(int(k)) and self.do(int(k)), "panel", "Sound Recorder")
         if path:
             self.load(path)
         # copying gives other programs (and other Sound Recorder windows) the sound itself
@@ -134,6 +136,19 @@ class SoundRecorder:
         if self.mode == "play":
             return i in (0, 1, 3)
         return {0: self.pos > 0, 1: self.pos < self.length, 2: self.length > 0, 3: False, 4: True}[i]
+
+    def do(self, i):
+        [self.seek_start, self.seek_end, self.play, self.stop, self.record][i]()
+
+    def names(self):
+        on = "" if self.length else "d"
+        return [a11y.item("position", "label", "Position: " + self.secs(self.pos), 9, 8, 60, 37),
+                a11y.item("length", "label", "Length: " + self.secs(self.length), 201, 8, 60, 37),
+                a11y.item("wave", "image", "Wave", 78, 8, 114, 37),
+                a11y.item("bar", "slider", "Position", 17, 52, 236, 21, on, self.pos / self.snd.rate, 0, self.length / self.snd.rate)] + [
+                a11y.item(i, "push button", n, BTN_X[i], BTN_Y, BTN_W, BTN_H, "pf" + ("F" if i == self.focus and self.win.is_active() else "") +
+                          ("P" if i == self.pressed else "") + ("" if self.enabled(i) else "d"))
+                for i, n in enumerate(("Seek To Start", "Seek To End", "Play", "Stop", "Record"))]
 
     # ------------------------------------------------------------ drawing
     def draw(self, w, cr):

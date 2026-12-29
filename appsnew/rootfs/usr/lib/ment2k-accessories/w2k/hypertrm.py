@@ -17,6 +17,7 @@ import gi
 gi.require_version("Vte", "2.91")
 gi.require_version("Pango", "1.0")
 from gi.repository import Gio, Pango, Vte  # noqa: E402
+import ment2k_a11y as a11y  # noqa: E402
 from ment2k_menu import popup_at
 
 from .common import (FACE, HILIGHT, SHADOW, Gdk, GLib, Gtk, MenuBuilder, about, config_dir, draw_text, fill, help_topics, install_css,  # noqa: E402
@@ -203,6 +204,7 @@ class Window(Gtk.Window):
         self.status = Gtk.DrawingArea()
         self.status.set_size_request(-1, 18)
         self.status.connect("draw", self.draw_status)
+        a11y.text(self.status, lambda: ", ".join(self.said))
         box.pack_start(self.status, False, False, 0)
         self.connect("key-press-event", self.key)
         self.connect("delete-event", lambda *_: self.quit())
@@ -258,6 +260,7 @@ class Window(Gtk.Window):
         if self.link and self.state == 510:
             p = self.s["port"]
             dev = S(523) if self.s["via"] == TCP else S(522) if htdial.is_modem(self.s["via"]) else "%s %s-%s-%s" % (p["speed"], p["bits"], p["parity"][0], p["stop"])
+        said = self.said = []
         for a, b, t, on in ((0, 137, st, True), (140, 218, S(EMU[self.s["emulation"]][0]), True), (221, 306, dev, True), (309, 370, S(516), km.get_scroll_lock_state()),
                             (373, 415, S(517), km.get_caps_lock_state()), (418, 457, S(518), km.get_num_lock_state()), (460, max(520, W - 1), S(519), bool(self.capture))):
             fill(cr, a, 0, b - a, 1, SHADOW); fill(cr, a, 0, 1, 18, SHADOW)
@@ -265,6 +268,8 @@ class Window(Gtk.Window):
             cr.save()
             cr.rectangle(a + 1, 1, b - a - 2, 16)
             cr.clip()
+            if on and t:
+                said.append(t)
             draw_text(cr, w, t, a + 2 + (not on), 2 - (not on), BLACK if on else SHADOW)
             cr.restore()
         if not self.is_maximized():
@@ -775,6 +780,8 @@ class Icons(Gtk.ScrolledWindow):
         self.da.set_can_focus(True)
         self.da.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.KEY_PRESS_MASK)
         self.da.connect("draw", self._draw)
+        a11y.items(self.da, lambda: [a11y.item(i, "list item", "Icon %d" % (i + 1), i * 44, 0, 44, 36, "spf" + ("S" + ("F" if self.da.has_focus() else "") if self.n == 100 + i else "")) for i in range(17)],
+                   lambda i: self.pick(100 + int(i)), "list", "Icon")
         self.da.connect("button-press-event", lambda w, ev: (w.grab_focus(), self.pick(100 + min(16, int(ev.x) // 44))))
         self.da.connect("key-press-event", self._key)
         self.add(self.da)

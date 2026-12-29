@@ -5,6 +5,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
 from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo  # noqa: E402
+import ment2k_a11y as a11y  # noqa: E402
 
 import w2kicons  # noqa: E402
 
@@ -66,6 +67,8 @@ class Child(Gtk.EventBox):
         for sig, fn in (('draw', self._draw), ('button-press-event', self._press), ('button-release-event', self._release), ('motion-notify-event', self._motion)):
             self.frame.connect(sig, fn)
         self.fix.put(self.frame, 0, 0)
+        a11y.items(self.frame, lambda: [a11y.item('caption', 'label', self.title, B, B, max(1, self.wh[0] - 60), CAP)] + [
+            a11y.item(n, 'push button', {'min': 'Minimize', 'max': 'Maximize', 'close': 'Close'}.get(n, n), x, B + 2, 16, 14) for n, x in self._boxes()], None, 'title bar', title)
         # the console wants more room than a small child window has: the scrolled window cuts it off instead of growing
         self.port = Gtk.Layout()
         self.port.add(body)
@@ -342,6 +345,7 @@ class MaxButtons(Gtk.DrawingArea):
 
     def __init__(self, desk):
         super().__init__()
+        a11y.items(self, lambda: [a11y.item(n, 'push button', {'min': 'Minimize', 'restore': 'Restore', 'close': 'Close'}[n], x, 2, 16, 14) for n, x in self.KINDS], None, 'tool bar', 'Window')
         self.desk, self.down = desk, None
         self.set_size_request(54, 18)
         self.set_valign(Gtk.Align.CENTER)

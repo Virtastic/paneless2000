@@ -904,7 +904,7 @@ enter_is_ok (GtkWidget *top, GtkWidget *f)
       return FALSE;
     if (GTK_IS_SPIN_BUTTON (f))
       gtk_spin_button_update (GTK_SPIN_BUTTON (f));
-  } else if (!GTK_IS_CHECK_BUTTON (f))
+  } else if (!GTK_IS_CHECK_BUTTON (f) && !GTK_IS_SCALE (f) && !gtk_widget_get_ancestor (f, GTK_TYPE_COMBO_BOX))      /* a closed drop-down list: GTK would open it */
     return FALSE;
   return gtk_window_activate_default (GTK_WINDOW (top));
 }

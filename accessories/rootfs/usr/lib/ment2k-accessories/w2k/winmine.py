@@ -9,6 +9,7 @@ import time
 
 from .common import (Gtk, Gdk, GLib, MenuBuilder, about, help_topics, load_ini, save_ini,
                      app_window, message)
+import ment2k_a11y as a11y
 from .filetools import remember_place, restore_place
 from .res import surface, blit, dialog
 
@@ -166,6 +167,7 @@ class Minesweeper:
         self.da.connect("button-release-event", self.on_release)
         self.da.connect("motion-notify-event", self.on_motion)
         box.pack_start(self.da, True, True, 0)
+        a11y.items(self.da, self.names, self.pressed_by_reader, "panel", "Minesweeper")
         self.timer_id = None
         self.new_game()
         restore_place(self.win, s, self.W, self.H)              # winmine.exe keeps Xpos and Ypos
@@ -190,6 +192,29 @@ class Minesweeper:
         if x >= 12 and y >= 55 and 0 <= r < self.rows and 0 <= c < self.cols:
             return r, c
         return None
+
+    def names(self):
+        """For screen readers: what the player can see, never where a mine lies"""
+        def cell(r, c):
+            s = self.state[r][c]
+            if s == REVEALED:
+                n = self.count(r, c)
+                return str(n) if n else "empty"
+            if self.over and self.mine[r][c] and s != FLAGGED:
+                return "mine"
+            return {HIDDEN: "covered", FLAGGED: "flag", QUESTIONED: "question mark"}[s]
+        out = [a11y.item("mines", "label", "Mines left: %d" % (self.nmines - self.flags), 16, 15, 41, 25),
+               a11y.item("time", "label", "Time: %d" % self.seconds, self.W - 54, 15, 41, 25),
+               a11y.item("face", "push button", "New Game" + (", won" if self.won else ", lost" if self.over else ""), *self.face_rect(), "p")]
+        return out + [a11y.item("%d,%d" % (r, c), "push button", "Row %d, column %d: %s" % (r + 1, c + 1, cell(r, c)), 12 + 16 * c, 55 + 16 * r, 16, 16, "p" + ("d" if self.over else ""))
+                      for r in range(self.rows) for c in range(self.cols)]
+
+    def pressed_by_reader(self, key):
+        if key == "face":
+            self.new_game()
+        elif "," in key and not self.over:
+            self.reveal(*map(int, key.split(",")))
+        self.da.queue_draw()
 
     # ------------------------------------------------------------ game state
     def new_game(self):

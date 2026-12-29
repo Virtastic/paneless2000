@@ -1,10 +1,10 @@
-# MENT2K branding override of /usr/share/applications/onboard.desktop (owner: accessories). Presentation only.
+# MENT2K branding override of /usr/share/applications/onboard.desktop: our On-Screen Keyboard (appsnew/ osk.py).
 [Desktop Entry]
 Name=On-Screen Keyboard
 Comment=Displays a keyboard that is controlled by a mouse or switch input device
-Exec=onboard
+Exec=osk
 Terminal=false
 Type=Application
 Categories=Utility;Accessibility;
-Icon=onboard
-X-Ubuntu-Gettext-Domain=onboard
+Icon=ment2k-osk
+StartupWMClass=ment2k-osk

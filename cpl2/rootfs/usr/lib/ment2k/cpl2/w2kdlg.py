@@ -172,6 +172,9 @@ def S(module, sid, default=''):
 
 
 # ----------------------------------------------------------------------------- custom controls
+import ment2k_a11y as a11y                  # noqa: E402  names for screen readers
+
+
 class UpDown(Gtk.DrawingArea):
     """msctls_updown32: two stacked Win2K scroll-arrow buttons."""
 
@@ -184,6 +187,12 @@ class UpDown(Gtk.DrawingArea):
         self.connect('button-press-event', self.press)
         self.connect('button-release-event', self.release)
         self._rep = None
+        a11y.items(self, self.names, lambda key: self.cb(1 if key == 'up' else -1), 'panel')
+
+    def names(self):
+        W, h = self.get_allocated_width(), self.get_allocated_height() // 2
+        off = 'p' if self.is_sensitive() else 'pd'
+        return [a11y.item('up', 'push button', 'Up', 0, 0, W, h, off), a11y.item('down', 'push button', 'Down', 0, h, W, h, off)]
 
     def draw(self, w, cr):
         W, H = self.get_allocated_width(), self.get_allocated_height()
@@ -230,6 +239,7 @@ class GroupBox(Gtk.DrawingArea):
         self.set_has_window(False)      # else it covers the controls listed before it and takes their clicks
         self.text = text or ''
         self.connect('draw', self.draw)
+        a11y.live(self, lambda: ('panel', self.text, ''))
 
     def set_text(self, t):
         self.text = t
@@ -312,6 +322,7 @@ class Trackbar(Gtk.DrawingArea):
         self.connect('button-release-event', lambda *_: setattr(self, 'drag', False) or True)
         self.connect('motion-notify-event', self.motion)
         self.connect('key-press-event', self.key)
+        a11y.slider(self, None, lambda: (self.adj.get_value(), self.adj.get_lower(), self.adj.get_upper()))
 
     def get_adjustment(self):
         return self.adj
@@ -408,6 +419,7 @@ class Etched(Gtk.DrawingArea):
         super().__init__()
         self.kind = kind
         self.connect('draw', self.draw)
+        a11y.decor(self)
 
     def draw(self, w, cr):
         W, H = self.get_allocated_width(), self.get_allocated_height()
@@ -545,11 +557,13 @@ class DlgPage(Gtk.Fixed):
         self.set_size_request(mx(self.dw), my(self.dh))
         custom = custom or {}
         radio_group, last_label = None, None
+        near = None                             # the text before a field is its name, also a text of size 0 x 0 (as Windows' own Active Accessibility does it)
         prev = None
         for c in self.ctrls:
             if c.id in skip:
                 continue
             if (not c.visible or (c.cls == 'STATIC' and 0 in c.px()[2:])) and c.id not in custom:     # 0x0: a name for screen readers only
+                near = plain(c.text) if c.visible and c.cls == 'STATIC' and c.text.strip() else near
                 prev = c
                 continue
             x, y, w, h = c.px()
@@ -582,6 +596,15 @@ class DlgPage(Gtk.Fixed):
             self.put(outer, x, y)
             if c.id != -1:
                 self.w[c.id], self.outer[c.id], self.ctrl[c.id] = widget, outer, c
+            if isinstance(widget, GroupBox):
+                near = widget.text.strip() or near
+            elif isinstance(widget, Gtk.Label):
+                near = widget if widget.get_text().strip() else near
+            elif isinstance(widget, Gtk.CheckButton):
+                near = plain(c.text).strip() or near
+            elif near is not None and widget is not None and not isinstance(widget, (Gtk.Button, Gtk.Image, Etched, UpDown)):
+                for w_ in {widget, focus_of(widget)}:
+                    a11y.label(w_, near)
             # mnemonic labels point at the next focusable control
             if last_label is not None and widget is not None and not isinstance(widget, Gtk.Label) \
                     and (focus_of(widget).get_can_focus() or getattr(widget, '_w2k_letter', False)):    # _w2k_letter: hands the focus on itself

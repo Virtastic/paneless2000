@@ -7,6 +7,7 @@ import sys
 import cairo
 from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo
 
+import ment2k_a11y as a11y
 import st_common as st
 import w2kui
 
@@ -58,6 +59,7 @@ def _white(w, h):
 def bold(s):
     """bold MS Shell Dlg: Windows has no bold strike of it and draws every letter twice, one pixel apart"""
     a = Gtk.DrawingArea()
+    a11y.control(a, 'label', s)
     lo = a.create_pango_layout('')
     lo.set_font_description(Pango.FontDescription('MENT2K MS Shell Dlg 8'))
     lo.set_markup('<span letter_spacing="1024">%s</span>' % GLib.markup_escape_text(s), -1)

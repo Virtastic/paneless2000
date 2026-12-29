@@ -13,6 +13,7 @@ import tempfile
 import cairo
 from PIL import Image
 from gi.repository import GdkPixbuf
+import ment2k_a11y as a11y  # noqa: E402
 
 from .common import (Gtk, Gdk, GLib, about, app_window, help_topics, message, load_ini, save_ini, FACE, WHITE, BLACK, SHADOW, DKSHADOW, HILIGHT,
                      fill, edge, thin_sunken, draw_text)
@@ -331,6 +332,7 @@ class Child(Gtk.EventBox):
         self.frame = Gtk.DrawingArea()
         self.frame.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
         self.frame.connect("draw", self.paint)
+        a11y.items(self.frame, lambda: [a11y.item(n, "push button", {"min": "Minimize", "max": "Maximize", "close": "Close"}[n], x, 6, 16, 14, "d" if n == "close" else "") for n, x in self.boxes()], None, "title bar", title)
         self.frame.connect("button-press-event", self.press)
         self.frame.connect("button-release-event", self.release)
         self.frame.connect("motion-notify-event", self.motion)
@@ -582,6 +584,8 @@ class Viewer:
         self.tools.connect("button-release-event", self.tool_release)
         self.tools.connect("query-tooltip", self.tool_tip)
         root.pack_start(self.tools, False, False, 0)
+        a11y.items(self.tools, lambda: [a11y.item(i, "push button", S(4608 + i), x, 3, 23, 22, "p" + ("" if self.enabled(i) else "d") + ("P" if i in (45, 46, 47) and self.view == i else ""))
+                                        for (i, _p), x in self.tool_cells()], lambda i: self.enabled(int(i)) and self.run(int(i)), "tool bar", "Toolbar")
         self.desk = Gtk.Layout()
         self.desk.connect("draw", lambda w, cr: fill(cr, 0, 0, w.get_allocated_width(), w.get_allocated_height(), SHADOW))
         sunk = Gtk.Frame(shadow_type=Gtk.ShadowType.IN)
@@ -590,6 +594,7 @@ class Viewer:
         self.status = Gtk.DrawingArea(no_show_all=True)
         self.status.set_size_request(-1, 21)
         self.status.connect("draw", self.draw_status)
+        a11y.text(self.status, self.said)
         root.pack_start(self.status, False, False, 0)
         self.cview = View()
         self.bview = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -1032,6 +1037,10 @@ class Viewer:
     def hint(self, s):
         self.help_id = s
         self.status.queue_draw()
+
+    def said(self):
+        n = len(self.book.pages)
+        return self.help_id if self.help_id is not None else (S(41) if n == 1 else S(42, n)) if self.active is self.kids[0] else self.active.title
 
     def draw_status(self, w, cr):
         W = w.get_allocated_width()

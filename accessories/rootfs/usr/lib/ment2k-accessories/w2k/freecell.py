@@ -9,6 +9,7 @@ import random
 import sys
 
 from .common import Gtk, Gdk, GLib, install_css, MenuBuilder, about, help_topics, load_ini, save_ini, app_window, message
+import ment2k_a11y as a11y
 from .cards import Deck, CW, CH, card_id, is_red
 from .res import surface, blit, dialog
 
@@ -44,6 +45,12 @@ def ms_deal(seed):
         rank, suit = divmod(c, 4)       # suits C D H S
         cols[k % 8].append((rank, suit))
     return cols
+
+
+def card_name(rank, suit):
+    """for screen readers"""
+    r = ("Ace", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Jack", "Queen", "King")[rank]
+    return "%s of %s" % (r, ("Clubs", "Diamonds", "Hearts", "Spades")[suit])
 
 
 class FreeCell:
@@ -94,6 +101,7 @@ class FreeCell:
         self.da.connect("button-press-event", self.on_press)
         self.da.connect("motion-notify-event", self.on_motion)
         box.pack_start(self.da, True, True, 0)
+        a11y.items(self.da, self.names, None, "panel", "FreeCell")
         self.king_dir = "left"
         self.game = None
         self.cols = [[] for _ in range(8)]
@@ -107,6 +115,21 @@ class FreeCell:
         self.update_menu()
         self.win.show_all()
         self.update_left()
+
+    def names(self):
+        """For screen readers: the cells and every card"""
+        W, out = self.da.get_allocated_width(), []
+        for i, c in enumerate(self.free):
+            out.append(a11y.item("f%d" % i, "list item", "Free cell %d: %s" % (i + 1, card_name(*c) if c else "empty"), i * CW, 0, CW, CH, "s" + ("S" if self.sel == ("free", i) else "")))
+        for i, h in enumerate(self.home):
+            out.append(a11y.item("h%d" % i, "list item", "Home cell %d: %s" % (i + 1, card_name(*h[-1]) if h else "empty"), W - 4 * CW + i * CW, 0, CW, CH))
+        for i, col in enumerate(self.cols):
+            dy = self.col_dy(i)
+            for k, c in enumerate(col):
+                last = k == len(col) - 1
+                out.append(a11y.item("c%d.%d" % (i, k), "list item", "Column %d: %s" % (i + 1, card_name(*c)), self.colx(i), TAB_Y + k * dy, CW, CH if last else dy,
+                                     "s" + ("S" if last and self.sel == ("col", i) else "")))
+        return out
 
     def update_menu(self):
         """Restart Game and Undo are grey until there is something to restart or undo."""
@@ -174,6 +197,7 @@ class FreeCell:
     def update_left(self):
         n = 52 - sum(len(h) for h in self.home)
         self.left_item.set_label("Cards Left: %d" % n if self.game is not None else "")
+        a11y.name(self.left_item, "Cards Left")
 
     def snapshot(self):
         # freecell.exe takes back one move (with the cards it sent home)

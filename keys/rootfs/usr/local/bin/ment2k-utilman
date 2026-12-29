@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""MENT2K Utility Manager (Windows 2000 utilman.exe, Win+U): start and stop Magnifier and Narrator.
+"""MENT2K Utility Manager (Windows 2000 utilman.exe, Win+U): start and stop Magnifier, Narrator and On-Screen Keyboard.
 Laid out from the Windows 2000 dialog template (umandlg.dll DIALOG 101) with the cpl2 template engine."""
 import json
 import os
@@ -14,13 +14,14 @@ import w2kdlg                                                        # noqa: E40
 from cplbase import Gtk, Gdk, GLib                                   # noqa: E402
 from gi.repository import Gio                                        # noqa: E402
 
-NAME, STATUS, NOT_RUNNING, RUNNING, OPTIONS = (w2kdlg.S('utilman', i, d) for i, d in (
-    (2, 'Name'), (3, 'Status'), (4, 'Not running'), (5, 'Running'), (7, 'Options for %s')))
+NAME, STATUS, NOT_RUNNING, RUNNING, NO_ANSWER, OPTIONS = (w2kdlg.S('utilman', i, d) for i, d in (
+    (2, 'Name'), (3, 'Status'), (4, 'Not running'), (5, 'Running'), (6, 'Not responding'), (7, 'Options for %s')))
 CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'utilman.json')
 AUTOSTART = os.path.join(GLib.get_user_config_dir(), 'autostart')
 # (label, command, words that identify the running process)
 CLIENTS = ((w2kdlg.S('utilman', 8, 'Magnifier'), 'ment2k-magnify', ('ment2k-magnify',)),
-           (w2kdlg.S('utilman', 12, 'Narrator'), 'narrator', ('narrator', 'orca')))
+           (w2kdlg.S('utilman', 12, 'Narrator'), 'narrator', ('narrator', 'orca')),
+           (w2kdlg.S('osk', 1, 'On-Screen Keyboard'), 'osk', ('osk',)))
 
 
 def pids(words):
@@ -39,6 +40,15 @@ def pids(words):
         if any(os.path.basename(a.decode('utf-8', 'replace')) in words for a in argv if a):
             out.append(int(p))
     return out
+
+
+def stopped(pid):
+    """A program that was halted answers nobody."""
+    try:
+        with open('/proc/%d/stat' % pid) as f:
+            return f.read().rsplit(')', 1)[1].split()[0] in 'Tt'
+    except (OSError, IndexError):
+        return False
 
 
 class Win(Gtk.ApplicationWindow):
@@ -62,15 +72,17 @@ class Win(Gtk.ApplicationWindow):
             self.tv.append_column(col)
         self.tv.set_headers_visible(True)
         self.tv.set_model(self.store)
-        for label, _cmd, _w in CLIENTS:
-            self.store.append([label, NOT_RUNNING])
         try:
             with open(CONF) as f:
                 self.conf = json.load(f)
         except (OSError, ValueError):
-            self.conf = {}
-        self.boot = [os.path.exists(self._desktop(i)) for i in range(len(CLIENTS))]
-        self.withum = [bool(self.conf.get(c[1])) for c in CLIENTS]
+            self.conf = {'narrator': True}          # as Windows 2000 is delivered (hivesft.inf): Narrator starts with Utility Manager
+        # On-Screen Keyboard's own menu takes it off this list and puts it back
+        self.clients = [c for c in CLIENTS if c[1] != 'osk' or self.conf.get('clients', {}).get('osk', True)]
+        for label, _cmd, _w in self.clients:
+            self.store.append([label, NOT_RUNNING])
+        self.boot = [os.path.exists(self._desktop(i)) for i in range(len(self.clients))]
+        self.withum = [bool(self.conf.get(c[1])) for c in self.clients]
         self.loading = False
         self.tv.get_selection().connect('changed', lambda *_: self.show_client())
         pg.click(1001, self.start)
@@ -84,6 +96,11 @@ class Win(Gtk.ApplicationWindow):
         pg.w[1].set_can_default(True)
         self.set_default(pg.w[1])
         self.connect('key-press-event', lambda w, e: e.keyval == Gdk.KEY_Escape and (self.destroy() or True))
+        try:
+            import ment2k_sysmenu
+            ment2k_sysmenu.add(self, [(w2kdlg.S('utilman', 1, 'About Utility Manager...').replace('&', '_'), self.about)])
+        except ImportError:
+            pass
         self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
         for i, on in enumerate(self.withum):
             if on:
@@ -95,17 +112,28 @@ class Win(Gtk.ApplicationWindow):
         self.show_all()
         self.tv.grab_focus()
 
-    @staticmethod
-    def _desktop(i):
-        return os.path.join(AUTOSTART, 'ment2k-utilman-%s.desktop' % CLIENTS[i][1])
+    def _desktop(self, i):
+        return os.path.join(AUTOSTART, 'ment2k-utilman-%s.desktop' % self.clients[i][1])
+
+    def about(self):
+        d = w2kdlg.dialog(self, 'utilman', '103')
+        for c in d.page.ctrls:
+            if c.cls == 'STATIC' and c.style & 31 == 3:
+                i = Gtk.Image.new_from_icon_name('preferences-desktop-accessibility', Gtk.IconSize.DND)
+                i.set_pixel_size(32)
+                Gtk.Fixed.put(d.page, i, *c.px()[:2])
+        d.show_all()
+        d.run()
+        d.destroy()
 
     def cur(self):
         _m, it = self.tv.get_selection().get_selected()
         return self.store.get_path(it).get_indices()[0] if it else 0
 
     def refresh(self):
-        for i, (_l, _c, words) in enumerate(CLIENTS):
-            s = RUNNING if pids(words) else NOT_RUNNING
+        for i, (_l, _c, words) in enumerate(self.clients):
+            p = pids(words)
+            s = NOT_RUNNING if not p else NO_ANSWER if all(map(stopped, p)) else RUNNING
             if self.store[i][1] != s:
                 self.store[i][1] = s
         self.show_client()
@@ -113,9 +141,9 @@ class Win(Gtk.ApplicationWindow):
 
     def show_client(self):
         i = self.cur()
-        on = self.store[i][1] == RUNNING
+        on = self.store[i][1] != NOT_RUNNING
         self.loading = True
-        self.pg.text(1008, OPTIONS % CLIENTS[i][0])
+        self.pg.text(1008, OPTIONS % self.clients[i][0])
         self.pg.sensitive(1001, not on)
         self.pg.sensitive(1002, on)
         self.pg.check(1003, self.boot[i])
@@ -127,7 +155,7 @@ class Win(Gtk.ApplicationWindow):
             which[self.cur()] = button.get_active()
 
     def start(self, i=None):
-        label, cmd, words = CLIENTS[self.cur() if i is None else i]
+        label, cmd, words = self.clients[self.cur() if i is None else i]
         if pids(words):
             return
         try:
@@ -139,16 +167,20 @@ class Win(Gtk.ApplicationWindow):
         GLib.timeout_add(300, lambda: self.refresh() and False)
 
     def stop(self):
-        for p in pids(CLIENTS[self.cur()][2]):
+        for p in pids(self.clients[self.cur()][2]):
             try:
                 os.kill(p, signal.SIGTERM)
-            except OSError:
+                if stopped(p):                      # it cannot hear that: no other way
+                    os.kill(p, signal.SIGKILL)
+            except ProcessLookupError:
                 pass
+            except OSError:
+                cplbase.message(self, w2kdlg.S('utilman', 11, 'Error stopping client'), Gtk.MessageType.ERROR, title=w2kdlg.S('utilman', 10, 'Utility Manager'))
         GLib.timeout_add(300, lambda: self.refresh() and False)
 
     def ok(self):
         os.makedirs(AUTOSTART, exist_ok=True)
-        for i, (label, cmd, _w) in enumerate(CLIENTS):
+        for i, (label, cmd, _w) in enumerate(self.clients):
             if self.boot[i]:
                 with open(self._desktop(i), 'w') as f:
                     f.write('[Desktop Entry]\nType=Application\nName=%s\nExec=%s\n' % (label, cmd))
@@ -156,8 +188,9 @@ class Win(Gtk.ApplicationWindow):
                 os.remove(self._desktop(i))
             self.conf[cmd] = self.withum[i]
         os.makedirs(os.path.dirname(CONF), exist_ok=True)
-        with open(CONF, 'w') as f:
+        with open(CONF + '.new', 'w') as f:
             json.dump(self.conf, f)
+        os.replace(CONF + '.new', CONF)
         self.destroy()
 
 

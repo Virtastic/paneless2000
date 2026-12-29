@@ -641,6 +641,8 @@ find "$S/appsnew/rootfs/usr/local/bin" -type f -printf '/usr/local/bin/%f\n' | x
 f=/usr/share/ment2k/help/contents.txt    # Windows Help > Contents: under Sound Recorder
 grep -q 'sndvol32.htm' $f || sed -i 's/^\( *\)Sound Recorder|sndrec32.htm$/\1CD Player|cdplayer.htm\n\1HyperTerminal|hypertrm.htm\n&\n\1Volume Control|sndvol32.htm/' $f
 grep -q 'narrator.htm' $f || sed -i 's/^\( *\)Magnifier, Narrator, and On-Screen Keyboard|accesstools.htm$/&\n\1Using Narrator|narrator.htm/' $f
+grep -q 'osk.htm' $f || sed -i 's/^\( *\)Magnifier, Narrator, and On-Screen Keyboard|accesstools.htm$/&\n\1Using On-Screen Keyboard|osk.htm/' $f
+chmod 755 /usr/local/bin/osk
 python3 -m compileall -q /usr/lib/ment2k-accessories/w2k
 fc-cache -f >/dev/null 2>&1 || true
 gtk-update-icon-cache -qf /usr/share/icons/Win2K || true

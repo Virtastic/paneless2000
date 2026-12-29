@@ -6,6 +6,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GObject, GLib, Pango, Gio
 from ment2k_menu import popup_at
 import cairo
+import ment2k_a11y as a11y
 import w2kdraw as D
 import shellns as ns
 sys.path.append('/usr/lib/ment2k')          # w2kthrobber, shared with Windows Update
@@ -37,6 +38,7 @@ class Grip(Gtk.DrawingArea):
         super().__init__()
         self.set_size_request(10, 22)
         self.connect('draw', self._draw)
+        a11y.decor(self)
 
     def _draw(self, w, cr):
         D.fill(cr, 0, 0, 10, 22, D.FACE)
@@ -90,9 +92,16 @@ class TbButton(Gtk.DrawingArea):
         self.connect('enter-notify-event', self._enter)
         self.connect('leave-notify-event', self._leave)
         self.connect('motion-notify-event', self._motion)
+        a11y.live(self, lambda: ('toggle button' if self.toggle else 'push button', self.label or self.tip or '',
+                                 'p' + ('P' if self.checked or self.pressed == 1 else '') + ('' if self.sensitive else 'd')), self._read)
         self._lo = None
         self.connect('realize', lambda *a: self._size())
         self._size()
+
+    def _read(self):
+        """pressed by a screen reader"""
+        if self.sensitive:
+            self.emit('dropdown', None) if self.arrow and not self.split else self.emit('clicked')
 
     def _text_w(self):
         if not self.label:
@@ -229,6 +238,7 @@ class TbButton(Gtk.DrawingArea):
 class TbSeparator(Gtk.DrawingArea):
     def __init__(self, w=8, h=22):
         super().__init__()
+        a11y.decor(self)
         self.set_size_request(w, h)
         self.connect('draw', lambda w, cr: (D.fill(cr, 0, 0, 8, h, D.FACE), D.etched_v(cr, 4, 2, h - 4)) and False)
 
@@ -239,6 +249,7 @@ class Throbber(Gtk.DrawingArea):
         super().__init__()
         self.set_size_request(38, 22)
         self.connect('draw', self._draw)
+        a11y.decor(self)
         self.moving = w2kthrobber.Throbber(self, D.RES)
         self._busy_since = self._end = 0
 
@@ -320,6 +331,9 @@ class AddressBar(Gtk.Box):
         self.frame.set_size_request(-1, 22)
         self.frame.set_valign(Gtk.Align.CENTER)
         self.pack_start(self.frame, True, True, 0)
+        a11y.name(self.entry, 'Address')
+        a11y.decor(self.iconw)
+        a11y.live(self.drop, lambda: ('push button', 'Open', ''))
         self.go = TbButton('go', 'Go', tip='Go to "%s"', dx=1)
         self.go.connect('clicked', lambda b: self.emit('go-text', self.entry.get_text()))
         self.pack_start(Spacer(2), False, False, 0)
@@ -433,6 +447,7 @@ class StatusBar(Gtk.DrawingArea):
         self.size = ''
         self.zone = 'My Computer'
         self.simple = None      # menu help text replaces all panes
+        a11y.text(self, lambda: self.simple if self.simple is not None else ', '.join(t for t in (self.text, self.size, self.zone) if t))
         self.connect('draw', self._draw)
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.connect('button-press-event', self._press)
@@ -528,6 +543,17 @@ class WebViewPane(Gtk.DrawingArea):
         self.connect('motion-notify-event', self._motion)
         self.connect('leave-notify-event', lambda *a: self._set_hover(None))
         self.connect('size-allocate', lambda *a: self.queue_draw())
+        a11y.items(self, self._names, lambda k: k.startswith('l') and self.emit('link', self._links[int(k[1:])][4]), 'panel', 'Web view')
+
+    def _names(self):
+        plain = lambda t: re.sub(r'<[^>]*>', '', str(t))
+        words = [plain(b[2] if b[0] == 'legend' else b[1]) for b in self.blocks if b[0] in ('text', 'bold', 'label', 'markup', 'info', 'legend')]
+        W, H = self.get_allocated_width(), self.get_allocated_height()
+        out = [a11y.item('text', 'label', ' '.join(' '.join([self.title or ''] + words).split()), 0, 0, W, H)]
+        links = [b[1] for b in self.blocks if b[0] == 'link']
+        for n, (x, y, w, h, target) in enumerate(self._links):
+            out.append(a11y.item('l%d' % n, 'link', links[n] if len(links) == len(self._links) else target, x, y, w, h, 'p'))
+        return out
 
     def set_content(self, title, gicon, blocks):
         self.title, self.gicon, self.blocks = title, gicon, blocks

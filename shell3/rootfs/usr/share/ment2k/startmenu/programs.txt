@@ -40,6 +40,7 @@ accwiz	ment2k-cpl2 accwiz
 magnify	ment2k-magnify
 narrator	/usr/local/bin/narrator	/usr/local/bin/narrator
 narrator	orca
+osk	/usr/local/bin/osk	/usr/local/bin/osk
 osk	onboard
 utilman	ment2k-utilman
 # system

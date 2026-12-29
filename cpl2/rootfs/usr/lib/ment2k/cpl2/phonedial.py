@@ -19,6 +19,7 @@ import tapi
 import tapirules
 from cplbase import Gtk, Gdk, GLib, SHARE, message, pixbuf, spawn, surface
 from gi.repository import GdkPixbuf, Gio
+import ment2k_a11y as a11y  # noqa: E402
 from w2kdlg import DlgPage, S, dialog, fit_sheet, mnemonic, add_page
 
 for _d in ('/usr/lib/ment2k-accessories', '/usr/lib/ment2k-wordpad'):
@@ -361,6 +362,7 @@ class Tool(Gtk.DrawingArea):
 
     def __init__(self, bar, n, i, cb, menu=None):
         super().__init__()
+        a11y.live(self, lambda: ('push button', self.words or self.get_tooltip_text() or '', 'p' + ('' if self.on else 'd')), lambda: self.on and self.cb and self.cb())
         self.bar, self.n, self.i, self.cb, self.menu, self.on, self.over, self.down = bar, n, i, cb, menu, True, False, False
         self.set_tooltip_text(tip(n)[1])
         self.words = tip(n)[2]
@@ -456,6 +458,7 @@ class Tools(Gtk.EventBox):
         for i, n, cb, menu in self.items(app):
             if n is None:
                 g = Gtk.DrawingArea()
+                a11y.decor(g)
                 g.set_size_request(8, -1)
                 g.connect('draw', lambda a, cr: (fill(cr, 3, 2, 1, a.get_allocated_height() - 4, SHADOW), fill(cr, 4, 2, 1, a.get_allocated_height() - 4, HILIGHT)) and True)
                 self.box.pack_start(g, False, False, 0)
@@ -509,6 +512,7 @@ class CallWindow(Gtk.Window):
         p.set_margin_bottom(1)
         self.add(f)
         self.anim = Gtk.DrawingArea()
+        a11y.decor(self.anim)
         self.anim.set_size_request(24, 24)
         self.anim.connect('draw', self.draw_anim)
         p.w[1050].put(self.anim, 0, 0)
@@ -758,6 +762,7 @@ class Dialer:
         self.right.add(self.list)
         self.stack.add_named(self.right, 'list')
         self.page = Gtk.DrawingArea()
+        a11y.name(self.page, 'Phone Dialer')
         self.page.connect('draw', self.draw_page)
         f = Gtk.Frame(shadow_type=Gtk.ShadowType.IN)
         f.add(self.page)

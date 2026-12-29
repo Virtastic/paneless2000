@@ -28,6 +28,7 @@ import procnames  # noqa: E402
 import w2k  # noqa: E402
 from w2k import Gdk, GdkPixbuf, GLib, Gtk, Pango  # noqa: E402
 from gi.repository import GObject  # noqa: E402
+import ment2k_a11y as a11y  # noqa: E402
 import cairo  # noqa: E402
 
 try:
@@ -360,6 +361,7 @@ class StatusBar(Gtk.DrawingArea):
 
     def __init__(self):
         super().__init__()
+        a11y.text(self, lambda: ', '.join(t for t in self.texts if t))
         self.set_size_request(-1, 20)
         self.texts = ["", "", ""]
         self.connect("draw", self._draw)
@@ -405,6 +407,7 @@ class Etched(Gtk.DrawingArea):
 
     def __init__(self):
         super().__init__()
+        a11y.decor(self)
         self.set_size_request(-1, 2)
         self.connect("draw", self._draw)
 
@@ -422,6 +425,7 @@ class PerfPage(Gtk.DrawingArea):
 
     def __init__(self, app):
         super().__init__()
+        a11y.live(self, lambda: ('panel', 'Performance, CPU Usage %d%%, MEM Usage %dK' % (round(self.app.stats.cpu), self.app.stats.commit), ''))
         self.app = app
         self.connect("draw", self._draw)
         self.scroll = 0

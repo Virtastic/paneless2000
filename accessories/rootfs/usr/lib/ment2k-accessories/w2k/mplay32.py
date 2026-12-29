@@ -9,6 +9,7 @@ import sys
 
 from .common import (Gtk, Gdk, GLib, MenuBuilder, W2KButton, about, app_window, help_topics, load_ini, message, save_ini, BLACK, FACE,
                      HILIGHT, SHADOW, fill, sunken, thin_sunken, draw_text)
+import ment2k_a11y as a11y
 from .mplayer2 import Gst, MediaPlayer, to_uri
 from .res import dialog, w2kdlg
 
@@ -65,6 +66,7 @@ class Bar(Gtk.DrawingArea):
         self.connect("button-press-event", self.press)
         self.connect("motion-notify-event", lambda _w, e: self.drag and self.app.seek(self.at(e.x)))
         self.connect("button-release-event", lambda *_: setattr(self, "drag", False))
+        a11y.slider(self, "Position", lambda: (app.pos, 0, max(1, app.length)))
 
     def x(self, v):
         return 13 + round((self.get_allocated_width() - 27) * min(1, v / max(1, self.app.length)))
@@ -185,6 +187,7 @@ class Spin(Gtk.Box):
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         for up, d in ((True, 1), (False, -1)):
             b = W2KButton("", on_click=lambda d=d: self.step(d), width=15, height=h // 2, painter=self.arrow(up), repeat=True)
+            b.a11y_name = "Up" if up else "Down"
             col.pack_start(b, True, True, 0)
         self.pack_start(col, False, False, 0)
 
@@ -257,6 +260,7 @@ class Player:
         self.field = Gtk.DrawingArea(margin_start=8)
         self.field.set_size_request(132, 22)
         self.field.connect("draw", self.show_pos)
+        a11y.text(self.field, lambda: clock(self.pos, self.scale))
         row.pack_start(self.field, True, True, 0)
         box.pack_start(row, False, False, 0)
         self.win.connect("key-press-event", self.key)

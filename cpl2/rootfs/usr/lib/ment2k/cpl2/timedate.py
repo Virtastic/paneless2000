@@ -64,6 +64,7 @@ class Calendar(Gtk.DrawingArea):
 
     def __init__(self, on_pick):
         super().__init__()
+        a11y.items(self, self.names, None, 'calendar', 'Date')
         self.on_pick = on_pick
         self.y, self.m, self.d = 2000, 1, 1
         self.set_can_focus(True)
@@ -76,6 +77,12 @@ class Calendar(Gtk.DrawingArea):
         self.y, self.m = y, m
         self.d = min(d, calendar.monthrange(y, m)[1])
         self.queue_draw()
+
+    def names(self):
+        W, H, cw, hh, rh = self.geom()
+        first, n = self.cells()
+        return [a11y.item(d, 'table cell', datetime.date(self.y, self.m, d).strftime('%B ') + str(d), 2 + (first + d - 1) % 7 * cw, 3 + hh + (first + d - 1) // 7 * rh, cw, rh,
+                          'sf' + ('S' if d == self.d else '') + ('F' if d == self.d and self.has_focus() else '')) for d in range(1, n + 1)]
 
     def geom(self):
         W, H = self.get_allocated_width(), self.get_allocated_height()
@@ -144,6 +151,7 @@ class Calendar(Gtk.DrawingArea):
 
 
 from gi.repository import PangoCairo  # noqa: E402
+import ment2k_a11y as a11y  # noqa: E402
 
 
 # timedate.cpl's table: sine and cosine of the 60 positions, times 8000
@@ -162,6 +170,7 @@ class Clock(Gtk.DrawingArea):
 
     def __init__(self, get_time):
         super().__init__()
+        a11y.live(self, lambda: ('image', 'Clock', ''))
         self.get_time = get_time
         self.connect('draw', self.draw)
 

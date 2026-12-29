@@ -17,6 +17,7 @@ import cairo
 from .common import (Gtk, Gdk, GLib, MenuBuilder, about, help_topics, app_window, message, load_ini, save_ini, FACE,
                      WHITE, BLACK, TEXT, SHADOW, DKSHADOW, HILIGHT, fill, raised, sunken, thin_sunken, pushed, draw_text, rgb,
                      edge)
+import ment2k_a11y as a11y
 from .res import surface, blit, dialog, w2kdlg, SHARE
 from . import filetools
 
@@ -199,6 +200,7 @@ class Paint:
         self.toolbox.set_has_tooltip(True)
         self.toolbox.connect("query-tooltip", self.toolbox_tip)
         hb.pack_start(self.toolbox, False, False, 0)
+        a11y.items(self.toolbox, self.tool_names, self.tool_pressed, "tool bar", "Tools")
         # work area
         self.sw = Gtk.ScrolledWindow()
         self.sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
@@ -226,11 +228,14 @@ class Paint:
         self.colorbox.connect("draw", self.draw_colorbox)
         self.colorbox.connect("button-press-event", self.colorbox_press)
         vb.pack_start(self.colorbox, False, False, 0)
+        a11y.items(self.colorbox, self.color_names, self.color_pressed, "tool bar", "Colors")
+        a11y.live(self.canvas, lambda: ("canvas", "Picture", ""))
         # status bar
         self.status = Gtk.DrawingArea()
         self.status.set_size_request(-1, 25)
         self.status.connect("draw", self.draw_status)
         vb.pack_start(self.status, False, False, 0)
+        a11y.text(self.status, lambda: " ".join(t for t in (self.help_text or self.status_text, self.pos_text, self.size_text) if t))
         self.status_text = STATUS_HELP
         self.pos_text = ""
         self.size_text = ""
@@ -464,6 +469,34 @@ class Paint:
                 self.toolbox.queue_draw()
                 return True
         return True
+
+    def tool_names(self):
+        out = [a11y.item("t%d" % i, "radio button", TIPS[t], *self.tool_rect(i), "pc" + ("C" if t == self.tool else "")) for i, t in enumerate(TOOLS)]
+        now = {"opaque": self.opaque, "lw": self.line_w, "fill": self.fillmode, "erase": self.erase_sz, "brush": self.brush, "air": self.air, "zoom": self.zoom}
+        words = {"opaque": ("Opaque", "Transparent"), "fill": ("Outline", "Outline and fill", "Fill")}
+        for n, (r, (k, v)) in enumerate(getattr(self, "opt_hits", [])):
+            name = words[k][n] if k in words else {"lw": "Line width %s", "erase": "Eraser size %s", "zoom": "%sx"}.get(k, "") % v if k in ("lw", "erase", "zoom") else \
+                "%s %d" % ({"brush": "Brush", "air": "Spray size"}[k], n + 1)
+            out.append(a11y.item("o%d" % n, "radio button", name, *r, "pc" + ("C" if now.get(k) == v else "")))
+        return out
+
+    def tool_pressed(self, key):
+        n = int(key[1:])
+        x, y, w, h = self.tool_rect(n) if key[0] == "t" else self.opt_hits[n][0]
+        e = Gdk.Event.new(Gdk.EventType.BUTTON_PRESS)
+        e.x, e.y = x + w // 2, y + h // 2
+        self.toolbox_press(self.toolbox, e)
+
+    def color_names(self):
+        rgb = lambda c: "red %d, green %d, blue %d" % tuple(round(v * 255) for v in c[:3])
+        return [a11y.item("fg", "label", "Foreground color: " + rgb(self.fg), 4, 12, 15, 15), a11y.item("bg", "label", "Background color: " + rgb(self.bg), 11, 19, 15, 15)] + [
+            a11y.item(i, "push button", "Color: " + rgb(c), *self.swatch_xy(i), 16, 16, "p") for i, c in enumerate(self.palette)]
+
+    def color_pressed(self, key):
+        if key.isdecimal():
+            self.fg = self.palette[int(key)]
+            self.style_text()
+            self.colorbox.queue_draw()
 
     def toolbox_tip(self, w, x, y, kb, tip):
         for i, t in enumerate(TOOLS):

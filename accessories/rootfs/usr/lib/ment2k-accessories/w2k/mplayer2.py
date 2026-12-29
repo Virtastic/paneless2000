@@ -17,6 +17,7 @@ from urllib.parse import unquote, urlparse
 from .common import (DLG_FONT, Gtk, Gdk, GLib, MenuBuilder, about, help_topics, app_window, message, load_ini, save_ini,
                      FACE, WHITE, BLACK, SHADOW, DKSHADOW, HILIGHT, fill, thin_sunken, thin_raised, draw_text,
                      layout)
+import ment2k_a11y as a11y
 from .res import surface, blit, dialog, w2kdlg
 
 try:
@@ -238,6 +239,16 @@ class MediaPlayer:
         vb.pack_start(self.info, False, False, 0)
         self.parts = {"nav": self.nav, "ctrl": self.ctrl, "seek": self.seek, "combo": self.combo, "info": self.info}
         self.status_on = True
+        words = {"back": "Back", "forward": "Forward", "radio": "Radio", "music": "Music", "guide": "Media Guide"}
+        a11y.items(self.nav, lambda: [a11y.item(n, "push button", words[n], x, 2, w, 22, "p" + ("" if self.nav_enabled(n) else "d"))
+                                      for n, x, w, _l in self.nav_items(self.nav.get_allocated_width())], lambda n: self.nav_enabled(n) and self.nav_action(n), "tool bar", "Navigation")
+        a11y.items(self.seek, lambda: [a11y.item("s", "slider", "Seek", 0, 4, self.seek.get_allocated_width(), 15, "" if self.duration else "d",
+                                                 self.position / 1e9, 0, (self.duration or 0) / 1e9)], None, "panel")
+        a11y.items(self.ctrl, self.ctrl_names, lambda b: self.btn_enabled(b) and self.press_button(b), "tool bar", "Controls")
+        a11y.live(self.combo, lambda: ("combo box", "Go To Bar", "d"))
+        a11y.text(self.info, lambda: ", ".join(["%s: %s" % (k, v) for k, v in self.meta.items() if v] + [self.status] + (
+            ["%s / %s" % (fmt_t(self.position), fmt_t(self.duration))] if self.duration else [])))
+        a11y.live(self.black, lambda: ("image", "Media Player", ""))
 
         self.player = None
         if Gst is not None:
@@ -455,10 +466,17 @@ class MediaPlayer:
             return None
         return next((b for b, bx in BTN_X.items() if bx - 1 <= x < bx + 21), None)
 
+    BTN_NAMES = {"play": "Play", "pause": "Pause", "stop": "Stop", "skipback": "Skip Back", "rewind": "Rewind",
+                 "ffwd": "Fast Forward", "skipfwd": "Skip Forward", "preview": "Preview each clip in a playlist", "mute": "Mute"}
+
+    def ctrl_names(self):
+        W = self.ctrl.get_allocated_width()
+        return [a11y.item(b, "push button", self.BTN_NAMES[b], x - 1, 1, 22, 22, "p" + ("P" if b == self.pressed or b == "mute" and self.muted else "") +
+                          ("" if self.btn_enabled(b) else "d")) for b, x in BTN_X.items()] + [
+                a11y.item("volume", "slider", "Volume Control", W - 52, 2, 48, 21, "", round(self.volume * 100), 0, 100)]
+
     def tooltip(self, w, x, y, kb, tip):
-        t = {"play": "Play", "pause": "Pause", "stop": "Stop", "skipback": "Skip Back", "rewind": "Rewind",
-             "ffwd": "Fast Forward", "skipfwd": "Skip Forward", "preview": "Preview each clip in a playlist",
-             "mute": "Mute"}.get(self.hit_btn(w, x, y)) or ("Volume Control" if x > w.get_allocated_width() - 54 else None)
+        t = self.BTN_NAMES.get(self.hit_btn(w, x, y)) or ("Volume Control" if x > w.get_allocated_width() - 54 else None)
         if t:
             tip.set_text(t)
         return bool(t)

@@ -12,6 +12,7 @@ import gi
 
 gi.require_version('Gtk', '3.0')
 from gi.repository import GLib, Gtk, Gdk, Pango  # noqa: E402
+import ment2k_a11y as a11y  # noqa: E402
 
 import ment2k_region as region  # noqa: E402
 import w2kicons  # noqa: E402
@@ -107,6 +108,7 @@ class Gripper(Gtk.DrawingArea):
 
     def __init__(self):
         super().__init__()
+        a11y.decor(self)
         self.set_size_request(7, 21)
         self.connect('draw', self._draw)
 
@@ -134,6 +136,7 @@ class BandSep(Gtk.DrawingArea):
 
     def __init__(self):
         super().__init__()
+        a11y.decor(self)
         self.set_size_request(3, 22)
         self.connect('draw', self._draw)
 

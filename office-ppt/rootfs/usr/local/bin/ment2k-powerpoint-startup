@@ -12,6 +12,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Gdk, GLib
 import cairo
+import ment2k_a11y as a11y
 
 TPL = "/usr/share/ment2k/office-ppt/templates"
 INI = os.path.expanduser("~/.config/ment2k/powerpoint.ini")
@@ -336,6 +337,8 @@ class NewSlideDialog(Gtk.Window):
         self.grid.set_can_focus(True)
         self.grid.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.KEY_PRESS_MASK)
         self.grid.connect("draw", self.on_draw)
+        a11y.items(self.grid, lambda: [a11y.item(str(i), "list item", n, *self.tile_xy(i), self.TW, self.TH, "psf" + ("SF" if i == self.sel else "")) for i, (n, _k) in enumerate(LAYOUTS)],
+                   lambda k: self.select(int(k)), "list", "Choose an AutoLayout")
         self.grid.connect("button-press-event", self.on_click)
         self.grid.connect("key-press-event", self.on_gridkey)
         lab.set_mnemonic_widget(self.grid)

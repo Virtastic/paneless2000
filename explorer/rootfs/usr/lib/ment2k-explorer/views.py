@@ -8,6 +8,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GObject, GLib, Pango, Gio, GdkPixbuf
 import cairo
 import w2kdraw as D
+import ment2k_a11y as a11y
 import shellns as ns
 import dropping
 import columns
@@ -285,6 +286,30 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
         if THUMBS_SVC is None:
             THUMBS_SVC = Thumbnailer()
         THUMBS_SVC.listeners.append(self.queue_draw)
+        a11y.items(self, self._names, self._read, 'list', 'Contents')
+        self.get_vadjustment().connect('value-changed', lambda *_: a11y.changed(self))
+
+    def _names(self):
+        """For screen readers: what can be seen, and the item with the focus"""
+        ox, oy = int(self.get_hadjustment().get_value()), int(self.get_vadjustment().get_value())
+        clip = Gdk.Rectangle()
+        clip.x, clip.y, clip.width, clip.height = ox, oy, self.get_allocated_width(), self.get_allocated_height()
+        out, on = [], self.has_focus()
+        for i in sorted(set(self._visible_range(clip)) | ({self.focus} if self.focus >= 0 else set())):
+            if i >= min(len(self.rects), len(self.items)):
+                continue
+            it, (x, y, w, h) = self.items[i], self.rects[i]
+            if i != self.focus and (y + h < oy or y > oy + clip.height or x + w < ox or x > ox + clip.width):
+                continue
+            more = ', '.join(t for t in (str(cell_text(it, c[0]) or '') for c in self.columns if c[0] != 'name') if t) if self.mode == DETAILS else ''
+            out.append(a11y.item(it.uri, 'list item', it.name, x - ox, y - oy, w, h, 'spf' + ('S' if i in self.sel else '') + ('F' if on and i == self.focus else ''),
+                                 description=more))
+        return out
+
+    def _read(self, uri):
+        it = next((i for i in self.items if i.uri == uri), None)
+        if it is not None:
+            self.emit('item-activated', it)
 
     # ------------------------------------------------------------------ columns
     def set_columns(self, cols):
@@ -1313,6 +1338,14 @@ class DetailsHeader(Gtk.DrawingArea):
         self._x0 = self._x = 0          # where the button went down, where the pointer is
         self._moving = False            # a whole heading is being dragged
         view.get_hadjustment().connect('value-changed', lambda *a: self.queue_draw())
+        a11y.items(self, self._names, None, 'panel', 'Headings')
+
+    def _names(self):
+        out, x = [], -self._off()
+        for key, title, cw, _r in self.view.columns:
+            out.append(a11y.item(key, 'table column header', title, x, 0, cw, self.H))
+            x += cw
+        return out
 
     def _off(self):
         return int(self.view.get_hadjustment().get_value())
@@ -1498,6 +1531,19 @@ class FolderTree(dropping.DropSide, Gtk.Layout):
         self._load(self.root)
         self.root.expanded = True
         self._rebuild()
+        a11y.items(self, self._names, lambda u: self._toggle(next(n for n in self.rows if n.uri == u)) if any(n.uri == u for n in self.rows) else None, 'tree', 'Folders')
+
+    def _names(self):
+        """For screen readers: the folders that can be seen, and the selected one"""
+        ox, oy, on = int(self.get_hadjustment().get_value()), int(self.get_vadjustment().get_value()), self.has_focus()
+        H, W, out = self.get_allocated_height(), self.get_allocated_width(), []
+        for i, n in enumerate(self.rows):
+            y, x = 2 + i * ROW_H - oy, 6 + n.depth * self.INDENT - ox
+            sel = n is self.selected
+            if sel or -ROW_H < y < H:
+                out.append(a11y.item(n.uri, 'tree item', n.name, x, y, max(20, W - x), ROW_H, 'sf' + ('S' if sel else '') + ('F' if sel and on else '') +
+                                     ('ep' if n.has_children else '') + ('E' if n.expanded else '')))
+        return out
 
     # children of a node
     def _load(self, node):

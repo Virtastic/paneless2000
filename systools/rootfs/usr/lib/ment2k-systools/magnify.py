@@ -19,11 +19,14 @@ gi.require_version('Gdk', '3.0')
 from gi.repository import Gio, GLib, Gtk, Gdk  # noqa: E402
 
 import st_common as st  # noqa: E402
+import ment2k_a11y as a11y  # noqa: E402
 sys.path.append('/usr/lib/ment2k-accessories')
 from w2k.res import dialog, fix_page, w2kdlg  # noqa: E402
 
 TITLE = 'Magnifier'
 CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'magnify.ini')
+SCHEMER = '/usr/local/lib/ment2k/schemes/apply'
+HC_ON = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'before-high-contrast.json')      # is there while High Contrast is on
 DEFAULTS = {'level': '2', 'follow_mouse': '1', 'follow_focus': '1', 'follow_text': '1', 'invert': '0',
             'high_contrast': '0', 'start_minimized': '0', 'show': '1', 'nomsg': '0', 'height': '0'}
 
@@ -70,6 +73,7 @@ class Dock(Gtk.Window):
         self.move(self.geo.x, self.geo.y)
         self.set_size_request(self.geo.width, h)
         self.area = Gtk.DrawingArea()
+        a11y.control(self.area, 'image', 'Magnified screen')
         self.area.connect('draw', self._draw)
         self.add(self.area)
         self.root = scr.get_root_window()
@@ -220,31 +224,46 @@ class Settings(Gtk.Window):
         for cid, key in self.CHECKS.items():
             p.check(cid, c.get('magnify', key) == '1')
             p.w[cid].connect('toggled', lambda w, key=key: self.set(key, '1' if w.get_active() else '0'))
-        p.check(1006, False)
-        p.w[1006].set_sensitive(False)          # as in Accessibility Options: our theme has one set of colours, the scheme would change nothing
+        self.contrast()                         # the same switch as Display in Accessibility Options and Left Alt+Left Shift+Print Screen
+        p.w[1006].connect('toggled', self.set_contrast)
+        p.sensitive(1006, os.path.exists(SCHEMER))
+        self.connect('notify::is-active', lambda *_: self.contrast())
         p.click(3, self.help)
         p.click(1009, app.quit)
         self.add(p)
         self.connect('delete-event', lambda *_: (app.quit(), True)[1])
-        self.connect('button-press-event', self.menu)
+        try:
+            import ment2k_sysmenu
+            ment2k_sysmenu.add(self, [('_About Magnifier...', app.about)], minimize=True)
+        except ImportError:
+            pass
 
         def realized(w):
             g = w.get_window()
             g.set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.MINIMIZE | Gdk.WMFunction.CLOSE)
         self.connect('realize', realized)
 
-    def menu(self, _w, ev):
-        """About is in magnify.exe's system menu; the window manager draws ours, so it is on the right button here."""
-        if ev.button != 3:
-            return False
-        m = Gtk.Menu()
-        it = Gtk.MenuItem.new_with_mnemonic('_About Magnifier...')
-        it.connect('activate', lambda *_: self.app.about())
-        m.append(it)
-        m.attach_to_widget(self, None)
-        m.show_all()
-        m.popup_at_pointer(ev)
-        return True
+    def contrast(self):
+        """The box shows what is on now, whoever switched it."""
+        self.busy = True
+        self.page.check(1006, os.path.exists(HC_ON))
+        self.busy = False
+
+    def set_contrast(self, box):
+        if self.busy:
+            return
+        on = box.get_active()
+        self.set('high_contrast', '1' if on else '0')
+        box.set_sensitive(False)                # until the scheme is in place
+
+        def done(_p, _s):
+            box.set_sensitive(True)
+            self.contrast()
+        try:
+            p = Gio.Subprocess.new([SCHEMER, '--high-contrast', 'on' if on else 'off'], Gio.SubprocessFlags.STDOUT_SILENCE)
+            p.wait_async(None, done)
+        except GLib.Error:
+            done(None, None)
 
     def set(self, key, val):
         self.app.cfg.set('magnify', key, val)

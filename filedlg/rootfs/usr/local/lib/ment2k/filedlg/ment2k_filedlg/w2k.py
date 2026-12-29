@@ -6,6 +6,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 from gi.repository import Gtk, Gdk, GObject, GLib, Gio, GdkPixbuf
+import ment2k_a11y as a11y  # noqa: E402
 import cairo
 
 from . import RES
@@ -205,6 +206,7 @@ class DropCombo(Gtk.DrawingArea):
         self.row_h = row_h
         self.pressed = False
         self.popup_w = None
+        a11y.live(self, lambda: ('combo box', ': '.join(t for t in (a11y.accessible_label(self), self.items[self.active][0] if 0 <= self.active < len(self.items) else '') if t), 'pf' + ('F' if self.has_focus() else '') + ('E' if self.pressed else '')), self.open_list)
         self.set_can_focus(True)
         self.set_size_request(-1, height)
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
@@ -316,6 +318,7 @@ class EntryCombo(Gtk.Box):
         self.drop = Gtk.DrawingArea()
         self.drop.set_size_request(16 + 2, -1)
         self.drop.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+        a11y.control(self.drop, 'push button', 'Open', 'p')
         self.drop.connect('draw', self._draw_drop)
         self.drop.connect('button-press-event', self._press)
         self.pack_start(self.drop, False, False, 0)
@@ -357,6 +360,7 @@ class TbBtn(Gtk.DrawingArea):
 
     def __init__(self, icon, tip, arrow=False, disabled_icon=None):
         super().__init__()
+        a11y.live(self, lambda: ('push button', self.get_tooltip_text() or '', 'p' + ('' if self.sens else 'd')), lambda: self.sens and self.emit('clicked'))
         self.icon = icon
         self.dicon = disabled_icon
         self.arrow = arrow
@@ -442,6 +446,8 @@ class PlacesBar(Gtk.DrawingArea):
 
     def __init__(self, places):
         super().__init__()
+        a11y.items(self, lambda: [a11y.item(u, 'toggle button', label, 2, 2 + i * self.ITEM_H, self.get_allocated_width() - 4, self.ITEM_H, 'p' + ('P' if u == self.current else ''))
+                                    for i, (u, label, _icon) in enumerate(self.places)], lambda u: self.emit('place', u), 'tool bar', 'Places')
         self.places = places     # [(uri, label, icon name or 'res:history32')]
         self.current = None
         self.hot = -1
@@ -518,6 +524,7 @@ class PlacesBar(Gtk.DrawingArea):
 class SizeGrip(Gtk.DrawingArea):
     def __init__(self):
         super().__init__()
+        a11y.decor(self)
         self.set_size_request(13, 13)
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.connect('draw', self._draw)

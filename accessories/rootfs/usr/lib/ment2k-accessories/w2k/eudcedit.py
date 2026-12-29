@@ -20,6 +20,7 @@ from .common import (Gtk, Gdk, GLib, Pango, PangoCairo, MenuBuilder, about, app_
                      FACE, WHITE, BLACK, SHADOW, HILIGHT, DKSHADOW, fill, edge, sunken, draw_text)
 from .res import SHARE, blit, dialog, surface, w2kdlg
 from . import filetools, pixfont
+import ment2k_a11y as a11y
 
 APP, MOD, ICON = "Private Character Editor", "eudcedit", "ment2k-eudcedit"
 N, ASCENT, FIRST, LAST = 64, 52, 0xE000, 0xF8FF
@@ -232,6 +233,7 @@ class Table(Gtk.Box):
         self.da = Gtk.DrawingArea()
         self.da.set_size_request(w - 16, h)
         self.da.set_can_focus(True)
+        a11y.live(self.da, lambda: ('canvas', 'Code %04X' % self.code, ''))
         self.da.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.KEY_PRESS_MASK | Gdk.EventMask.SCROLL_MASK)
         self.adj = Gtk.Adjustment(value=0, lower=0, upper=(last - first) // 16 + 1, step_increment=1, page_increment=self.rows, page_size=self.rows)
         self.adj.connect("value-changed", lambda *_: self.da.queue_draw())
@@ -311,6 +313,7 @@ def shape_box(get):
     """the "Shape" picture of the dialogs"""
     def make(_c):
         da = Gtk.DrawingArea()
+        a11y.control(da, 'image', 'Preview')
 
         def draw(w, cr):
             W, H = w.get_allocated_width(), w.get_allocated_height()
@@ -335,6 +338,7 @@ class Canvas(Gtk.DrawingArea):
         self.app, self.dots = own, blank()
         self.sel = self.lift = self.drag = self.ghost = None
         self.connect("draw", self.draw)
+        a11y.control(self, 'canvas', 'Picture')
         if own:
             self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
             self.connect("button-press-event", self.press)
@@ -534,6 +538,7 @@ class Reference(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.canvas, self.title, self.close, self.down = canvas, title, close, False
         cap = Gtk.DrawingArea()
+        a11y.live(cap, lambda: ('label', self.title, ''))
         cap.set_size_request(-1, 20)
         cap.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK)
         cap.connect("draw", self.draw)
@@ -598,6 +603,8 @@ class Editor:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.pack_start(bar, False, False, 0)
         self.guide = Gtk.DrawingArea()
+        a11y.text(self.guide, lambda: " ".join(t for t in (S(61295), S(61297), S(61246), "%04X" % self.code if self.code is not None else "", S(61241), self.links.shown,
+                                                           S(61242), self.links.file) if t))
         self.guide.set_size_request(-1, 28)
         self.guide.connect("draw", self.draw_guide)
         box.pack_start(self.guide, False, False, 0)
@@ -680,6 +687,7 @@ class Editor:
             da.connect("draw", self.draw_tool, i)
             da.connect("button-press-event", lambda _w, _e, i=i: (self.radio(i), True)[1])
             da.set_tooltip_text(S(TIPS[i]).partition("\n")[2].strip() or S(TIPS[i]).partition("\\n")[2])
+            a11y.live(da, lambda i=i, da=da: ('radio button', da.get_tooltip_text() or '', 'pc' + ('C' if TOOLS[i] == self.tool else '')), lambda i=i: self.radio(i))
             self.buttons[n] = da
             g.pack_start(da, False, False, 0)
         return g

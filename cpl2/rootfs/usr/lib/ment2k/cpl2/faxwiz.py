@@ -13,6 +13,7 @@ import time
 
 import cairo
 import faxcore
+import ment2k_a11y as a11y
 import faxcov
 import tapi
 import tapirules
@@ -49,6 +50,7 @@ class TimeField(Gtk.Fixed):
         self.e.connect('focus-in-event', lambda *_: GLib.idle_add(lambda: self.mark(0)) and False)
         self.e.connect('button-release-event', lambda *_: self.mark(self.part()))
         self.changed = lambda: None
+        self.connect('map', lambda *_: a11y.name(self.e, a11y.accessible_label(self) or a11y.accessible_name(self).rstrip(':') or 'Time'))
         self.set(0)
 
     def set(self, minutes):

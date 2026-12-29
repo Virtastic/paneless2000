@@ -13,6 +13,7 @@ import sys
 
 from .common import (Gtk, Gdk, GLib, FACE, HILIGHT, SHADOW, MenuBuilder, about, config_dir, draw_text, fill, help_topics,
                      install_css, message, thin_sunken)
+import ment2k_a11y as a11y
 from .pulse import INVALID, Pulse
 from .res import dialog, w2kdlg
 from .trackbar import Trackbar
@@ -296,6 +297,7 @@ class Mixer(Gtk.ApplicationWindow):
         self.status.set_size_request(-1, 20)
         self.status.connect("draw", self.draw_status)
         self.status_text = ""
+        a11y.text(self.status, lambda: self.status_text)
         box.pack_start(self.status, False, False, 0)
         self.connect("key-press-event", self.key)
         self.connect("destroy", self.closed)

@@ -4,6 +4,7 @@ import math
 
 from .common import Gtk, Gdk, GLib, FACE, HILIGHT, SHADOW, DKSHADOW, BLACK, fill, focus_rect
 from gi.repository import GObject
+import ment2k_a11y as a11y
 
 
 class Trackbar(Gtk.DrawingArea):
@@ -22,6 +23,7 @@ class Trackbar(Gtk.DrawingArea):
         for sig in ("focus-in-event", "focus-out-event", "state-flags-changed"):
             self.connect(sig, lambda *_: self.queue_draw() and False)
         self._acc = 0.0
+        a11y.slider(self, None, lambda: (self.value, 0, 1))
 
     # geometry: the channel starts 8 px from each end, the thumb's middle runs from 13 px to 13 px before the end
     def _span(self):

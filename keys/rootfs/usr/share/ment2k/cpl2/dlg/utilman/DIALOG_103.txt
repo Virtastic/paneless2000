@@ -1,0 +1,5 @@
+DIALOG 0,0 224x89 style=80c838d0 title='About Utility Manager' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  194x8    style=50020000 ex=00000000 'Utility Manager Copyright © 1997-1999 Microsoft Corporation.'
+  STATIC             id=65535    7,  18  210x24   style=50020000 ex=00000000 'Utility Manager was produced for Microsoft Corporation by ECO Kommunikation, makers of Braille-, speech-based and other access solutions for blind and visually-impaired computer users.'
+  STATIC             id=65535    7,  47  201x8    style=50020000 ex=00000000 'For information about ECO\'s products, see www.ecokomm.com.'
+  BUTTON             id=1       86,  68   50x14   style=50010001 ex=00000000 'OK'

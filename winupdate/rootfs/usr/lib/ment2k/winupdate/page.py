@@ -7,6 +7,7 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
 from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Pango, PangoCairo
 import cairo
+import ment2k_a11y as a11y
 
 SHARE = os.environ.get('MENT2K_WU_SHARE', '/usr/share/ment2k/winupdate')
 
@@ -130,6 +131,10 @@ class Block:
         """clickable parts: (rect, object with .cb/.tip/.enabled, id)"""
         return ()
 
+    def parts(self, x, y):
+        """what a screen reader reads, from top to bottom: (rect, role, name, object that can be pressed or None)"""
+        return ()
+
 
 class Gap(Block):
     def __init__(self, h):
@@ -247,6 +252,15 @@ class Text(Block):
             if a.enabled:
                 yield (x + rx, y + ry, rw, rh), a, self
 
+    def parts(self, x, y):
+        words = clean(''.join(r.text if isinstance(r, A) else r[1] if isinstance(r, tuple) else r for r in self.runs)).strip()
+        links = {}
+        for (rx, ry, rw, rh), a in self.rects() if self.links() else ():
+            links.setdefault(id(a), ((x + rx, y + ry, rw, rh), 'link', clean(a.text), a))      # a link over two lines is one link
+        if words and not (len(links) == 1 and next(iter(links.values()))[2].strip() == words):
+            yield (x, y, self.w, self.h), 'label', words, None
+        yield from links.values()
+
 
 class Img(Block):
     def __init__(self, name=None, icon=None, size=32, cb=None, tip=''):
@@ -267,6 +281,10 @@ class Img(Block):
     def targets(self, x, y):
         if self.cb:
             yield (x, y, self.iw, self.h), self, self
+
+    def parts(self, x, y):
+        if self.cb:
+            yield (x, y, self.iw, self.h), 'link', plain(getattr(self, 'tip', '') or 'Picture'), self
 
 
 class Button(Block):
@@ -312,6 +330,9 @@ class Button(Block):
         if self.enabled:
             yield (x + self.bx(), y, self.bw, self.h), self, self
 
+    def parts(self, x, y):
+        yield (x + self.bx(), y, self.bw, self.h), 'push button', plain(self.text), self
+
 
 class V(Block):
     """Vertical stack with CSS-like padding, background and border. pad/border = (top, right, bottom, left)."""
@@ -354,6 +375,13 @@ class V(Block):
         for k, p in zip(self.kids, self.pos):
             yield from k.targets(x + self.pad[3] + self.border[3], y + p)
 
+    def parts(self, x, y):
+        inner = [p for k, pos in zip(self.kids, getattr(self, 'pos', ())) for p in k.parts(x + self.pad[3] + self.border[3], y + pos)]
+        if self.cb:                                 # the whole box is one thing to click
+            yield (x, y, self.w, self.h), 'link', ' '.join(p[2] for p in inner) or plain(self.tip), self
+        else:
+            yield from inner
+
 
 class H(Block):
     """Row. cells: (block, width or None for the rest, vertical align 't'/'m'/'b')."""
@@ -384,6 +412,10 @@ class H(Block):
     def targets(self, x, y):
         for i, (b, _, _) in enumerate(self.cells):
             yield from b.targets(x + self.xs[i][0], y + self._y(i))
+
+    def parts(self, x, y):
+        for i, (b, _, _) in enumerate(self.cells if hasattr(self, 'xs') else ()):
+            yield from b.parts(x + self.xs[i][0], y + self._y(i))
 
 
 class Bar(Block):
@@ -431,9 +463,24 @@ class Canvas(Gtk.DrawingArea):
         self.connect('scroll-event', self._scroll); self.connect('key-press-event', self._key)
         self.connect('focus-in-event', lambda *a: self.queue_draw()); self.connect('query-tooltip', self._tip)
         self.connect('notify::scale-factor', lambda *a: self.relayout())
+        a11y.items(self, self.a11y_parts, self.a11y_press, 'document web', 'Windows Update')
         self._drag = Gtk.GestureDrag.new(self); self._drag.set_touch_only(True)
         self._drag.connect('drag-begin', lambda g, x, y: setattr(self, '_drag0', self.adj.get_value()))
         self._drag.connect('drag-update', lambda g, dx, dy: self.adj.set_value(self._drag0 - dy))
+
+    def a11y_parts(self):
+        """the page for a screen reader"""
+        out, self._parts, top = [], {}, round(self.adj.get_value())
+        for n, ((x, y, w, h), role, name, o) in enumerate(self.root.parts(0, 0) if self.root is not None else ()):
+            self._parts[str(n)] = o
+            state = '' if o is None else ('pf' if o.enabled else 'd') + ('F' if o is self.focused else '')
+            out.append(a11y.item(str(n), role, name, x, y - top, w, h, state))
+        return out
+
+    def a11y_press(self, key):
+        o = self._parts.get(key)
+        if o is not None and o.enabled and o.cb:
+            GLib.idle_add(lambda: o.cb() and False)
 
     def set(self, block, top=True):
         self.root = block; self.focused = self.hover = self.pressed = None; self._hovtext = None

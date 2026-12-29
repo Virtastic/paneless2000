@@ -14,6 +14,7 @@ gi.require_version('PangoCairo', '1.0')
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
 import diskops  # noqa: E402
+import ment2k_a11y as a11y  # noqa: E402
 import diskpages  # noqa: E402
 import mmc  # noqa: E402
 import volumes  # noqa: E402
@@ -40,6 +41,23 @@ class DiskGraph(Gtk.DrawingArea):
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.connect('draw', self._draw)
         self.connect('button-press-event', self._press)
+        a11y.items(self, self.parts, self.pick, 'list', 'Disks')
+
+    def parts(self):
+        """for a screen reader: each disk with its lines and each region with what stands in it"""
+        out, sel = [], self.view.sel_volume or self.view.sel_free
+        regions = iter(enumerate(self.hits))
+        for n, d in enumerate(getattr(self, 'disks', [])):
+            out.append(a11y.item('d%d' % n, 'label', ', '.join([d['title']] + [t for t in d['lines'] if t]), 0, n * ROW_H, LABEL_W, ROW_H))
+            for p in d['parts']:
+                k, (x, y, w, h, vol, free) = next(regions, (0, (0, 0, 0, 0, None, None)))
+                out.append(a11y.item('r%d' % k, 'list item', ', '.join(t.strip() for t in ([vol.volname] if vol else []) + (p['lines'][1:] if p['bold'] else p['lines']) if t.strip()), x, y, w, h,
+                                     'ps' + ('S' if sel is not None and (vol or free) is sel else '')))
+        return out
+
+    def pick(self, key):
+        if key[:1] == 'r' and int(key[1:]) < len(self.hits):
+            self.view.select_volume(*self.hits[int(key[1:])][4:])
 
     def set_disks(self, disks):
         self.disks = disks
@@ -192,6 +210,7 @@ class DiskView(mmc.ResultView):
         legend = self.legend = Gtk.DrawingArea()
         legend.set_size_request(-1, 20)
         legend.connect('draw', self._legend)
+        a11y.live(legend, lambda: ('label', 'Legend: ' + ', '.join(t for k, t, _c in diskpages.REGIONS if k in self.kinds()), ''))
         bottom = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         bottom.pack_start(gsw, True, True, 0)
         bottom.pack_start(legend, False, False, 0)
@@ -201,6 +220,9 @@ class DiskView(mmc.ResultView):
         self.arrange()
         self.refresh()
         self.watch()
+
+    def kinds(self):
+        return {k for d in self.disks for p in d['parts'] for k in (p['kind'], 'extended' if p.get('ext') else '')} or {'unalloc', 'primary'}
 
     def _legend(self, w, cr):
         """the kinds of region that are there, each with its colour"""
@@ -213,7 +235,7 @@ class DiskView(mmc.ResultView):
         cr.set_source_rgb(1, 1, 1)
         cr.rectangle(0, 0, 1, 19)
         cr.fill()
-        there = {k for d in self.disks for p in d['parts'] for k in (p['kind'], 'extended' if p.get('ext') else '')} or {'unalloc', 'primary'}
+        there = self.kinds()
         x = 4
         for kind, text, _c in diskpages.REGIONS:
             if kind in there:

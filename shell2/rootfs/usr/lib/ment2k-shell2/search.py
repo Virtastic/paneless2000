@@ -15,6 +15,7 @@ import socket
 import subprocess
 import threading
 from gi.repository import GObject
+import ment2k_a11y as a11y  # noqa: E402
 
 from w2kui import (Gtk, Gdk, GLib, Gio, Pango, button, label, sunken, message, Bitmap, FolderOptions,
                    explorer_modules, have, spawn, fmt_kb, fmt_date, win_path, type_name, link_label,
@@ -142,6 +143,8 @@ class PaneHeader(Gtk.DrawingArea):
 
     def __init__(self, title, on_close):
         super().__init__()
+        a11y.items(self, lambda: [a11y.item('text', 'label', self.title, 0, 0, max(1, self.get_allocated_width() - 22), 22),
+                                  a11y.item('close', 'push button', 'Close', self.get_allocated_width() - 20, 3, 16, 14, 'p')], lambda k: k == 'close' and self.on_close(), 'panel', 'Search')
         self.title, self.on_close = title, on_close
         self.set_size_request(-1, 22)
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
@@ -202,6 +205,7 @@ class Rule(Gtk.DrawingArea):
     """<hr> on the white page: a line in the button-face colour."""
     def __init__(self, height=1):
         super().__init__()
+        a11y.decor(self)
         self.set_size_request(-1, height)
         self.connect('draw', lambda w, cr: (cr.set_source_rgb(*FACE), cr.paint()) and False)
 
@@ -211,6 +215,7 @@ class PaneButton(Gtk.DrawingArea):
 
     def __init__(self, bmp, text, tip, cb):
         super().__init__()
+        a11y.live(self, lambda: ('push button', None, 'p'), lambda: self.cb())
         self.bmp, self.cb = bmp, cb
         self.lay = self.create_pango_layout(text) if text else None
         self.set_size_request(24 + (self.lay.get_pixel_size()[0] + 7 if text else 0), 22)
@@ -255,6 +260,7 @@ class Banner(Gtk.DrawingArea):
 
     def __init__(self):
         super().__init__()
+        a11y.live(self, lambda: ('panel', ' '.join(str(t) for t in ['Search Results', self.bold or ''] + self.lines).strip(), ''))
         self.set_size_request(-1, self.H)
         self.bold, self.lines = None, []
         self.connect('draw', self._draw)

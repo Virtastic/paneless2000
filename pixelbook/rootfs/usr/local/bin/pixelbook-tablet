@@ -677,6 +677,17 @@ class Daemon:
             return False
 
     def osk(self, show):
+        ours = "/usr/local/bin/osk"                        # Windows' own (appsnew/); Onboard only where that is missing
+        if os.path.exists(ours):
+            running = self.onboard_proc is not None and self.onboard_proc.poll() is None
+            if show and not running:
+                try:
+                    self.onboard_proc = subprocess.Popen([ours], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                except OSError:
+                    self.onboard_proc = None
+            elif not show and running:                     # one the user started stays: only ours goes
+                self.onboard_proc.terminate()
+            return
         if show:
             if self.onboard_call("Show"):
                 return

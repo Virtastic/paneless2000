@@ -412,6 +412,7 @@ class FixedDialog(Gtk.Window):
         return fn
 
     def label(self, s, x, y, width=None, bold=False, mnemonic=False, color=INK):
+        self._said = getattr(self, "_said", []) + [(x, y, s)]
         def op(cr, w):
             text(cr, w, x, y, s if not callable(s) else s(), bold=bold, width=width,
                  mnemonic=mnemonic, show_mnemonic=self.show_mnemonics, color=color)
@@ -447,6 +448,9 @@ class FixedDialog(Gtk.Window):
         e.set_text(text_)
         e.set_activates_default(True)
         self.fixed.put(e, x, y)
+        by = next((s for lx, ly, s in reversed(getattr(self, "_said", [])) if lx < x and abs(ly - y) < 10 and isinstance(s, str)), "")
+        if by and e.get_accessible() is not None:                  # the painted text in front of it, never what is typed
+            e.get_accessible().set_name(by.replace("&", "").replace("_", "").rstrip(":"))
         return e
 
     def combo(self, x, y, w, items, active=0):

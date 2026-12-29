@@ -26,19 +26,19 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 157 | 16 | 4 | 3 | 1 | 0 |
-| [Administrative Tools](#consoles) | 185 | 15 | 10 | 0 | 6 | 4 |
+| [Control Panel](#controlpanel) | 157 | 16 | 5 | 3 | 1 | 0 |
+| [Administrative Tools](#consoles) | 186 | 15 | 10 | 0 | 6 | 4 |
 | [Explorer, network and sharing](#shellnet) | 136 | 7 | 8 | 4 | 6 | 3 |
-| [Programs and accessories](#programs) | 317 | 20 | 8 | 1 | 3 | 3 |
+| [Programs and accessories](#programs) | 322 | 21 | 8 | 1 | 3 | 3 |
 | [Command Prompt](#cmdline) | 120 | 9 | 0 | 0 | 0 | 1 |
-| **All** | **957** | **70** | **31** | **10** | **16** | **11** |
+| **All** | **963** | **71** | **32** | **10** | **16** | **11** |
 
 <a id="controlpanel"></a>
 
 ## Control Panel
 
 <details>
-<summary><b>181 functions</b></summary>
+<summary><b>182 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -223,6 +223,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Printer Properties > Advanced: Available from ... To |  |  | yes |
 | document Properties > Schedule |  |  | yes |
 | Shared as for printers made outside the wizard |  |  | yes |
+| Utility Manager: Run in secure mode |  |  | greyed out |
 
 </details>
 
@@ -231,7 +232,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Administrative Tools
 
 <details>
-<summary><b>220 functions</b></summary>
+<summary><b>221 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -455,6 +456,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Policies: screen saver, its password and its time |  |  | yes |
 | Scripts (Logon/Logoff) |  |  | yes |
 | Scripts (Startup/Shutdown) |  |  | yes |
+| New Task Wizard and New Taskpad View Wizard by keyboard |  |  | yes |
 
 </details>
 
@@ -639,7 +641,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Programs and accessories
 
 <details>
-<summary><b>352 functions</b></summary>
+<summary><b>358 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -995,6 +997,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Outlook Express: news: and mailto: links |  |  | yes |
 | Outlook Express: meeting invitations |  |  | partly |
 | Outlook Express: connection lost while sending |  |  | yes |
+| On-Screen Keyboard: File and Help menu |  |  | yes |
+| On-Screen Keyboard: Keyboard menu |  |  | yes |
+| On-Screen Keyboard: Always on Top, Use Click Sound, Font |  |  | yes |
+| On-Screen Keyboard: Typing Mode |  |  | yes |
+| On-Screen Keyboard: joystick selects |  |  | partly |
+| Names of drawn controls for screen readers |  |  | yes |
 
 </details>
 

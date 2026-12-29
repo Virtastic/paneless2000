@@ -190,6 +190,9 @@ def draw_text(cr, widget, text, x, y, color=TEXT, font=None, bold=False, align=N
     return tw, th
 
 
+import ment2k_a11y as a11y        # noqa: E402  names for screen readers
+
+
 class W2KButton(Gtk.DrawingArea):
     """A Windows 2000 push button drawn pixel-exactly (used where the
     original uses owner-drawn or tightly packed buttons: calc, sndrec32...)."""
@@ -214,6 +217,9 @@ class W2KButton(Gtk.DrawingArea):
         self.connect("button-release-event", self._release)
         self.connect("enter-notify-event", self._enter)
         self.connect("leave-notify-event", self._leave)
+        a11y.live(self, lambda: ("push button", self.label or self.get_tooltip_text() or getattr(self, "a11y_name", ""),
+                                 "p" + ("P" if self.pressed and self.inside else "") + ("" if self.sensitive_ else "d")),
+                  lambda: self.sensitive_ and self.on_click and self.on_click())
 
     def set_enabled(self, on):
         self.sensitive_ = on

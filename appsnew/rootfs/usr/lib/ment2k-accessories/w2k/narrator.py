@@ -3,6 +3,7 @@ has the focus, which window came to the front, what was typed) and speaks throug
 
 Typed characters come from the text that appears in the field, never from the keyboard, and password fields are left out: what somebody
 types on a log-on or lock screen is not read aloud.
+What lies under the pointer is read when the pointer rests on it, unless Narrator itself has moved it.
 Keys: Ctrl+Shift+Space reads the window, Ctrl+Shift+Enter the current item or text, Ctrl alone stops the voice."""
 import json
 import locale
@@ -31,6 +32,8 @@ WORDS = {R.PUSH_BUTTON: "button", R.TOGGLE_BUTTON: "button", R.CHECK_BOX: "check
          R.COMBO_BOX: "combo box", R.LIST_ITEM: "list item", R.LIST: "list", R.TABLE_CELL: "list item", R.TREE_ITEM: "tree item", R.PAGE_TAB: "tab",
          R.SLIDER: "slider", R.SPIN_BUTTON: "spin box", R.LINK: "link", R.ICON: "icon", R.TERMINAL: "text", R.FRAME: "window", R.DIALOG: "dialog box",
          R.ALERT: "message", R.WINDOW: "window", R.TREE_TABLE: "list", R.TABLE: "list", R.TREE: "tree view", R.DOCUMENT_WEB: "web page", R.HEADING: "heading"}
+WORDS.update({R.TABLE_COLUMN_HEADER: "column heading", R.STATUS_BAR: "status bar", R.CALENDAR: "calendar", R.CANVAS: "picture", R.IMAGE: "picture"})
+HOLD = (R.LIST, R.TABLE, R.TREE_TABLE, R.TREE, R.CANVAS, R.IMAGE, R.DOCUMENT_WEB, R.TERMINAL)        # under the pointer: only what lies in them
 TOP = (R.FRAME, R.DIALOG, R.ALERT, R.WINDOW, R.FILE_CHOOSER)
 
 
@@ -56,8 +59,10 @@ class Reader:
             self.bus = None
         self.li = Atspi.EventListener.new(self.event)
         for e in ("object:state-changed:focused", "object:state-changed:checked", "object:state-changed:selected", "object:active-descendant-changed",
-                  "object:text-changed:insert", "window:activate"):
+                  "object:text-changed:insert", "window:activate", "object:announcement", "object:notification", "object:property-change:accessible-value"):
             self.li.register(e)
+        self.at, self.rest, self.read, self.tops = None, 0, None, (0, [])
+        GLib.timeout_add(150, self.pointer)
         self.dev = None
         try:
             self.dev = Atspi.Device.new()
@@ -92,9 +97,17 @@ class Reader:
                 if st.contains(Atspi.StateType.FOCUSED) and a.get_role() != R.PASSWORD_TEXT:
                     self.app.say({" ": "space", "\n": "enter", "\t": "tab"}.get(e.any_data, e.any_data))
             return
+        if t.startswith(("object:announcement", "object:notification")):
+            if isinstance(e.any_data, str):
+                self.say(a, e.any_data)
+            return
+        if t.startswith("object:property-change:accessible-value"):
+            if self.same(a) and a.get_role() in (R.SLIDER, R.SPIN_BUTTON):
+                self.say(a, self.value(a))
+            return
         if t.startswith("window:activate"):
             self.window = a
-            self.say(a, a.get_name() or WORDS.get(a.get_role(), "window"))
+            self.say(a, a.get_name() or (WORDS.get(a.get_role(), "") if a.get_role() != R.WINDOW else ""))          # a menu's window has no name: its lines speak
             return
         if t.startswith("object:active-descendant-changed"):
             a = e.any_data if isinstance(e.any_data, Atspi.Accessible) else a.get_child_at_index(e.detail1)
@@ -111,6 +124,12 @@ class Reader:
             return
         if role in TOP:
             return
+        if role not in WORDS or role in (R.LIST, R.TREE, R.TABLE, R.TREE_TABLE):       # painted controls: the part with the focus speaks
+            for i in range(min(a.get_child_count(), 400)):
+                c = a.get_child_at_index(i)
+                if c is not None and c.get_state_set().contains(Atspi.StateType.FOCUSED):
+                    a, role = c, c.get_role()
+                    break
         self.focus, self.pw = a, role == R.PASSWORD_TEXT
         self.say(a, self.describe(a, role), role)
         if s["mouse"]:
@@ -121,7 +140,7 @@ class Reader:
 
     def say(self, a, text, role=None):
         now = GLib.get_monotonic_time()
-        if self.app.s["events"] and text and (text != self.last[0] or now - self.last[1] > 400000):    # the same news often comes twice
+        if self.app.s["events"] and text and (text != self.last[0] or now - self.last[1] > 1200000):    # the same news often comes twice
             self.last = (text, now)
             self.app.say(text)
 
@@ -135,16 +154,117 @@ class Reader:
                     name = r.get_target(0).get_name() or ""
         out = [name.replace("_", ""), WORDS.get(role, "")]
         has = lambda x: st.contains(x)
-        if role in (R.CHECK_BOX, R.CHECK_MENU_ITEM, R.RADIO_BUTTON, R.RADIO_MENU_ITEM, R.TOGGLE_BUTTON):
+        if role in (R.CHECK_BOX, R.CHECK_MENU_ITEM, R.RADIO_BUTTON, R.RADIO_MENU_ITEM):
             out.append("checked" if has(Atspi.StateType.CHECKED) or has(Atspi.StateType.PRESSED) else "unchecked")
+        if role == R.TOGGLE_BUTTON and has(Atspi.StateType.PRESSED):
+            out.append("pressed")
         if role in (R.TEXT, R.ENTRY) and a.get_text_iface():
             n = Atspi.Text.get_character_count(a)
             out.append("contains " + Atspi.Text.get_text(a, 0, min(n, most)) if n else "empty")
         if role in (R.SLIDER, R.SPIN_BUTTON) and a.get_value_iface():
-            out.append("%g" % Atspi.Value.get_current_value(a))
+            out.append(self.value(a, role))
         if not has(Atspi.StateType.SENSITIVE) and role not in TOP:
             out.append("unavailable")
         return ", ".join(x for x in out if x)
+
+    # -- the pointer
+    def pointer(self):
+        """What the pointer rests on for 0.3 s is read once"""
+        _s, x, y = Gdk.Display.get_default().get_default_seat().get_pointer().get_position()
+        if (x, y) != self.at:
+            first = self.at is None
+            self.at, self.rest = (x, y), 0 if first else 1
+        elif self.rest:
+            self.rest += 1
+            if self.rest > 2:
+                self.rest = 0
+                if self.app.s["events"]:
+                    try:
+                        self.under(x, y)
+                    except GLib.Error:
+                        pass
+        return True
+
+    def windows(self):
+        """All windows on the screen: menus first, then the active window, the desktop last"""
+        now = GLib.get_monotonic_time()
+        if now - self.tops[0] > 1500000:
+            out, d = [], Atspi.get_desktop(0)
+            for i in range(d.get_child_count()):
+                try:
+                    a = d.get_child_at_index(i)
+                    for k in range(min(a.get_child_count(), 40)) if a and a.get_process_id() != os.getpid() else ():
+                        w = a.get_child_at_index(k)
+                        if w and w.get_state_set().contains(Atspi.StateType.SHOWING):
+                            r = Atspi.Component.get_extents(w, Atspi.CoordType.SCREEN)
+                            rank = 0 if w.get_role() == R.WINDOW else 1 if w.get_state_set().contains(Atspi.StateType.ACTIVE) else 3 if a.get_name() == "xfdesktop" else 2
+                            out.append((rank, len(out), r, w))
+                except GLib.Error:                            # a program that is just ending
+                    continue
+            self.tops = (now, sorted(out, key=lambda t: t[:2]))
+        return self.tops[1]
+
+    def under(self, x, y):
+        k = Gdk.Display.get_default().get_monitor(0).get_scale_factor()
+        x, y = x * k, y * k
+        if any(w.is_active() and w.get_window() and self.inside(w.get_window().get_frame_extents(), x // k, y // k) for w in Gtk.Window.list_toplevels()):
+            return                                            # our own window reads itself
+        for _rank, _n, r, w in self.windows():
+            if not self.inside(r, x, y):
+                continue
+            self.left = 150
+            a = self.deepest(w, x, y)
+            key = (a.path, a.get_process_id()) if a is not None else None
+            if key and key != self.read:
+                up, n = a, ""
+                for _ in range(3):                            # a picture in the notification area: its window has the name
+                    n = n or up.get_name() or ""
+                    up = up.get_parent() if not n else up
+                    if n or up is None:
+                        break
+                self.say(a, self.describe(a) if a.get_name() or not n or a.get_role() != R.ICON else n + ", icon")
+            self.read = key
+            return
+
+    def deepest(self, a, x, y):
+        """The control at this place. A program answers with its first child there, which may lie behind the others, and never with a part that
+        belongs to another program (notification area): then the children are asked themselves, the last one first."""
+        if self.left <= 0:
+            return None
+        self.left -= 1
+        role = a.get_role()
+        if role in (R.MENU_ITEM, R.CHECK_MENU_ITEM, R.RADIO_MENU_ITEM) and not a.get_child_count():
+            return a
+        try:
+            c = Atspi.Component.get_accessible_at_point(a, x, y, Atspi.CoordType.SCREEN)
+        except GLib.Error:
+            c = None
+        c = None if c is not None and c.path == a.path else c
+        got = self.deepest(c, x, y) if c is not None else None
+        n = a.get_child_count()
+        if got is None and role not in (R.TABLE, R.TREE_TABLE, R.TREE, R.LIST, R.COMBO_BOX):
+            for i in range(min(n, 60) - 1, -1, -1):
+                k = a.get_child_at_index(i)
+                self.left -= 1
+                if k is None or self.left <= 0 or c is not None and k.path == c.path or not k.get_state_set().contains(Atspi.StateType.SHOWING):
+                    continue
+                if self.inside(Atspi.Component.get_extents(k, Atspi.CoordType.SCREEN), x, y):
+                    got = self.deepest(k, x, y)
+                    if got is not None:
+                        break
+        if got is None and role not in TOP and role not in HOLD and (role in WORDS or role == R.LABEL):
+            return a
+        return got
+
+    @staticmethod
+    def inside(r, x, y):
+        return r.x <= x < r.x + r.width and r.y <= y < r.y + r.height
+
+    @staticmethod
+    def value(a, role=None):
+        """a slider in percent of its way, a field with arrows as its number"""
+        v, low, high = Atspi.Value.get_current_value(a), Atspi.Value.get_minimum_value(a), Atspi.Value.get_maximum_value(a)
+        return "%d percent" % round(100 * (v - low) / (high - low)) if (role or a.get_role()) == R.SLIDER and high > low else "%g" % v
 
     def follow(self, a):
         c = a.get_component_iface()
@@ -153,7 +273,10 @@ class Reader:
         r = Atspi.Component.get_extents(a, Atspi.CoordType.SCREEN)
         if r.width > 0 and r.height > 0 and r.x > -9999:
             d = Gdk.Display.get_default()
-            d.get_default_seat().get_pointer().warp(d.get_default_screen(), r.x + min(r.width // 2, 40), r.y + r.height // 2)
+            k = Gdk.Display.get_default().get_monitor(0).get_scale_factor()            # the service counts real pixels
+            x, y = (r.x + min(r.width // 2, 40 * k)) // k, (r.y + r.height // 2) // k
+            self.at, self.rest = (x, y), 0                    # moved by us: what lies there was just read
+            d.get_default_seat().get_pointer().warp(d.get_default_screen(), x, y)
 
     # -- keys
     def key(self, _d, down, code, sym, mods, text, *_):
@@ -251,7 +374,7 @@ class Narrator:
         self.speech.say(t)
 
     def own_focus(self, _w, w):
-        if w is not None and self.win.is_active() and self.s["events"]:
+        if w is not None and w.get_toplevel().is_active() and self.s["events"]:
             self.say(self.own(w))
 
     def own(self, w):
@@ -327,8 +450,9 @@ class Narrator:
     def notice(self):
         d = dialog(self.win, "narrator", 123, custom={1062: icon, 1087: link})
         d.page.get_style_context().add_class("w2k-mssans")
+        d.connect("set-focus", self.own_focus)
         d.show_all()
-        self.say("%s. %s" % (d.get_title(), d.page.w[1084].get_text()))
+        self.say("%s. %s" % (d.get_title(), " ".join(d.page.w[i].get_text() for i in (1084, 1085, 1089, 1087, 65535) if i in d.page.w)))
         d.run()
         if d.page.check(1083):
             self.s["notice"] = False
@@ -338,6 +462,7 @@ class Narrator:
     def exit(self):
         d = dialog(self.win, "narrator", 122)
         d.page.get_style_context().add_class("w2k-mssans")
+        d.connect("set-focus", self.own_focus)
         d.show_all()
         self.say(S(9))
         r = d.run()

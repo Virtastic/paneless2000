@@ -6,6 +6,7 @@ choose(parent, rgb, title="Color") -> (r, g, b) floats, or None. Custom colours 
 import cairo
 
 from .common import Gtk, Gdk, fill, thin_sunken, sunken, load_ini, save_ini, FACE, WHITE, BLACK
+import ment2k_a11y as a11y  # noqa: E402
 from .res import dialog
 
 # comdlg32.dll, 48 COLORREFs (0x00BBGGRR)
@@ -56,6 +57,8 @@ class _Grid(Gtk.DrawingArea):
 
     def __init__(self, colours, rows, pick):
         super().__init__()
+        a11y.items(self, lambda: [a11y.item(i, 'radio button', 'Color, red %d, green %d, blue %d' % tuple(int(v) for v in c), *self.cell(i), 'pc' + ('C' if i == self.sel else '')) for i, c in enumerate(self.colours)],
+                   None, 'panel', 'Colors')
         self.colours, self.rows, self.pick, self.sel = colours, rows, pick, None
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.connect("draw", self.draw)

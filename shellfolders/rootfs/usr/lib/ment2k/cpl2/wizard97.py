@@ -189,10 +189,11 @@ def radio(label, group=None, bold=False):
 
 
 def enter(win, ev):
-    """Enter in a closed drop-down list, a radio button or a check box presses the default button, as in Win2K; GTK opens the list"""
+    """Enter in a closed drop-down list, a list, a radio button, a check box, a slider or nothing at all presses the default button, as in
+    Win2K (IsDialogMessage); GTK opens the list, ticks its line or does nothing"""
     f = win.get_focus()
-    if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and f is not None and (
-            isinstance(f, Gtk.CheckButton) or f.get_ancestor(Gtk.ComboBox) is not None and not isinstance(f, Gtk.Entry)):
+    if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and (
+            f is None or isinstance(f, (Gtk.CheckButton, Gtk.TreeView, Gtk.IconView, Gtk.Scale, Gtk.Label)) or f.get_ancestor(Gtk.ComboBox) is not None and not isinstance(f, Gtk.Entry)):
         b = win.get_default_widget()                   # not activate_default(): that opens the list when the button is grey
         if b is not None and b.is_sensitive():
             b.activate()

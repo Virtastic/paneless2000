@@ -23,6 +23,7 @@ from cplbase import (Gtk, Gdk, GLib, Pango, SHARE, DRY, log, run, read, message,
                      fill, edge, rgb, FACE, SHADOW, DKSHADOW, HILIGHT, SELBG, SELTEXT, WINDOW, WINTEXT, cpl)
 import w2kdlg
 from w2kdlg import S
+import ment2k_a11y as a11y  # noqa: E402
 
 NAVY = SELBG
 SETUP_PATTERNS = ('*.deb', '*.AppImage', '*.appimage', '*.flatpakref', '*.flatpak', '*.snap', '*.run',
@@ -220,6 +221,7 @@ class PlaceButton(Gtk.EventBox):
 
     def __init__(self, img, text, cb):
         super().__init__()
+        a11y.live(self, lambda: ('toggle button', self.lbl.get_text(), 'p' + ('P' if self.sel else '')), lambda: self.cb())
         self.sel, self.hot, self.cb = False, False, cb
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         box.set_border_width(4); box.set_valign(Gtk.Align.START); box.set_margin_top(6)
@@ -287,6 +289,7 @@ def row_icon(name, scale=1):
 class ProgramRow(Gtk.EventBox):
     def __init__(self, app, owner):
         super().__init__()
+        a11y.live(self, lambda: ('list item', self.app['name'], 's'))
         self.app, self.owner = app, owner
         self.get_style_context().add_class('ment2k-cpl2-appwiz-row')
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)

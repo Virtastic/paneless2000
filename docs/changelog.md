@@ -22,6 +22,10 @@ All tests ran in virtual machines.
 - **Search** finds words inside Word, Excel, PDF and rich text files, and files that are newer than the index; "Search slow files" works.
 - **File types:** 77 more types have Windows' names; `.ht`, `.nfo`, `.theme`, `.fon`, `.evt`, `.bkf` and `.scf` open with the right program. "Hide protected operating system files" works.
 - **MS-DOS programs** start by themselves, as in Windows 2000: typed in the Command Prompt they run in the same window (also with `>`, `|` and in batch files), by double-click or Start > Run in a window of their own. Their Properties have the pages Program, Font, Memory, Screen and Misc. DOSBox-X does the work out of sight. 16-bit Windows programs go to Wine.
+- **On-Screen Keyboard** is the original's, with its four menus: typing by click, by resting the pointer on a key, or with one key or a joystick. It opens only when you start it.
+- **Narrator** reads every window of Windows' own: buttons, lists, sliders and pictures that are drawn have names now. It never reads a password. **Magnifier** no longer stops at its menu; **Utility Manager** lists the On-Screen Keyboard.
+- **Wizards:** Enter goes on to the next page everywhere.
+- **MS-DOS programs** print to the default printer, and Ctrl+C asks "Terminate batch job (Y/N)?".
 - **Windows programs** started from the Command Prompt open in front (until release 22 they opened behind it).
 - **Group Policy:** 97 policies from Windows 2000's own templates take effect, for the computer and for its users, also when typed into Registry Editor; startup, shutdown, logon and logoff scripts run.
 - **Local Security Policy:** Audit Policy decides what the Security Log shows, and user rights apply: who may log on, use the network, set the clock, shut down or eject disks. An administrator can never be locked out.

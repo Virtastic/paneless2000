@@ -23,6 +23,7 @@ from w2kdlg import DlgPage, S, add_page, dialog, fit_sheet
 
 gi.require_version('NM', '1.0')
 from gi.repository import Gio, NM  # noqa: E402
+import ment2k_a11y as a11y  # noqa: E402
 
 INET = socket.AF_INET
 CSS = b"""
@@ -68,6 +69,7 @@ class IPAddress(Gtk.EventBox):
             e.set_size_request(28 if i == 3 else 26, 17)
             box.put(e, 5 + 30 * i, 2)
             self.f.append(e)
+            e.get_accessible().set_name('Number %d of 4' % (i + 1))
         self.add(box)
         self.connect('draw', self.draw)
         self.connect('mnemonic-activate', lambda *_: self.f[0].grab_focus() or True)

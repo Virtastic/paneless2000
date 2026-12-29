@@ -12,6 +12,7 @@ import cairo
 
 import faxcore
 import faxcov
+import ment2k_a11y as a11y
 from cplbase import Gtk, Gdk, GLib, SHARE
 from gi.repository import GdkPixbuf
 from w2kdlg import S, dialog
@@ -125,6 +126,7 @@ class Editor:
         self.build_bars()
         self.area = Gtk.DrawingArea(can_focus=True)
         self.area.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.KEY_PRESS_MASK)
+        a11y.control(self.area, 'image', 'Cover Page')
         for sig, cb in (('draw', self.draw), ('button-press-event', self.press), ('motion-notify-event', self.motion), ('button-release-event', self.release),
                         ('key-press-event', self.key)):
             self.area.connect(sig, cb)
@@ -258,6 +260,7 @@ class Editor:
         self.vb.pack_start(self.bar1, False, False, 0)
         self.vb.pack_start(self.bar2, False, False, 0)
         end = Gtk.DrawingArea()
+        a11y.decor(end)
         end.set_size_request(-1, 2)
         end.connect('draw', lambda w, cr: (hline(cr, 0, w.get_allocated_width(), 0, SHADOW), hline(cr, 0, w.get_allocated_width(), 1, HILIGHT)) and True)
         self.vb.pack_start(end, False, False, 0)
@@ -273,6 +276,8 @@ class Editor:
         c.get_child().set_width_chars(1)
         c.set_focus_on_click(False)
         c.set_tooltip_text(tip(n)[2])
+        a11y.name(c, tip(n)[2])
+        a11y.name(c.get_child(), tip(n)[2])
 
         def chosen(*_):
             if not self.syncing:
@@ -852,6 +857,7 @@ class Editor:
         self.end_edit()
         tv = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR)
         tv.get_style_context().add_class('w2k-cover')
+        a11y.name(tv, 'Text')
         self.edit = (o, tv, o['text'])
         tv.get_buffer().set_text(o['text'])
         cx, cy = self.centre()
@@ -1057,6 +1063,7 @@ class Editor:
         p = d.page
         self.tip_no = int(self.sec.get('tip', '0')) % 11 if self.sec.get('tip', '0').isdigit() else 0
         p.check(124, self.sec.get('tips', '1') == '1')
+        a11y.name(p.w[131], 'Tip')
         p.text(129, S(M, 2999))
 
         def show(step=0):

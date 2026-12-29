@@ -6,6 +6,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GdkPixbuf, GLib
 sys.path.append('/usr/lib/ment2k')          # w2kthrobber, shared with Explorer
 import w2kthrobber
+import ment2k_a11y as a11y
 from page import SHARE, FACE, WHITE, BLACK, fill, rgb, image, paint, themed, Text
 
 GREY = rgb('808080'); DARK = rgb('404040')
@@ -64,6 +65,10 @@ class Toolbar(Gtk.DrawingArea):
         self.connect('draw', self._draw); self.connect('motion-notify-event', self._motion); self.connect('leave-notify-event', self._leave)
         self.connect('button-press-event', self._press); self.connect('button-release-event', self._release); self.connect('query-tooltip', self._tip)
         self.t = {}
+        a11y.items(self, self.a11y_items, lambda key: self.on(key, 'click', None), 'tool bar', 'Standard Buttons')
+
+    def a11y_items(self):
+        return [a11y.item(i, 'push button', self.TIPS[i], bx, 1, bw, 22, 'd' if i in self.off else 'p') for i, ic, lb, bx, bw, sp in self.ITEMS if i]
 
     def enable(self, name, on):
         (self.off.discard if on else self.off.add)(name); self.queue_draw()
@@ -151,6 +156,7 @@ class StatusBar(Gtk.DrawingArea):
     def __init__(self):
         super().__init__(); self.set_size_request(-1, 20); self.text = 'Done'; self.value = None; self.connect('draw', self._draw)
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK); self.connect('button-press-event', self._press)
+        a11y.text(self, lambda: self.text)
         self.t = Text('', nowrap=True, ellipsis=True); self.z = Text('Internet', nowrap=True)
 
     def set(self, text, value=None):
@@ -249,6 +255,7 @@ class Window(Gtk.ApplicationWindow):
         ic = Area(lambda s, cr: paint(cr, image('ie/page', s.get_scale_factor())[0], 1, 1), 18, 18)
         e = self.entry = Gtk.Entry(); e.set_has_frame(False); e.get_style_context().add_class('wu-addr'); e.connect('activate', lambda e: self.on('go', e.get_text(), None))
         d = Area(self._drop, 16, 18); d.add_events(Gdk.EventMask.BUTTON_PRESS_MASK); d.connect('button-press-event', lambda w, ev: self.on('addrlist', 'menu', ev) or True); self.dropw = f
+        a11y.name(e, 'Address'); a11y.control(d, 'push button', 'Address list', 'p')
         for w, ex, m in ((ic, False, 'start'), (e, True, None), (d, False, 'end')):
             w.set_margin_top(2); w.set_margin_bottom(2)
             if m:
@@ -256,6 +263,7 @@ class Window(Gtk.ApplicationWindow):
             f.pack_start(w, ex, ex, 0)
         row.pack_start(f, True, True, 0)
         self.go = Area(self._go, 49, 24); self.go.hot = self.go.down = False
+        a11y.control(self.go, 'push button', 'Go', 'p', press=lambda: self.on('go', self.entry.get_text(), None))
         self.go.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
         def st(k, v):
             def f(w, ev):
@@ -266,7 +274,7 @@ class Window(Gtk.ApplicationWindow):
         for s, k, v in (('enter-notify-event', 'hot', True), ('leave-notify-event', 'hot', False), ('button-press-event', 'down', True), ('button-release-event', 'down', False)):
             self.go.connect(s, st(k, v))
         row.pack_start(self.go, False, False, 0); self.gt = Text('Go', nowrap=True); self.lt = Text('Links', nowrap=True)
-        lk = Area(self._links, 50, 24); lk.add_events(Gdk.EventMask.BUTTON_PRESS_MASK); lk.connect('button-press-event', lambda w, ev: self.on('links', 'menu', ev) or True)
+        lk = Area(self._links, 50, 24); a11y.control(lk, 'push button', 'Links', 'p'); lk.add_events(Gdk.EventMask.BUTTON_PRESS_MASK); lk.connect('button-press-event', lambda w, ev: self.on('links', 'menu', ev) or True)
         row.pack_start(lk, False, False, 0)
         return row
 

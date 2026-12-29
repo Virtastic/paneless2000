@@ -17,6 +17,7 @@ from gi.repository import Gio
 import ment2k_policy
 from hdwwiz import text, _area
 from timedate import Calendar
+from wizard97 import enter
 from w2kdlg import mx, my, DlgPage, Etched, GroupBox, UpDown, add_page, dialog, fill, edge
 
 sys.path.append('/usr/lib/ment2k')
@@ -435,7 +436,7 @@ class TaskWizard(Gtk.Window):
         self.set_position(Gtk.WindowPosition.CENTER)
         self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
         self.connect('destroy', Gtk.main_quit)
-        self.connect('key-press-event', lambda w, ev: ev.keyval == Gdk.KEY_Escape and (self.destroy() or True))
+        self.connect('key-press-event', lambda w, ev: ev.keyval == Gdk.KEY_Escape and (self.destroy() or True) or enter(w, ev))
         self.s = dict(st.DEFAULTS, creator=pwd.getpwuid(os.getuid()).pw_name)
         self.trail = []
         self.ready = False

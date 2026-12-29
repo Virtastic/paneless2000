@@ -6,6 +6,7 @@ import sys
 import time
 
 from . import dialogs, store, ui
+import ment2k_a11y as a11y  # noqa: E402
 from .dialogs import Options
 from .phone import Phone, address
 from .store import clean
@@ -478,6 +479,7 @@ class MyVideo:
         w.set_resizable(False)
         w.set_keep_above(app.set["ontop"])
         a = self.area = Gtk.DrawingArea()
+        a11y.control(a, "image", "My Video")
         a.set_size_request(180, 148)
         a.connect("draw", self.draw)
         a.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
@@ -538,6 +540,7 @@ class Window(Gtk.Window):
                   "chat": Strip("conf-124", 46, 46, S(1602), lambda: a.open_tool("chat")), "wb": Strip("conf-120", 46, 46, S(1603), lambda: a.open_tool("wb")),
                   "ft": Strip("conf-183", 46, 46, S(1604), lambda: a.open_tool("ft"))}
         self.video = Gtk.DrawingArea()
+        a11y.control(self.video, "image", "Remote Video")
         self.video.connect("draw", self.draw_video)
         self.video.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.video.connect("button-press-event", lambda _a, ev: self.video_menu(ev, False) if ev.button == 3 else False)
@@ -546,6 +549,7 @@ class Window(Gtk.Window):
         for i, k in enumerate("123456789*0#"):
             self.pad.at(Strip("conf-%d" % KEYS[k], 44, 34, S(1611).split("(")[0].strip() + " " + k, lambda k=k: self.touch(k)), 20 + 49 * (i % 3), 5 + 33 * (i // 3), 44, 34)
         self.chev = Gtk.DrawingArea()
+        a11y.decor(self.chev)
         self.chev.connect("draw", self.draw_chev)
         self.chev.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
         self.chev.connect("button-press-event", lambda *_: self.mb.items["Compact"].set_active(False) or True)

@@ -1,0 +1,6 @@
+DIALOG 0,0 199x75 style=80c820d0 title='Scanning Options' font=MS Shell Dlg 8
+  BUTTON             id=1       88,  54   50x14   style=50010001 ex=00000000 '&OK'
+  BUTTON             id=2      142,  54   50x14   style=50010000 ex=00000000 '&Cancel'
+  BUTTON             id=1042     7,  22   60x10   style=50012403 ex=00000000 '&Keyboard key'
+  COMBOBOX           id=1043    83,  21   55x91   style=50210043 ex=00000000 ''
+  BUTTON             id=1041     7,   7  185x10   style=50012403 ex=00000000 '&Serial, parallel, or game port'

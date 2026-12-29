@@ -41,6 +41,7 @@ gi.require_version("Vte", "2.91")
 gi.require_foreign("cairo")
 import cairo  # noqa: E402
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango, PangoCairo, Vte  # noqa: E402
+import ment2k_a11y as a11y  # noqa: E402
 
 SHELL = "/usr/local/lib/ment2k/cmd/cmd-shell"
 CONF = os.path.join(GLib.get_user_config_dir(), "ment2k", "console.ini")
@@ -252,6 +253,7 @@ class Settings:
 class Win2kScrollbar(Gtk.DrawingArea):
     def __init__(self, console):
         super().__init__()
+        a11y.decor(self)
         self.console = console
         self.adj = None
         self.pressed = None       # 'up' | 'down' | 'pgup' | 'pgdn' | 'thumb'

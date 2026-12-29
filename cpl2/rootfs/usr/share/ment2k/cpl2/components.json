@@ -1,6 +1,4 @@
 [
- {"name": "Accessories and Utilities", "desc": "Includes Windows accessories and utilities for your computer.",
-  "sub": [["On-Screen Keyboard (Onboard)", "onboard", 9.1]]},
  {"name": "Indexing Service", "desc": "Indexes the content and properties of documents on your local drives and provides fast file searches.",
   "sub": [["Indexing Service (plocate)", "plocate", 0.9]]},
  {"name": "Internet Information Services (IIS)", "desc": "IIS services (Web support) along with support for FrontPage, transactions, ASPs, database connections, and receiving of posts.",

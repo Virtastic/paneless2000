@@ -11,6 +11,7 @@ import unicodedata
 from .common import (Gtk, Gdk, GLib, Pango, PangoCairo, app_window, help_topics, load_ini, save_ini, FACE, WINDOW, TEXT,
                      SHADOW, HILIGHT, fill, hline, vline)
 from . import res
+import ment2k_a11y as a11y  # noqa: E402
 
 ICON = "charmap"   # Win2K theme: charmap.exe 111 (apps2 icon overlay)
 COLS, ROWS = 20, 10
@@ -194,6 +195,7 @@ class CharMap:
     def area(self, r, draw):
         a = Gtk.DrawingArea()
         a.connect("draw", draw)
+        a11y.live(a, lambda: ("status bar" if draw == self.draw_status else "panel", self.said(), ""))
         return self.place(a, r)
 
     # ------------------------------------------------------------ fonts
@@ -532,6 +534,11 @@ class CharMap:
         except UnicodeEncodeError:
             return ""
         return "Keystroke: Alt+%04d" % b[0] if b[0] >= 0x80 else ""
+
+    def said(self):
+        """the character that is chosen, for screen readers"""
+        ch = self.view[self.sel] if self.sel < len(self.view) else ""
+        return " ".join(t for t in (ch, self.describe(ch), self.keystroke(ch)) if t) if ch else ""
 
     def draw_status(self, w, cr):
         W, H = 441, STATUS_H

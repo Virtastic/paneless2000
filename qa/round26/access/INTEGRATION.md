@@ -26,7 +26,7 @@ Files whole under `rootfs/` (some start from an older state of the tree), a patc
 - As the user: `python3 tests/names.py --all` (about 15 minutes), `python3 tests/names.py --now` for the shell; `python3 tests/ime-switch.py` with the keyboard open
 - Keyboard open, Notepad behind it: type by click, close another window, type again: the letters must land in Notepad
 - New Task Wizard: Enter on the first page; incoming connections, Allowed Users: Enter = Next, space ticks
-- `qa/smoke/every.py`, `arguments.py`, `buttons.py`: `w2kdlg.py`, both GTK modules and `common.py` are shared
+- `qa/smoke/every.py` (411 programs: two faults of ours, both one drop-down list in Open/Save, mended), `arguments.py` (110 windows, 0 bad), `buttons.py`: drawn tool bar buttons have names now, so it presses them too (Explorer's Undo, Views, Go: silence is right)
 
 ## Updated machines
 - The new module is loaded at the next logon; until then names are as before. Onboard's own settings are not taken over; a user who had it starts with the original's defaults
@@ -40,5 +40,7 @@ Files whole under `rootfs/` (some start from an older state of the tree), a patc
 ## Open
 - "Run in secure mode" stays grey: it would put a program over the logon and lock screen
 - Without a name, belonging to other makers' engines: font, size and name boxes of Word and Excel, one button in Internet Explorer, the message list and search field of Outlook Express
+- The logon box itself was not walked with a reader; the lock screen's painted sentences are not read, only its fields and buttons
+- `buttons.py` was stopped after 77 good windows (no BAD): telephony to Display in order, then Date/Time, Regional, Fax, Fonts, Accessibility, Keyboard
 - Joystick as switch: written, no joystick to try it with. The keyboard's own menu cannot be opened without mouse or touch, because the window never takes the keyboard
 - A click on its taskbar button leaves the button pressed until another window is chosen (the panel expects the window to become active)

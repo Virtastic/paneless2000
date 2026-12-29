@@ -12,6 +12,7 @@ import sys
 from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, hide_page, SHARE, DRY, act, run_live, xset, xbool, xint, xfq, xfq_list,
                      run, read, message, spawn, dry_spawn, paint, surface, pixbuf, logical_size, edge, fill, rgb,
                      no_aa, pick_tab, FACE, SHADOW, HILIGHT, TEXT, SELBG, log, cpl, win_icon, scale_factor)
+import ment2k_a11y as a11y
 import adapter
 import cues
 import ment2k_policy
@@ -224,6 +225,8 @@ class LookPreview(Gtk.DrawingArea):
         self.connect('draw', self.draw)
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.connect('button-press-event', self.press)
+        a11y.items(self, lambda: [a11y.item('%d-%d' % (n, k), 'list item', S('desk', k), x, y, w, h, 'p') for n, (x, y, w, h, k) in enumerate(self.parts)],
+                   lambda key: self.picked and self.picked(int(key.split('-')[1])), 'panel', 'Preview')
 
     def press(self, _w, e):
         """A click on a part of the picture chooses it in the Item list."""

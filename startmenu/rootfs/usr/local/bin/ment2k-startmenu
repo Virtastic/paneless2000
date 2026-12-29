@@ -401,7 +401,7 @@ W2K_APPS = {
     # Accessories > Accessibility
     "magnifier": (["org.kde.kmag.desktop", "kmag.desktop", "magnus.desktop"], ["xzoom"]),
     "narrator": (["ment2k-narrator.desktop", "orca.desktop"], ["orca"]),
-    "osk": (["onboard.desktop", "org.gnome.Caribou.desktop"], ["onboard"]),
+    "osk": (["onboard.desktop", "org.gnome.Caribou.desktop"], ["osk"]),
     "utilman": (["ment2k-utilman.desktop", "xfce4-accessibility-settings.desktop"], None),
     "accwiz": (["ment2k-accwiz.desktop"], None),
     # Accessories > Communications
@@ -1506,6 +1506,8 @@ class StartMenu:
         m = smedit.Menu()
         m.owner = None
         m.set_reserve_toggle_size(False)
+        if main and m.get_accessible() is not None:
+            m.get_accessible().set_name("Start Menu")          # for Narrator
         ctx = m.get_style_context()
         ctx.add_class("ment2k-menu")
         if main:
