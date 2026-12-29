@@ -29,9 +29,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | [Control Panel](#controlpanel) | 153 | 16 | 4 | 3 | 1 | 0 |
 | [Administrative Tools](#consoles) | 177 | 13 | 10 | 0 | 6 | 4 |
 | [Explorer, network and sharing](#shellnet) | 131 | 7 | 9 | 4 | 6 | 3 |
-| [Programs and accessories](#programs) | 316 | 20 | 8 | 1 | 3 | 3 |
+| [Programs and accessories](#programs) | 317 | 20 | 8 | 1 | 3 | 3 |
 | [Command Prompt](#cmdline) | 120 | 9 | 0 | 0 | 0 | 1 |
-| **All** | **922** | **66** | **31** | **9** | **16** | **11** |
+| **All** | **923** | **66** | **31** | **9** | **16** | **11** |
 
 <a id="controlpanel"></a>
 
@@ -621,7 +621,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Programs and accessories
 
 <details>
-<summary><b>351 functions</b></summary>
+<summary><b>352 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -976,6 +976,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Outlook Express: troubleshooting logs |  |  | yes |
 | Outlook Express: news: and mailto: links |  |  | yes |
 | Outlook Express: meeting invitations |  |  | partly |
+| Outlook Express: connection lost while sending |  |  | yes |
 
 </details>
 

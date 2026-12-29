@@ -1,0 +1,20 @@
+; PC speaker, 440 Hz for a second, then waits for a key
+org 100h
+ mov al,0b6h
+ out 43h,al
+ mov ax,2711
+ out 42h,al
+ mov al,ah
+ out 42h,al
+ in al,61h
+ or al,3
+ out 61h,al
+ mov cx,18
+.w: hlt
+ loop .w
+ in al,61h
+ and al,0fch
+ out 61h,al
+ mov ah,0
+ int 16h
+ int 20h

@@ -1084,7 +1084,8 @@ programs	programs	Outlook Express: Subscribe, Unsubscribe, Cancel Message, ROT13
 programs	programs	Outlook Express: newsgroup names in full				works	picture of the folder list	
 programs	programs	Outlook Express: troubleshooting logs				works	Pop3, Smtp, InetNews, Imap4 written, for the user only; the test password is in none of them	
 programs	programs	Outlook Express: news: and mailto: links				works	both opened with Outlook Express closed	
-programs	programs	Outlook Express: meeting invitations				partial	Accept, Tentative, Decline: one right answer each at the test server; own window; offline: Outbox, sent later; cancelled, published, not on the list. A failed answer is not kept; Details is Thunderbird's window; encrypted not tried. windows-invitation-news.png	
+programs	programs	Outlook Express: meeting invitations				partial	30 answers at an own SMTP server: refused at RCPT, dropped in DATA, server off, wrong password, offline, killed while clicking, restarted in between: kept in the Outbox, each answer sent once; line says sent, waiting or not sent. Not tried: encrypted invitations, a changed answer in Details. windows-answer-lines.png	
+programs	programs	Outlook Express: connection lost while sending				works	server closes the connection in DATA: error after a few seconds, message stays in the Outbox and goes out once with Send/Recv; before, the window stayed at Sending for ever. windows-answer-dropped.png	
 cmdline	cmdline	MS-DOS programs typed, in .BAT, start, start /wait, > < |, ERRORLEVEL				works	own programs hello, args, upper, line, t.bat, s.bat; a C program built with bcc	
 cmdline	cmdline	detection by file header; damaged and too big programs				works	kind of 6 files; bad .exe files only checked as "bad", box not photographed; big.com gives "Program too big to fit in memory"	
 shell	shell	MS-DOS program by double click, Run, shortcut, .pif				works	pictures in the test machine, 1x and 2x	

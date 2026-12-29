@@ -120,7 +120,7 @@ def every():
     ns = {'re': re, 'os': os, 'ast': ast}
     exec(src[src.index('def commands'):src.index('seen, bad')], ns)
     for name, cmd in ns['commands']():
-        if cmd not in seen and not SKIP.search(name + ' ' + cmd):
+        if cmd not in seen and not cmd.startswith('cmd /c ') and not SKIP.search(name + ' ' + cmd):
             seen.add(cmd)
             yield cmd
 

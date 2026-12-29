@@ -182,10 +182,17 @@ export function init(OE) {
       return b;
     };
     const ready = async () => { if (await calendarOn(am) && am.gMessageURI == uri) return true; if (am.gMessageURI == uri) OE.messageBox(am.browsingContext.topChromeWindow, { text: "The calendar could not be opened. Your answer has not been sent.", icon: "error" }); return false; };
-    if (shown("imipAcceptButton") || shown("imipAcceptRecurrencesButton") || (off && method == "REQUEST")) {
-      const to = I.loadingItipItem.getItemList()[0]?.organizer, who = to?.commonName || to?.id?.replace(/^mailto:/i, "") || "the organizer";
-      return line(words + (locked ? "  It is encrypted: your answer is kept in your calendar, but not sent." : ""), ...ANSWERS.map(([l, st, done]) => button(l, async () => {
-        if (await ready() && I.executeAction(st, "AUTO")) am.oeAnswer = { uri, text: done + (locked ? "  No answer was sent." : Services.io.offline ? "  The answer is in the Outbox." : `  The answer is being sent to ${who}.`) };
+    // an answer given here: what became of it (27-answers)
+    const asked = I.loadingItipItem.getItemList()[0]?.organizer, who = asked?.commonName || asked?.id?.replace(/^mailto:/i, "") || "the organizer";
+    const N = OE.answers, key = N?.key(am), state = method == "REQUEST" && !locked && N ? N.status(key) : "", said = ANSWERS.find(a => a[1] == N?.answer(key))?.[2] || "";
+    const fate = { busy: "Your answer is being saved in the Outbox.", sending: `The answer is being sent to ${who}.`, waiting: `The answer to ${who} is waiting in the Outbox. It is sent with Send/Recv.`, sent: `The answer was sent to ${who}.` }[state];
+    if (fate) return line((state == "busy" ? "" : said + "  ") + fate, ...["imipDetailsButton"].map(shown).filter(Boolean).map(b => button("Details...", () => b.doCommand())));
+    if (state == "lost" || shown("imipAcceptButton") || shown("imipAcceptRecurrencesButton") || (off && method == "REQUEST")) {
+      return line((state == "lost" ? "Your answer has not been sent. You can answer again." : words) + (locked ? "  It is encrypted: your answer is kept in your calendar, but not sent." : ""), ...ANSWERS.map(([l, st, done]) => button(l, async () => {
+        if (!locked && N) {
+          if (!S.MailServices.accounts.allIdentities.length) { OE.needAccount(am.browsingContext.topChromeWindow); return; }
+          if (await ready() && await N.click(am, st) == "server") am.oeAnswer = { uri, text: done + "  The server of your calendar sends the answer." };
+        } else if (await ready() && I.executeAction(st, "AUTO")) am.oeAnswer = { uri, text: done + (locked ? "  No answer was sent." : "") };
       })));
     }
     if (off) return line(words, ...(method == "PUBLISH" ? [button("Add to Calendar", async () => { if (await ready() && I.executeAction()) am.oeAnswer = { uri, text: "The meeting has been added to your calendar." }; })] : []));
@@ -230,7 +237,7 @@ export function init(OE) {
     box.after(head, lines);
     am.oeHeader = () => { try { build(am, doc, own); doc.documentElement.toggleAttribute("oe-header-ok", true); } catch (e) { doc.documentElement.removeAttribute("oe-header-ok"); OE.err("header", e); } };
     am.gMessageListeners.push({ onStartHeaders() {}, onEndHeaders: am.oeHeader, onEndAttachments: am.oeHeader });
-    am.oeHeader();
+    am.oeHeader(); am.oeNotices = () => { if (doc.documentElement.hasAttribute("oe-notices-ok")) redraw(am, doc); };
     const watch = () => redraw(am, doc), imip = doc.getElementById("imip-bar");
     if (imip) new am.MutationObserver(watch).observe(imip, { attributes: true, attributeFilter: ["hidden", "collapsed"], childList: true, characterData: true, subtree: true });
     new am.MutationObserver(watch).observe(doc.getElementById("mail-notification-top"), { childList: true, subtree: true });

@@ -1,0 +1,3 @@
+# function	state	proof
+Outlook Express: meeting invitations	partial	30 answers at an own SMTP server: refused at RCPT, dropped in DATA, server off, wrong password, offline, killed while clicking, restarted in between: kept in the Outbox, each answer sent once; line says sent, waiting or not sent. Not tried: encrypted invitations, a changed answer in Details. windows-answer-lines.png
++programs: Outlook Express: connection lost while sending	works	server closes the connection in DATA: error after a few seconds, message stays in the Outbox and goes out once with Send/Recv; before, the window stayed at Sending for ever. windows-answer-dropped.png

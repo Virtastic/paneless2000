@@ -1,0 +1,13 @@
+function	state	proof
+Client for Microsoft Networks, Internet Protocol (ticks)	works	Client: untick on one card = TCP 139/445 out refused there for every program (nft own table), other ports and our own shares stay; cancelled question changes nothing; kept at start. On a VPN the tick is fixed
+TCP/IP Advanced: WINS, LMHOSTS, NetBIOS, IPSec, filtering, parent suffixes	partial	TCP/IP filtering works (next row), the others stay grey
++shellnet: TCP/IP filtering (Permit Only TCP ports, UDP ports, IP protocols)	works	second computer in a net name space: listed ports in, others not; own connections, ping, DHCP, DNS always; with ufw both apply; after a hard power cut in force before the network; damaged file repaired from the window
++shellnet: VPN TCP/IP Advanced: Use default gateway on remote network, header compression, DNS	works	OpenVPN tunnel to the second computer: ticked = default route through tun0, cleared = only the office networks; IPv4 and IPv6 never-default read back from NetworkManager and netplan; PPTP no-vj-comp
+Computers Near Me	works	computers found by WS-Discovery appear in the open window; opens in 65 ms as before; one computer known both ways is listed once
++shellnet: this computer in the network folder of newer Windows	works	WS-Discovery probe and name request from the second computer answered while sharing is on, not when off, not on a card that is unticked or has a public address; ufw rules come and go with sharing; after a restart. No real Windows 10/11 was at hand
+Offline Files: Make Available Offline	works	on a share that was never opened: connects first (password window in front when needed), cancel is silent, unreachable computer explained; files arrived
++controlpanel: Printer Properties > Security	works	Print and Manage Documents, allow and deny: local users and callers from the second computer with right, wrong and no password; back to Everyone; deleted printer takes its policy along; Manage Printers and Advanced... grey
++controlpanel: Printer Properties > Advanced: Available from ... To	works	opens and closes at the minute; documents wait, also over a restart of CUPS and a hard power cut across the end of the hours
++controlpanel: document Properties > Schedule	works	printed at 12:44:00 for a document allowed from 12:44; also with the window
++controlpanel: Shared as for printers made outside the wizard	works	lpadmin queue is Not shared while the server shares nothing
++shellnet: Network card > Configure: Properties with Advanced page	works	e1000e: speed and duplex, buffers applied, read back with ethtool, kept after a hard power cut; Wi-Fi power saving kept in NetworkManager (simulated card). Wake on LAN: the test card's driver refuses it, which is said; the switch itself needs a real card

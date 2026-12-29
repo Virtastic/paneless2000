@@ -10,7 +10,8 @@ export function init(OE) {
   const accounts = () => S.MailServices.accounts, session = () => S.MailServices.mailSession;
   const sendLater = () => Cc["@mozilla.org/messengercompose/sendlater;1"].getService(Ci.nsIMsgSendLater);
   const main = () => Services.wm.getMostRecentWindow("mail:3pane");
-  const timer = (ms, fn) => { const t = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer); t.initWithCallback(fn, ms, Ci.nsITimer.TYPE_ONE_SHOT); return t; };
+  const held = new Set();                                         // a timer nobody holds can be cleared away before it rings
+  const timer = (ms, fn) => { const t = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer); held.add(t); t.initWithCallback(() => { held.delete(t); fn(); }, ms, Ci.nsITimer.TYPE_ONE_SHOT); return t; };
   const servers = () => accounts().allServers.filter(s => s.type != "none" && s.type != "im" && s.protocolInfo?.canGetMessages);
   const outbox = () => { try { return sendLater().getUnsentMessagesFolder(null) || accounts().localFoldersServer.rootFolder.getFolderWithFlags(F.Queue); } catch (e) { return null; } };
   const unsent = () => outbox()?.getTotalMessages(false) || 0;
@@ -153,6 +154,39 @@ export function init(OE) {
     }
     OE.onPlain(() => { try { sendLater().removeListener(sending); session().removeUserFeedbackListener(alerts); } catch (e) {} });
   };
+
+  // The mail server closes the connection in the middle of a message without an error: Thunderbird (153) then waits for ever, and nothing more can be
+  // sent. Here the transfer ends as interrupted and the message stays in the Outbox. An answer that came just before the end still counts.
+  const C = ChromeUtils.importESModule("resource:///modules/SmtpClient.sys.mjs").SmtpClient?.prototype;
+  if (typeof C?.connect == "function") {
+    const connect = C.connect;
+    // from the greeting to the last answer, but never while the password is being checked or asked for: Thunderbird connects again there by itself
+    const mid = c => c._dataMode || [C._actionGreeting, C._actionEHLO, C._actionHELO, C._actionSTARTTLS, C._actionMAIL, C._actionRCPT, C._actionDATA, C._actionStream].includes(c._currentAction);
+    C.connect = function () {
+      // a message already reported as not sent waits in the Outbox: a late "Retry" in the password question must not send it behind the Outbox's back
+      if (this.onerror.oeTold && !OE.plain) { this._free(); return undefined; }
+      if (!("oeTold" in this.onerror)) { const e = this.onerror, f = this.onerror = (...a) => { f.oeTold = true; return e(...a); }; f.oeTold = false; }
+      if (!this.oeClose && typeof this._onClose == "function") {
+        const old = this.oeClose = this._onClose;
+        this._onClose = (ev = true) => {
+          const busy = ev !== false && !this._freed && !this._authenticating && mid(this) && !(ev?.target && ev.target != this.socket), report = this.onerror, sock = this.socket;
+          old(ev);
+          if (busy && !OE.plain) timer(1500, () => { if (this.onerror != report || this.socket == sock) report(Cr.NS_ERROR_NET_INTERRUPT, "", null); });      // reported once only; not while it tries again
+        };
+      }
+      const r = connect.call(this);
+      // a connection that broke while the text was under way is not always reported either: ask the system every two seconds, only during a message
+      const sock = this.socket; let dead = 0;
+      const look = () => {
+        if (this._freed || this.socket != sock || OE.plain) return;
+        try { dead = mid(this) && !this._authenticating && !sock.transport.isAlive() ? dead + 1 : 0; } catch (e) { dead = 0; OE.log("mail connection: " + e); }
+        if (dead > 1) { this.close(true); if (!this._freed) this._onClose({ target: sock }); } else timer(2000, look);
+      };
+      timer(2000, look);
+      return r;
+    };
+    OE.onPlain(() => { C.connect = connect; });
+  }
 
   // ---- commands
   const online = win => {
