@@ -24,6 +24,7 @@ All tests ran in virtual machines.
 - **MS-DOS programs** start by themselves, as in Windows 2000: typed in the Command Prompt they run in the same window (also with `>`, `|` and in batch files), by double-click or Start > Run in a window of their own. Their Properties have the pages Program, Font, Memory, Screen and Misc. DOSBox-X does the work out of sight. 16-bit Windows programs go to Wine.
 - **On-Screen Keyboard** is the original's, with its four menus: typing by click, by resting the pointer on a key, or with one key or a joystick. It opens only when you start it.
 - **Narrator** reads every window of Windows' own: buttons, lists, sliders and pictures that are drawn have names now. It never reads a password. **Magnifier** no longer stops at its menu; **Utility Manager** lists the On-Screen Keyboard.
+- **Accessibility Wizard** opens too when Windows Standard was deleted from the colour schemes.
 - **Wizards:** Enter goes on to the next page everywhere.
 - **MS-DOS programs** print to the default printer, and Ctrl+C asks "Terminate batch job (Y/N)?".
 - **Windows programs** started from the Command Prompt open in front (until release 22 they opened behind it).

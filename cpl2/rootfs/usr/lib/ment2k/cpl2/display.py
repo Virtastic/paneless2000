@@ -145,13 +145,17 @@ def gsettings_get(schema, key, default=''):
 
 
 # ----------------------------------------------------------------------------- Appearance preview
-def standard_scheme():
-    """Windows Standard as delivered, also when the user has taken it off the list."""
+def delivered(name):
+    """A scheme as Windows brought it, also when the user has taken it off the list."""
     try:
         with open(os.path.join(SHARE, 'schemes.json'), encoding='utf-8') as f:
-            return next(s for s in json.load(f) if s['name'] == 'Windows Standard')
+            return next(s for s in json.load(f) if s['name'] == name)
     except (OSError, ValueError, StopIteration):
-        return {'name': '', 'colors': {}}
+        return None
+
+
+def standard_scheme():
+    return delivered('Windows Standard') or {'name': '', 'colors': {}}
 
 
 def load_schemes():

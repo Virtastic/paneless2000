@@ -17,7 +17,7 @@ import cues
 import mouse
 import pointershadow
 import w2kdlg
-from display import LookPreview, load_schemes
+from display import LookPreview, delivered, load_schemes
 from hdwwiz import text, _area, _white
 from w2kdlg import DlgPage, Etched, S, unescape
 from wizard97 import H, W, PPage, Wizard
@@ -44,7 +44,7 @@ XF = [(AX, p) for p in ('/StickyKeys', '/StickyKeys/LatchToLock', '/StickyKeys/T
 
 # ----------------------------------------------------------------------------------------------------------- the settings themselves
 def scheme_named(name):
-    return next((s for s in load_schemes() if s['name'] == name), None)
+    return next((s for s in load_schemes() if s['name'] == name), None) or delivered(name)      # the user may have deleted it in Display
 
 
 def look_now():

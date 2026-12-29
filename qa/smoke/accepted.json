@@ -93,5 +93,25 @@
   "check": "payload",
   "match": "^offline: 1 of \\d+ files are not in the image: /usr/lib/ment2k/offline/offlinefs\\.c$",
   "why": "source text; the program made from it is in the image"
+ },
+ {
+  "check": "python",
+  "match": "/usr/lib/ment2k/cpl2/formats\\.py:\\d+ imports com\\.sun\\.star",
+  "why": "UNO names are supplied at run time by python3-uno, which is in the image"
+ },
+ {
+  "check": "python",
+  "match": "/usr/local/lib/ment2k/popups/crashstack\\.py:\\d+ imports gdb",
+  "why": "runs inside gdb, which brings this module; gdb is in the image"
+ },
+ {
+  "check": "units",
+  "match": "ment2k-printhours\\.service: ExecCondition=only does not exist",
+  "why": "the check cuts the line at a | inside a grep pattern"
+ },
+ {
+  "check": "gtk-modules",
+  "match": "/usr/lib/ment2k/ntvdm/dosview\\.so uses undefined functions: SDL_",
+  "why": "loaded into dosbox-x only, which brings SDL"
  }
 ]
