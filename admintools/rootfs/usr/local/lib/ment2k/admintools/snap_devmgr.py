@@ -7,6 +7,8 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
+import adapter  # noqa: E402
+import adapterpage  # noqa: E402
 import devices  # noqa: E402
 import devpages  # noqa: E402
 import mmc  # noqa: E402
@@ -273,6 +275,7 @@ class DeviceProperties(w2kui.PropertySheet):
         self.combo = combo
         p.pack_start(combo, False, False, 0)
         self.on_apply = self._apply_usage
+        self.apply_adapter = adapterpage.add(self, d)                    # Advanced, for a network adapter
 
         # Driver -------------------------------------------------------------------------
         self.apply_driver = self._driver_page(d) if d.cls == 'Non-Plug and Play Drivers' else None
@@ -354,6 +357,8 @@ class DeviceProperties(w2kui.PropertySheet):
             if isinstance(view, DevMgrView):
                 view.set_enabled(self.d, want_enabled)
         if self.apply_driver and not self.apply_driver():
+            return False
+        if self.apply_adapter and not self.apply_adapter():
             return False
         return self.apply_power() if self.apply_power else True
 
@@ -473,8 +478,38 @@ def make_node(standalone=False):
     return mmc.Node(title, 'devmgr', children=[], view=DevMgrView, help_text=HELP)
 
 
+class OneDevice(DevMgrView):
+    """stands in for the console when only the Properties of one device are shown"""
+
+    def __init__(self, win):
+        self.win = win
+
+    def rescan(self):
+        pass
+
+
+def one_device(syspath):
+    """the Properties of this device alone (Configure of a network connection); False: there is no such device"""
+    d = next((d for d in devices.scan() if d.syspath == syspath), None)
+    if d is None:
+        return False
+    host = Gtk.Window()                                      # never shown
+    host.view = OneDevice(host)
+    sheet = DeviceProperties(host, d)
+    sheet.set_transient_for(None)
+    sheet.set_icon_name('network-wired')
+    sheet.set_position(Gtk.WindowPosition.CENTER)
+    host.view.win = sheet
+    sheet.connect('destroy', lambda *_: Gtk.main_quit())
+    sheet.present()
+    Gtk.main()
+    return True
+
+
 def main(*args):
-    """devmgmt [--device SYSPATH]: with a device, its Properties open too"""
+    """devmgmt [--device SYSPATH]: with a device, its Properties open too. devmgmt --adapter CARD: the Properties of a network adapter alone"""
+    if len(args) == 2 and args[0] == '--adapter' and adapter.device(args[1]) and one_device(adapter.device(args[1])):
+        return
     if len(args) == 2 and args[0] == '--device':
         DevMgrView.wanted = args[1]
     node = make_node(True)

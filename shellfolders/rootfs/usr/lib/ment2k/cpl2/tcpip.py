@@ -4,18 +4,21 @@
   ment2k-cpl2 tcpip UUID [DEVICE]
 
 What stands behind the controls: ipv4.method, addresses, gateway, dns, dns-search, route-metric, dhcp-send-hostname
-("Register this connection's addresses in DNS") and default routes for a second gateway. Greyed because nothing here does
-it: WINS, LMHOSTS, NetBIOS, IP security, TCP/IP filtering, parent suffixes. IPv6 and every other route are left alone.
-VPN and PPPoE profiles get their address from the far end: only the DNS half can be set for them.
+("Register this connection's addresses in DNS") and default routes for a second gateway. TCP/IP filtering is ipfilter.py (nftables). Greyed
+because nothing here does it: WINS, LMHOSTS, NetBIOS, IP security, parent suffixes. IPv6 and every other route are left alone.
+VPN and PPPoE profiles get their address from the far end: only the DNS half can be set for them, and in place of IP Settings the page of a
+dialled connection (2330): "Use default gateway on remote network" is never-default (also for IPv6), header compression the PPP option.
 """
 import copy
 import ipaddress
+import os
 import re
 import socket
 
 import gi
 
 from cplbase import Gtk, Gdk, GLib, DRY, cpl, edge, fill, log, message, sunken, WINDOW, FACE, SHADOW, TEXT
+import ipfilter
 from w2kdlg import DlgPage, S, add_page, dialog, fit_sheet
 
 gi.require_version('NM', '1.0')
@@ -208,6 +211,8 @@ class Settings:
         self.search = [s.get_dns_search(i) for i in range(s.get_num_dns_searches())]
         self.metric = s.get_route_metric()
         self.register = s.get_dhcp_send_hostname()
+        self.far_gateway = not s.get_never_default()
+        self.squeeze = header_compression(con)
 
     @property
     def dhcp(self):
@@ -240,22 +245,65 @@ class Settings:
             s.set_property('ignore-auto-dns', self.dhcp and bool(self.dns))
         s.set_property('route-metric', self.metric)
         s.set_property('dhcp-send-hostname', self.register)
+        if self.far_gateway == s.get_never_default():
+            s.set_property('never-default', not self.far_gateway)
+            six = con.get_setting_ip6_config()
+            if six is not None and six.get_method() not in ('disabled', 'ignore'):
+                six = six.duplicate()
+                six.set_property('never-default', not self.far_gateway)
+                con.add_setting(six)
         con.add_setting(s)
+        if self.squeeze not in (None, header_compression(con)):
+            put_header_compression(con, self.squeeze)
+
+
+PPP_VPN = ('org.freedesktop.NetworkManager.pptp', 'org.freedesktop.NetworkManager.l2tp', 'org.ment2k.Dialup')
+
+
+def header_compression(con):
+    """"Use IP header compression" of a PPP connection; None: there is no PPP in it"""
+    v, p = con.get_setting_vpn(), con.get_setting_ppp()
+    if v is not None:
+        return v.get_data_item('no-vj-comp') != 'yes' if v.get_service_type() in PPP_VPN else None
+    if con.get_connection_type() == 'pppoe':
+        return p is None or not p.get_no_vj_comp()
+    return None
+
+
+def put_header_compression(con, on):
+    v = con.get_setting_vpn()
+    if v is not None:
+        v = v.duplicate()
+        v.remove_data_item('no-vj-comp') if on else v.add_data_item('no-vj-comp', 'yes')
+        con.add_setting(v)
+        return
+    p = con.get_setting_ppp()
+    p = p.duplicate() if p is not None else NM.SettingPpp.new()
+    p.set_property('no-vj-comp', not on)
+    con.add_setting(p)
 
 
 class Advanced(cpl.Sheet):
     """'Advanced TCP/IP Settings'"""
 
-    def __init__(self, parent, st, metric, remote):
+    def __init__(self, parent, st, metric, remote, card=''):
         super().__init__(T(23024), 'network-wired', parent=parent)
-        self.st, self.result = st, False
+        self.st, self.result, self.remote, self.card = st, False, remote, card
         self.shown = str(st.metric) if st.metric >= 0 else '' if metric is None else str(metric)
         a = self.a = DlgPage('netcfgx', '2308', custom={1016: self.two((T(23009), 150), (T(23010), 150)),
                                                         1004: self.two((T(23064), 150), (T(23062), 150))})
         d = self.d = DlgPage('netcfgx', '2322')
         w = DlgPage('netcfgx', '2324')
         o = self.o = DlgPage('netcfgx', '2327')
-        for p in (a, d, w, o):
+        if remote:                                  # a dialled connection has the General page in place of IP Settings
+            g = self.g = DlgPage('netcfgx', '2330')
+            g.check(1030, st.far_gateway)
+            g.check(1031, bool(st.squeeze))
+            g.sensitive(1031, st.squeeze is not None)
+            for i in (1032, 1033, 1035):            # the page of a SLIP link lies over that of a PPP link in one template
+                g.w[i].set_no_show_all(True)
+                g.w[i].hide()
+        for p in (g if remote else a, d, w, o):
             add_page(self, p)
         # IP Settings
         ips, gwl = self.ips, self.gwl = a.w[1016], a.w[1004]
@@ -295,6 +343,8 @@ class Advanced(cpl.Sheet):
         for n in (23027, 23058):
             o.w[1100].get_model().append([None, T(n), T(n + 1)])
         o.w[1100].get_selection().connect('changed', self.option)
+        o.w[1100].connect('row-activated', lambda *_: self.option_properties())
+        o.click(1001, self.option_properties)
         o.w[1100].get_selection().select_path(0)
         fit_sheet(self)
         self.apply.set_no_show_all(True)
@@ -389,10 +439,24 @@ class Advanced(cpl.Sheet):
     def option(self, sel):
         m, it = sel.get_selected()
         self.o.text(1002, m[it][2] if it else '')
+        self.o.sensitive(1001, it is not None and self.can_filter(m[it][1]))
+
+    def can_filter(self, name):
+        """TCP/IP filtering, for a network card; nothing stands behind IP security here"""
+        return name == T(23058) and bool(self.card) and os.path.exists(ipfilter.HELPER)
+
+    def option_properties(self):
+        m, it = self.o.w[1100].get_selection().get_selected()
+        if it is not None and self.can_filter(m[it][1]):
+            ipfilter.show(self, self.card)
 
     # -- the small boxes: ask(dialog, check) returns what check gives for OK, None for Cancel
     @staticmethod
     def ask(d, check):
+        for w in d.page.w.values():                 # Enter is OK, also in the four fields of an address
+            for e in getattr(w, 'f', [w]):
+                if isinstance(e, Gtk.Entry):
+                    e.set_activates_default(True)
         d.show_all()
         out = None
         while out is None and d.run() == Gtk.ResponseType.OK:
@@ -476,6 +540,10 @@ class Advanced(cpl.Sheet):
         st.dns = [r[1] for r in self.dns.get_model()]
         st.search = [r[1] for r in self.suf.get_model()] if own else [suffix] if suffix else []
         st.register = self.d.check(1057)
+        if self.remote:
+            st.far_gateway = self.g.check(1030)
+            if st.squeeze is not None:
+                st.squeeze = self.g.check(1031)
         self.result = True
         self.destroy()
 
@@ -490,7 +558,7 @@ class TcpIp(cpl.Sheet):
     """'Internet Protocol (TCP/IP) Properties'"""
 
     def __init__(self, uuid, device='', parent=None):
-        self.client, self.uuid = NM.Client.new(None), uuid
+        self.client, self.uuid, self.device = NM.Client.new(None), uuid, device
         self.con = self.client.get_connection_by_uuid(uuid)
         if self.con is None:
             raise LookupError('no connection ' + uuid)
@@ -579,6 +647,14 @@ class TcpIp(cpl.Sheet):
             if a.get_uuid() == self.con.get_uuid() and a.get_devices():
                 return a.get_devices()[0]
 
+    def card(self):
+        """the network card of this connection, also while it is not connected; '' = not known"""
+        d = self.active()
+        names = [self.device, d.get_iface() if d else '', self.con.get_interface_name() or '']
+        t = {'802-11-wireless': NM.DeviceType.WIFI, '802-3-ethernet': NM.DeviceType.ETHERNET}.get(self.con.get_connection_type())
+        same = [x.get_iface() for x in self.client.get_devices() if x.get_device_type() == t]
+        return next((n for n in names + (same if len(same) == 1 else []) if n and os.path.exists('/sys/class/net/' + n)), '')
+
     def metric(self):
         d = self.active()
         c = d.get_ip4_config() if d else None
@@ -594,7 +670,7 @@ class TcpIp(cpl.Sheet):
         elif not self.collect():
             self.st = keep
             return
-        w = Advanced(self, self.st, self.metric(), self.remote)
+        w = Advanced(self, self.st, self.metric(), self.remote, '' if self.remote else self.card())
 
         def closed(_w):
             if w.result:

@@ -26,19 +26,19 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 153 | 16 | 4 | 3 | 1 | 0 |
+| [Control Panel](#controlpanel) | 157 | 16 | 4 | 3 | 1 | 0 |
 | [Administrative Tools](#consoles) | 177 | 13 | 10 | 0 | 6 | 4 |
-| [Explorer, network and sharing](#shellnet) | 131 | 7 | 9 | 4 | 6 | 3 |
+| [Explorer, network and sharing](#shellnet) | 136 | 7 | 8 | 4 | 6 | 3 |
 | [Programs and accessories](#programs) | 317 | 20 | 8 | 1 | 3 | 3 |
 | [Command Prompt](#cmdline) | 120 | 9 | 0 | 0 | 0 | 1 |
-| **All** | **923** | **66** | **31** | **9** | **16** | **11** |
+| **All** | **932** | **66** | **30** | **9** | **16** | **11** |
 
 <a id="controlpanel"></a>
 
 ## Control Panel
 
 <details>
-<summary><b>177 functions</b></summary>
+<summary><b>181 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -219,6 +219,10 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Service pack name in winver, System Properties |  |  | yes |
 | Windows Update when no service pack can be reached |  |  | yes |
 | control desk.cpl,,3 and rundll32 ... .cpl,applet,page (Start > Run, Command Prompt, rundll32) |  |  | yes |
+| Printer Properties > Security |  |  | yes |
+| Printer Properties > Advanced: Available from ... To |  |  | yes |
+| document Properties > Schedule |  |  | yes |
+| Shared as for printers made outside the wizard |  |  | yes |
 
 </details>
 
@@ -449,7 +453,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Explorer, network and sharing
 
 <details>
-<summary><b>160 functions</b></summary>
+<summary><b>164 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -468,7 +472,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Shared Folders > Sessions, Close Session | Computer Management | smbstatus/smbcontrol through the helper | yes |
 | Shared Folders > Open Files | Computer Management | smbstatus | yes |
 | File and Printer Sharing for Microsoft Networks (tick) | LAN Properties | smbd on/off | yes |
-| Client for Microsoft Networks, Internet Protocol (ticks) | LAN Properties | libsmbclient, NetworkManager | partly |
+| Client for Microsoft Networks, Internet Protocol (ticks) | LAN Properties | libsmbclient, NetworkManager | yes |
 | Internet Connection Sharing | LAN Properties > Sharing | NetworkManager method shared, 192.168.0.1, DHCP, DNS, NAT | yes |
 | Internet Connection Sharing > Settings... (applications, services) |  | port forwards | yes |
 | Security page: users and rights of a file/folder | Properties > Security | POSIX ACL (getfacl, setfacl) | yes |
@@ -542,7 +546,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | My Briefcase | New menu, desktop |  | yes |
 | Local Area Connection: status, disable, enable | Network and Dial-up Connections | NetworkManager | yes |
 | TCP/IP: address, gateway, DNS, metric | LAN Properties > TCP/IP | netplan, NetworkManager | yes |
-| TCP/IP Advanced: WINS, LMHOSTS, NetBIOS, IPSec, filtering, parent suffixes | TCP/IP > Advanced |  | greyed out |
+| TCP/IP Advanced: WINS, LMHOSTS, NetBIOS, IPSec, filtering, parent suffixes | TCP/IP > Advanced |  | partly |
 | Install / Uninstall a network component | LAN Properties |  | greyed out |
 | Network Connection Wizard: Internet (PPPoE) | Make New Connection | NetworkManager pppoe | yes |
 | Network Connection Wizard: VPN (PPTP, OpenVPN) | Make New Connection | NetworkManager plugins | yes |
@@ -613,6 +617,10 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Quota Entries, New Quota Entry, Quota Settings |  |  | yes |
 | Quota: user reaches the limit |  |  | yes |
 | Internet Explorer toolbar by right click: Standard Buttons, Address Bar, Links, Customize |  |  | yes |
+| TCP/IP filtering (Permit Only TCP ports, UDP ports, IP protocols) |  |  | yes |
+| VPN TCP/IP Advanced: Use default gateway on remote network, header compression, DNS |  |  | yes |
+| this computer in the network folder of newer Windows |  |  | yes |
+| Network card > Configure: Properties with Advanced page |  |  | yes |
 
 </details>
 

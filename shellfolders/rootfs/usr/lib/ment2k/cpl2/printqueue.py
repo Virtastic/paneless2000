@@ -4,7 +4,7 @@
 
 CUPS is asked every two seconds (cupsipp.py, one short question over its own socket) while the window is open. Changes go
 through lp, cancel, cupsenable and cupsdisable (printadmin.change: as the user first; when CUPS refuses, polkit asks for the
-password). Greyed because CUPS has nothing for it: Connect, Notify, a document's schedule.
+password). Greyed because CUPS has nothing for it: Connect, Notify.
 """
 import calendar
 import ment2k_scheme
@@ -19,8 +19,9 @@ import ment2k_region as region
 import cupsinfo
 import cupsipp
 import printadmin as pa
+import printhours
 from printerprops import QSheet, missing, wait
-from w2kdlg import DlgPage, Etched, S, add_page, fit_sheet
+from w2kdlg import DlgPage, Etched, S, add_page, fit_sheet, mx
 
 T = lambda n, d: S('printui', n, d)
 PENDING, HELD, PROCESSING, STOPPED = 3, 4, 5, 6
@@ -52,7 +53,9 @@ class Job:
         hidden = T(14346, 'Not Available')                 # CUPS keeps other people's documents to itself
         self.name, self.owner = one('job-name') or hidden, one('job-originating-user-name') or hidden
         self.hold = one('job-hold-until') or 'no-hold'
-        self.scheduled = self.state == HELD and bool(SCHEDULED.match(self.hold) or self.hold in NAMED)
+        self.wait = one('ment2k-wait') == 'yes'
+        self.scheduled = self.state == HELD and bool(self.wait or SCHEDULED.match(self.hold) or self.hold in NAMED)
+        self.only = printhours.parse(one('ment2k-only'))
         self.paused = self.state == HELD and not self.scheduled and 'job-incoming' not in self.reasons
         self.priority, self.format = num('job-priority') or 50, one('document-format') or ''
         self.k, self.time = num('job-k-octets'), num('time-at-creation')
@@ -85,10 +88,11 @@ def ask_cups(queue):
                 T(14872, 'Access denied, unable to connect')}
     except cupsipp.Unreachable:
         return {'lost': T(14873, 'Unable to connect')}
-    stopped = (at.get('printer-state') or [3])[0] == 5
+    closed = (at.get('printer-state-message') or [''])[0] == printhours.CLOSED      # outside its hours: the documents wait, nobody paused it
+    stopped = (at.get('printer-state') or [3])[0] == 5 and not closed
     offline = stopped and (at.get('printer-state-message') or [''])[0] == cupsinfo.OFFLINE
     reasons = ' '.join(r for r in at.get('printer-state-reasons', []) if r)
-    words = [] if stopped else [w for k, w in cupsinfo.REASONS if k in reasons and k != 'connecting-to-device'][:1]
+    words = [] if stopped or closed else [w for k, w in cupsinfo.REASONS if k in reasons and k != 'connecting-to-device'][:1]
     port = pa.port_name((at.get('device-uri') or [''])[0])[0]
     return {'lost': '', 'paused': stopped and not offline, 'offline': offline, 'words': words, 'port': port,
             'default': cupsinfo.default_printer() == queue, 'jobs': [Job(j, port, words) for j in raw]}
@@ -252,7 +256,7 @@ class QueueWindow(Gtk.Window):
             mi.set_sensitive(here)
         self.mi_all.set_sensitive(here and bool(s['jobs']))
         self.mi_hold.set_sensitive(any(not j.paused for j in js))
-        self.mi_res.set_sensitive(any(j.state == HELD for j in js))
+        self.mi_res.set_sensitive(any(j.paused for j in js))
         for mi in (self.mi_again, self.mi_cancel, self.mi_docp):
             mi.set_sensitive(bool(js))
 
@@ -367,6 +371,11 @@ class QueueWindow(Gtk.Window):
         def run():
             err = ''
             for c in cmds:
+                if callable(c):
+                    err = c()
+                    if err:
+                        break
+                    continue
                 err = pa.change(c)
                 if not err and cupsinfo.reason_lost(c):
                     err = pa.change(c)
@@ -395,16 +404,25 @@ class QueueWindow(Gtk.Window):
         cmds = []
         for j in self.selected():
             n = str(j.id)
+            if what == 'hold' and j.wait:                    # from now on it waits for somebody, not for its hours
+                cmds.append(lambda i=j.id: pa.set_job(i, **{'ment2k-wait': 'no'}))
             if what == 'hold' and not j.paused:
                 cmds.append(['lp', '-i', n, '-H', 'hold'])
-            elif what == 'resume' and j.state == HELD:
-                cmds.append(['lp', '-i', n, '-H', 'resume'])
+            elif what == 'resume' and j.paused:
+                cmds.append(self.go_on(j))
             elif what == 'restart':                          # CUPS prints a document it takes up again from its first page
                 if j.state != HELD:
                     cmds.append(['lp', '-i', n, '-H', 'hold'])
-                cmds.append(['lp', '-i', n, '-H', 'resume'])
+                cmds.append(self.go_on(j))
         if cmds:
             self.change(cmds)
+
+    @staticmethod
+    def go_on(j):
+        """what lets a paused document go on: it still waits for its hours"""
+        if printhours.inside(j.only):
+            return ['lp', '-i', str(j.id), '-H', 'resume']
+        return lambda: pa.set_job(j.id, **{'job-hold-until': printhours.hold(j.only), 'ment2k-wait': 'yes'})
 
     def cancel(self):
         self.remove([j.id for j in self.selected()])
@@ -450,20 +468,25 @@ def rule(_c=None):
 
 
 class DocumentProperties(QSheet):
-    """dialog 506. CUPS takes a starting time only when a document is sent, and never an end: a time that is there is shown and
-    can be lifted with "No time restriction", but not set here."""
+    """dialog 506. The hours of the document are printhours.py's; a time another program gave it when it was sent is shown as their start."""
 
     def __init__(self, parent, j):
         super().__init__(T(15394, '%1 %2').replace('%1', j.name).replace('%2', T(15223, 'Properties')), 'ment2k-printer', parent)
         self.win, self.j = parent, j
-        blank = lambda c: Gtk.Entry(width_chars=1, sensitive=False)
-        p = self.p = DlgPage('printui', '506', custom={4509: blank, 4510: blank, 3571: rule})
+        from taskui import TimeField
+        start = j.only or (0, 0)
+        m = None if j.only else SCHEDULED.match(j.hold)
+        if m:                                                # CUPS keeps these times in UTC
+            t = time.localtime(calendar.timegm(time.gmtime()[:3] + (int(m.group(1)), int(m.group(2)), 0)))
+            start = (t.tm_hour * 60 + t.tm_min, 0)
+        field = lambda k: lambda c: TimeField(mx(65), printhours.hhmm(start[k]))
+        p = self.p = DlgPage('printui', '506', custom={4509: field(0), 4510: field(1), 3571: rule})
         add_page(self, p)
         for cid, t in ((4220, j.name), (4219, j.size), (4225, j.pages), (4224, 'RAW' if j.format.endswith('cups-raw') else j.format),
                        (4223, T(14346, 'Not Available')), (4226, j.owner), (4222, j.submitted)):
             p.text(cid, t)
             p.w[cid].set_ellipsize(Pango.EllipsizeMode.END)
-        for cid in (4230, 3564, 3568, 4201):
+        for cid in (4230, 3564):
             p.sensitive(cid, False)
         tb = p.w[4231]
         tb.set_range(1, 99)
@@ -472,32 +495,47 @@ class DocumentProperties(QSheet):
         self.prio = int(tb.get_value())
         p.text(4229, str(self.prio))
         tb.connect('value-changed', lambda w: (p.text(4229, str(int(w.get_value()))), self.changed()))
-        m = SCHEDULED.match(j.hold)
-        if m:                                                # CUPS keeps these times in UTC
-            t = time.localtime(calendar.timegm(time.gmtime()[:3] + (int(m.group(1)), int(m.group(2)), 0)))
-            p.text(4509, region.clock(t, False))
-        self.timed = j.scheduled
-        p.check(4201, j.scheduled); p.check(4232, not j.scheduled)
+        timed = j.scheduled or j.only is not None
+        p.check(4201 if timed else 4232, True)
+        self.hours = self.typed()
         if j.state not in (PENDING, HELD):                   # CUPS changes nothing on a document that is being printed
-            for cid in (4231, 4232):
+            for cid in (4231, 4232, 4201):
                 p.sensitive(cid, False)
-        p.w[4232].connect('toggled', self.changed)
+
+        def hours(*_):
+            for cid in (4509, 4510, 3568):
+                p.sensitive(cid, p.check(4201) and j.state in (PENDING, HELD))
+        hours()
+        p.w[4201].connect('toggled', hours)
+        p.w[4201].connect('toggled', self.changed)
+        p.w[4509].cb = p.w[4510].cb = self.changed
         fit_sheet(self)
         self.show_all()
         self.loading = False
 
+    def typed(self):
+        """the hours in the window; None = no time restriction"""
+        r = tuple(printhours.minute(self.p.w[c].get()) for c in (4509, 4510))
+        return r if self.p.check(4201) and r[0] != r[1] else None
+
     def save(self):
-        cmds, n = [], str(self.j.id)
-        prio, free = int(self.p.w[4231].get_value()), self.p.check(4232)
+        cmds, n, j = [], str(self.j.id), self.j
+        prio, hours = int(self.p.w[4231].get_value()), self.typed()
         if prio != self.prio:
             cmds.append(['lp', '-i', n, '-q', str(prio)])
-        if free and self.timed:
-            cmds.append(['lp', '-i', n, '-H', 'resume'])
         for c in cmds:
             err = wait(self, lambda: pa.change(c))
             if err:
                 return err
-        self.prio, self.timed = prio, not free
+        if hours != self.hours:
+            new = {'ment2k-only': printhours.text(hours)}
+            if not j.paused:
+                now = printhours.inside(hours)
+                new.update({'job-hold-until': 'no-hold' if now else printhours.hold(hours), 'ment2k-wait': 'no' if now else 'yes'})
+            err = wait(self, lambda: pa.set_job(j.id, **new))
+            if err:
+                return err
+        self.prio, self.hours = prio, hours
         self.win.refresh()
         return ''
 

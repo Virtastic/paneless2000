@@ -7,7 +7,7 @@
 opens tcpip.py, which writes the connection's NetworkManager profile.
 
 The tick of "File and Printer Sharing" keeps the Samba service off this network card (sharing.py), the one of TCP/IP switches the protocol
-off in the connection's profile (ipswitch.py). The Client cannot be switched off for one card: nothing in Samba's or GVfs' client does that.
+off in the connection's profile (ipswitch.py). The one of the Client refuses the ports of shared folders on this card, for every program (ipfilter.py).
 The Authentication page (802.1X) is eap.py.  The Sharing page is Internet Connection Sharing (ics.py); as in Windows it is there only when the computer has a second adapter.
 """
 import os
@@ -18,6 +18,7 @@ from gi.repository import Gio
 from checklist import CheckList
 from cplbase import Gtk, DRY, GLib, cpl, dry_spawn, log, message, sunken, surface
 from w2kdlg import DlgPage, S, add_page, fit_sheet
+import ipfilter
 import sharing
 
 sys.path.append('/usr/local/lib/ment2k/tray')
@@ -35,11 +36,14 @@ TCPIP = ('Internet Protocol (TCP/IP)', 'netcomp-protocol-16',
 class ConnectionProperties(cpl.Sheet):
     card = ''                                       # VPN and dial-up have none: their tick of sharing is that of the whole computer
     ip = ip0 = None                                 # Internet Protocol (TCP/IP): None = cannot be switched here
+    client = client0 = None                         # Client for Microsoft Networks: the same
 
     def __init__(self, key='', name='Local Area Connection', device='', kind='ethernet', uuid=''):
         super().__init__('%s Properties' % name, 'ment2k-conn-lan', apply_cb=self.save)
         self.card = key if os.path.exists('/sys/class/net/' + key) and key else ''
         self.server = self.sharing_on()
+        if self.card and os.path.exists(ipfilter.HELPER):
+            self.client = self.client0 = ipfilter.client_on(self.card)
         ssid = bytes.fromhex(uuid[5:]) if uuid.startswith('ssid:') else None
         front = ssid is not None or uuid.startswith('auth:')
         uuid = '' if ssid is not None else uuid.removeprefix('auth:')
@@ -61,7 +65,7 @@ class ConnectionProperties(cpl.Sheet):
         p.w[16006].set_from_surface(surface('netcomp-adapter-16', 'ico'))
         p.w[16006].set_halign(Gtk.Align.START); p.w[16006].set_valign(Gtk.Align.START)
         p.move_ctrl(16006, 13, 28)                  # where the original has it (measured)
-        p.click(15031, lambda: dry_spawn(['ment2k-cpl', 'devmgr']))
+        p.click(15031, lambda: dry_spawn(['devmgmt', '--adapter', self.card] if self.card else ['ment2k-cpl', 'devmgr']))
         p.click(15011, self.protocol)
         p.check(15001, trayconf.get('net.' + key))
         p.watch(self.changed, ids=(15001,))
@@ -96,7 +100,7 @@ class ConnectionProperties(cpl.Sheet):
             self.notebook.set_current_page(1)
 
     def build_list(self, _c):
-        self.list = CheckList([(self.server if c is SERVER else getattr(self, 'ip', None) is not False if c is TCPIP else True, c[0], c[1]) for c in self.comps], tick=self.tick, always=True)
+        self.list = CheckList([(self.server if c is SERVER else getattr(self, 'ip' if c is TCPIP else 'client', None) is not False, c[0], c[1]) for c in self.comps], tick=self.tick, always=True)
         self.view = self.list.view
         sw = sunken(self.view)
         sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
@@ -109,6 +113,9 @@ class ConnectionProperties(cpl.Sheet):
         elif self.comps[row] is TCPIP and getattr(self, 'ip', None) is not None:
             self.list.store[row][0] = self.ip = on
             self.selected()
+            self.changed()
+        elif self.comps[row] is CLIENT and getattr(self, 'client', None) is not None:
+            self.list.store[row][0] = self.client = on
             self.changed()
 
     def current(self):
@@ -128,7 +135,7 @@ class ConnectionProperties(cpl.Sheet):
             import tcpip
             uuid = uuid or tcpip.find_profile(self.kind == 'wifi')
             if uuid:
-                w = tcpip.TcpIp(uuid, parent=self)
+                w = tcpip.TcpIp(uuid, self.card, parent=self)
                 w.connect('destroy', lambda _w: setattr(self, 'uuid', w.uuid))        # it may have made a new profile
                 return
         except Exception as e:                      # a profile that window cannot show (shared, IPv4 off), or no module
@@ -154,7 +161,7 @@ class ConnectionProperties(cpl.Sheet):
             log('would set net.%s = %s' % (self.key, self.gen.check(15001)))
         else:
             trayconf.put('net.' + self.key, self.gen.check(15001))
-        return self.save_server() and (self.auth is None or self.auth.apply()) and (self.ics is None or self.ics.apply()) and self.save_ip()
+        return self.save_client() and self.save_server() and (self.auth is None or self.auth.apply()) and (self.ics is None or self.ics.apply()) and self.save_ip()
 
     def no_protocol(self):
         """netshell.dll asks this when no protocol is ticked. True: back to the list"""
@@ -164,6 +171,14 @@ class ConnectionProperties(cpl.Sheet):
         r = d.run()
         d.destroy()
         return r == Gtk.ResponseType.YES
+
+    def save_client(self):
+        """False: it could not be set"""
+        if self.client != self.client0:
+            if not ipfilter.set_client(self, self.card, self.client):
+                return False
+            self.client0 = self.client
+        return True
 
     def save_server(self):
         """False: it could not be set"""

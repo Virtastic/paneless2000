@@ -1,0 +1,159 @@
+#!/usr/bin/python3 -I
+"""Root part of TCP/IP filtering (Advanced TCP/IP Settings > Options) and of the tick of "Client for Microsoft Networks". The windows run it
+through pkexec (org.ment2k.tcpfilter.helper: asks for the password every time) with one request as JSON on standard input:
+
+  {"do": "filter", "on": true/false (all adapters), "card", "tcp", "udp", "ip": null = Permit All, or the list of numbers of Permit Only}
+  {"do": "client", "card", "on": true/false}      false: no program of this computer reaches shared folders through this card (ports 445 and 139)
+
+"load" (ment2k-tcpfilter.service, at every start) puts the kept settings into effect, "off" takes all of it away (the update that brought it
+is being removed).
+
+As in Windows 2000 (KB 309798): only what comes in is looked at. Answers to connections of our own always come in, ICMP cannot be blocked, and the
+list of IP protocols does not concern TCP and UDP, which have lists of their own. The computer's own loop and DHCP are never touched. The
+rules are in a table of their own: what ufw, NetworkManager or somebody else refuses stays refused, and their rules are never changed."""
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+
+DIR = '/etc/ment2k'
+LIST, TABLE = DIR + '/tcpfilter.json', 'inet ment2k_filter'
+CARD = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,14}')
+MOST = {'tcp': 65535, 'udp': 65535, 'ip': 255}
+
+
+def die(text, code=1):
+    sys.stderr.write(text + '\n')
+    sys.exit(code)
+
+
+def nft(*a, text=None):
+    return subprocess.run(['/usr/sbin/nft', *a], input=text, capture_output=True, text=True, env={'PATH': '/usr/sbin:/usr/bin', 'LC_ALL': 'C'})
+
+
+def numbers(kind, v):
+    if v is None:
+        return None
+    if not isinstance(v, list) or len(v) > 1000 or any(type(n) is not int or not 1 <= n <= MOST[kind] for n in v):
+        die('The request cannot be read.', 2)
+    return sorted(set(v))
+
+
+def checked(d):
+    """the kept settings, in the types the rules need; also what somebody wrote into the file by hand goes through here"""
+    if not isinstance(d, dict) or not isinstance(d.get('cards', {}), dict) or not isinstance(d.get('client_off', []), list):
+        die('The settings of TCP/IP filtering cannot be read (%s).' % LIST)
+    out = {'on': d.get('on') is True, 'cards': {}, 'client_off': sorted({c for c in d.get('client_off', []) if isinstance(c, str) and CARD.fullmatch(c)})}
+    for c, v in d.get('cards', {}).items():
+        if CARD.fullmatch(c) and isinstance(v, dict):
+            out['cards'][c] = {k: numbers(k, v.get(k)) for k in MOST}
+    return out
+
+
+def load(again=False):
+    """again: a change from the window makes a damaged file whole again, else nobody could take a wrong setting back"""
+    try:
+        with open(LIST) as f:
+            return checked(json.load(f))
+    except FileNotFoundError:
+        return checked({})
+    except ValueError:
+        if again:
+            return checked({})
+        die('The settings of TCP/IP filtering cannot be read (%s).' % LIST)
+
+
+def rules(d):
+    """the whole table, or '' when nothing is limited"""
+    cards = {c: v for c, v in d['cards'].items() if any(x is not None for x in v.values())} if d['on'] else {}
+    out = []
+    if cards:
+        out += ['chain come {', 'type filter hook input priority filter - 10; policy accept;', 'iif lo accept', 'ct state established,related accept',
+                'meta l4proto { icmp, ipv6-icmp } accept',
+                'udp sport 67 udp dport 68 accept', 'ip6 saddr fe80::/10 udp dport 546 accept']      # the DHCP server's answer is no "answer" for the kernel
+        out += ['iifname "%s" jump card%d' % (c, i) for i, c in enumerate(cards)] + ['}']
+        for i, v in enumerate(cards.values()):
+            out.append('chain card%d {' % i)
+            for p in ('tcp', 'udp'):
+                if v[p] is not None:
+                    out.append('%s dport != { %s } drop' % (p, ', '.join(map(str, v[p]))) if v[p] else 'meta l4proto %s drop' % p)
+            if v['ip'] is not None:
+                out.append('meta l4proto != { %s } drop' % ', '.join(map(str, sorted({6, 17} | set(v['ip'])))))
+            out.append('}')
+    if d['client_off']:
+        out += ['chain go {', 'type filter hook output priority filter - 10; policy accept;', 'oif lo accept',
+                'oifname { %s } tcp dport { 139, 445 } reject with tcp reset' % ', '.join('"%s"' % c for c in d['client_off']), '}']
+    return 'table %s {\n%s\n}\n' % (TABLE, '\n'.join(out)) if out else ''
+
+
+def apply(d):
+    """all at once or not at all: nft changes nothing when one line of it is refused"""
+    r = nft('-f', '-', text='table %s\ndelete table %s\n%s' % (TABLE, TABLE, rules(d)))
+    if r.returncode:
+        sys.stderr.write(r.stderr)
+    return r.returncode == 0
+
+
+def write(d):
+    fd = os.open(LIST + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, 'w') as f:
+        os.fchmod(f.fileno(), 0o644)
+        json.dump(d, f, indent=1)
+        f.write('\n')
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(LIST + '.new', LIST)
+    fd = os.open(DIR, os.O_RDONLY)
+    os.fsync(fd)
+    os.close(fd)
+
+
+def main():
+    if os.geteuid() != 0:
+        die('usage: pkexec %s < request' % sys.argv[0], 2)
+    os.umask(0o022)
+    os.makedirs(DIR, 0o755, exist_ok=True)
+    lock = os.open(DIR, os.O_RDONLY)
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    a = sys.argv[1:]
+    if a == ['load']:
+        if not apply(load()):
+            die('TCP/IP filtering could not be put into effect.')
+        return
+    if a == ['off']:
+        apply(checked({}))
+        if os.path.exists(LIST):
+            os.unlink(LIST)
+        return
+    if a:
+        die('Unknown request.', 2)
+    try:
+        r = json.loads(sys.stdin.read(100000))
+        do, card = r['do'], r['card']
+    except (ValueError, KeyError, TypeError):
+        die('The request cannot be read.', 2)
+    old = load(True)
+    d = json.loads(json.dumps(old))
+    if not isinstance(card, str) or not CARD.fullmatch(card) or card == 'lo' or not os.path.exists('/sys/class/net/' + card) and card not in d['client_off']:
+        die('The network connection is not there any more.')
+    if do == 'filter' and type(r.get('on')) is bool:
+        d['on'] = r['on']
+        d['cards'][card] = {k: numbers(k, r.get(k)) for k in MOST}
+        if not any(v is not None for v in d['cards'][card].values()):
+            del d['cards'][card]
+    elif do == 'client' and type(r.get('on')) is bool:
+        d['client_off'] = sorted(set(d['client_off']) - {card} if r['on'] else set(d['client_off']) | {card})
+    else:
+        die('The request cannot be read.', 2)
+    if not apply(d):                                  # nothing was changed
+        die('The settings could not be put into effect.')
+    try:
+        write(d)
+    except OSError as e:                              # what is in effect is what the next start brings
+        apply(old)
+        die(str(e))
+
+
+main()

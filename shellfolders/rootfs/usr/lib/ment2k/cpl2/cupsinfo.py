@@ -10,6 +10,8 @@ import shutil
 import subprocess
 import time
 
+from printhours import CLOSED, inside, parse
+
 OFFLINE = 'Offline'          # reason given to cupsdisable by "Use Printer Offline"
 DRY = os.environ.get('MENT2K_CPL_DRYRUN') == '1'
 MOCK = os.environ.get('MENT2K_PRINTERS_MOCK')
@@ -72,6 +74,26 @@ REASONS = (('media-jam', 'Paper Jam'), ('media-empty', 'Out of Paper'), ('media-
            ('marker-supply-low', 'Toner/Ink Low'), ('offline', OFFLINE), ('connecting-to-device', 'Initializing'))
 
 
+def server_shares():
+    """Does CUPS answer other computers at all? Every new queue is marked as shared, which means nothing while it does not."""
+    try:
+        with open('/etc/cups/cupsd.conf') as f:
+            conf = f.read()
+    except OSError:
+        return False
+    at = re.findall(r'^\s*(?:SSL)?(?:Listen|Port)\s+(\S+)', conf, re.M | re.I)
+    return any(not re.match(r'/|localhost(:|$)|127\.|\[::1\]', a, re.I) for a in at)
+
+
+def open_now(q):
+    """are these the hours when the printer is available?"""
+    import cupsipp
+    try:
+        return inside(parse((cupsipp.printer(q, ('ment2k-hours-default',)).get('ment2k-hours-default') or [''])[0]))
+    except (cupsipp.IppError, cupsipp.Unreachable):
+        return True
+
+
 def printers():
     """[Printer], sorted by name"""
     if MOCK is not None:
@@ -81,7 +103,7 @@ def printers():
             p.default, p.model = k == 0, p.name
             res.append(p)
         return res
-    dflt = default_printer()
+    dflt, here = default_printer(), server_shares()
     res = {q: Printer(q) for q in cups_printers()}
     if not res:
         return []
@@ -102,6 +124,8 @@ def printers():
         s = line.strip()
         if cur.paused and s == OFFLINE:
             cur.offline, cur.status = True, OFFLINE
+        elif cur.paused and s == CLOSED:                    # its hours are over: documents wait, nobody paused it
+            cur.paused, cur.status = False, 'Ready'
         elif s.startswith('Description:'):
             cur.comment = s.split(':', 1)[1].strip()
         elif s.startswith('Location:'):
@@ -116,7 +140,7 @@ def printers():
         p.model = o.get('printer-make-and-model', '')
         p.comment = p.comment or o.get('printer-info', '')
         p.location = p.location or o.get('printer-location', '')
-        p.shared = o.get('printer-is-shared') == 'true'
+        p.shared = here and o.get('printer-is-shared') == 'true'
         p.uri = o.get('device-uri', '')
         p.network = p.uri.split(':', 1)[0] in ('ipp', 'ipps', 'http', 'https', 'smb', 'lpd', 'socket', 'dnssd', 'implicitclass')
         if p.comment.replace('_', ' ') == p.name:     # CUPS repeats the queue name: no comment on Win2K
@@ -135,6 +159,8 @@ def cmd_set_default(q):
 
 
 def cmd_pause(q, on, offline=False):
+    if not on and not open_now(q):                       # no longer paused, but it waits for its hours
+        return ['cupsdisable', '-r', CLOSED, q]
     return (['cupsdisable'] + (['-r', OFFLINE] if offline else []) if on else ['cupsenable']) + [q]
 
 
@@ -177,11 +203,11 @@ def cmd_add():
 def reason_lost(argv):
     """'cupsdisable -r Offline' while a document is being printed: CUPS clears the reason again when it stops that document.
     -> True when the command has to be given once more"""
-    if argv[:3] != ['cupsdisable', '-r', OFFLINE]:
+    if argv[:2] != ['cupsdisable', '-r']:
         return False
     for k in range(8):
         time.sleep(0.4)
-        if OFFLINE not in [l.strip() for l in _run(['lpstat', '-l', '-p', argv[-1]]).splitlines()]:
+        if argv[2] not in [l.strip() for l in _run(['lpstat', '-l', '-p', argv[-1]]).splitlines()]:
             return True
     return False
 

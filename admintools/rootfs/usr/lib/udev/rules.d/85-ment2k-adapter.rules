@@ -1,0 +1,2 @@
+# what was changed on the Advanced page of a network adapter is set again whenever the adapter appears
+ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}!="bridge", RUN+="/usr/local/libexec/ment2k-adapter-helper add $name"

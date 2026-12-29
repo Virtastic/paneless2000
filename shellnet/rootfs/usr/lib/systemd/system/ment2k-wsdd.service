@@ -1,0 +1,26 @@
+[Unit]
+Description=File and Printer Sharing (visible to newer Windows)
+After=smbd.service network-online.target
+BindsTo=smbd.service
+ConditionPathExists=/etc/samba/shares.json
+
+[Service]
+ExecStart=/usr/local/libexec/ment2k-wsdd run
+Restart=on-failure
+RestartSec=5
+DynamicUser=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
+MemoryMax=64M
+# nobody from the Internet is answered, whatever address a card gets while this runs
+IPAddressDeny=any
+IPAddressAllow=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+
+[Install]
+WantedBy=smbd.service

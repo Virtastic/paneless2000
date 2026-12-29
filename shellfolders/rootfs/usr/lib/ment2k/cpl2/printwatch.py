@@ -232,7 +232,7 @@ class PrintWatch:
             return True
         # ErrorPolicy stop-printer. A printer paused by hand leaves 'job-printing' in the document it was printing.
         return bool(before and before['state'] == PROCESSING and j['state'] == PENDING and p.get('state') == 5
-                    and 'printer-stopped' in j['why'] and printer_before.get('state') != 5 and not re.match('paused|' + re.escape(cupsinfo.OFFLINE), p.get('message', ''), re.I))
+                    and 'printer-stopped' in j['why'] and printer_before.get('state') != 5 and not re.match('paused|' + re.escape(cupsinfo.OFFLINE) + '|' + re.escape(cupsinfo.CLOSED), p.get('message', ''), re.I))
 
     # ---------------------------------------------------------------- the icon
     def show(self):

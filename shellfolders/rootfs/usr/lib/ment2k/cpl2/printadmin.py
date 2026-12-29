@@ -14,6 +14,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 import ment2k_region as region
 import cupsinfo
+import cupsipp
 from cupsinfo import DRY, _run
 
 BANNERS = '/usr/share/cups/banners'
@@ -35,12 +36,12 @@ def _exe(name):
     return next((d + name for d in ('/usr/sbin/', '/usr/bin/') if os.access(d + name, os.X_OK)), None)
 
 
-def _call(argv, timeout):
+def _call(argv, timeout, text=None):
     env = dict(os.environ, LC_ALL='C')
     try:
         # no terminal: lpadmin must not wait for a password there
         return subprocess.run(argv, capture_output=True, text=True, errors='replace', timeout=timeout, env=env,
-                              stdin=subprocess.DEVNULL, start_new_session=True)
+                              start_new_session=True, **({'stdin': subprocess.DEVNULL} if text is None else {'input': text}))
     except subprocess.TimeoutExpired:
         return subprocess.CompletedProcess(argv, 1, '', 'The operation timed out.')
     except OSError as e:
@@ -416,14 +417,48 @@ def set_options(q, values, system):
 
 
 def sharing_on():
-    """does this computer share printers at all? None: CUPS would not say without a password"""
+    """does this computer share printers at all? Its settings say so when CUPS would not without a password"""
     out, err = admin(['cupsctl'], 15, ask=False)
     m = re.search(r'^_share_printers=(\d)', out, re.M)
-    return None if err or not m else m.group(1) == '1'
+    return cupsinfo.server_shares() if err or not m else m.group(1) == '1'
 
 
-def turn_sharing_on():
+def turn_sharing_on(keep=()):
+    """keep: the printers the user shares. CUPS marks every queue as shared from the start, so the others, which were shown as "Not shared" until
+    now, lose that mark first: they must not appear in the network by this."""
+    for qs in port_users().values():
+        for q in qs:
+            if q not in keep and _parse_words(_sys(['lpoptions', '-p', q])).get('printer-is-shared') == 'true':
+                err = set_printer(q, ['-o', 'printer-is-shared=false'])
+                if err:
+                    return err
     return change(['cupsctl', '--share-printers'])
+
+
+def set_hours(q):
+    """after the hours of a printer were changed: open or closed as they say now -> error text"""
+    try:
+        at = cupsipp.printer(q)
+    except (cupsipp.IppError, cupsipp.Unreachable):
+        return ''
+    state, mine = (at.get('printer-state') or [3])[0], (at.get('printer-state-message') or [''])[0] == cupsinfo.CLOSED
+    if state == 3 and not cupsinfo.open_now(q) or state == 5 and mine and cupsinfo.open_now(q):    # a document that is being printed is finished first
+        return change(cupsinfo.cmd_pause(q, False))
+    return ''
+
+
+def set_job(job, **values):
+    """-> error text"""
+    if DRY or cupsinfo.MOCK is not None:
+        print('printadmin: would set', job, values, flush=True)
+        return ''
+    try:
+        cupsipp.set_job(job, **values)
+        return ''
+    except cupsipp.IppError as e:
+        return DENIED if e.status in (0x0401, 0x0402, 0x0403) else 'The document does not exist any more, or it is being printed.'
+    except cupsipp.Unreachable as e:
+        return DENIED if '40' in str(e) else 'The print spooler service is not running.'
 
 
 def banners():

@@ -1,0 +1,4 @@
+[File and Printer Sharing]
+title=File and Printer Sharing for Microsoft Networks
+description=Shared folders (SMB) and what shows this computer to newer Windows (WS-Discovery)
+ports=139,445,5357/tcp|3702/udp

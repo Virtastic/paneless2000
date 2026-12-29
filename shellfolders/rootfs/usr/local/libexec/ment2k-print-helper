@@ -1,0 +1,160 @@
+#!/usr/bin/python3 -I
+"""Root part of a printer's Security page. The window runs it through pkexec (org.ment2k.print.helper: asks for the password every time) with
+one request as JSON on standard input:
+
+  {"queue": name, "managers": ["user:mary", "group:staff" ...], "proven": true/false}
+
+managers: who may manage other people's documents besides their owners and the administrators. CUPS keeps that in a policy of the printer in
+cupsd.conf: a copy of its own "authenticated" (proven: everybody has to show who he is, used where not everybody may print) or "default" policy
+with these names added. No managers: the printer goes back to that policy itself. "off" does that for all printers (the update that brought it
+is being removed)."""
+import fcntl
+import grp
+import json
+import os
+import pwd
+import re
+import subprocess
+import sys
+import time
+
+CONF, PRINTERS = '/etc/cups/cupsd.conf', '/etc/cups/printers.conf'
+OWNER = 'Require user @OWNER @SYSTEM'
+ENV = {'PATH': '/usr/sbin:/usr/bin', 'LC_ALL': 'C'}
+
+
+def die(text, code=1):
+    sys.stderr.write(text + '\n')
+    sys.exit(code)
+
+
+def run(*a):
+    return subprocess.run(a, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=90, env=ENV)
+
+
+def policy_name(queue):
+    return 'ment2k-' + queue.encode().hex()
+
+
+def queues():
+    r = run('lpstat', '-h', '/run/cups/cups.sock', '-v')
+    return re.findall(r'^device for (\S+): ', r.stdout, re.M) if r.returncode == 0 else None
+
+
+def block(conf, name):
+    m = re.search(r'^<Policy %s>\n.*?^</Policy>\n?' % re.escape(name), conf, re.M | re.S)
+    return m.group(0) if m else ''
+
+
+def names(managers):
+    out = []
+    for m in managers:
+        kind, _, n = m.partition(':') if isinstance(m, str) else ('', '', '')
+        try:
+            {'user': pwd.getpwnam, 'group': grp.getgrnam}[kind](n)
+        except KeyError:
+            die('The name cannot be found: %s' % n, 2)
+        if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]*\$?', n):
+            die('CUPS cannot keep this name: %s' % n)
+        out.append(('@' if kind == 'group' else '') + n)
+    return sorted(set(out))
+
+
+def write(text, st):
+    """checked by CUPS first; the old file stays until the new one is complete"""
+    new = CONF + '.ment2k'
+    fd = os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        os.fchown(f.fileno(), st.st_uid, st.st_gid)
+        os.fchmod(f.fileno(), st.st_mode & 0o777)
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    r = run('/usr/sbin/cupsd', '-t', '-c', new)
+    if r.returncode:
+        os.unlink(new)
+        die('CUPS does not accept the new settings.\n' + (r.stderr or r.stdout).strip()[-300:])
+    os.replace(new, CONF)
+    fd = os.open(os.path.dirname(CONF), os.O_RDONLY)
+    os.fsync(fd)
+    os.close(fd)
+
+
+def answers():
+    return run('lpstat', '-h', '/run/cups/cups.sock', '-r').stdout.startswith('scheduler is running')
+
+
+def reload_cups():
+    """cupsd reads its settings again; documents in the queues stay. Started by systemd it ends for that and comes back some seconds later
+    (as after CUPS' own cupsctl): the old one's last answer must not be taken for the new one's"""
+    def pid():
+        return run('systemctl', 'show', '-P', 'MainPID', 'cups.service').stdout.strip()
+    old = pid()
+    run('systemctl', 'kill', '--kill-whom=main', '--signal=HUP', 'cups.service')
+    for i in range(150):
+        time.sleep(0.2)
+        if (pid() not in (old, '0', '') or i > 20 and pid() == old) and answers():
+            return
+
+
+def set_policy(queue, name):
+    for _ in range(90):                                          # it waits for a document that is just printing before it reads the settings
+        r = run('lpadmin', '-h', '/run/cups/cups.sock', '-p', queue, '-o', 'printer-op-policy=' + name)
+        if not r.returncode:
+            return
+        time.sleep(0.5)
+    die((r.stderr or r.stdout).strip() or 'The printer could not be changed.')
+
+
+def main():
+    if os.geteuid() != 0:
+        die('usage: pkexec %s < request' % sys.argv[0], 2)
+    lock = os.open('/etc/cups', os.O_RDONLY)
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    have = queues()
+    if have is None:
+        die('The print spooler service is not running.')
+    with open(CONF) as f:
+        conf, st = f.read(), os.fstat(f.fileno())
+    if sys.argv[1:] == ['off']:
+        want = {q: ([], 'AuthType' in block(conf, policy_name(q)).partition('</Limit>')[0]) for q in have if block(conf, policy_name(q))}
+    elif sys.argv[1:]:
+        die('Unknown request.', 2)
+    else:
+        try:
+            r = json.loads(sys.stdin.read(100000))
+            q, m, proven = r['queue'], r['managers'], r['proven']
+        except (ValueError, KeyError, TypeError):
+            die('The request cannot be read.', 2)
+        if q not in have:
+            die('The printer cannot be found.')
+        if not isinstance(m, list) or len(m) > 100 or type(proven) is not bool:
+            die('The request cannot be read.', 2)
+        want = {q: (names(m), proven)}
+    new = conf
+    for q, (m, proven) in want.items():
+        name, base = policy_name(q), 'authenticated' if proven else 'default'
+        new = new.replace(block(new, name), '') if block(new, name) else new
+        if not m:
+            set_policy(q, base)                                   # first the printer, then its policy goes
+            continue
+        b = block(conf, base)
+        if OWNER not in b:
+            die('The settings of CUPS were changed by hand: there is no "%s" policy to start from.' % base)
+        more = ' ' + ' '.join(m)
+        b = b.replace('<Policy %s>' % base, '<Policy %s>' % name).replace(OWNER, OWNER + more)
+        b = re.sub(r'^(\s*(?:Job)PrivateAccess) default$', r'\1 @OWNER @SYSTEM' + more, b, flags=re.M)      # they see whose document it is
+        new = new.rstrip('\n') + '\n\n' + b
+    known = {policy_name(q) for q in have}
+    for n in re.findall(r'^<Policy (ment2k-[0-9a-f]+)>$', new, re.M):
+        if n not in known:                                        # its printer was deleted
+            new = new.replace(block(new, n), '')
+    if new != conf:
+        write(re.sub(r'\n{3,}', '\n\n', new), st)
+        reload_cups()
+    for q, (m, proven) in want.items():
+        if m:
+            set_policy(q, policy_name(q))
+
+
+main()

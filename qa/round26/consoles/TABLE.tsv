@@ -1,0 +1,20 @@
+function	state	proof
+System State	works	password given: 3,249 files, "Completed", .bkf 0600, report names the 44 files read with the rights of an administrator; cancelled: question, 3,209 files, "Completed with Skipped Files", all 49 named; Report button there; tests/backup.py. Restore to the original place stays refused
++consoles: Backup report never replaces another file	works	already in the tree, kept; tests/backup.py
+Read the three logs, details, sort, refresh	works	whole log: 25,585 events, first 1,500 at once; 200,000 synthetic events stay usable (about 390 MB of memory); tests/events.py
+Filter	works	over the whole log: 201 errors of 200,000
++consoles: Event Viewer, Find over the whole log	works	entry near the oldest end of 200,000 found in 12 s
+Save Log File As (.evt, .txt, .csv)	works	count and content equal to the log; full disk and broken journal leave the old file; not tried in a real Windows
+Open Log File, New Log View	works	saved Security Log with 1,130 events opened, after the merge with explorer's change
+Clear all Events	works	only the asked log; Yes: saved, read back, then cleared; password cancelled: nothing changed; still cleared after six restarts; the question says when the disk space is free again
+Disable, Enable	works	sound card: off after two restarts and a power cut, enabled again in the window; refused for display, boot disk, only keyboard; Safe Mode with everything enabled
+Triggers: when my computer starts, when I log on	works	restart, nobody logged on: ran at the start; tasks of the old version ran as before
++consoles: Scheduled Tasks, run without anyone logged on	works	every minute exactly once before and after the logon; wizard page with password: wrong one refused, right one in no file; only as the own user, the name is grey
++consoles: Scheduled Tasks, Wake the computer to run this task	partial	VM: standby 12:29:26, awake 12:32:01, task ran, computer locked; only while the user is logged on; not tried on the Pixelbook
+Advanced: Stop, Pause Task Scheduler, notify of missed tasks	works	task missed at the logon screen: box at the next logon, "Missed" in the list
+Counter Logs, Alerts	works	restart and power cut, nobody logged on: same file goes on after about 30 s, alert events in the log; tests/perflogs.py
+Dr. Watson: settings, list, View, Clear	works	Calculator crashed eight times: registers, instructions, stack of every thread; user.dmp 0600; path and number of instructions changed; limit of the folder tried with 6 MB. Grey: symbol table, sound, wave file
+Crash reports (apport)	works	systemd-coredump and gdb; another user: Permission denied; a program that forbids dumps leaves none
+Recovery page: restart after a failure	works	with "Run a File" (as the user who set it, never as the system; tests/recovery.sh) and "Reboot the Computer" (System Shutdown box, two restarts, then it stops); password cancelled: nothing changed. Grey: message to other computers. Browse button not clicked
+System Information: Summary, Resources, Components	works	Printing: two test printers with driver, port and server
+System Information: Software Environment	works	Loaded Modules: 400 program libraries with version, size, date, path; no longer the list of Drivers

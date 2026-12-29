@@ -236,7 +236,7 @@ class ConnProperties(QSheet):
             p.combo(1437, devs)
             if self.dev:
                 p.w[1437].set_active_id(self.dev)
-            p.click(1130, lambda: dry_spawn(['ment2k-cpl', 'devmgr']))
+            p.click(1130, lambda: dry_spawn(['devmgmt', '--adapter', p.w[1437].get_active_id()] if p.w[1437].get_active_id() else ['ment2k-cpl', 'devmgr']))
             p.w[1437].connect('changed', self.changed)
         self.icon = not self.cable and trayconf.get('net.conn:' + self.uuid)
         p.check(1120, self.icon)

@@ -15,6 +15,14 @@
   23028 IP security protects the confidentiality, integrity and authenticity of IP packets between two computers on a network. IP security settings apply to all connections for which TCP/IP is enabled.
   23041 %1 is not a valid entry.  Please specify a value between %2 and %3.
   23046 IP addresses must be unique for each network card.  Please remove the duplicate IP address from the IP addresses list in the Advanced dialog box.
+23048 IP Protocols
+23049 IP Protocol:
+23050 The number you are trying to add is already in the list.  Please enter a different number.
+23051 In order to remove an item, you must select one item in the list.
+23054 TCP Ports
+23055 TCP Port:
+23056 UDP Ports
+23057 UDP Port:
   23058 TCP/IP filtering
   23059 TCP/IP filtering allows you to control the type of TCP/IP network traffic that reaches your Windows computer.
   23062 Metric

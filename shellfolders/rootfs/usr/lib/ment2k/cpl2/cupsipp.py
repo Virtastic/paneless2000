@@ -2,7 +2,7 @@
 
 python-cups does not send who is asking, so CUPS hides the names and owners of all documents from it. This asks as the
 logged-on user ("PeerCred": the kernel tells CUPS who holds the other end of the socket, no password is involved) and gets
-exactly what CUPS lets that user see. Changes are never made here: they go through printadmin.py.
+exactly what CUPS lets that user see. The one change made here is set_job: no command line tool can keep a document's own hours.
 """
 import http.client
 import pwd
@@ -12,7 +12,7 @@ import struct
 from urllib.parse import quote
 
 SOCKET = '/run/cups/cups.sock'
-GET_JOBS, GET_PRINTER, GET_JOB = 0x000A, 0x000B, 0x0009
+GET_JOBS, GET_PRINTER, GET_JOB, SET_JOB = 0x000A, 0x000B, 0x0009, 0x0014
 NOT_FOUND = 0x0406
 
 
@@ -133,13 +133,19 @@ def printer(queue, names=('printer-state', 'printer-state-reasons', 'printer-sta
 
 JOB = ('job-id', 'job-name', 'job-state', 'job-state-reasons', 'job-originating-user-name', 'job-k-octets', 'job-k-octets-processed',
        'job-impressions', 'job-impressions-completed', 'job-media-sheets-completed', 'time-at-creation', 'job-priority', 'job-hold-until',
-       'document-format', 'job-printer-state-message')
+       'document-format', 'job-printer-state-message', 'ment2k-only', 'ment2k-wait')
 
 
 def jobs(queue):
     """documents that are not finished, oldest first"""
     g = request(GET_JOBS, _printer_uri(queue), _attr(0x44, 'which-jobs', 'not-completed') + _wanted(JOB), 2)
     return sorted((j for j in g if j.get('job-id')), key=lambda j: j['job-id'][0])
+
+
+def set_job(job, **values):
+    """a document's own attributes; CUPS lets its owner and the administrators do it"""
+    target = _attr(0x45, 'printer-uri', 'ipp://localhost/') + _attr(0x21, 'job-id', job)
+    request(SET_JOB, target, b'\2' + b''.join(_attr(0x42, k, v) for k, v in values.items()), 2)
 
 
 def _get(path, timeout, **headers):

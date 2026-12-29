@@ -413,6 +413,14 @@ int21:
         je .make
         cmp ah, 44h
         je .drive
+        cmp ah, 4eh
+        je find
+        cmp ah, 4fh
+        je findn
+        cmp ax, 714eh
+        je lfind
+        cmp ax, 714fh
+        je lfindn
 .old:   jmp far [cs:old21]
 
 .drive: cmp al, 8                       ; which drives there are: not the one this file comes from, no disk drive that is none
@@ -530,6 +538,226 @@ int21:
         and byte [bp+6], 0feh
         pop bp
         iret
+
+; Names that begin with a dot are hidden files here: a search that does not ask for hidden files does not get them.
+; Short names do not show the dot, so the long one is asked for; the folder of a search is kept with its DTA.
+SLOTS   equ 6
+SLOT    equ 84                          ; DTA (0: none), folder of the search
+find:
+        test cl, 2
+        jnz .plain
+        pushf
+        call far [cs:old21]
+        jc fail
+        pushad
+        push ds
+        push es
+        push ds
+        pop es                          ; ES:DX the pattern
+        call slot                       ; CS:SI its place, or a new one
+        push si
+        add si, 4
+        mov di, dx
+        mov bx, dx                      ; BX behind the last \ or :
+        mov cx, SLOT-4-14
+.l:     mov al, [es:di]
+        inc di
+        or al, al
+        jz .end
+        cmp al, '\'
+        je .cut
+        cmp al, '/'
+        je .cut
+        cmp al, ':'
+        jne .n
+.cut:   mov bx, di
+.n:     loop .l
+        pop si
+        mov dword [cs:si], 0            ; too long: no filter
+        jmp .go
+.end:   mov di, dx
+.c:     cmp di, bx
+        jae .z
+        mov al, [es:di]
+        mov [cs:si], al
+        inc si
+        inc di
+        jmp .c
+.z:     mov byte [cs:si], 0
+        pop si
+.go:    pop es
+        pop ds
+        popad
+        jmp check
+.plain: pushad                          ; hidden ones too: a kept place of this DTA is over
+        push ds
+        push es
+        call slot
+        mov dword [cs:si], 0
+        pop es
+        pop ds
+        popad
+old_:   jmp far [cs:old21]
+findn:
+        pushf
+        call far [cs:old21]
+        jc fail
+check:                                  ; a file was found: is it a hidden one?
+        pushad
+        push ds
+        push es
+        call slot
+        jc .no
+        cmp byte [es:bx+1eh], '.'       ; the folder itself and the one above
+        je .no
+        test byte [es:bx+15h], 8
+        jnz .no
+        add si, 4
+        push cs
+        pop ds
+        mov di, fname
+.p:     lodsb
+        mov [di], al
+        inc di
+        or al, al
+        jnz .p
+        dec di
+        lea si, [bx+1eh]
+.s:     mov al, [es:si]
+        mov [di], al
+        inc si
+        inc di
+        or al, al
+        jnz .s
+        push cs
+        pop es
+        mov si, fname
+        mov di, lname
+        mov cx, 8002h                   ; the long one
+        mov ax, 7160h
+        stc
+        pushf
+        call far [cs:old21]
+        jc .no
+        mov si, lname
+        mov bx, si
+.b:     lodsb
+        cmp al, '\'
+        jne .b1
+        mov bx, si
+.b1:    or al, al
+        jnz .b
+        cmp byte [bx], '.'
+        jne .no
+        pop es
+        pop ds
+        popad
+        mov ah, 4fh
+        jmp findn
+.no:    pop es
+        pop ds
+        popad
+        sti
+        clc
+        retf 2
+fail:   sti
+        stc
+        retf 2
+
+slot:                                   ; CS:SI the place of the DTA of now, ES:BX the DTA; CF: there was none, it has one now
+        push eax
+        mov ah, 2fh
+        pushf
+        call far [cs:old21]
+        mov ax, es
+        shl eax, 16
+        mov ax, bx
+        mov si, slots
+.l:     cmp [cs:si], eax
+        je .o
+        add si, SLOT
+        cmp si, slots + SLOTS*SLOT
+        jb .l
+        mov si, [cs:slotn]              ; the oldest goes
+        add word [cs:slotn], SLOT
+        cmp word [cs:slotn], slots + SLOTS*SLOT
+        jb .k
+        mov word [cs:slotn], slots
+.k:     mov [cs:si], eax
+        mov byte [cs:si+4], 0
+        pop eax
+        stc
+        ret
+.o:     pop eax
+        clc
+        ret
+
+lfind:                                  ; the same with long names: ES:DI the answer, AX the search
+        mov [cs:lattr], cl              ; CX is part of the answer
+        pushf
+        call far [cs:old21]
+        jc fail
+        push bx
+        movzx bx, al
+        test byte [cs:lattr], 2
+        jnz .all
+        or ah, ah
+        jnz .all
+        bts [cs:lmask], bx
+        jmp .f
+.all:   btr [cs:lmask], bx
+        pop bx
+        jmp good
+.f:     mov bx, ax
+.n:     call dotted
+        jne .ok
+        mov ax, 714fh
+        pushf
+        call far [cs:old21]
+        jnc .n
+        mov ax, 71a1h                   ; only hidden ones: as if there were none
+        pushf
+        call far [cs:old21]
+        pop bx
+        mov ax, 2
+        jmp fail
+.ok:    mov ax, bx
+        pop bx
+good:   sti
+        clc
+        retf 2
+lfindn:
+        pushf
+        call far [cs:old21]
+        jc fail
+        or bh, bh
+        jnz good
+        push bx
+        bt [cs:lmask], bx
+        pop bx
+        jnc good
+        call dotted
+        jne good
+        mov ax, 714fh
+        jmp lfindn
+dotted:                                 ; ZF: the name in the answer ES:DI begins with a dot and is not . or ..
+        cmp byte [es:di+2ch], '.'
+        jne .o
+        cmp byte [es:di+2dh], 0
+        je .n
+        cmp word [es:di+2dh], '.'
+        je .n
+        cmp ax, ax
+        ret
+.n:     or sp, sp
+.o:     ret
+
+slotn   dw slots
+slots   times SLOTS*SLOT db 0
+lmask   times 32 db 0
+lattr   db 0
+fname   times SLOT+14 db 0
+lname   times 270 db 0
 
 ; CX characters at DS:DX to handle BX, in pieces of at most one line each
 pieces:

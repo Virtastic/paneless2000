@@ -1,0 +1,3 @@
+# My Network Places opens at once: GVfs would wait up to 10 seconds for the search for newer Windows computers. ment2k-tray adds them when they are found
+[org.gnome.system.wsdd]
+display-mode='disabled'

@@ -336,14 +336,29 @@ def show(app, what):
 
 
 # ------------------------------------------------------------------------------------------ connecting (a password may be needed)
+def join(parent, *a, **k):
+    """netdrive.mount; this program has no window of its own, so its windows are brought to the middle and to the front as box() does"""
+    import netdrive
+
+    class Connecting(netdrive.Connecting):
+        def __init__(self, *b):
+            super().__init__(*b)
+            self.set_position(Gtk.WindowPosition.CENTER)
+            front(self)
+    old, netdrive.Connecting = netdrive.Connecting, Connecting if parent is None else netdrive.Connecting
+    try:
+        return netdrive.mount(parent, *a, **k)
+    finally:
+        netdrive.Connecting = old
+
+
 def connect(app, share, parent=lambda: None):
     """from a thread: ask the user as Explorer does. '' = connected, None = cancelled, else the reason"""
     done, out = threading.Event(), []
 
     def ask():
         try:
-            import netdrive
-            out.append(netdrive.mount(parent(), share.uri, share.user or None, title=s(45)))
+            out.append(join(parent(), share.uri, share.user or None, title=s(45)))
         except Exception as e:
             out.append(str(e))
         done.set()
@@ -499,6 +514,13 @@ def toggle(app, uris):
             if live and shares[key] != policy.of(u) and net.answers(u, 1, 1):
                 shares[key] = policy.of(u)
                 live.s.set(policy=shares[key])
+        if not live and not net.mounted(u):                       # nobody has opened this share yet: connect as Open does, with its password window
+            no = join(None, 'smb://%s/%s' % (x[0], GLib.uri_escape_string(x[1], None, True)), title=s(45))
+            if no == '':
+                return
+            if no:
+                msgbox(None, s(45), s(96, os.path.basename(rel) or x[1], text_of(u), no), 'dialog-error')
+                return
         try:
             info = Gio.File.new_for_uri(u).query_info('standard::type', 0, None) if not live else None
             kinds[u] = info.get_file_type() == Gio.FileType.DIRECTORY if info else os.path.isdir(netpath.path_of(u))

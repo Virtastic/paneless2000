@@ -1,0 +1,8 @@
+DIALOG 0,0 252x218 style=40c80040 title='General' font=MS Shell Dlg 8
+  BUTTON             id=1030     7,  46  154x10   style=50012403 ex=00000000 '&Use default gateway on remote network'
+  BUTTON             id=1034     7,  68  238x31   style=50000007 ex=00000000 'PPP link'
+  BUTTON             id=1035     7,  68  238x61   style=50000007 ex=00000000 'SLIP link'
+  BUTTON             id=1031    17,  80  138x10   style=50012403 ex=00000000 'U&se IP header compression'
+  STATIC             id=1033    17, 109   40x8    style=50020000 ex=00000000 '&Frame size:'
+  COMBOBOX           id=1032    65, 107   60x60   style=50210103 ex=00000000 ''
+  STATIC             id=1036     7,   7  216x35   style=50020000 ex=00000000 'This checkbox only applies when you are connected to a local network and a dial-up network simultaneously.  When checked, data that cannot be sent on the local network is forwarded to the dial-up network.'

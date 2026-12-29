@@ -648,12 +648,12 @@ class AddPrinterWizard(Wizard):
                 message(self, 'A test page is now being sent to the printer. Depending on the speed of your printer, it may take a '
                               'minute or two before the page is printed.', title=v['name'])
             if v['shared']:
-                share_server(self)
+                share_server(self, pa.queue_name(v['name']))
             self.destroy()
         self.work(run, done)
 
 
-def share_server(parent):
+def share_server(parent, queue):
     """A shared printer is only visible to others when this computer shares printers at all. Ask first: it opens the print
     service to the local network."""
     if pa.sharing_on() is True:
@@ -665,6 +665,6 @@ def share_server(parent):
     yes = d.run() == Gtk.ResponseType.YES
     d.destroy()
     if yes:
-        err = pa.turn_sharing_on()
+        err = pa.turn_sharing_on((queue,))
         if err:
             message(parent, 'Printer sharing could not be turned on.\n\n' + err, Gtk.MessageType.ERROR)

@@ -1,0 +1,10 @@
+[Unit]
+Description=Printer Hours (changes of printers and documents)
+StartLimitIntervalSec=0
+
+[Path]
+PathChanged=/etc/cups/printers.conf
+PathChanged=/var/spool/cups
+
+[Install]
+WantedBy=multi-user.target

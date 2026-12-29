@@ -87,10 +87,10 @@ def helper(jobs, parent=None):
         loop.quit()
     p.communicate_utf8_async(json.dumps({'do': 'many', 'jobs': jobs}), None, done)
     if parent is not None:
-        parent.set_sensitive(False)
+        parent.get_child().set_sensitive(False)          # not the window itself: a modal one would lose its hold on the keyboard and the mouse
     loop.run()
     if parent is not None:
-        parent.set_sensitive(True)
+        parent.get_child().set_sensitive(True)
     rc, out, err = got[0]
     return rc, out if rc == 0 else err.strip()
 

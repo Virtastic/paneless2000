@@ -1,0 +1,182 @@
+#!/usr/bin/python3 -I
+"""Root part of a network adapter's Advanced page. The window runs it through pkexec (org.ment2k.adapter.helper: asks for the password every
+time) with one request as JSON on standard input: {"card": "enp0s2", "set": {"speed": "100baseT/Full", "wake": "on" ...}}. Keys and values are
+those of adapter.py, and only what the driver reports for this card is taken.
+
+"add CARD" (udev, whenever a card appears, so at every start): what was kept for this card is set again. "off" (the update that brought it is
+being removed): the kept settings go; the driver starts with its own the next time.
+
+/etc/ment2k/adapter.json keeps only what was changed, with the card's own address: another card under the same name gets nothing."""
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+
+sys.path.append('/usr/local/lib/ment2k/admintools')
+import adapter                                                   # noqa: E402
+
+DIR, LIST, NM = '/etc/ment2k', '/etc/ment2k/adapter.json', '/etc/NetworkManager/conf.d/zz-ment2k-adapter.conf'
+
+
+def die(text, code=1):
+    sys.stderr.write(text + '\n')
+    sys.exit(code)
+
+
+def run(*a):
+    """'' or what went wrong"""
+    r = subprocess.run(a, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30, env={'PATH': '/usr/sbin:/usr/bin', 'LC_ALL': 'C'})
+    return '' if r.returncode == 0 else (r.stderr or r.stdout).strip() or 'The driver refused it.'
+
+
+def address(card):
+    m = re.search(r'([0-9a-f]{2}(:[0-9a-f]{2}){5})', adapter.ask('ethtool', '-P', card), re.I)
+    return m.group(1).lower() if m else ''
+
+
+def phy(card):
+    with open('/sys/class/net/%s/phy80211/name' % card) as f:
+        return f.read().strip()
+
+
+def wake_now(card):
+    """on, off, or None: this card cannot wake the computer"""
+    if adapter.wireless(card):
+        if 'wake up on magic packet' not in adapter.ask('iw', 'phy', phy(card), 'info'):
+            return None
+        return 'on' if 'magic packet' in adapter.ask('iw', 'phy', phy(card), 'wowlan', 'show') else 'off'
+    t = adapter.ask('ethtool', card)
+    can, now = re.search(r'Supports Wake-on: (\w+)', t), re.search(r'^\s*Wake-on: (\w+)', t, re.M)
+    return ('on' if now and 'g' in now.group(1) else 'off') if can and 'g' in can.group(1) else None
+
+
+def note(card):
+    """what only root can ask"""
+    os.makedirs(adapter.STATE, 0o755, exist_ok=True)
+    p = '%s/%s.json' % (adapter.STATE, card)
+    with open(p + '.new', 'w') as f:
+        json.dump({'wake': wake_now(card)}, f)
+    os.replace(p + '.new', p)
+
+
+def put(card, key, v):
+    if key == 'speed':
+        if v == 'auto':
+            return run('ethtool', '-s', card, 'autoneg', 'on')
+        n, duplex = re.match(r'(\d+)baseT/(\w+)', v).groups()
+        if int(n) >= 1000:                                       # from a gigabit on both sides always have to agree
+            return run('ethtool', '-s', card, 'autoneg', 'on', 'advertise', hex(adapter.MODES[v]))
+        return run('ethtool', '-s', card, 'speed', n, 'duplex', duplex.lower(), 'autoneg', 'off')
+    if key in ('rx', 'tx', 'tso'):
+        return run('ethtool', '-K', card, key, v)
+    if key == 'flow':
+        rx, tx = v.split('-')
+        return run('ethtool', '-A', card, 'rx', rx, 'tx', tx)
+    if key == 'eee':
+        return run('ethtool', '--set-eee', card, 'eee', v)
+    if key in ('rxbuf', 'txbuf'):
+        return run('ethtool', '-G', card, key[:2], v)
+    if key == 'save':
+        return run('iw', 'dev', card, 'set', 'power_save', v)
+    if key == 'wake':
+        if adapter.wireless(card):
+            return run('iw', 'phy', phy(card), 'wowlan', *(('enable', 'magic-packet') if v == 'on' else ('disable',)))
+        return run('ethtool', '-s', card, 'wol', 'g' if v == 'on' else 'd')
+    return 'Unknown property.'
+
+
+def load():
+    try:
+        with open(LIST) as f:
+            d = json.load(f)
+        return {c: v for c, v in d.items() if adapter.CARD.fullmatch(c) and isinstance(v, dict) and isinstance(v.get('set'), dict)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def write(path, text):
+    fd = os.open(path + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, 'w') as f:
+        os.fchmod(f.fileno(), 0o644)
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(path + '.new', path)
+
+
+def manager(d):
+    """NetworkManager sets the power saving of Wi-Fi itself at every connection: it has to know"""
+    t = ''.join('[connection-ment2k-%s]\nmatch-device=interface-name:=%s\nwifi.powersave=%d\n\n' % (c, c, 3 if v['set']['save'] == 'on' else 2)
+                for c, v in sorted(d.items()) if v['set'].get('save') in ('on', 'off'))
+    old = open(NM).read() if os.path.exists(NM) else ''
+    if t == old:
+        return
+    if t:
+        write(NM, t)
+    else:
+        os.unlink(NM)
+    run('nmcli', 'general', 'reload', 'conf')
+
+
+def main():
+    if os.geteuid() != 0:
+        die('usage: pkexec %s < request' % sys.argv[0], 2)
+    os.umask(0o022)
+    os.makedirs(DIR, 0o755, exist_ok=True)
+    lock = os.open(DIR, os.O_RDONLY)
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    a = sys.argv[1:]
+    if a == ['off']:
+        manager({})
+        if os.path.exists(LIST):
+            os.unlink(LIST)
+        return
+    if len(a) == 2 and a[0] == 'add':
+        card = a[1]
+        if not adapter.device(card):                             # lo, VPN and the like
+            return
+        note(card)
+        mine = load().get(card)
+        if mine and mine.get('mac') == address(card):
+            have = {p.key: p for p in adapter.read(card)}
+            for k, v in mine['set'].items():
+                if k in have and have[k].right(v) and have[k].value != v:
+                    e = put(card, k, v)
+                    e and sys.stderr.write('%s %s=%s: %s\n' % (card, k, v, e))
+            note(card)
+        return
+    if a:
+        die('Unknown request.', 2)
+    try:
+        r = json.loads(sys.stdin.read(10000))
+        card, new = r['card'], dict(r['set'])
+    except (ValueError, KeyError, TypeError):
+        die('The request cannot be read.', 2)
+    if not isinstance(card, str) or not adapter.device(card):
+        die('The network adapter is not there any more.')
+    note(card)
+    have = {p.key: p for p in adapter.read(card)}
+    if not new or any(k not in have or not have[k].right(v) for k, v in new.items()):
+        die('The network adapter does not have this setting.', 2)
+    done = []
+    for k, v in new.items():
+        if have[k].value == v:
+            continue
+        e = put(card, k, v)
+        if e:                                                    # all of it or nothing
+            for k2 in reversed(done):
+                put(card, k2, have[k2].value)
+            note(card)
+            die('The driver did not accept the new value of "%s".' % have[k].label)
+        done.append(k)
+    note(card)
+    d, mac = load(), address(card)
+    mine = d.get(card) if d.get(card, {}).get('mac') == mac else None
+    d[card] = {'mac': mac, 'set': dict((mine or {}).get('set', {}), **new)}
+    write(LIST, json.dumps(d, indent=1) + '\n')
+    manager(d)
+
+
+main()

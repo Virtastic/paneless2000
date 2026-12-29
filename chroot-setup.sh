@@ -867,6 +867,7 @@ PKG22=(
   mdbtools python3-numpy                              # round 24, shell: .mdb files (ment2k-foreign), .xcf pictures (foreign/xcf.py)
   unixodbc odbcinst tdsodbc odbc-mdbtools libsqliteodbc # round 24, consoles: Data Sources (ODBC) with drivers for SQL Server, Access and SQLite; no service
   dosbox-x                                            # round 26, dosbox: the MS-DOS machine behind wine/dosrun.py; dosview.so there is made for this version
+  wsdd                                                # round 26, print: this computer in the network folder of newer Windows; no service of its own, ment2k-wsdd.service only runs while folders are shared
   fcitx5-table-cangjie3 fcitx5-table-quick3 fcitx5-table-zhengma fcitx5-table-array30-large fcitx5-module-fullwidth fcitx5-module-chttrans
 )
 for p in "${PKG22[@]}"; do apt-get "${APT[@]}" install -y -qq --no-install-recommends "$p" >/dev/null || echo "  !! round22: package $p missing"; done
@@ -876,7 +877,11 @@ sh "$S/updatesafe/rootfs/usr/lib/ment2k/reapply.d/35-efs-quota" apply || [ $? = 
 sh /usr/lib/ment2k/reapply.d/33-domain apply || [ $? = 10 ]
 sh "$S/updatesafe/rootfs/usr/lib/ment2k/reapply.d/37-vpn-services" apply || [ $? = 10 ]
 sh "$S/updatesafe/rootfs/usr/lib/ment2k/reapply.d/38-odbc" apply || [ $? = 10 ]                 # the drivers under the names Windows programs ask for
-for u in winbind xl2tpd strongswan-starter ment2k-ras ment2k-messenger ment2k-audit; do ! systemctl is-enabled -q $u.service 2>/dev/null || echo "  !! round22: $u would start by itself"; done
+# round 26, print: the hours of printers, TCP/IP filtering and the Advanced page of network cards. The units do nothing until somebody sets something
+chown root:root /usr/local/libexec/ment2k-{print,tcpfilter,adapter}-helper /usr/local/libexec/ment2k-{printhours,wsdd} /usr/share/polkit-1/actions/org.ment2k.{print,tcpfilter,adapter}.policy /usr/lib/NetworkManager/dispatcher.d/90-ment2k-wsdd
+chmod 755 /usr/local/libexec/ment2k-{print,tcpfilter,adapter}-helper /usr/local/libexec/ment2k-{printhours,wsdd} /usr/lib/NetworkManager/dispatcher.d/90-ment2k-wsdd
+systemctl enable ment2k-tcpfilter.service ment2k-printhours.service ment2k-printhours.path >/dev/null 2>&1 || echo "  !! round26: print: units not enabled"
+for u in winbind xl2tpd strongswan-starter ment2k-ras ment2k-messenger ment2k-audit ment2k-wsdd; do ! systemctl is-enabled -q $u.service 2>/dev/null || echo "  !! round22: $u would start by itself"; done
 if grep -rnE '^[^#]*(winbind|pwquality|faillock|pwhistory|pam_fscrypt)' /etc/pam.d; then echo "  !! round22: rules for passwords or a domain are on in a fresh system"; fi
 
 log "syserr: Windows 2000's words for the system's own errors (\"Access is denied.\"), viewer title, console greeting"

@@ -43,6 +43,7 @@ CACHE = ('manual', 'documents', 'programs', 'disable')
 CARDS = '/etc/systemd/system/smbd.service.d/50-ment2k-cards.conf'
 RIGHTS = {'full': 'FULL', 'change': 'CHANGE', 'read': 'READ'}
 SIGN = {'sign-client': 'client signing', 'sign-server': 'server signing'}
+WSDD = '/usr/local/libexec/ment2k-wsdd'
 CARD = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,14}')
 REMOTE = {'shutdown script': "/usr/local/libexec/ment2k-remote-shutdown start '%t' '%r' '%f' '%U'", 'abort shutdown script': '/usr/local/libexec/ment2k-remote-shutdown abort'}
 TAKEN = ('global', 'homes', 'printers', 'ipc$', 'admin$', 'print$')
@@ -153,8 +154,16 @@ def service(d):
     if wanted(d):
         run(['systemctl', 'enable', '--quiet', 'smbd.service'])
         run(['systemctl', 'reload-or-restart', 'smbd.service'])
+        seen(bool(d['shares']))
     else:
+        seen(False)
         run(['systemctl', 'disable', '--quiet', '--now', 'smbd.service'])
+
+
+def seen(on):
+    """newer Windows computers find this one in their network folder, only while it shares folders"""
+    if os.path.exists(WSDD):
+        run([WSDD, 'on' if on else 'off'], must=False)
 
 
 def save(d):

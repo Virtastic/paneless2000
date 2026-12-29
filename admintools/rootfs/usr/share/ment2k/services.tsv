@@ -312,3 +312,6 @@ quota	Disk Quota Check	QuotaCheck	Turns on disk quotas that another program has 
 quotarpc	Network Disk Quota	QuotaRpc	Tells other computers how much space a user has left on a shared drive.
 ment2k-audit	Auditing of Files and Folders	AuditFiles	Records who opens files and folders that have auditing entries in the Security Log. Runs only while there are such entries.
 ment2k-messenger	Messenger	Messenger	Sends and receives messages transmitted by administrators or by the Alerter service.
+ment2k-tcpfilter	TCP/IP Filtering	TcpipFilter	Puts the TCP/IP filtering of the network connections into effect at every start. Runs only while there is something to filter.
+ment2k-printhours	Printer Hours	PrintHours	Starts and stops printers at the hours set on their Advanced page, and prints documents that wait for their time.
+ment2k-wsdd	Network Announcement	NetAnnounce	Shows this computer in the network folder of newer Windows computers. Runs only while folders are shared.

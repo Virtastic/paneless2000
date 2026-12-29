@@ -251,9 +251,9 @@ class Settings(Sheet):
         except GLib.Error as e:
             message(self, e.message, Gtk.MessageType.ERROR, TITLE)
             return False
-        self.set_sensitive(False)
+        self.get_child().set_sensitive(False)
         loop.run()
-        self.set_sensitive(True)
+        self.get_child().set_sensitive(True)
         rc, err = got[0]
         if rc and rc not in (126, 127):                              # those two: the question was closed
             message(self, err.strip() or 'The settings could not be put into effect.', Gtk.MessageType.ERROR, TITLE)

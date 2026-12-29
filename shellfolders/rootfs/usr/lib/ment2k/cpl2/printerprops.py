@@ -3,12 +3,15 @@ Layout: refs/digi-addprinter-9-properties.jpg, epson-prop-sharing.gif, epson-pro
 reskit-tcpip-port-config.gif. What CUPS cannot do is grey. Preferences are the user's own (lpoptions), the rest is the printer's
 (lpadmin: CUPS asks for authorisation when it wants it)."""
 import re
+import os
 import threading
 
 from cplbase import Gtk, Gdk, GLib, Pango, Sheet, icon, message, sunken, pick_tab, log
 import cairo
 import cupsinfo
+import cupsipp
 import printadmin as pa
+import printhours
 from hdwwiz import text
 from w2kdlg import Etched, GroupBox, UpDown, fit_sheet, add_page
 from wizard97 import FixedPage, PPage, PDialog, px, radio, sized
@@ -97,6 +100,8 @@ class QSheet(Sheet):
 
     def on_apply(self):
         err = self.save()
+        if err is None:                                         # the password question was closed: everything stays as it was typed
+            return False
         if err:
             message(self, 'Printer settings could not be saved. %s' % err, Gtk.MessageType.ERROR)
             return False
@@ -391,6 +396,8 @@ class NewDriver(PDialog):
 
 
 class PrinterProperties(QSheet):
+    acl_new = False
+
     def __init__(self, queue, tab=None):
         self.q, self.name = queue, queue.replace('_', ' ')
         self.attr = pa.attributes(queue, True)
@@ -399,7 +406,7 @@ class PrinterProperties(QSheet):
         self.model = self.attr.get('printer-make-and-model', '')
         self.uri = self.attr.get('device-uri', '')
         self.todo_model = None
-        for f in (self.general, self.sharing, self.ports, self.advanced, self.device):
+        for f in (self.general, self.sharing, self.ports, self.advanced, self.security, self.device):
             f()
         self.alive = True
         self.connect('destroy', lambda *_: setattr(self, 'alive', False))
@@ -463,7 +470,7 @@ class PrinterProperties(QSheet):
     # ---- Sharing
     def sharing(self):
         p = self.new_page('Sharing'); self.top(p)
-        shared = self.attr.get('printer-is-shared') == 'true'
+        shared = self.attr.get('printer-is-shared') == 'true' and bool(pa.sharing_on())       # CUPS marks every new queue as shared
         self.nosh = p.at(radio('N_ot shared'), 14, 68); self.shar = p.at(radio('_Shared as:', self.nosh), 14, 91)
         e = p.at(Gtk.Entry(text=self.q, editable=False), 110, 90, 256, 21)          # other computers see the queue name
         e.get_style_context().add_class('ment2k-cpl2-readonly')
@@ -572,8 +579,21 @@ class PrinterProperties(QSheet):
     # ---- Advanced
     def advanced(self):
         p = self.new_page('Advanced')
-        a = off(p.at(radio('A_lways available'), 14, 13)); b = off(p.at(radio('Availa_ble from', a), 14, 34))
-        off(p.at(Gtk.Entry(text='12:00 AM'), 124, 32, 90, 21)); p.at(off(text('To')), 233, 36); off(p.at(Gtk.Entry(text='12:00 AM'), 262, 32, 90, 21))
+        from taskui import TimeField
+        r = self.hours = printhours.parse(self.attr.get('ment2k-hours') or self.attr.get('ment2k-hours-default'))
+        a = p.at(radio('A_lways available'), 14, 13); b = self.timed = p.at(radio('Availa_ble from', a), 14, 34)
+        self.start, self.end = (TimeField(90, printhours.hhmm(m)) for m in r or (0, 0))
+        p.at(self.start, 124, 32); to = p.at(text('To'), 233, 36); p.at(self.end, 262, 32)
+        b.set_active(r is not None)
+
+        def hours(*_):
+            for w in (self.start, to, self.end):
+                w.set_sensitive(b.get_active())
+        b.connect('toggled', hours); b.connect('toggled', self.changed); hours()
+        self.start.cb = self.end.cb = self.changed
+        if not os.path.exists('/usr/local/libexec/ment2k-printhours'):
+            for w in (a, b, self.start, to, self.end):
+                off(w)
         l = Gtk.Label.new_with_mnemonic('Pr_iority:'); p.at(l, 14, 67)
         self.prio = p.at(Gtk.Entry(max_length=2), 124, 63, 44, 21); l.set_mnemonic_widget(self.prio)
         v = self.attr.get('job-priority') or self.attr.get('job-priority-default') or '50'
@@ -635,6 +655,33 @@ class PrinterProperties(QSheet):
                 self.sheets = v + ',' + (self.sheets.split(',') + ['none'])[1]
                 self.changed()
 
+    # ---- Security
+    def security(self):
+        import printsec
+        self.acl = None
+        try:
+            self.rights = printsec.State(self.q)
+        except (cupsipp.IppError, cupsipp.Unreachable):
+            return
+        self.acl = printsec.SecurityPage(self.rights, self.acl_changed)
+        add_page(self, self.acl, 'Security')
+
+    def acl_changed(self):
+        self.acl_new = True
+        self.changed()
+
+    def save_security(self):
+        """-> error text, '' = done, None = nothing was changed and nothing is to be said"""
+        import printsec
+        new = self.acl.wanted()
+        if new is None:
+            printsec.refuse(self)
+            return None
+        err = wait(self, lambda: printsec.save(self.q, self.rights, new))
+        if err == '':
+            self.rights, self.acl_new = printsec.State(self.q), False
+        return err
+
     # ---- Device Settings
     def device(self):
         p = self.new_page('Device Settings')
@@ -678,11 +725,24 @@ class PrinterProperties(QSheet):
                 args += ['-o', '%s=%s' % (k, v)]
         if self.todo_model:
             args += list(self.todo_model)
+        hours = (printhours.minute(self.start.get()), printhours.minute(self.end.get())) if self.timed.get_active() else None
+        hours = hours if hours and hours[0] != hours[1] else None
+        if hours != self.hours:
+            args += ['-o', 'ment2k-hours-default=' + (printhours.text(hours) if hours else '')]
+        if self.acl_new:                                        # first: when its password question is closed nothing at all was changed
+            err = self.save_security()
+            if err != '':
+                return err
         if not args:
             return ''
         err = wait(self, lambda: pa.set_printer(q, args))
         if err:
             return err
+        if hours != self.hours:
+            self.hours = hours
+            err = wait(self, lambda: pa.set_hours(q))
+            if err:
+                return err
         new_share = share and not self.was_shared
         self.attr.update({'printer-location': loc, 'printer-info': com or self.name})
         self.was_shared, self.uri, self.old_prio, self.old_sheets, self.todo_model = share, uri, pr, self.sheets, None
@@ -690,7 +750,10 @@ class PrinterProperties(QSheet):
             self.opt[k].value = v
         self.lmodel.set_text(self.drv.get_active_text() or '')
         if new_share:
-            share_server(self)
+            share_server(self, q)
+            self.was_shared = bool(pa.sharing_on())
+            if not self.was_shared:                             # the answer was No: nobody sees the printer
+                self.nosh.set_active(True)
         return ''
 
 

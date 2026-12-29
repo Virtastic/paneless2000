@@ -1,0 +1,11 @@
+DIALOG 0,0 252x218 style=50c80040 title='Advanced' font=MS Shell Dlg 8
+  STATIC             id=1110     7,   7  218x24   style=50020000 ex=00000000 'The following properties are available for this network adapter. Click the property you want to change on the left, and then select its value on the right.'
+  STATIC             id=65535    7,  37   60x8    style=50020000 ex=00000000 '&Property:'
+  LISTBOX            id=1101     7,  48  124x124  style=50a10003 ex=00000000 ''
+  STATIC             id=1112   151,  37   60x8    style=50020000 ex=00000000 '&Value:'
+  EDIT               id=1102   153,  48   92x14   style=50810080 ex=00000000 ''
+  msctls_updown32    id=1104   232,  48   12x12   style=508000b6 ex=00000000 ''
+  COMBOBOX           id=1103   153,  48   92x64   style=50210103 ex=00000000 ''
+  BUTTON             id=1105   141,  50    8x10   style=50020404 ex=00000000 ''
+  BUTTON             id=1106   141,  68  103x10   style=50000404 ex=00000000 '&Not Present'
+  STATIC             id=1111   153,  50   92x11   style=50020000 ex=00000000 'Present'
