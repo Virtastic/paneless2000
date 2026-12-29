@@ -459,8 +459,8 @@ def write_log(rep, kind='Backup'):
     for p, isdir in rep.get('names') or ():
         lines.append('Folder %s' % shown(p) if isdir else '    ' + os.path.basename(p))
     for s in rep.get('skipped', []):
-        path, _sep, why = s.partition(' (')
-        lines.append('Warning: %s was skipped.' % (shown(path) + _sep + why))
+        name, _sep, why = s.partition(' (')        # never "path": that is where this report is written
+        lines.append('Warning: %s was skipped.' % (shown(name) + _sep + why))
     for s in rep.get('existing', [])[:200]:
         lines.append('File "%s" already exists and was not replaced.' % shown(s))
     v = rep.get('verify')
