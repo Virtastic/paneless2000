@@ -89,19 +89,22 @@ async function human(token, ip, env) {
   } catch { return false; }
 }
 
-async function opens(link) {
+// "" when the link opens, otherwise the storage's own reason, such as AccessDenied.
+async function refusal(link) {
   try {
-    const r = await fetch(link, { headers: { Range: "bytes=0-0" }, signal: AbortSignal.timeout(10000) });
-    await r.body?.cancel();
-    return r.status === 206;
-  } catch { return false; }
+    const r = await fetch(link, { headers: { Range: "bytes=0-0" }, cache: "no-store", signal: AbortSignal.timeout(10000) });
+    if (r.status === 206 || r.status === 200) { await r.body?.cancel(); return ""; }
+    if (r.status < 400) { await r.body?.cancel(); return `HTTP ${r.status}`; }
+    return `HTTP ${r.status} ${/<Code>(\w{1,60})<\/Code>/.exec(await r.text())?.[1] || ""}`.trim();
+  } catch { return "no answer"; }
 }
 
 async function fromKey(id, env) {
-  if (!env.S3_ACCESS_KEY || !env.S3_SECRET_KEY) return "";
+  if (!env.S3_ACCESS_KEY || !env.S3_SECRET_KEY) return { link: "", why: "missing" };
   const link = await sign({ host: env.S3_HOST, region: env.S3_REGION, key: FILES[id].key,
     id: env.S3_ACCESS_KEY.trim(), secret: env.S3_SECRET_KEY.trim(), seconds: LINK_SECONDS, now: new Date() });
-  return (await opens(link)) ? link : "";
+  const why = await refusal(link);
+  return why ? { link: "", why: `no access (${why})` } : { link, why: "works" };
 }
 
 const handler = {
@@ -118,8 +121,7 @@ const handler = {
     if (!success) return message("Too many tries. Please wait a minute.", 429, { "Retry-After": "60" });
     if (status) {
       if (post) return message("Not allowed.", 405, { Allow: "GET, HEAD" });
-      const key = !env.S3_ACCESS_KEY || !env.S3_SECRET_KEY ? "missing" : (await fromKey("iso", env)) ? "works" : "no access";
-      return new Response(`storage key: ${key}\n`, { headers: { ...HEADERS, "Content-Type": "text/plain" } });
+      return new Response(`storage key: ${(await fromKey("iso", env)).why}\n`, { headers: { ...HEADERS, "Content-Type": "text/plain" } });
     }
     if (!post) return form(env);
 
@@ -129,7 +131,7 @@ const handler = {
     const id = data.get("file");
     if (typeof id !== "string" || !Object.hasOwn(FILES, id)) return message("There is no such file.", 400);
     if (!(await human(data.get("cf-turnstile-response"), ip, env))) return message("The check did not pass. Please try again.", 403);
-    let link = await fromKey(id, env);
+    let { link } = await fromKey(id, env);
     // No storage key, or one without access: the link signed in advance (LINK_ISO, LINK_UPDATE, good until LINKS_END).
     if (!link && Date.now() < Date.parse(env.LINKS_END)) link = env["LINK_" + id.toUpperCase()] || "";
     if (!link) return message("Downloads are switched off at the moment. Please come back later.", 503);
