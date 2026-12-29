@@ -97,17 +97,30 @@ async function opens(link) {
   } catch { return false; }
 }
 
+async function fromKey(id, env) {
+  if (!env.S3_ACCESS_KEY || !env.S3_SECRET_KEY) return "";
+  const link = await sign({ host: env.S3_HOST, region: env.S3_REGION, key: FILES[id].key,
+    id: env.S3_ACCESS_KEY.trim(), secret: env.S3_SECRET_KEY.trim(), seconds: LINK_SECONDS, now: new Date() });
+  return (await opens(link)) ? link : "";
+}
+
 const handler = {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
     if (url.pathname === "/" || url.pathname === PAGE + "/") return new Response(null, { status: 302, headers: { Location: PAGE } });
-    if (url.pathname !== PAGE) return message("There is no such page.", 404);
+    const status = url.pathname === PAGE + "/status";
+    if (url.pathname !== PAGE && !status) return message("There is no such page.", 404);
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const post = request.method === "POST";
     if (!post && request.method !== "GET" && request.method !== "HEAD") return message("Not allowed.", 405, { Allow: "GET, HEAD, POST" });
     const { success } = await (post ? env.POST_LIMIT : env.VIEW_LIMIT).limit({ key: ip });
     if (!success) return message("Too many tries. Please wait a minute.", 429, { "Retry-After": "60" });
+    if (status) {
+      if (post) return message("Not allowed.", 405, { Allow: "GET, HEAD" });
+      const key = !env.S3_ACCESS_KEY || !env.S3_SECRET_KEY ? "missing" : (await fromKey("iso", env)) ? "works" : "no access";
+      return new Response(`storage key: ${key}\n`, { headers: { ...HEADERS, "Content-Type": "text/plain" } });
+    }
     if (!post) return form(env);
 
     if (Number(request.headers.get("Content-Length") || 0) > 8192) return message("Not allowed.", 413);
@@ -116,12 +129,7 @@ const handler = {
     const id = data.get("file");
     if (typeof id !== "string" || !Object.hasOwn(FILES, id)) return message("There is no such file.", 400);
     if (!(await human(data.get("cf-turnstile-response"), ip, env))) return message("The check did not pass. Please try again.", 403);
-    let link = "";
-    if (env.S3_ACCESS_KEY && env.S3_SECRET_KEY) {
-      const signed = await sign({ host: env.S3_HOST, region: env.S3_REGION, key: FILES[id].key,
-        id: env.S3_ACCESS_KEY.trim(), secret: env.S3_SECRET_KEY.trim(), seconds: LINK_SECONDS, now: new Date() });
-      if (await opens(signed)) link = signed;
-    }
+    let link = await fromKey(id, env);
     // No storage key, or one without access: the link signed in advance (LINK_ISO, LINK_UPDATE, good until LINKS_END).
     if (!link && Date.now() < Date.parse(env.LINKS_END)) link = env["LINK_" + id.toUpperCase()] || "";
     if (!link) return message("Downloads are switched off at the moment. Please come back later.", 503);
