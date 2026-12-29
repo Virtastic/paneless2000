@@ -16,7 +16,7 @@
 #   CHECK(key, title, do, expect, fail, undo)   one hardware check
 
 ISO = "windows-2000-pixelbook-amd64.iso"
-BUILD = "211702e8"           # first 8 characters of the checksum of the build described here
+BUILD = "7353e7a1"           # first 8 characters of the checksum of the build described here
 UPDATED = "27 December 2026"
 
 
@@ -654,12 +654,13 @@ section("7", "limits", "Limits", "Differences and untested parts", [
     UL([
         "**Office:** the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. A grey setting or command is one "
         "that LibreOffice does not have. A few windows are still LibreOffice's: Compare and Merge Documents, comments, and Accept or Reject Changes in Excel. Help > What's This? is grey.",
-        "**Outlook Express:** invitations to meetings are shown, but have no Accept and Decline buttons.",
         "**Colour schemes:** all of Windows 2000's schemes are there and can be changed. Internet Explorer, Outlook Express, Word, Excel and PowerPoint follow after you start them again.",
         "**Sharing folders:** checked between test computers only, not with a real Windows PC. Nothing is shared until you share something.",
         "**Log off and shut down:** Notepad and similar programs ask before unsaved text is lost. Not every program does, so save your work first.",
         "**Try-out from the stick:** the first Windows program or `.bat` file needs about 1.3 GB of memory. Install first if you want to use those.",
         "**Internet Explorer:** plain text boxes, buttons and lists on web pages look like Windows 2000, check boxes and sliders too. Date fields still have a modern look.",
+        "**Backup:** in releases 6 to 22 the report of a backup could overwrite one of your own files. Make backups with release 23 or newer.",
+        "**MS-DOS programs:** small programs were tested, large old games were not.",
         "**Drive C:** shows EXT4 as its file system, because that is what it is.",
         "**Second monitor:** the page for several monitors and the choice of sound output were checked in test computers only, not with a real monitor.",
         "**Company networks:** wireless networks with user names or certificates (802.1X) were checked with a test access point only. "
@@ -724,20 +725,20 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
     H3("Windows Update", "updates"),
     P("**Start > Windows Update** shows the real updates of Xubuntu and installs them. The Windows 2000 look is put back by itself after every update."),
     H3("A newer version of this Windows 2000, without installing again", "rollup"),
-    P("Improvements come as one file, for example `Windows2000-Update-22.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
+    P("Improvements come as one file, for example `Windows2000-Update-23.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
       "settings stay, and you don't need the USB stick."),
     P("Update 8 also takes off Discord and the Snap packages that nothing here uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. "
       "The other small programs that are missing from the new image stay on your computer until you remove them in Add/Remove Programs."),
     STEPS("rollup", [
         "Copy the file to the desktop, or open the stick it is on in My Computer. Plug in the charger and close your programs.",
         "Double-click the file. If **Windows 2000 Update Setup** opens first, click **Next**, then **Install**. Type your password when you are asked.",
-        "In the wizard, for example **Windows 2000 Service Pack 6**, click **Next**, leave **Archive Files** selected and click **Next** again. It takes one to three minutes.",
+        "In the wizard, for example **Windows 2000 Service Pack 7**, click **Next**, leave **Archive Files** selected and click **Next** again. It takes one to three minutes.",
         "Click **Finish**. The computer restarts.",
     ]),
     P("If the power fails meanwhile, start the computer again: Setup finishes its work before you can log on. To remove the update, use **Control Panel > Add/Remove "
       "Programs**. The latest update can be removed if **Archive Files** was selected."),
     P("Security updates still come through Windows Update. This file does not replace them."),
-    P("**Service packs in Windows Update:** once the project is public, a newer version also appears there as a service pack, under Critical Updates and Service Packs. Until then you open the file yourself."),
+    P("**Service packs in Windows Update:** a newer version that has been published also appears there as a service pack, under Critical Updates and Service Packs. You can always open the file yourself instead."),
 ])
 
 # ------------------------------------------------------------------------------------------------ 9

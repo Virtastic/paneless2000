@@ -441,8 +441,14 @@ class Engine:
         if plan['remove']: run('dpkg', '--remove', *[p for p in plan['remove'] if version(p)] or ['--help'])
 
     def dpkg(self, files, a, b, *extra):
+        """0 if all went well. A group that fails does not keep the others from being tried: the undo needs as much as possible in its place."""
+        groups, done, rc = debfile.waves(files), 0, 0
+        for g in groups: rc = self.dpkg_group(g, a + (b - a) * done / len(files), a + (b - a) * (done + len(g)) / len(files), *extra) or rc; done += len(g)
+        return rc
+
+    def dpkg_group(self, files, a, b, *extra):
         r, w = os.pipe(); lf = subprocess.Popen(['sed', '-u', 's/ment2k/windows/gI'], stdin=subprocess.PIPE, stdout=open(LOG, 'a'), stderr=subprocess.DEVNULL, start_new_session=True).stdin; i = 0; own = {os.path.basename(f).split('_')[0] for f in files}; log('dpkg -i', *map(os.path.basename, files))
-        p = subprocess.Popen(['dpkg', '--force-confdef', '--force-confold', *extra, '--status-fd', str(w), '-i', *files], stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, env=QUIET, pass_fds=(w,)); os.close(w)
+        p = subprocess.Popen(['dpkg', '--auto-deconfigure', '--force-confdef', '--force-confold', *extra, '--status-fd', str(w), '-i', *files], stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, env=QUIET, pass_fds=(w,)); os.close(w)
         for line in open(r, errors='replace'):
             m = re.match(r'status: (\S+): (unpacked|installed|half-installed)', line)
             if m and m[1].split(':')[0] in own: i += 1; self.step(min(b, a + (b - a) * i / (3 * len(files))), 'Installing files', 'Installing file ' + pretty(m[1].split(':')[0], True))

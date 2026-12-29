@@ -19,6 +19,19 @@ def _control(path):
 
 
 def control(path): return dict(re.findall(r'^([A-Za-z-]+): (.*)$', _control(path)['control'].decode(), re.M))
+def waves(files):
+    """The files in groups for one dpkg each: what another file of the set needs before it can even be unpacked (Pre-Depends: systemd on its library) goes first,
+    with what that needs itself. dpkg -i sets up nothing before everything is unpacked, and refuses such a package."""
+    names = lambda c, *k: {re.split(r'[\s:(]', x.strip())[0] for y in k for x in re.split(r'[,|]', c.get(y, '')) if x.strip()}
+    c = {f: control(f) for f in files}; by = {c[f]['Package']: f for f in files}; out, rest = [], list(files)
+    while rest:
+        left = {c[f]['Package'] for f in rest}; first = set().union(*(names(c[f], 'Pre-Depends') for f in rest)) & left; todo = list(first)
+        while todo:
+            for n in names(c[by[todo.pop()]], 'Pre-Depends', 'Depends') & left - first: first.add(n); todo.append(n)
+        now = [f for f in rest if c[f]['Package'] in first]
+        if not now or len(now) == len(rest): return out + [rest]
+        out += waves(now); rest = [f for f in rest if f not in now]
+    return out
 def md5sums(path): return dict(reversed(l.split('  ', 1)) for l in _control(path).get('md5sums', b'').decode(errors='surrogateescape').splitlines() if l)
 
 

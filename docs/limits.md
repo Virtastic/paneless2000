@@ -17,15 +17,16 @@
 
 <a id="faults"></a>
 
-## Known faults in build 211702e8
+## Known faults in build 7353e7a1
 
 - **Office:** the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. A grey setting or command is one that LibreOffice does not have. A few windows are still LibreOffice's: Compare and Merge Documents, comments, and Accept or Reject Changes in Excel. Help > What's This? is grey.
-- **Outlook Express:** invitations to meetings are shown, but have no Accept and Decline buttons.
 - **Colour schemes:** all of Windows 2000's schemes are there and can be changed. Internet Explorer, Outlook Express, Word, Excel and PowerPoint follow after you start them again.
 - **Sharing folders:** checked between test computers only, not with a real Windows PC. Nothing is shared until you share something.
 - **Log off and shut down:** Notepad and similar programs ask before unsaved text is lost. Not every program does, so save your work first.
 - **Try-out from the stick:** the first Windows program or `.bat` file needs about 1.3 GB of memory. Install first if you want to use those.
 - **Internet Explorer:** plain text boxes, buttons and lists on web pages look like Windows 2000, check boxes and sliders too. Date fields still have a modern look.
+- **Backup:** in releases 6 to 22 the report of a backup could overwrite one of your own files. Make backups with release 23 or newer.
+- **MS-DOS programs:** small programs were tested, large old games were not.
 - **Drive C:** shows EXT4 as its file system, because that is what it is.
 - **Second monitor:** the page for several monitors and the choice of sound output were checked in test computers only, not with a real monitor.
 - **Company networks:** wireless networks with user names or certificates (802.1X) were checked with a test access point only. The same settings for a cable were not tried.

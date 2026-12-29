@@ -44,20 +44,20 @@ Your own templates: save a document as a template in your template folder (**Too
 
 ## A newer version of this Windows 2000, without installing again
 
-Improvements come as one file, for example `Windows2000-Update-22.deb`. It works on every older version. Your documents, programs, accounts, passwords and settings stay, and you don't need the USB stick.
+Improvements come as one file, for example `Windows2000-Update-23.deb`. It works on every older version. Your documents, programs, accounts, passwords and settings stay, and you don't need the USB stick.
 
 Update 8 also takes off Discord and the Snap packages that nothing here uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. The other small programs that are missing from the new image stay on your computer until you remove them in Add/Remove Programs.
 
 1. Copy the file to the desktop, or open the stick it is on in My Computer. Plug in the charger and close your programs.
 2. Double-click the file. If **Windows 2000 Update Setup** opens first, click **Next**, then **Install**. Type your password when you are asked.
-3. In the wizard, for example **Windows 2000 Service Pack 6**, click **Next**, leave **Archive Files** selected and click **Next** again. It takes one to three minutes.
+3. In the wizard, for example **Windows 2000 Service Pack 7**, click **Next**, leave **Archive Files** selected and click **Next** again. It takes one to three minutes.
 4. Click **Finish**. The computer restarts.
 
 If the power fails meanwhile, start the computer again: Setup finishes its work before you can log on. To remove the update, use **Control Panel > Add/Remove Programs**. The latest update can be removed if **Archive Files** was selected.
 
 Security updates still come through Windows Update. This file does not replace them.
 
-**Service packs in Windows Update:** once the project is public, a newer version also appears there as a service pack, under Critical Updates and Service Packs. Until then you open the file yourself.
+**Service packs in Windows Update:** a newer version that has been published also appears there as a service pack, under Critical Updates and Service Packs. You can always open the file yourself instead.
 
 ---
 

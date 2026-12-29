@@ -64,7 +64,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Utility Manager: status, Start, Stop | Start > Accessibility; Windows+U | our window; starts Magnifier and Narrator | yes |
 | Magnifier | Start > Accessibility | our magnifier window | yes |
 | Narrator | Start > Accessibility | speech output | yes |
-| On-Screen Keyboard | Start > Accessibility | Onboard | yes |
+| On-Screen Keyboard | Start > Accessibility | own program with the original's keys and menus | yes |
 | Add/Remove Hardware Wizard | Control Panel | our wizard, Device Manager | yes |
 | Change or Remove Programs: list, Remove | Control Panel > Add/Remove Programs | package system | yes |
 | Support information, Sort by | Control Panel > Add/Remove Programs | package data | yes |
@@ -794,7 +794,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Installing programs | Add/Remove Programs, Windows Update | apt | yes |
 | Clipboard history (Clipman) | clipbrd | own program | yes |
 | Mousepad, Ristretto, Parole, Atril's look | their Windows counterparts | replaced or hidden | yes |
-| mate-calc, gucharmap, onboard | Calculator, Character Map, On-Screen Keyboard | own programs, Onboard | yes |
+| mate-calc, gucharmap, onboard | Calculator, Character Map, On-Screen Keyboard | own programs | yes |
 | Thunar, bulk rename, Catfish, Appfinder | Explorer, Search, Run | own programs | yes |
 | Xfce settings (display, keyboard, mouse, appearance, power, session, accessibility) | Control Panel | own pages | yes |
 | Xfce Terminal, xterm | Command Prompt | ment2k-cmd | yes |

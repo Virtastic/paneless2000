@@ -7,7 +7,7 @@ Every update contains all earlier ones.
 Releases marked "not published" passed the same tests, but are not on the [Releases page](https://github.com/Virtastic/paneless2000/releases).
 All tests ran in virtual machines.
 
-## Release 23 (in work)
+## Release 23 (29 December 2026, not published): Windows 2000 Service Pack 7
 
 - **Backup:** the report of a backup could overwrite one of your own files that had been skipped (releases 6 to 22). Don't use Backup in those releases.
 - **Drives** show their real file system, EXT4.

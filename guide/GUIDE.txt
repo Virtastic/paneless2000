@@ -33,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `211702e8`. Your
+   It was written for the build whose checksum starts with `7353e7a1`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -1029,7 +1029,7 @@ How it differs from the real Windows 2000
   menu starts normally. `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build 211702e8
+Known faults in build 7353e7a1
 ------------------------------
 
 - Office: the New window lists LibreOffice's templates and designs: Office
@@ -1037,8 +1037,6 @@ Known faults in build 211702e8
   LibreOffice does not have. A few windows are still LibreOffice's: Compare
   and Merge Documents, comments, and Accept or Reject Changes in Excel. Help
   > What's This? is grey.
-- Outlook Express: invitations to meetings are shown, but have no Accept and
-  Decline buttons.
 - Colour schemes: all of Windows 2000's schemes are there and can be
   changed. Internet Explorer, Outlook Express, Word, Excel and PowerPoint
   follow after you start them again.
@@ -1051,6 +1049,9 @@ Known faults in build 211702e8
 - Internet Explorer: plain text boxes, buttons and lists on web pages look
   like Windows 2000, check boxes and sliders too. Date fields still have a
   modern look.
+- Backup: in releases 6 to 22 the report of a backup could overwrite one of
+  your own files. Make backups with release 23 or newer.
+- MS-DOS programs: small programs were tested, large old games were not.
 - Drive C: shows EXT4 as its file system, because that is what it is.
 - Second monitor: the page for several monitors and the choice of sound
   output were checked in test computers only, not with a real monitor.
@@ -1167,7 +1168,7 @@ The Windows 2000 look is put back by itself after every update.
 A newer version of this Windows 2000, without installing again
 --------------------------------------------------------------
 
-Improvements come as one file, for example `Windows2000-Update-22.deb`. It
+Improvements come as one file, for example `Windows2000-Update-23.deb`. It
 works on every older version. Your documents, programs, accounts, passwords
 and settings stay, and you don't need the USB stick.
 
@@ -1180,7 +1181,7 @@ computer until you remove them in Add/Remove Programs.
         Computer. Plug in the charger and close your programs.
 [ ]  2. Double-click the file. If Windows 2000 Update Setup opens first,
         click Next, then Install. Type your password when you are asked.
-[ ]  3. In the wizard, for example Windows 2000 Service Pack 6, click Next,
+[ ]  3. In the wizard, for example Windows 2000 Service Pack 7, click Next,
         leave Archive Files selected and click Next again. It takes one to
         three minutes.
 [ ]  4. Click Finish. The computer restarts.
@@ -1193,9 +1194,9 @@ selected.
 Security updates still come through Windows Update. This file does not
 replace them.
 
-Service packs in Windows Update: once the project is public, a newer version
+Service packs in Windows Update: a newer version that has been published
 also appears there as a service pack, under Critical Updates and Service
-Packs. Until then you open the file yourself.
+Packs. You can always open the file yourself instead.
 
 
 ============================================================================
