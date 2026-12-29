@@ -7,12 +7,12 @@
 **The desktop of the year 2000, on a Linux system of today.**<br>
 Xubuntu 26.04 underneath, rebuilt window by window to look and work like the classic. Tuned for the Google Pixelbook 2017.
 
-### [Download the ISO](https://download.virtastic.app/)
+### [Download the ISO](https://download.virtastic.app/paneless2000)
 
 Release 22, 2.9 GB. One quick check that you are not a bot, then the download starts.
 
 [![Made by Virtastic](https://img.shields.io/badge/made%20by-Virtastic-0a246a?style=for-the-badge)](https://virtastic.app)
-[![Download ISO](https://img.shields.io/badge/download-ISO-3a6ea5?style=for-the-badge)](https://download.virtastic.app/)
+[![Download ISO](https://img.shields.io/badge/download-ISO-3a6ea5?style=for-the-badge)](https://download.virtastic.app/paneless2000)
 [![Documentation](https://img.shields.io/badge/read-the%20docs-2e7d32?style=for-the-badge)](docs/README.md)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/PzFfDkbSue)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-a6192e?style=for-the-badge)](LICENSE)

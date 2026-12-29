@@ -8,6 +8,7 @@ const FILES = {
 };
 const LINK_SECONDS = 3600;
 const ACTION = "download";
+const PAGE = "/paneless2000";
 
 const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -63,12 +64,12 @@ button{font:inherit;padding:6px 20px;background:#d4d0c8;border:2px solid;border-
 button:active{border-color:#404040 #fff #fff #404040}a{color:#0a246a}</style></head>
 <body><main><h1>Download Paneless 2000</h1>${body}</main></body></html>`, { status, headers: { ...HEADERS, ...extra } });
 }
-const message = (text, status, extra) => page(`<section><p>${text}</p><p><a href="/">Back to the download page</a></p></section>`, status, extra);
+const message = (text, status, extra) => page(`<section><p>${text}</p><p><a href="${PAGE}">Back to the download page</a></p></section>`, status, extra);
 
 function form(env) {
   const rows = Object.entries(FILES).map(([id, f], i) =>
     `<label><input type="radio" name="file" value="${id}"${i ? "" : " checked"}> ${f.label} (${f.size})<small>SHA-256: ${f.sha256}</small></label>`).join("");
-  return page(`<form method="post" action="/">${rows}
+  return page(`<form method="post" action="${PAGE}">${rows}
 <div class="cf-turnstile" data-sitekey="${env.TURNSTILE_SITEKEY}" data-action="${ACTION}" data-theme="light"></div>
 <button type="submit">Download</button>
 <p>The check keeps out bots. Your download link works for one hour.</p>
@@ -92,7 +93,8 @@ const handler = {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
-    if (url.pathname !== "/") return message("There is no such page.", 404);
+    if (url.pathname === "/" || url.pathname === PAGE + "/") return new Response(null, { status: 302, headers: { Location: PAGE } });
+    if (url.pathname !== PAGE) return message("There is no such page.", 404);
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const post = request.method === "POST";
     if (!post && request.method !== "GET" && request.method !== "HEAD") return message("Not allowed.", 405, { Allow: "GET, HEAD, POST" });
