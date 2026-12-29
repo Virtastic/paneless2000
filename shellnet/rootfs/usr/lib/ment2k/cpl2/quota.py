@@ -207,7 +207,7 @@ class QuotaPage(DlgPage):
             self.timer = GLib.timeout_add(500, self.tick)
             self.connect('destroy', lambda *_: GLib.source_remove(self.timer))
         else:
-            why = 'Quotas are available on local disks that this version of Windows 2000 has formatted as NTFS itself.' if installed() else \
+            why = 'Quotas are available on local disks that this version of Windows 2000 has formatted as EXT4 itself.' if installed() else \
                 'The files for disk quotas are missing on this computer.'
             for i in (1002, 1012):
                 self.sensitive(i, False)

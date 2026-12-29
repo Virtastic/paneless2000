@@ -147,6 +147,8 @@ refs/
 /qa/round23/*/patches/
 /qa/round24/*/rootfs/
 /qa/round24/*/patches/
+/qa/round26/*/rootfs/
+/qa/round26/*/patches/
 /qa/round22/telephony/with-vpn/
 /qa/round10/consoles/patches/
 /qa/round10/consoles/rootfs/

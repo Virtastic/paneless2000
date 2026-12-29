@@ -192,7 +192,7 @@ class Disk:
             n += 1
             k = kids.get(p.get("path")) or {}
             fs = {"ntfs": "NTFS", "vfat": "FAT32", "fat32": "FAT32", "fat16": "FAT", "exfat": "exFAT", "BitLocker": "BitLocker",
-                  "swap": "page file"}.get(k.get("fstype") or p.get("format") or "", k.get("fstype") or p.get("format") or "")
+                  "swap": "page file"}.get(k.get("fstype") or p.get("format") or "", (k.get("fstype") or p.get("format") or "").upper())
             what = "Partition %d" % n
             if fs:
                 what += "  " + fs

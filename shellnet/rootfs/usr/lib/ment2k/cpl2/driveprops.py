@@ -20,8 +20,10 @@ import diskops  # noqa: E402
 
 BLUE, BLUE_D = (0, 0, 1), (0, 0, 0.5)
 MAGENTA, MAGENTA_D = (1, 0, 1), (0.5, 0, 0.5)
-FSNAMES = {"ext2": "NTFS", "ext3": "NTFS", "ext4": "NTFS", "btrfs": "NTFS", "xfs": "NTFS", "f2fs": "NTFS", "overlay": "NTFS",
-           "ntfs": "NTFS", "ntfs3": "NTFS", "fuseblk": "NTFS", "vfat": "FAT32", "exfat": "exFAT", "iso9660": "CDFS", "udf": "UDF"}
+# what the disk really is (user, 2026-12-29): a Linux file system keeps its own name in capitals, EXT4
+FSNAMES = {"ntfs": "NTFS", "ntfs3": "NTFS", "fuseblk": "NTFS", "vfat": "FAT32", "exfat": "exFAT", "iso9660": "CDFS", "udf": "UDF",
+           "overlay": "CDFS"}                                 # overlay: started from the disc, as VOL and CHKDSK say it
+PLAIN = ("vfat", "exfat", "iso9660", "udf")                    # keep no owners, so no quota and no ticks for a whole drive
 E, I, W = Gtk.MessageType.ERROR, Gtk.MessageType.INFO, Gtk.MessageType.WARNING
 LIVE = ('ext2', 'ext3', 'ext4', 'btrfs')                      # their label can be changed while they are in use
 
@@ -352,7 +354,7 @@ class DriveProperties(cpl.Sheet):
         else:
             p.click(14428, lambda: dry_spawn(['ment2k-cleanmgr', i['letter'] or 'C']))
         for n in (13105, 13158):                             # neither can be switched for a whole drive here
-            p.hide(n) if i['fs'] != 'NTFS' else p.sensitive(n, False)
+            p.hide(n) if i['fstype'] in PLAIN else p.sensitive(n, False)
         p.check(13158, os.path.exists('/usr/bin/plocate') or os.path.exists('/usr/bin/locate'))
         add_page(self, p)
 
@@ -374,7 +376,7 @@ class DriveProperties(cpl.Sheet):
         if security.possible(i['mountpoint']):
             self.extra.append(add_page(self, security.SecurityPage(i['mountpoint'], True, self.changed)))
         import quota
-        if i['fs'] == 'NTFS' and quota.Q.administrator(os.getuid()):       # as in the original only administrators have this page
+        if i['fstype'] not in PLAIN and quota.Q.administrator(os.getuid()):       # as in the original only administrators have this page
             self.extra.append(add_page(self, quota.QuotaPage(self, i, self.changed)))
 
     # ---- OK / Apply

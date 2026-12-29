@@ -1,40 +1,38 @@
-# Coverage: shellnet, shell, look (release 22 = Service Pack 6, machine r25shellnet, 2026-12-29)
+# Coverage: shellnet, shell, look (release 22 = Service Pack 6, machine r25shellnet, two passes, 2026-12-29)
 
-## Compared
-- About 50 DLL and EXE files of the CD (shell32, browselc, shdoclc, netshell, netcfgx, rasdlg, printui, localui, tcpmonui, aclui, objsel,
-  dsquery, dskquoui, docprop/2, cscui, syncui, mobsync, mprui, netplwiz, netid, ieshwiz, explorer and others): over 400 dialogs and the
-  menus, their texts looked up in our source by a script. A text that is not found does not prove that a function is missing under
-  another wording; the rows of FINDINGS.tsv say which kind of evidence they have.
-- 74 rows in FINDINGS.tsv: 4 hollow, 34 greyed, 18 missing, 10 partial, 5 untested, 3 impossible; 27 of them are not in the map.
+- Compared: about 50 DLL and EXE files of the CD, over 400 dialogs and the menus, texts looked up in our source by a script. A text not
+  found does not prove a missing function; each row of FINDINGS.tsv says its kind of evidence.
+- 80 rows: 5 hollow, 36 greyed, 18 missing, 13 partial, 5 untested, 3 impossible; 33 not in the map.
 
-## "Works" rows with the real effect checked in the machine
-| Tested through the window | Real system | Result |
+## Operated through the window, real effect checked in the machine
+| Tested | Real system | Result |
 |---|---|---|
-| Read-only | mode 644 to 444 | true |
-| Hidden | name in the folder's .hidden, file gone from view | true |
-| Security page: Everyone, Read off | getfacl other::--- | true |
-| Share this folder (password asked) | smb.conf, smbd active on 445 | true |
-| File and Printer Sharing tick | second card: port 445 closed when off, open when on again, no restart needed | true |
-| \\computer: list of shares, password | smbd session | true |
-| Map Network Drive Z:, write a file | smbstatus, file on the server; reconnect flag stored, new logon not tried | true |
-| Search for contained text | finds the file | true |
-| Delete to the Recycle Bin, Ctrl+Z | Trash/files and back | true |
-| LAN Disable, Enable | nmcli disconnected, connected | true |
-| Rename the connection | stored and shown | true |
-| Interface metric 55 | ip route metric 55 | true |
-| Show icon in taskbar | icon gone | true |
-| Taskbar: Auto hide, Show clock, small icons | seen on the panel | true |
-| Display Favorites, Display Logoff | seen in the Start menu | true |
-| Display Administrative Tools, Expand Control Panel, Personalized Menus | stored only seen, menu not opened | not proven |
-| Printer priority | new job has priority 30 | true |
-| Server Properties: Log boxes | LogLevel warn to info in cupsd.conf | true |
-| Properties of a file: Summary | no such page | FALSE |
-| Search slow files | tick never read (code) | FALSE |
-| Delete on a share | hangs, nothing happens | FALSE |
+| Read-only, Hidden, Security (Everyone Read off) | mode 444, .hidden, getfacl | true |
+| Share a folder, sharing tick per card, \\computer, Map Drive Z: | smb.conf, port 445, smbstatus | true |
+| Search text, Recycle Bin and Ctrl+Z | file found, Trash and back | true |
+| LAN disable, enable, rename, metric 55, tray icon | nmcli, ip route | true |
+| Printer priority, server log boxes, test page | job 30, cupsd.conf, 223,998 bytes at a port | true |
+| Taskbar: Always on top, Auto hide, clock, small icons | panel; Notepad maximized covers the bar | true |
+| Start menu: Favorites, Logoff, Admin Tools, Expand Control Panel | seen in the open menu | true |
+| Start menu: Clear, Advanced | recent list emptied, folder opens | true |
+| Right-button drag: Move, Copy, Create Shortcut | files on the desktop | true |
+| Send To: Desktop, My Documents | files there | true |
+| Folder Options > General: single click, own window | opens so | true |
+| Folder Options > View: full path (2), hidden files, extensions, My Documents icon | at once | true |
+| File Types: New, Edit action, Delete | mime store, context menu | true |
+| Customize This Folder: picture, comment | desktop.ini, Folder Settings | true |
+| Owner, Encrypt, Auditing, Quota with deny | root owner, ext4 flag E, event, user stopped | true |
+| Briefcase: add, Update All | content copied | true |
+| Offline Files: wizard, server stopped, Synchronize | file still listed, balloon, new file fetched | true |
+| Wi-Fi (mac80211_hwsim): list, wrong key, right key | error text, address by DHCP | true |
+| Connection sharing to Wi-Fi | separate client: ping and DNS through NAT | true |
+| Bluetooth (btvirt): find, passkey, pair | bluez Paired, Bonded, Trusted | true |
+| Incoming Connections | charon 500/4500, xl2tpd 1701 listen | starts; no call made |
+| VPN PPTP to an address without server; join an unknown domain | errors 678; "does not exist" | texts right |
+| Summary page; Search slow files; Delete on a share; Encrypt another owner's file | - | FALSE |
 
-Set at CUPS level only, not through the window: separator page, pause, cancel, refuse. Seen but not changed: Folder Options, Drive C:
-pages, Recycle Bin Properties, My Documents Properties, TCP/IP DNS page. In all 22 controls proven, 3 false (one of them by code only).
-
-## Not reached
-Right-button drag, Send To, Briefcase, Synchronize and Offline Files, Customize This Folder, File Types, quota, EFS, auditing, ownership,
-Bluetooth, Wi-Fi, 802.1X, VPN and PPPoE calls, connection sharing, incoming calls, domain accounts, profiles, a real test page, hardware rows.
+## Not reached, or opened only
+Opened only: Start menu Add and Remove, Quota Entries, Offline Delete
+Files and Advanced, Network ID wizard. Stored only: Personalized Menus, remember views, Scroll the Programs menu, Expand My Documents,
+Network and Printers (arrows seen for the last two, not opened). Not tested: Re-sort, File Types > Change, Remove
+customizations, 802.1X, PPPoE, a completed VPN call either way, a real domain, profiles, Bluetooth sound and files, real radios.
