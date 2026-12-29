@@ -574,6 +574,8 @@ class Engine:
         if os.path.exists(acct) and any(o['p'] == acct and o['before']['t'] == '-' for o in plan['ops']): run('/usr/bin/python3', '-I', acct, 'off')
         hrs = '/usr/local/lib/ment2k/security/logonhours.py'                       # logon hours would go on, with no window left that takes them away
         if os.path.exists(hrs) and any(o['p'] == hrs and o['before']['t'] == '-' for o in plan['ops']): run('/usr/bin/python3', '-I', hrs, 'off')
+        sr = '/usr/local/lib/ment2k/security/secrights.py'                         # who may log on, shut down, set the clock: everybody as before
+        if os.path.exists(sr) and any(o['p'] == sr and o['before']['t'] == '-' for o in plan['ops']): run('/usr/bin/python3', '-I', sr, 'off')
         dom = '/usr/local/libexec/ment2k-domain-helper'                            # a member of a domain goes back to its workgroup while the program for it is there
         if os.path.exists(dom) and any(o['p'] == dom and o['before']['t'] == '-' for o in plan['ops']): run('/usr/bin/python3', '-I', dom, '--leave')
         for h in ('efs', 'quota', 'ras', 'ics', 'audit', 'print', 'tcpfilter', 'adapter'):                                              # what they switched on goes with them: PAM profile, units, quotas of the drives, open ports, forwarded calls

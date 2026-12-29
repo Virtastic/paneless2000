@@ -23,6 +23,10 @@ DIALOG=/usr/local/lib/ment2k/shutdown-dialog.py
 have_gtk() { command -v python3 >/dev/null 2>&1 && [ -d /usr/lib/python3/dist-packages/gi ] && [ -f "$DIALOG" ]; }
 
 choice="" box=""
+# "Disable Logoff" (gpedit.msc)
+case "${1:-}" in --logout|--logoff-prompt)
+  if [ -s /etc/ment2k/policies.json ] || [ -e "/etc/ment2k/policies.d/$(id -u)" ]; then /usr/local/lib/ment2k/policy.py NoLogoff || exit 1; fi ;;
+esac
 case "${1:-}" in
   --logout|--halt|--reboot)
     choice="${1#--}"
@@ -49,6 +53,13 @@ case "${1:-}" in
   *) echo "usage: ment2k-shutdown [--logoff-prompt|--logout|--halt|--reboot|--suspend|--hibernate]" >&2; exit 2 ;;
 esac
 [ -n "$choice" ] || exit 0
+SCRIPTS=/usr/local/lib/ment2k/gpscripts.py      # Group Policy: the logoff scripts, as this user, with a time limit
+case "$choice" in
+  logout|halt|reboot)
+    [ -s /etc/ment2k/GroupPolicy/scripts.json ] && [ -x "$SCRIPTS" ] && "$SCRIPTS" logoff </dev/null >/dev/null 2>&1
+    [ -s /etc/ment2k/policies.json ] || ls /etc/ment2k/policies.d/"$(id -u)" >/dev/null 2>&1 &&
+      python3 /usr/local/lib/ment2k/popups/policywatch.py --logoff </dev/null >/dev/null 2>&1 ;;
+esac
 
 case "$choice" in
   logout)      # no DISPLAY: the player must outlive the X server; the sound server stays some seconds longer

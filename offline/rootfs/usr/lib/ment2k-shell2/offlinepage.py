@@ -9,6 +9,7 @@ if '/usr/lib/ment2k/cpl2' not in sys.path:
     sys.path.append('/usr/lib/ment2k/cpl2')
 from gi.repository import Gio, GLib, Gtk
 import cplbase
+import ment2k_policy
 import w2kdlg
 from cplbase import message
 from checklist import Words, plain_list
@@ -34,6 +35,10 @@ def settings():
             d.update({k: v for k, v in json.load(f).items() if k in d and isinstance(v, type(d[k]))})
     except (OSError, ValueError, AttributeError):
         pass
+    for key, name in Page.POLICY:                                   # Group Policy goes before the user's own choice, as in store.py
+        v = ment2k_policy.value(name)
+        if v is not None:
+            d[key] = bool(v) == (name != 'NoReminders')
     return d
 
 
@@ -58,8 +63,10 @@ def size(n):
 class Page:
     REST = (2153, 2155, 2160, 2157, 2159, 2161, 2188, 2098, 2096, 2097, 2101, 2102, 2121)
 
+    POLICY = (('at_logoff', 'SyncAtLogoff'), ('reminders', 'NoReminders'), ('never_offline', 'GoOfflineAction'))
+
     def __init__(self, sheet):
-        self.sheet, self.was = sheet, settings()
+        self.sheet, self.was, self.fixed = sheet, settings(), set()
         self.more = {k: self.was[k] for k in ('never_offline', 'computers')}
         p = self.page = w2kdlg.DlgPage('cscui', '1315')
         p.get_style_context().remove_class('w2k-tahoma')           # the whole sheet is in MS Sans Serif (folderoptions.py)
@@ -82,6 +89,13 @@ class Page:
         p.click(2102, lambda: call('Show', GLib.Variant('(s)', ('files',))))
         p.click(2121, self.advanced)
         self.look()
+        locked = ment2k_policy.on('NoConfigCache')                  # gpedit.msc, Offline Files
+        for i, name in [(i, 'NoConfigCache') for i in (2033, *self.REST)] + [(2153, 'SyncAtLogoff')] + [(i, 'NoReminders') for i in (2155, 2160, 2157, 2159, 2161)]:
+            if locked or name != 'NoConfigCache' and ment2k_policy.set_(name):
+                self.fixed.add(i)
+        if ment2k_policy.on('NoCacheViewer'):
+            self.fixed.add(2102)
+        self.look()
         p.watch(sheet.changed)
         tb.connect('value-changed', lambda *_: sheet.changed())
 
@@ -92,15 +106,17 @@ class Page:
     def look(self, *_):
         p = self.page
         on = p.check(2033)
+        p.sensitive(2033, 2033 not in self.fixed)
         for i in self.REST:
-            p.sensitive(i, on)
+            p.sensitive(i, on and i not in self.fixed)
         for i in (2160, 2157, 2159, 2161):
-            p.sensitive(i, on and p.check(2155))
+            p.sensitive(i, on and p.check(2155) and i not in self.fixed)
 
     def values(self):
         p = self.page
-        return dict(self.more, enabled=p.check(2033), at_logoff=p.check(2153), reminders=p.check(2155), shortcut=p.check(2188),
-                    minutes=min(9999, max(1, int(p.text(2157) or 0))), percent=int(p.w[2096].get_value()))
+        new = dict(self.more, enabled=p.check(2033), at_logoff=p.check(2153), reminders=p.check(2155), shortcut=p.check(2188),
+                   minutes=min(9999, max(1, int(p.text(2157) or 0))), percent=int(p.w[2096].get_value()))
+        return {k: v for k, v in new.items() if k not in {n for n, name in self.POLICY if ment2k_policy.set_(name)}}
 
     def save(self):
         new = self.values()
@@ -177,6 +193,8 @@ class Page:
         p.click(2105, remove)
         fill()
         d.show_all()
+        for i in (2108, 2109):
+            p.sensitive(i, not ment2k_policy.set_('GoOfflineAction'))
         p.w[2109 if never else 2108].grab_focus()
         if d.run() == Gtk.ResponseType.OK:
             more = {'never_offline': p.check(2109), 'computers': computers}

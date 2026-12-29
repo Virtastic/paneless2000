@@ -1,0 +1,6 @@
+DIALOG 0,0 180x52 style=90c800c0 title='Add Item' font=MS Shell Dlg 8
+  STATIC             id=65535    4,   5  106x17   style=50020000 ex=00000000 '&Enter the item to be added:'
+  EDIT               id=403      3,  24  112x12   style=50810080 ex=00000000 ''
+  BUTTON             id=1      120,   6   54x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      120,  23   54x14   style=50010000 ex=00000000 'Cancel'
+  EDIT               id=402      0,   0    1x1    style=50810080 ex=08000000 ''

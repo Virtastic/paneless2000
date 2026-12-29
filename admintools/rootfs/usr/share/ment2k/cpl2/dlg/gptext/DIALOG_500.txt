@@ -1,0 +1,7 @@
+DIALOG 0,0 227x123 style=90c800c0 title='Show Contents' font=MS Shell Dlg 8
+  SysListView32      id=501      6,  18  152x100  style=50210011 ex=00000200 ''
+  STATIC             id=202      6,   6  171x8    style=50020000 ex=00000000 ''
+  BUTTON             id=1      167,   7   54x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      167,  24   54x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=502    167,  64   54x14   style=50010000 ex=00000000 '&Add...'
+  BUTTON             id=503    167,  81   54x14   style=50010000 ex=00000000 '&Remove'

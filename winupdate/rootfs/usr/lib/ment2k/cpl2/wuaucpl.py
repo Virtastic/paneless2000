@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 
+import ment2k_policy
 from cplbase import Gtk, Gdk, GLib, run, read, spawn, log, DRY
 from w2kdlg import DlgPage, S
 sys.path.append(os.environ.get('MENT2K_WU_LIB', '/usr/lib/ment2k/winupdate'))
@@ -64,6 +65,10 @@ class AutomaticUpdates(Gtk.Window):
         self.state(); self.show_all(); self.set_default(p.w[1]); p.w[KEEP].grab_focus()
 
     def state(self):
+        if ment2k_policy.set_('NoAutoUpdate'):                  # Configure Automatic Updates in Group Policy: only shown here
+            for c in (KEEP, 101, NOTIFY, DOWNLOAD, INSTALL, DAY, HOUR):
+                self.p.sensitive(c, False)
+            return
         on = self.p.check(KEEP)
         for c in (101, NOTIFY, DOWNLOAD, INSTALL, LEARN2):
             self.p.sensitive(c, on)

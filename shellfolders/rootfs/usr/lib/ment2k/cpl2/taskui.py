@@ -14,6 +14,7 @@ import sys
 
 from cplbase import Gtk, Gdk, GLib, Sheet, button, cpl, dry_spawn, icon, message, sunken, DRY, log
 from gi.repository import Gio
+import ment2k_policy
 from hdwwiz import text, _area
 from timedate import Calendar
 from w2kdlg import mx, my, DlgPage, Etched, GroupBox, UpDown, add_page, dialog, fill, edge
@@ -495,7 +496,7 @@ class TaskWizard(Gtk.Window):
         tv.get_selection().connect('changed', lambda *_: self.update())
         tv.connect('row-activated', lambda *_: self.go_next())
         p.at(sunken(tv), 0, 25, 185, 81)
-        b = self._b('B_rowse...', self.browse); p.at(b, 135, 114)
+        b = self._b('B_rowse...', self.browse); p.at(b, 135, 114); b.set_sensitive(not ment2k_policy.on('TaskBrowse'))
 
         p = self._add('name')
         p.at(text('Type a name for this task.  The task name can be the same name as the program name.'), 0, 0, 176)
@@ -738,6 +739,9 @@ class TaskSheet(Sheet):
             self.show_all()
             return
         p.click(1655, self.browse)
+        if ment2k_policy.on('TaskBrowse'):                       # gpedit.msc: neither another program nor another folder
+            for i in (1655, 1654, 1667):
+                p.sensitive(i, False)
         self.ts, self.cur = st.triggers(s), 0
         for x in self.ts:
             if x['kind'] == 'daily' and x['weekdays']:      # the wizard's "Weekdays" is a weekly schedule here, as in Windows 2000

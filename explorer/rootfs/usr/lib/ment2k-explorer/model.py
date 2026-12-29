@@ -166,7 +166,7 @@ def special_items(which):
         for k, it in enumerate(out):
             it.extra = dict(it.extra or {}, order=k)
     elif which == ns.MYCOMPUTER:
-        for letter, name, root, icon, kind, obj in ns.DRIVES.list():
+        for letter, name, root, icon, kind, obj in ns.DRIVES.shown():
             it = Item(root.get_uri() if root else 'drive:' + letter, name, root, is_dir=True, tname=kind,
                       gicon=gicon_named(icon), kind='drive', extra={'letter': letter, 'obj': obj})
             if root is not None and root.get_path():
@@ -181,9 +181,10 @@ def special_items(which):
             out.append(it)
         for k, it in enumerate(out):
             it.extra['order'] = k
-        out.append(Item(ns.CONTROLPANEL, 'Control Panel', Gio.File.new_for_path(ns.CPL_DIR), is_dir=True,
-                        tname='System Folder', gicon=gicon_named('preferences-system'), kind='special',
-                        extra={'order': 99}))
+        if not ns.no_control_panel():
+            out.append(Item(ns.CONTROLPANEL, 'Control Panel', Gio.File.new_for_path(ns.CPL_DIR), is_dir=True,
+                            tname='System Folder', gicon=gicon_named('preferences-system'), kind='special',
+                            extra={'order': 99}))
     return out
 
 
@@ -198,8 +199,12 @@ def network_places():
         pass
     out.append(Item(ns.ENTIRENET, 'Entire Network', Gio.File.new_for_uri('network:///'), is_dir=True,
                     tname='System Folder', gicon=gicon_named('ment2k-entire-network'), kind='special'))
+    if ns.ment2k_policy.on('NoEntireNetwork'):
+        out.pop()
     out.append(Item(ns.NEARME, 'Computers Near Me', Gio.File.new_for_uri('network:///'), is_dir=True,
                     tname='System Folder', gicon=gicon_named('ment2k-computers-near-me'), kind='special'))
+    if ns.ment2k_policy.on('NoComputersNearMe'):
+        out.pop()
     try:
         for info in places.enumerate_children(ATTRS, 0, None):
             if info.get_name().endswith('.desktop'):
@@ -398,6 +403,8 @@ class FolderModel(GObject.Object):
                 if self.uri.startswith('smb:'):
                     it.uri = ns.netpath.back(it.uri)
                     it.offline = ns.netpath.pinned(it.uri)
+                if self.uri == ns.CONTROLPANEL and not ns.ment2k_policy.cpl_shown(info.get_name(), it.name):
+                    continue                 # gpedit.msc
                 if it.hidden and self.uri == ns.CONTROLPANEL:
                     continue                 # no folder in Win2K: its helper files never show
                 if it.hidden and (not self.show_hidden or self.hide_protected and it.protected):

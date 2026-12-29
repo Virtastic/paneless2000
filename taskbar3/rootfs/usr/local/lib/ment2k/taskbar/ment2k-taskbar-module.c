@@ -21,6 +21,7 @@
 #include <gtk/gtk.h>
 #include <X11/Xatom.h>
 #include "ment2k-toolbar.h"
+#include "ment2k-policy.h"
 
 #define TASKBAR "ment2k-taskbar"
 
@@ -838,6 +839,13 @@ panel_configured (GtkWidget *w, GdkEvent *e, gpointer data)
   return FALSE;
 }
 
+/* "Disable context menus for the taskbar" (gpedit.msc): the right button goes nowhere, not on the Start button, a window's button or the clock */
+static void
+right_press (GtkGesture *g, gint n, gdouble x, gdouble y, gpointer data)
+{
+  gtk_gesture_set_state (g, ment2k_policy_on ("NoTrayContextMenu") ? GTK_EVENT_SEQUENCE_CLAIMED : GTK_EVENT_SEQUENCE_DENIED);
+}
+
 static void
 hook_panel (GtkWidget *w)
 {
@@ -846,6 +854,10 @@ hook_panel (GtkWidget *w)
   panel = w;
   g_object_add_weak_pointer (G_OBJECT (w), (gpointer *) &panel);
   gtk_widget_add_events (w, GDK_POINTER_MOTION_MASK | GDK_BUTTON_MOTION_MASK | GDK_BUTTON_RELEASE_MASK);
+  GtkGesture *right = gtk_gesture_multi_press_new (w);         /* lives as long as the taskbar */
+  gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (right), 3);
+  gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (right), GTK_PHASE_CAPTURE);
+  g_signal_connect (right, "pressed", G_CALLBACK (right_press), NULL);
   g_signal_connect (w, "button-press-event", G_CALLBACK (panel_press), NULL);
   g_signal_connect (w, "motion-notify-event", G_CALLBACK (panel_motion), NULL);
   g_signal_connect (w, "button-release-event", G_CALLBACK (panel_release), NULL);

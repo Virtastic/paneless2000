@@ -9,11 +9,12 @@ import shlex
 import subprocess
 import sys
 
-from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, SHARE, DRY, act, run_live, xset, xbool, xint, xfq, xfq_list,
+from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, hide_page, SHARE, DRY, act, run_live, xset, xbool, xint, xfq, xfq_list,
                      run, read, message, spawn, dry_spawn, paint, surface, pixbuf, logical_size, edge, fill, rgb,
                      no_aa, pick_tab, FACE, SHADOW, HILIGHT, TEXT, SELBG, log, cpl, win_icon, scale_factor)
 import adapter
 import cues
+import ment2k_policy
 import sixteen
 import monitors
 import patterns
@@ -588,6 +589,8 @@ class DisplayProperties(Sheet):
         self.build_effects()
         self.build_settings()
         fit_sheet(self)
+        for p, name in ((self.bg, 'NoDispBackgroundPage'), (self.ss, 'NoDispScrSavPage'), (self.ap, 'NoDispAppearancePage'), (self.st, 'NoDispSettingsPage')):
+            hide_page(self, p, name)
 
         self.connect('destroy', lambda *_: self.stop_preview())
         self.show_all()
@@ -669,6 +672,9 @@ class DisplayProperties(Sheet):
         pic = has and not self.wall_path().startswith('file:')
         self.bg.sensitive(30051, pic); self.bg.sensitive(30055, pic)
         self.bg.sensitive(30050, not has)
+        if ment2k_policy.on('NoChangingWallPaper') or ment2k_policy.text('Wallpaper'):          # it is shown, not changed
+            for cid in (30048, 30049, 30050, 30051, 30055):
+                self.bg.sensitive(cid, False)
         self.bg.w[30053].queue_draw()
         if not initial:
             self.changed()
@@ -773,6 +779,12 @@ class DisplayProperties(Sheet):
         p.sensitive(1004, s is not None)
         for cid in (1020, 1016, 1006, 1007, 1022):
             p.sensitive(cid, s is not None)
+        P = ment2k_policy                                       # what a policy says, nobody changes here
+        off = P.value('ScreenSaveActive') == 0
+        for ids, fixed in (((1000,), off or P.text('SCRNSAVE.EXE')), ((1016, 1006, 1007, 1022), off or P.number('ScreenSaveTimeOut', 0, 599940) is not None),
+                           ((1020,), off or P.value('ScreenSaverIsSecure') is not None)):
+            for cid in ids if fixed else ():
+                p.sensitive(cid, False)
         self.ss_monitor.queue_draw()
         GLib.idle_add(self.start_preview)
         if not initial:

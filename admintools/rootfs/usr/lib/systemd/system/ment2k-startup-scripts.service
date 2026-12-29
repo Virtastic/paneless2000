@@ -1,0 +1,20 @@
+[Unit]
+Description=Group Policy startup scripts
+Documentation=file:/usr/local/lib/ment2k/gpscripts.py
+# The logon screen comes after them, but it never needs them: a failed or hanging script only costs the time limit.
+# Not in safe mode: recovery, rescue and emergency start none of this.
+ConditionPathExists=/etc/ment2k/GroupPolicy/scripts.json
+ConditionKernelCommandLine=!recovery
+ConditionKernelCommandLine=!single
+ConditionKernelCommandLine=!systemd.unit=multi-user.target
+After=local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/ment2k/gpscripts.py startup
+TimeoutStartSec=620
+
+[Install]
+WantedBy=multi-user.target

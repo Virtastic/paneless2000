@@ -17,6 +17,7 @@ import sys
 import time
 
 import packages
+import ment2k_policy
 import ment2k_region as region
 from cplbase import (Gtk, Gdk, GLib, Pango, SHARE, DRY, log, run, read, message, image, win_icon, dry_spawn,
                      fill, edge, rgb, FACE, SHADOW, DKSHADOW, HILIGHT, SELBG, SELTEXT, WINDOW, WINTEXT, cpl)
@@ -428,6 +429,10 @@ class AddRemovePrograms(Gtk.Window):
         for p in self.places:
             p.set_size_request(-1, 85)
             vb.pack_start(p, False, False, 0)
+        self.shut = [n for n, name in (('change', 'NoRemovePage'), ('add', 'NoAddPage'), ('components', 'NoWindowsSetupPage')) if ment2k_policy.on(name)]
+        for p, n in zip(self.places, ('change', 'add', 'components', 'defaults')):
+            if n in self.shut:                                  # gpedit.msc
+                p.set_no_show_all(True)
         body.pack_start(bar, False, False, 0)
         # content (white, window colour)
         self.stack = Gtk.Stack()
@@ -456,7 +461,9 @@ class AddRemovePrograms(Gtk.Window):
             self.okcancel.append(b)
         outer.pack_start(foot, False, False, 0)
         self.show_all()
-        self.show_pane('components' if pane == 'components' else pane or 'change')
+        first = next(n for n in ('change', 'add', 'defaults') if n not in self.shut)
+        pane = first if pane in self.shut else pane
+        self.show_pane('components' if pane == 'components' else pane or first)
         rows = self.lb.get_children()
         if rows:
             self.select(rows[0])
@@ -465,7 +472,7 @@ class AddRemovePrograms(Gtk.Window):
 
     def show_pane(self, name):
         if name == 'components':
-            name = 'change'
+            name = next(n for n in ('change', 'add', 'defaults') if n not in self.shut)
         self.cur = name
         if name == 'defaults' and self.stack.get_child_by_name('defaults') is None:
             import progdefaults
@@ -699,11 +706,13 @@ class AddRemovePrograms(Gtk.Window):
             b.set_size_request(96, 23); b.set_valign(Gtk.Align.START)
             b.connect('clicked', lambda *_: cb())
             g.attach(b, 2, row + 1, 1, 1)
-        section(0, 'Add a program from CD-ROM or floppy disk', 'appwiz-install-lg',
-                'To add a program from a CD-ROM or floppy disk, click CD or Floppy.', 'CD or _Floppy', self.cd_wizard, 0)
-        section(2, 'Add programs from Microsoft', 'appwiz-winupd-lg',
-                'To add new Windows features, device drivers, and system updates over the Internet, click Windows Update.',
-                'Windows _Update', lambda: dry_spawn(['ment2k-windowsupdate']), 20)
+        if not ment2k_policy.on('NoAddFromCDorFloppy'):
+            section(0, 'Add a program from CD-ROM or floppy disk', 'appwiz-install-lg',
+                    'To add a program from a CD-ROM or floppy disk, click CD or Floppy.', 'CD or _Floppy', self.cd_wizard, 0)
+        if not ment2k_policy.on('NoAddFromInternet'):
+            section(2, 'Add programs from Microsoft', 'appwiz-winupd-lg',
+                    'To add new Windows features, device drivers, and system updates over the Internet, click Windows Update.',
+                    'Windows _Update', lambda: dry_spawn(['ment2k-windowsupdate']), 20)
         return g
 
     def cd_wizard(self):

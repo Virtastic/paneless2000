@@ -1,0 +1,20 @@
+[Unit]
+Description=Group Policy shutdown scripts
+Documentation=file:/usr/local/lib/ment2k/gpscripts.py
+# Stopped, and with that run, after the last user has logged off and while the disks and the network are still there.
+ConditionPathExists=/etc/ment2k/GroupPolicy/scripts.json
+ConditionKernelCommandLine=!recovery
+ConditionKernelCommandLine=!single
+ConditionKernelCommandLine=!systemd.unit=multi-user.target
+After=local-fs.target network.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/usr/local/lib/ment2k/gpscripts.py shutdown
+TimeoutStopSec=620
+
+[Install]
+WantedBy=multi-user.target

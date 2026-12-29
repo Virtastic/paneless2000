@@ -1,5 +1,5 @@
 #!/bin/sh
 # Ctrl+Shift+Esc: Windows 2000 Task Manager (a second start raises the running one).
 L=${MENT2K_SECURITY_LIB:-/usr/local/lib/ment2k/security}
-[ ! -s /etc/ment2k/policies.json ] || /usr/local/lib/ment2k/policy.py DisableTaskMgr || exit 1
+[ ! -s /etc/ment2k/policies.json ] && [ ! -e "/etc/ment2k/policies.d/$(id -u)" ] || /usr/local/lib/ment2k/policy.py DisableTaskMgr || exit 1
 exec python3 "$L/taskmgr.py" "$@"

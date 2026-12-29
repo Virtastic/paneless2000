@@ -119,13 +119,16 @@ class SecurityApp:
         d.label(w2k.us_datetime(self.logon), 100, 144)
         d.label("Use the Task Manager to close an application that is not responding.", 11, 187)
         lock = d.button("Loc_k Computer", 11, 211, self.on_lock, w=127, default=True)
-        d.button("_Log Off...", 145, 211, self.on_logoff, w=127)
+        out = d.button("_Log Off...", 145, 211, self.on_logoff, w=127)
         off = d.button("_Shut Down...", 279, 211, self.on_shutdown, w=127)
-        d.button("_Change Password...", 11, 240, self.on_changepw, w=127)
+        pw = d.button("_Change Password...", 11, 240, self.on_changepw, w=127)
         tm = d.button("_Task Manager", 145, 240, self.on_taskmgr, w=127)
         if policy:
             off.set_sensitive(not policy.on("NoClose"))
             tm.set_sensitive(not policy.on("DisableTaskMgr"))
+            lock.set_sensitive(not policy.on("DisableLockWorkstation"))
+            pw.set_sensitive(not policy.on("DisableChangePassword"))
+            out.set_sensitive(not policy.on("NoLogoff"))
         d.button("Cancel", 279, 240, self.quit, w=127)
         d.cancel_cb = self.quit
         d.connect("delete-event", lambda *_: (self.quit(), True)[1])

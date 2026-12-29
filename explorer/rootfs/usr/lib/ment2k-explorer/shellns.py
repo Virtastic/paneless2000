@@ -5,6 +5,7 @@ import json, os, re, time, pwd, configparser, weakref
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gio, GLib
+import ment2k_policy
 import ment2k_region as region
 import netdrives
 import netpath
@@ -420,6 +421,11 @@ class Drives:
         out += self._empty(used, free, letters)
         out.sort(key=lambda d: d[0])
         return out
+
+    def shown(self):
+        """list() without the drives that "Hide these specified drives in My Computer" (gpedit.msc) leaves out"""
+        no = ment2k_policy.hidden_drives()
+        return [d for d in self.list() if d[0] not in no] if no else self.list()
 
     def for_path(self, path):
         """(letter, mount-root-path, drive display name) of the deepest mount containing path"""
@@ -1021,10 +1027,32 @@ def cpl_location(path):
     return next((u for u, d in VFOLDERS.items() if d.get('cpl') == name), None)
 
 
+def no_control_panel():
+    return ment2k_policy.on('NoControlPanel') or ment2k_policy.on('NoSetFolders')
+
+
+def closed(uri):
+    """does a policy of gpedit.msc keep Explorer from opening this place?  Only Explorer: what a user may read is up to the permissions"""
+    if uri == CONTROLPANEL:
+        return no_control_panel()
+    if uri in VFOLDERS:
+        return uri == 'shell:offlinefiles' and ment2k_policy.on('NoCacheViewer') or uri in ('shell:printers', 'shell:ncpa') and ment2k_policy.on('NoSetFolders')
+    no = ment2k_policy.closed_drives()
+    if not no:
+        return False
+    if uri.startswith('drive:'):
+        return uri[6:7] in no
+    p = path_of(uri)
+    if p:
+        return not (os.path.realpath(p) + '/').startswith(MENT2K_SHARE + '/') and DRIVES.for_path(p)[0] in no
+    return any(d[0] in no and d[2] is not None and (norm_uri(uri) + '/').startswith(d[2].get_uri().rstrip('/') + '/') for d in DRIVES.list() if d[4] == 'Network Drive')
+
+
 def cpl_folders():
     """The folders inside Control Panel, as the Folders tree lists them."""
     out = [Gio.File.new_for_path(ADMIN_DIR).get_uri()] if os.path.isdir(ADMIN_DIR) else []
     out += [u for u in VFOLDERS if parent_of(u) == CONTROLPANEL]
+    out = [u for u in out if ment2k_policy.cpl_shown(VFOLDERS.get(u, {}).get('cpl') or 'admintools', display_name(u))]
     return sorted(out, key=lambda u: display_name(u).casefold())
 
 

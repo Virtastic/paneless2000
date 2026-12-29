@@ -15,6 +15,7 @@ import w2kdlg
 from fileops import msgbox, OK, YES, NO, CANCEL
 from w2kdlg import DlgPage, Etched, S
 import engine
+import ment2k_policy
 import net
 import netpath
 import policy
@@ -132,6 +133,8 @@ def tray(app):
 def menu(app, icon, button, at):
     m = Gtk.Menu()
     for text, what in ((s(4144), 'status'), (s(4162), 'sync'), (s(180), 'files'), (s(4125), 'settings')):
+        if what == 'files' and ment2k_policy.on('NoCacheViewer'):
+            continue
         i = Gtk.MenuItem.new_with_mnemonic(text)
         if what == 'status':
             i.get_child().set_markup('<b>%s</b>' % GLib.markup_escape_text(text))

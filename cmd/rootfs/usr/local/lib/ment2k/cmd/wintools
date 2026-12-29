@@ -4733,13 +4733,47 @@ def gpresult(args):
         except Exception:  # noqa: BLE001
             gs = []
         out("  The user is a member of the following security groups:\n\n" + "\n".join("\t%s\\%s" % x for x in [(host_name(), g) for g in gs] + [("\\Everyone"[1:], "")] if x[1]) + "\n\t\\Everyone\n" + ("\n" + "".join("\t%s\n" % g for g in _far_groups()) if far else ""))
+        out(_local_policy("user", "/v" in a or "/s" in a))
     if "/u" not in a:
         out(bar + "\n  Computer Group Policy results for:\n\n  %s\n\n  Domain Name:\t\t%s\n  Domain Type:\t\t%s\n"
             % ((d["domain"] + "\\" + host_name() + "$", d["domain"], "Windows 2000") if d else (host_name(), host_name(), "None (Local computer)")))
         if d and w2kdomain.policy().get("gpos"):
             out("===============================================================\n\n  The computer received \"Registry\" settings from these GPOs:\n\n"
                 + "".join("\t%s\n" % g for g in w2kdomain.policy()["gpos"]))
+        out(_local_policy("computer", "/v" in a or "/s" in a))
     return 0
+
+
+def _local_policy(who, verbose):
+    """what gpedit.msc and the Policies keys of the registry hold (ment2k_policy.py)"""
+    import ment2k_policy
+    text, rows = "", []
+    for p, layer, got in ment2k_policy.applied():
+        if (layer == "M") == (who == "computer"):
+            main = [dict(p, kind="SWITCH")] if p["name"] else []
+            for x in main + p["parts"]:
+                v = got.get(x.get("name"))
+                if v is None or v is False:
+                    continue
+                if x["kind"] == "SWITCH":
+                    v = x["on"] if v else x.get("off") if x.get("off") is not None else 0
+                rows += [(x["key"], str(i), t) for i, t in enumerate(v, 1)] if isinstance(v, list) else [(x["key"], x["reg"], v)]
+    if rows:
+        text = '===============================================================\n\n  The %s received "Registry" settings from these GPOs:\n\n\tLocal Group Policy\n\n' % who
+        if verbose:
+            text += "\t".join(["", "The following settings were applied from:  Local Group Policy\n\n"])
+            for key, name, v in rows:
+                kind, v = ("REG_SZ", v) if isinstance(v, str) else ("REG_DWORD", "0x%08x" % v)
+                text += "\t\tKeyName:\t%s\n\t\tValueName:\t%s\n\t\tValueType:\t%s\n\t\tValue:\t\t%s\n\n" % (key, name, kind, v)
+    d = [w for w in ("logon", "logoff") if who == "user"] or ["startup", "shutdown"]
+    try:
+        with open("/etc/ment2k/GroupPolicy/scripts.json", encoding="utf-8") as f:
+            have = {k.lower() for k, v in json.load(f).items() if v}
+    except (OSError, ValueError, AttributeError):
+        have = set()
+    if have & set(d):
+        text += '===============================================================\n\n  The %s received "Scripts" settings from these GPOs:\n\n\tLocal Group Policy\n\n' % who
+    return text
 
 
 def _far_groups():

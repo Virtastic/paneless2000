@@ -1,0 +1,9 @@
+Name: User rights: who may log on at this computer
+Default: no
+Priority: 1050
+Account-Type: Primary
+Account:
+	[success=3 default=ignore]	pam_succeed_if.so quiet service notin lightdm:lightdm-autologin:login
+	[success=2 default=ignore]	pam_access.so accessfile=/run/ment2k-logon-rights listsep=, nodefgroup
+	optional	pam_echo.so The local policy of this system does not permit you to logon interactively.
+	[perm_denied=die default=ignore]	pam_access.so accessfile=/run/ment2k-logon-rights listsep=, nodefgroup

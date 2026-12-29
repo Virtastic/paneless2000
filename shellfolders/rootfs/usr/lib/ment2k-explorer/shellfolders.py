@@ -9,6 +9,7 @@ from urllib.parse import quote
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gio, GLib
+import ment2k_policy as P
 import shellns as ns
 from model import Item, gicon_named
 
@@ -73,7 +74,7 @@ class Provider:
             if err is None:
                 try:
                     items = self.build(data)
-                    if self.wizard:
+                    if self.wizard and not P.on({'ment2k-printer-add': 'NoAddPrinter', 'ment2k-task-add': 'TaskCreation'}.get(self.wizard[1], '')):
                         items.insert(0, self.item('@new', self.wizard[0], self.wizard[1], 0))
                     done(items)
                     return False
@@ -378,13 +379,15 @@ class Printers(Provider):
                 help='Displays the properties of the selected items.')
 
     def empty_file_menu(self, win, m):
-        win._mi(m, '_Add Printer', lambda: self.spawn(win, self.cups.cmd_add()), help='Adds a new printer.')
+        if not P.on('NoAddPrinter'):
+            win._mi(m, '_Add Printer', lambda: self.spawn(win, self.cups.cmd_add()), help='Adds a new printer.')
         win._mi(m, 'Ser_ver Properties', lambda: self.folder_properties(win), help='Changes the properties of the print server.')
         win._sep(m)
         self.fixed(win, m)
 
     def background_extra(self, win, m):
-        win._mi(m, '_Add Printer', lambda: self.spawn(win, self.cups.cmd_add()), help='Adds a new printer.')
+        if not P.on('NoAddPrinter'):
+            win._mi(m, '_Add Printer', lambda: self.spawn(win, self.cups.cmd_add()), help='Adds a new printer.')
         win._mi(m, 'Ser_ver Properties', lambda: self.folder_properties(win))
 
     def folder_properties(self, win):
@@ -400,6 +403,8 @@ class Printers(Provider):
         return bool(sel) and all('p' in it.extra for it in sel)
 
     def delete(self, win, sel):
+        if P.refused('NoDeletePrinter', win):
+            return
         c = self.cups
         ps = [it.extra['p'] for it in sel if 'p' in it.extra]
         text = "Are you sure you want to delete the printer '%s'?" % ps[0].name if len(ps) == 1 else \
@@ -996,11 +1001,7 @@ class Tasks(Provider):
     @staticmethod
     def _policy(name):
         """Group Policy, Task Scheduler: TaskCreation, TaskDeletion, TaskExecution, TaskPropertyPages"""
-        try:
-            with open('/etc/ment2k/policies.json', encoding='utf-8') as f:
-                return bool(json.load(f).get(name))
-        except (OSError, ValueError, AttributeError):
-            return False
+        return P.on(name)
 
     def _new(self, win):
         if self._policy('TaskCreation'):

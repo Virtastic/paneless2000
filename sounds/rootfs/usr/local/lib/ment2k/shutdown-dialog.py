@@ -119,6 +119,13 @@ def options():
         ("reboot", "Restart",
          "Ends your session, shuts down Windows, and starts Windows again."),
     ]
+    try:                               # "Disable Logoff" (gpedit.msc)
+        import ment2k_policy
+        opts = opts[1:] if ment2k_policy.on("NoLogoff") else opts
+    except ImportError:
+        pass
+    if not login1_can("CanPowerOff"):      # "Shut down the system" (Local Security Policy): only Log off and Stand by are left
+        opts = [o for o in opts if o[0] not in ("halt", "reboot")]
     if login1_can("CanSuspend"):
         opts.append(("suspend", "Stand by",
                      "Maintains your session, keeping the computer running on low power "
@@ -134,9 +141,9 @@ def read_last(valid):
     try:
         with open(LAST) as f:
             v = f.read().strip()
-        return v if v in valid else "halt"
     except OSError:
-        return "halt"
+        v = ""
+    return v if v in valid else "halt" if "halt" in valid else valid[0]
 
 
 def write_last(v):

@@ -1,6 +1,7 @@
 [Unit]
 Description=Auditing of files and folders
-ConditionPathExists=/etc/ment2k/audit.json
+ConditionPathExists=|/etc/ment2k/audit.json
+ConditionPathExists=|/etc/ment2k/audit-categories.json
 DefaultDependencies=no
 After=local-fs.target systemd-journald.socket
 # early: the kernel records only programs that were started after it was told to

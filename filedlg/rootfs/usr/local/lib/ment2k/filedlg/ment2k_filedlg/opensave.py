@@ -427,7 +427,7 @@ class FileDialog(FileCommands, Gtk.Window):
             for d, cu in enumerate(chain[1:]):
                 entries.append((cu, 2 + d))
         entries.append((ns.MYCOMPUTER, 1))
-        for letter, name, root, icon, kind, obj in ns.DRIVES.list():
+        for letter, name, root, icon, kind, obj in ns.DRIVES.shown():
             if root is None:
                 continue
             ru = root.get_uri()

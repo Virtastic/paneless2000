@@ -15,7 +15,8 @@ Files whole under `rootfs/` (some start from an older state of the tree), a patc
 - `appsnew/` `osk.py` + `share/ment2k-accessories/osk`, `dlg/osk`, `help/topics/osk.htm`: the On-Screen Keyboard. It never takes the keyboard; because marco gives it to the topmost window when another one closes, the
   class `Heir` passes it on to the next one. Do not drop WM_TAKE_FOCUS from its window instead: marco then gives the keyboard to its frame at every click
 - `keys/` `a11y/`, `dist-packages/ment2k_a11y.py`, `Xsession.d/66ment2k-a11y`: a drawn control says what it is with `a11y.control/items/live/text/decor/name/label` (docstrings). **Every new drawn control needs one of
-  these**; `tests/names.py --all` lists what has none. Password fields are named after their label, their text is never handed over
+  these**; `tests/names.py --all` lists what has none. A plain picture that nobody can press or focus is passed over by itself (`drawn_role()` in the module) and needs nothing. Password fields are named after their label, their text is never handed over
+- Only names were added in: `snap_disk.py`, `winupdate/` `page.py` (`parts()` of every block) and `ieframe.py`, `display.py`, `faxcoved.py`, `faxwiz.py`, `eudcedit.py`, `ntbackup.py`, `bkwizard.py`, `ment2k-powerpoint-startup`, `ment2k-welcome`
 - `narrator.py`: reads under the resting pointer, list lines, slider values in percent, whole notices. `magnify.py`: crash at the menu fixed; `cpl2/` `ment2k_sysmenu.py`: entries in a window's own system menu
 - `ment2k-utilman`: On-Screen Keyboard in the list, template 103's layout
 - Enter = the default button also from a slider and a closed drop-down list (`enter_is_ok()` in the keys module) and in every wizard from a list, a scale or with nothing in focus (`wizard97.py` `enter()`, `taskui.py`)
@@ -38,5 +39,6 @@ Files whole under `rootfs/` (some start from an older state of the tree), a patc
 
 ## Open
 - "Run in secure mode" stays grey: it would put a program over the logon and lock screen
+- Without a name, belonging to other makers' engines: font, size and name boxes of Word and Excel, one button in Internet Explorer, the message list and search field of Outlook Express
 - Joystick as switch: written, no joystick to try it with. The keyboard's own menu cannot be opened without mouse or touch, because the window never takes the keyboard
 - A click on its taskbar button leaves the button pressed until another window is chosen (the panel expects the window to become active)

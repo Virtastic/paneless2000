@@ -388,6 +388,9 @@ class Editor:
 
     def on_press(self, menu, ev):
         it = self.item_at(ev)
+        if self.g.policy_on("NoChangeStartMenu"):              # no right-click menus, nothing is dragged
+            self.press = None
+            return ev.button == 3
         if it is None:
             self.press = None
             return False

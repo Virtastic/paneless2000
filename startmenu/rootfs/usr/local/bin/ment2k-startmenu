@@ -123,6 +123,14 @@ def policy_on(name):
     return policy is not None and policy.on(name)
 
 
+def may_run(argv):
+    """RestrictRun, DisallowRun; with the message if not"""
+    if policy is None or policy.may_run(argv):
+        return True
+    policy.refuse()
+    return False
+
+
 CONF = load_config()
 
 
@@ -156,6 +164,8 @@ WINE_EXT = re.compile(r"\.(exe|com|pif|scr|msi|bat|cmd|lnk)$", re.I)
 
 
 def spawn(argv, wd=None):
+    if argv and not may_run(argv):
+        return True                                # said already
     if argv and WINE_EXT.search(argv[0]) and os.path.isfile(argv[0]) and os.access(WINE_RUN, os.X_OK):
         argv = [WINE_RUN, "open"] + list(argv)   # never exec() a Windows .exe as a Linux binary
     try:
@@ -233,6 +243,8 @@ class Target:
         if self.func:
             return self.func()
         if self.app:
+            if not may_run(self.app.get_commandline() or ""):
+                return True
             try:
                 return self.app.launch([], launch_context())
             except GLib.Error as e:
@@ -734,6 +746,8 @@ class Usage:
         return False
 
     def touch(self, path):
+        if policy_on("NoInstrumentation"):
+            return
         self.items[path] = [self.items.get(path, [0, 0])[0] + 1, self.session]
         self.save()
 
@@ -1214,9 +1228,16 @@ def shown_name(name, mime):
     return stem if ext and stem and hide_extensions() and not ending_shown(mime, name) else name
 
 
+def recent_max():
+    n = policy.number("MaxRecentDocs", 0, 9999) if policy else None
+    return int(CONF.get("recent_max", "15")) if n is None else n
+
+
 def recent_documents():
     """Documents > recent files from recently-used.xbel (newest 15, shown A-Z)."""
     kids = []
+    if policy_on("NoRecentDocsHistory"):
+        return kids
     path = os.path.join(GLib.get_user_data_dir(), "recently-used.xbel")
     bf = GLib.BookmarkFile()
     try:
@@ -1248,7 +1269,7 @@ def recent_documents():
             mime = Gio.content_type_guess(fn, None)[0] or "application/octet-stream"
         rows.append((stamp, fn, mime))
     rows.sort(reverse=True)
-    for _, fn, mime in rows[:int(CONF.get("recent_max", "15"))]:
+    for _, fn, mime in rows[:recent_max()]:
         name = os.path.basename(fn.rstrip("/")) or fn
         if not os.path.isdir(fn):
             name = shown_name(name, mime)
@@ -1309,11 +1330,18 @@ def documents_children():
         kids = [Item("_My Documents", ["folder-documents", "user-home"],
                      Target(func=lambda: open_path(docs)), mnemonic=True)]
     kids[0].place = docs
+    if policy_on("NoSMMyDocs"):
+        kids = []
     recent = recent_documents()
     if recent:
-        kids.append(Sep())
+        kids += [Sep()] if kids else []
         kids.extend(recent)
-    return kids
+    return kids or [Item("(Empty)", [None], sensitive=False)]
+
+
+def cpl_shown(k):
+    """Hide specified control panel applets, Show only specified control panel applets"""
+    return policy is None or policy.cpl_shown(os.path.basename(getattr(k, "real", "")), k.label.replace("__", "_"))
 
 
 def settings_children():
@@ -1324,7 +1352,8 @@ def settings_children():
              ["ment2k-ncpa-folder", "network-workgroup"]),
             ("printers", "_Printers", ["ment2k-printers", "printer"]),
             ("taskbar", "_Taskbar & Start Menu...", ["org.xfce.panel", "xfce4-panel"])):
-        if key == "taskbar" and policy_on("NoSetTaskbar"):
+        if (key == "taskbar" and policy_on("NoSetTaskbar") or key != "taskbar" and policy_on("NoSetFolders")
+                or key == "network" and policy_on("NoNetworkConnections") or key == "control" and policy_on("NoControlPanel")):
             continue
         it = w2k_item(key, label, icons, mnemonic=True)
         expand = {"control": ("expand_control_panel", "/usr/share/ment2k/Control Panel"),
@@ -1332,7 +1361,7 @@ def settings_children():
         build = {"printers": printers_children, "network": network_children}.get(key)
         if it and expand and CONF.getboolean(expand[0], False):
             if expand[1]:
-                it = Folder(label, icons, mnemonic=True, builder=lambda d=expand[1]: folder_children(d))
+                it = Folder(label, icons, mnemonic=True, builder=lambda d=expand[1]: [k for k in folder_children(d) if cpl_shown(k)])
             else:
                 it = Folder(label, icons, mnemonic=True, builder=build)
                 it.live = LIVE[key]
@@ -1365,6 +1394,8 @@ def build_start(programs, root=None):
     layout = smedit.Layout(CONF_DIR)
     upd = w2k_item("update", "Windows Update", ["bundled:windows-update", "system-software-update", "update-manager"],
                    extra_tip=CONF.get("update_tooltip"))
+    if policy_on("NoWindowsUpdate") or policy_on("DisableWindowsUpdateAccess"):
+        upd = None
     mine = sorted(top_items(), key=sort_key)
     if upd and "Windows Update" in layout.hidden or any(smedit.plain(i.label) == "Windows Update" for i in mine):
         upd = None
@@ -1383,15 +1414,19 @@ def build_start(programs, root=None):
     if not policy_on("NoRecentDocsMenu"):
         top.append(Folder("_Documents", ["bundled:documents", "document-open-recent", "folder-recent"], mnemonic=True,
                           builder=documents_children))
-    top.append(Folder("_Settings", ["bundled:settings", "preferences-desktop"], settings_children(), mnemonic=True))
-    top.append(Folder("Sear_ch", ["bundled:search", "system-search", "edit-find"], search_children(),
-                      mnemonic=True))
+    kids = settings_children()
+    if kids:
+        top.append(Folder("_Settings", ["bundled:settings", "preferences-desktop"], kids, mnemonic=True))
+    if not policy_on("NoFind"):
+        top.append(Folder("Sear_ch", ["bundled:search", "system-search", "edit-find"], search_children(),
+                          mnemonic=True))
     if not policy_on("NoSMHelp"):
         top.append(Item("_Help", ["bundled:help", "help-browser", "help-contents"], help_target(), mnemonic=True))
     if not policy_on("NoRun"):
         top.append(Item("_Run...", ["bundled:run", "system-run"], run_target(), mnemonic=True))
     top.append(Sep("ment2k-sep-bottom"))
-    if (CONF.getboolean("show_logoff", False) or policy_on("ForceStartMenuLogOff")) and not policy_on("StartMenuLogOff"):
+    if (CONF.getboolean("show_logoff", False) or policy_on("ForceStartMenuLogOff")) and not policy_on("StartMenuLogOff") \
+            and not policy_on("NoLogoff"):
         top.append(Item("_Log Off %s..." % user.replace("_", "__"), ["bundled:logoff", "system-log-out"],
                         logoff_target(), mnemonic=True))
     if not policy_on("NoClose"):
@@ -1907,7 +1942,7 @@ class ProgramsMenu:
         entries = self.folder.children
         if len(entries) != len(self.items):          # "(Empty)"
             return
-        pers = CONF.getboolean("personalized_menus", False) and not policy_on("Intellimenus")
+        pers = CONF.getboolean("personalized_menus", False) and not policy_on("Intellimenus") and not policy_on("NoInstrumentation")
         rare = [pers and self.sm.usage.rare(e) for e in entries]
         short = any(rare) and not all(rare) and not self.sm.expanded
         if short and self.chevron is None:
@@ -2165,6 +2200,8 @@ def console_program(path):
 
 
 def launch(argv):
+    if not may_run(argv):
+        return True
     try:
         cmd = " ".join(GLib.shell_quote(a) for a in argv).replace("%", "%%")       # "100%.txt"
         ai = Gio.AppInfo.create_from_commandline(

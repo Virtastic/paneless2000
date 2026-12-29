@@ -11,6 +11,7 @@ import threading
 from types import SimpleNamespace
 
 from cplbase import Gtk, GLib, cpl, dry_spawn, message, pick_tab, sunken
+import ment2k_policy
 import w2kdlg
 from aclui import names_view
 from w2kdlg import DlgPage, add_page, fit_sheet
@@ -313,7 +314,8 @@ class DriveProperties(cpl.Sheet):
         self.v, self.extra = volume(i), []
         self.general()
         self.tools()
-        self.notebook.append_page(Hardware(self, i), Gtk.Label(label='Hardware'))
+        if not ment2k_policy.on('NoHardwareTab'):
+            self.notebook.append_page(Hardware(self, i), Gtk.Label(label='Hardware'))
         self.folder_pages()
         fit_sheet(self, w2kdlg.mx(227))
         self.show_all()

@@ -3,6 +3,7 @@
 
   ment2k-audit-helper          one JSON object on standard input (polkit asks for an administrator's password every time):
                                {"do": "policy", "value": 0 to 3}                 Audit object access
+                               {"do": "category", "values": {category: 0 to 3}}  the other lines of Audit Policy (auditing.STANDARD)
                                {"do": "set", "path": P, "protected": bool, "entries": [...], "reset": bool}    see auditing.py
   ment2k-audit-helper serve    the service ment2k-audit: takes the records of the kernel's audit system and writes them as events into the journal
   ment2k-audit-helper stop     puts the kernel's audit system back as it was (ExecStopPost)
@@ -71,7 +72,7 @@ def systemctl(*args):
 
 def service():
     """runs while there is something to record, and starts with the computer then"""
-    if A.wanted(A.load(), A.policy()):
+    if A.wanted(A.load(), A.policy()) or A.category('Detailed Tracking') & A.SUCCESS:
         systemctl('enable', UNIT)
         p = systemctl('reload' if systemctl('is-active', UNIT).returncode == 0 else 'start', UNIT)
         if p.returncode:
@@ -80,10 +81,48 @@ def service():
         systemctl('disable', '--now', UNIT)
 
 
+def entry(message, **f):
+    """one event into the journal"""
+    out = b''
+    for k, v in {'MESSAGE': message, 'PRIORITY': '5', 'SYSLOG_IDENTIFIER': 'ment2k-audit', 'W2K_LOG': 'sec', **f}.items():
+        v = os.fsencode(str(v))
+        out += k.encode() + b'\n' + struct.pack('<Q', len(v)) + v + b'\n'
+    return out
+
+
+def said(was, new):
+    """event 612, when changes of the policy are audited, before or after this one"""
+    if not (was['Policy Change'] | new['Policy Change']) & A.SUCCESS:
+        return
+    p, sign = {**new, 'Object Access': A.policy(), 'Directory Service Access': 0}, ('-', '+')
+    rows = ''.join('\t%s\t%s\t%s\n' % (sign[p[k] & 1], sign[p[k] >> 1], t) for t, k in (
+        ('Logon/Logoff', 'Logon/Logoff'), ('Object Access', 'Object Access'), ('Privilege Use', 'Privilege Use'), ('Account Management', 'Account Management'),
+        ('Policy Change', 'Policy Change'), ('System', 'System Event'), ('Detailed Tracking', 'Detailed Tracking'),
+        ('Directory Service Access', 'Directory Service Access'), ('Account Logon', 'Account Logon')))
+    who = os.environ.get('PKEXEC_UID', '0')
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as s:
+            s.sendto(entry('Audit Policy Change:\nNew Policy:\n\tSuccess\tFailure\n' + rows, W2K_EVENT=612, W2K_CATEGORY='Policy Change', W2K_TYPE='success',
+                           W2K_USER=who if who.isdigit() else 0), '/run/systemd/journal/socket')
+    except OSError:
+        pass
+
+
 def change(job):
     do = job.get('do')
     if do == 'policy' and set(job) == {'do', 'value'} and type(job['value']) is int and 0 <= job['value'] <= 3:
         write(A.POLICY, '%d\n' % job['value'], 0o644, 0)
+        now = {k: A.category(k) for k in A.STANDARD}
+        said(now, now)
+    elif do == 'category' and set(job) == {'do', 'values'} and isinstance(job['values'], dict) and job['values'] and \
+            all(k in A.STANDARD and type(v) is int and 0 <= v <= 3 for k, v in job['values'].items()):
+        old = A.history()
+        was = {k: A.category(k, known=old) for k in A.STANDARD}
+        new = {**was, **job['values']}
+        if new == was:
+            return
+        write(A.CATEGORIES, json.dumps({'history': (old + [(time.time(), new)])[-A.KEPT:]}) + '\n', 0o644, 0)
+        said(was, new)
     elif do == 'set' and set(job) == {'do', 'path', 'protected', 'entries', 'reset'} and type(job['reset']) is bool:
         path = job['path']
         if not isinstance(path, str) or not os.path.isabs(path) or os.path.realpath(path) != path or not os.path.lexists(path):
@@ -140,7 +179,7 @@ def rule(fields, calls, action=ALWAYS, flags=EXIT):
     return struct.pack('=3I64I64I64I64II', flags, action, len(ids), *mask, *pad(ids), *pad(vals), *pad([EQUAL] * len(ids)), len(buf)) + buf
 
 
-def rules(paths, policy, me):
+def rules(paths, policy, me, started=False):
     out = [rule([(F_PID, me)], range(2048), NEVER, EXIT | PREPEND)]
     fails = 0
     for path, d in paths.items():
@@ -151,6 +190,8 @@ def rules(paths, policy, me):
         if good and os.path.lexists(path):
             deep = os.path.isdir(path) and any(A.REACH[e['scope']] != A.SELF for e in d['entries'])
             out += some(good, [(F_DIR if deep else F_WATCH, os.fsencode(path))], [(F_SUCCESS, 1)])
+    for arch, t in CALLS.items() if started else ():                            # Audit process tracking
+        out.append(rule([(F_ARCH, arch), (F_SUCCESS, 1), (F_KEY, KEY.encode())], t['exec']))
     # a folder that lets nobody in ends the call before the kernel knows the file: refused calls are taken from everywhere and sorted out here
     for code in (-13, -1) if fails else ():
         out += some(fails, [], [(F_EXIT, code)])
@@ -341,11 +382,11 @@ class Watcher:
         self.log = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
 
     def load(self):
-        self.paths, self.policy = A.load(), A.policy()
+        self.paths, self.policy, self.started = A.load(), A.policy(), bool(A.category('Detailed Tracking') & A.SUCCESS)
         self.bases = sorted(self.paths, key=len, reverse=True)
         self.groups.clear()
         self.k.clear()
-        for r in rules(self.paths, self.policy, os.getpid()):
+        for r in rules(self.paths, self.policy, os.getpid(), self.started):
             try:
                 self.k.ask(ADD, r)
             except OSError as e:                                               # one path less, not all of them
@@ -366,14 +407,28 @@ class Watcher:
         return self.groups[(who, uid)]
 
     def journal(self, message, **f):
-        out = b''
-        for k, v in {'MESSAGE': message, 'PRIORITY': '5', 'SYSLOG_IDENTIFIER': 'ment2k-audit', 'W2K_LOG': 'sec', **f}.items():
-            v = os.fsencode(str(v))
-            out += k.encode() + b'\n' + struct.pack('<Q', len(v)) + v + b'\n'
         try:
-            self.log.sendto(out, '/run/systemd/journal/socket')
+            self.log.sendto(entry(message, **f), '/run/systemd/journal/socket')
         except OSError:
             self.lost += 1
+
+    def room(self):
+        """more than 50 events in a second for a while are not written, only counted"""
+        now = time.monotonic()
+        self.tokens = min(500.0, self.tokens + (now - self.t) * 50)
+        self.t = now
+        if self.tokens < 1:
+            self.lost += 1
+            return False
+        self.tokens -= 1
+        return True
+
+    def program(self, f, uid, pid):
+        """event 592: a program was started"""
+        image = text(f.get('exe')) or '-'
+        if self.room():
+            self.journal('A new process has been created: %s' % image, W2K_EVENT=592, W2K_CATEGORY='Detailed Tracking', W2K_TYPE='success', W2K_USER=uid, W2K_PID=pid,
+                         W2K_IMAGE=image, W2K_PARENT=f.get('ppid', '-'))
 
     def event(self, rec):
         f = rec['call']
@@ -383,6 +438,8 @@ class Watcher:
             uid, pid = int(f['fsuid']), int(f['pid'])
         except (KeyError, ValueError):
             return
+        if good and self.started and KIND.get(int(f.get('arch', '0'), 16), {}).get(int(f.get('syscall', '-1'))) == 'exec':
+            self.program(f, uid, pid)
         if not self.policy & bit:
             return
         for path, folder, rights in happened(rec, self.bases):
@@ -404,12 +461,8 @@ class Watcher:
                 self.last.popitem(last=False)
             if not fresh:
                 continue
-            self.tokens = min(500.0, self.tokens + (now - self.t) * 50)
-            self.t = now
-            if self.tokens < 1:
-                self.lost += 1
+            if not self.room():
                 continue
-            self.tokens -= 1
             self.journal('%s: %s, %s' % ('Object Open' if good else 'Object Open refused', path, text(f.get('exe')) or '-'), W2K_EVENT=560, W2K_CATEGORY='Object Access',
                          W2K_TYPE='success' if good else 'failure', W2K_USER=uid, W2K_OBJECT=path, W2K_ACCESS=hit, W2K_PID=pid, W2K_IMAGE=text(f.get('exe')) or '')
 

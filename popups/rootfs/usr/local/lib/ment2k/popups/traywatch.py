@@ -19,6 +19,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+import ment2k_policy  # noqa: E402
 
 UD = 'org.freedesktop.UDisks2'
 ROOT = '/org/freedesktop/UDisks2'
@@ -118,6 +119,7 @@ class Drives:
         n = self.prop(o, 'Drive', 'OpticalNumAudioTracks')
         if n is None:
             return
+        play = play and ment2k_policy.autoplay('cdrom')
         path = o.get_object_path()
         before, self.music[path] = self.music.get(path, 0), n
         if play and n and not before:
@@ -540,6 +542,11 @@ def start(tray):
         w.lid = lidwatch.Lid()
     except Exception as e:                                # noqa: BLE001
         print('traywatch: lidwatch: %r' % e, file=sys.stderr)
+    try:
+        import policywatch                                # Group Policy: wallpaper, desktop icons and screen saver; the logon scripts
+        w.policies = policywatch.start(spawn)
+    except Exception as e:                                # noqa: BLE001
+        print('traywatch: policywatch: %r' % e, file=sys.stderr)
     try:
         import clipkeep                                   # what was copied stays when its program is closed
         w.clipboard = clipkeep.Keep()

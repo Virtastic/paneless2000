@@ -50,6 +50,10 @@ def chosen(bars):
 def build(win, box):
     """the buttons go into box behind what is there already -> {key: button}"""
     buttons, text, icons = chosen(win.app.bars)
+    import ment2k_policy as P                                    # gpedit.msc
+    off = {k for k, name in (('search', 'NoShellSearchButton'), ('mapdrive', 'NoNetConnectDisconnect'), ('disconnect', 'NoNetConnectDisconnect'),
+                             ('options', 'NoFolderOptions')) if P.on(name)}
+    buttons = [k for k in buttons if k not in off]
     out, big, first = {}, icons == 'large', True
     h = TbButton.H + (4 if big else 0) + (13 if text == 'under' else 0)
     for k in buttons:

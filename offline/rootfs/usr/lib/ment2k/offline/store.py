@@ -14,6 +14,8 @@ import sqlite3
 import stat
 import threading
 
+import ment2k_policy
+
 HOME = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'ment2k', 'offline')
 DEFAULT = {'enabled': True, 'at_logoff': True, 'reminders': True, 'minutes': 60, 'shortcut': False, 'percent': 10, 'never_offline': False, 'computers': {},
            'wizard_done': False, 'no_ask_delete': False,
@@ -70,6 +72,15 @@ class Store:
 
     # ---- settings
     def settings(self):
+        """what counts: Group Policy (gpedit.msc) goes before the user's own choice, which is kept"""
+        d = self.chosen()
+        for key, name, on in (('at_logoff', 'SyncAtLogoff', True), ('reminders', 'NoReminders', False), ('never_offline', 'GoOfflineAction', True)):
+            v = ment2k_policy.value(name)
+            if v is not None:
+                d[key] = bool(v) == on
+        return d
+
+    def chosen(self):
         d = json.loads(json.dumps(DEFAULT))
         try:
             with open(os.path.join(self.home, 'settings.json'), encoding='utf-8') as f:
@@ -89,13 +100,13 @@ class Store:
         return d
 
     def set_link(self, name, **new):
-        links = self.settings()['links']
+        links = self.chosen()['links']
         links[name] = dict(self.link(name), **new)
         self.save(links=links)
 
     def save(self, **new):
         with self.lock:
-            d = self.settings()
+            d = self.chosen()
             d.update(new)
             p = os.path.join(self.home, 'settings.json')
             with open(os.open(p + '.new', os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600), 'w', encoding='utf-8') as f:

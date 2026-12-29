@@ -385,7 +385,7 @@ class AddressBar(Gtk.Box):
             chain.append(u)
             u = ns.parent_of(u)
         chain.reverse()
-        for letter, name, root, icon, kind, obj in ns.DRIVES.list():
+        for letter, name, root, icon, kind, obj in ns.DRIVES.shown():
             if root is None:
                 continue
             ru = root.get_uri()
@@ -393,7 +393,8 @@ class AddressBar(Gtk.Box):
             if chain and ns.norm_uri(chain[0]) == ns.norm_uri(ru):
                 for d, cu in enumerate(chain[1:]):
                     entries.append((cu, 3 + d))
-        entries.append((ns.CONTROLPANEL, 2))
+        if not ns.no_control_panel():
+            entries.append((ns.CONTROLPANEL, 2))
         if chain and chain[0] == ns.CONTROLPANEL:
             entries += [(cu, 3 + d) for d, cu in enumerate(chain[1:])]
         entries.append((ns.NETWORK, 1))

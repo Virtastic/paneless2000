@@ -10,6 +10,7 @@ sys.path.append('/usr/lib/ment2k')
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, Gio, GLib, GObject, Pango
+import ment2k_policy as P
 from ment2k_menu import popup_at
 
 import shellns as ns
@@ -197,6 +198,12 @@ class PaneHeader(Gtk.DrawingArea):
 
 
 # =================================================================================================
+# what a policy of gpedit.msc takes out of the menus
+BY_POLICY = {'_Map Network Drive...': 'NoNetConnectDisconnect', '_Disconnect Network Drive...': 'NoNetConnectDisconnect',
+             'Disconnect _Network Drive...': 'NoNetConnectDisconnect', 'Dis_connect': 'NoNetConnectDisconnect',
+             'Folder _Options...': 'NoFolderOptions', 'S_earch...': 'NoFind', '_Manage': 'NoManageMyComputerVerb'}
+
+
 class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
     def __init__(self, app, uri, explore=False, select=None):
         winshell.warm()
@@ -354,6 +361,9 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
     # ------------------------------------------------------------------------------ menus
     def _mi(self, menu, label, cb=None, accel=None, help='', check=None, radio_group=None, sensitive=True,
             bold=False, icon=None):
+        off = BY_POLICY.get(label)
+        if off and P.on(off):                    # gpedit.msc: not in the menu
+            return Gtk.MenuItem()
         if check is not None:
             mi = Gtk.CheckMenuItem.new_with_mnemonic(label)
             mi.set_active(check)
@@ -379,6 +389,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         return mi
 
     def _sep(self, menu):
+        if menu.get_children() and isinstance(menu.get_children()[-1], Gtk.SeparatorMenuItem):
+            return                               # what stood between them is off
         menu.append(Gtk.SeparatorMenuItem())
 
     def _sub(self, menu, label, help=''):
@@ -406,6 +418,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             if builder == self._fill_briefcase:     # only in a Briefcase
                 self._brief_top = mi
                 mi.set_no_show_all(True)
+            if builder == self._fill_file and P.on('NoFileMenu'):
+                mi.set_no_show_all(True)
             m = Gtk.Menu()
             m.set_accel_group(self.accel)
             mi.set_submenu(m)
@@ -422,6 +436,10 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         for c in m.get_children():
             m.remove(c)
         builder(m)
+        for i in (0, -1):                       # a line has nothing left to divide there when a policy took the rest
+            c = m.get_children()
+            if c and isinstance(c[i], Gtk.SeparatorMenuItem):
+                m.remove(c[i])
         m.show_all()
 
     def menus_dirty(self):
@@ -1007,6 +1025,9 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         if uri == 'shell:search':
             return self._search()
         uri = ns.vfolder_at(uri)
+        if uri != self.uri and ns.closed(uri):
+            P.refuse('', self)
+            return
         if self.uri == uri and not keep:
             return
         if uri in ns.VFOLDERS and not self.app.virtual_ready(uri):
@@ -1276,7 +1297,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             return
         on = [np.pinned(u) for u in uris]
         self._sep(m)
-        self._mi(m, 'Make A_vailable Offline', lambda: np.call('Toggle', uris), check=all(on), help='Guarantee that this item will be available offline.')
+        if not P.on('NoMakeAvailableOffline'):
+            self._mi(m, 'Make A_vailable Offline', lambda: np.call('Toggle', uris), check=all(on), help='Guarantee that this item will be available offline.')
         if any(on) or any(os.path.lexists((np.cached(u) or ('', '', '/nonexistent'))[2]) for u in uris):
             self._mi(m, 'S_ynchronize', lambda: np.call('Synchronize', uris), help='Synchronize the selected items now.')
 
@@ -1835,6 +1857,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             self.vf.properties(self, items)
             return
         it = items[0]
+        if P.on('NoPropertiesMyComputer') and it.uri == ns.MYCOMPUTER or P.on('NoPropertiesMyDocuments') and it.path == ns.DOCS:
+            return
         if it.kind == 'drive' and it.gfile is not None and GLib.find_program_in_path('ment2k-drive-properties'):
             self.app.run_cmd(['ment2k-drive-properties', it.gfile.get_path() or '/'])
             return
@@ -1854,6 +1878,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         PropertiesDialog(self, items, self.uri)
 
     def _folder_properties(self, uri, tab=None):
+        if P.on('NoPropertiesMyComputer') and uri == ns.MYCOMPUTER or P.on('NoPropertiesMyDocuments') and ns.path_of(uri) == ns.DOCS:
+            return
         if uri in ns.VFOLDERS:
             if self.app.virtual_ready(uri):
                 import shellfolders
@@ -1977,6 +2003,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
 
     # ------------------------------------------------------------------------------ context menus
     def _item_menu(self, ev, item):
+        if P.on('NoViewContextMenu'):
+            return
         m = Gtk.Menu()
         sel = self.view.selected()
         if item is None:
@@ -2036,8 +2064,9 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
                 self._mi(m, 'Empty Recycle _Bin', lambda: self.ops.empty_trash(self), sensitive=ns.trash_count() > 0)
             self._sep(m)
             self._mi(m, 'Create _Shortcut', self.create_shortcut)
-            self._sep(m)
-            self._mi(m, 'P_roperties', lambda: self.properties([item]))
+            if not (item.uri == ns.MYCOMPUTER and P.on('NoPropertiesMyComputer')):
+                self._sep(m)
+                self._mi(m, 'P_roperties', lambda: self.properties([item]))
         elif item.kind == 'launcher' and self.uri == ns.CONTROLPANEL:
             self._mi(m, '_Open', lambda: self.activate_items([item]), bold=True)
             loc = ns.cpl_location(item.path)
@@ -2128,6 +2157,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         self._mi(sub, 'Choose Program...', lambda: self.app.open_with(item, self))
 
     def _open_by(self, app, ct, sel):
+        if not P.may_launch(app, self):
+            return
         if ct:
             openlist.remember(ct, app)
         try:
@@ -2195,6 +2226,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
                 mi.set_sensitive(False)
 
     def _tree_menu(self, ev, uri):
+        if P.on('NoViewContextMenu'):
+            return
         m = Gtk.Menu()
         it = self._item_at(uri)
         can = it is not None and self._can_modify([it]) and uri != ns.CONTROLPANEL
@@ -2420,7 +2453,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         if k == Gdk.KEY_F4 and not st:
             self.address._popup_tree(None); return True
         if k == Gdk.KEY_F3 and not st:
-            self._search(); return True
+            P.on('NoFind') or self._search(); return True
         if k == Gdk.KEY_F11 and not st:     # View > Full Screen
             self._full_screen(); return True
         if k == Gdk.KEY_F1 and not st:
@@ -2444,7 +2477,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         if ctrl and k in (Gdk.KEY_a, Gdk.KEY_A):
             self.select_all(); return True
         if ctrl and k in (Gdk.KEY_e, Gdk.KEY_E, Gdk.KEY_f, Gdk.KEY_F):
-            self._search(); return True
+            P.on('NoFind') or self._search(); return True
         return False
 
     def _on_close(self, *a):
@@ -2897,6 +2930,9 @@ class ExplorerApp(Gtk.Application):
                 pass
         if select is None:
             uri = ns.vfolder_at(uri)
+        if ns.closed(uri):
+            P.refuse()
+            return None
         if uri in ns.VFOLDERS and not self.virtual_ready(uri):
             return None
         w = ExplorerWindow(self, uri, explore=explore, select=select)
@@ -2947,6 +2983,8 @@ class ExplorerApp(Gtk.Application):
         return ctx
 
     def run_cmd(self, argv):
+        if argv[0] == WINE_RUN and not P.may_run(argv):
+            return P.refuse()
         try:
             GLib.spawn_async(argv, flags=GLib.SpawnFlags.SEARCH_PATH)
         except GLib.Error:
@@ -3017,7 +3055,7 @@ class ExplorerApp(Gtk.Application):
         p = ns.path_of(uri)
         try:
             if p.endswith('.desktop'):
-                if not self.may_start(p, parent):
+                if not self.may_start(p, parent) or not P.may_launch(Gio.DesktopAppInfo.new_from_filename(p), parent):
                     return
                 Gio.DesktopAppInfo.new_from_filename(p).launch_uris(uris, self.launch_context())
             elif os.path.exists(WINE_RUN):
@@ -3068,7 +3106,7 @@ class ExplorerApp(Gtk.Application):
             msgbox(parent, 'Problem with Shortcut', "The item '%s' that this shortcut refers to has been changed or moved, "
                    "so this shortcut will no longer work properly." % what, 'dialog-warning')
             return
-        if not self.may_start(path, parent):
+        if not P.may_launch(app, parent) or not self.may_start(path, parent):
             return
         ctx = self.launch_context()
         try:
@@ -3090,6 +3128,8 @@ class ExplorerApp(Gtk.Application):
         app = Gio.AppInfo.get_default_for_type(ct, False) if ct else None
         if app is None or exts.caution(name, app):
             self.open_with_file(gf, ct, parent, exts.caution(name, app))
+            return
+        if not P.may_launch(app, parent):
             return
         ctx = self.launch_context()
         try:

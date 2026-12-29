@@ -53,7 +53,7 @@ struct box {                                    /* the same table as in vdm.asm 
     uint32_t ticks;
     uint16_t seq, cur, shape, cols, rows, head, tail, drive, envseg, envlen, curset;
     uint8_t mouse, key9;
-    uint16_t limit, idle, pring, pscreen, sync, vlines, conv, shown, pics;
+    uint16_t limit, idle, pring, pscreen, sync, vlines, conv, shown, pics, xms, ems, brk;
 };
 #pragma pack(pop)
 #define ROWS_MAX 50
@@ -263,7 +263,7 @@ int SDL_PollEvent(SDL_Event *e)                 /* "Always suspend": while anoth
     static int (*r)(SDL_Event *);
     if (!r)
         r = dlsym(RTLD_NEXT, "SDL_PollEvent");
-    while (on && suspended && inwindow)
+    while (on && suspended)
         usleep(100000);
     return r(e);
 }
@@ -1275,6 +1275,45 @@ static void find_console(void)
     }
     XFree(d);
 }
+static int open_x(void)
+{
+    if (X)
+        return 1;
+    X = XOpenDisplay(NULL);
+    if (!X)
+        return 0;
+    XSetErrorHandler(fails);
+    fcntl(ConnectionNumber(X), F_SETFD, FD_CLOEXEC);
+    vis = DefaultVisual(X, DefaultScreen(X));
+    depth = DefaultDepth(X, DefaultScreen(X));
+    a_del = XInternAtom(X, "WM_DELETE_WINDOW", False), a_proto = XInternAtom(X, "WM_PROTOCOLS", False);
+    a_state = XInternAtom(X, "_NET_WM_STATE", False), a_full = XInternAtom(X, "_NET_WM_STATE_FULLSCREEN", False);
+    a_ping = XInternAtom(X, "_NET_WM_PING", False);
+    XkbSetDetectableAutoRepeat(X, True, NULL);
+    char z[1] = {0};
+    Pixmap p = XCreateBitmapFromData(X, DefaultRootWindow(X), z, 1, 1);
+    XColor c = {0};
+    blank = XCreatePixmapCursor(X, p, p, &c, &c, 0, 0);
+    XFreePixmap(X, p);
+    return 1;
+}
+static void in_front(void)                      /* "Always suspend", text in the console: is another window in front? */
+{
+    Atom t;
+    int f;
+    unsigned long n, more;
+    unsigned char *d = NULL;
+    if (!*get("display") || !open_x())
+        return;
+    if (!console)
+        find_console();
+    if (!console)
+        return;
+    if (!XGetWindowProperty(X, DefaultRootWindow(X), XInternAtom(X, "_NET_ACTIVE_WINDOW", False), 0, 1, False, XA_WINDOW, &t, &f, &n, &more, &d) && d && n == 1)
+        suspended = *(Window *)d && *(Window *)d != console;
+    if (d)
+        XFree(d);
+}
 static void open_window(void)
 {
     pthread_mutex_lock(&framelock);
@@ -1282,24 +1321,8 @@ static void open_window(void)
     pthread_mutex_unlock(&framelock);
     if (!src_w || !src_h)
         return;
-    if (!X) {
-        X = XOpenDisplay(NULL);
-        if (!X)
-            return;
-        XSetErrorHandler(fails);
-        fcntl(ConnectionNumber(X), F_SETFD, FD_CLOEXEC);
-        vis = DefaultVisual(X, DefaultScreen(X));
-        depth = DefaultDepth(X, DefaultScreen(X));
-        a_del = XInternAtom(X, "WM_DELETE_WINDOW", False), a_proto = XInternAtom(X, "WM_PROTOCOLS", False);
-        a_state = XInternAtom(X, "_NET_WM_STATE", False), a_full = XInternAtom(X, "_NET_WM_STATE_FULLSCREEN", False);
-        a_ping = XInternAtom(X, "_NET_WM_PING", False);
-        XkbSetDetectableAutoRepeat(X, True, NULL);
-        char z[1] = {0};
-        Pixmap p = XCreateBitmapFromData(X, DefaultRootWindow(X), z, 1, 1);
-        XColor c = {0};
-        blank = XCreatePixmapCursor(X, p, p, &c, &c, 0, 0);
-        XFreePixmap(X, p);
-    }
+    if (!open_x())
+        return;
     win_w = src_w * factor(src_w, src_h), win_h = src_h * factor(src_w, src_h);
     find_console();
     if (console) {
@@ -1655,6 +1678,8 @@ static void begin(void)                         /* tell VDM.COM what to start */
         box->limit = 100 + (100 - getn("idle")) * 60;
     box->vlines = getn("lines");
     box->conv = getn("conv");
+    box->xms = getn("xms");
+    box->ems = getn("ems") / 16;
     __sync_synchronize();
     box->state = 2;
 }
@@ -1662,7 +1687,7 @@ static void begin(void)                         /* tell VDM.COM what to start */
 static void *watch(void *u)
 {
     (void)u;
-    long long t0 = now(), text_since = 0, last_want = 0, last_draw = 0, last_audio = 0;
+    long long t0 = now(), text_since = 0, last_want = 0, last_draw = 0, last_audio = 0, last_front = 0;
     uint32_t wants = 0;
     int marked = 0, breaks_done = 0;
     prctl(PR_SET_NAME, "screen");
@@ -1706,6 +1731,7 @@ static void *watch(void *u)
             text_since = 0;
             if (!inwindow) {
                 inwindow = 1;
+                suspended = 0;
                 SDL_Event e = {.window = {.type = SDL_WINDOWEVENT, .windowID = win_id(), .event = SDL_WINDOWEVENT_EXPOSED}};
                 SDL_PushEvent(&e);
                 leave_alt();
@@ -1734,8 +1760,13 @@ static void *watch(void *u)
                 last_draw = t;
             }
         }
-        if (!inwindow)
+        if (!inwindow) {
             show(0);
+            if (t - last_front > 300 && have_first && getn("suspend")) {
+                in_front();
+                last_front = t;
+            }
+        }
         if (box->wants != wants || box->inwait) {
             wants = box->wants;
             last_want = t;
@@ -1773,7 +1804,7 @@ static void *watch(void *u)
         }
         if (breaks != breaks_done) {                    /* Ctrl+C while it reads no keys */
             breaks_done = breaks;
-            add_key(SDL_SCANCODE_PAUSE, CTRL, 0);
+            box->brk = 1;
         }
         send_keys();
         if (t - last_audio > (real_dev ? 200 : 20)) {

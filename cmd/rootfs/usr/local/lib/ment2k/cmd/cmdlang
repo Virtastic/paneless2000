@@ -3079,11 +3079,11 @@ def parents(p):
 
 
 def policy(name):
-    """a policy of gpedit.msc: 0, 1, 2 or None"""
+    """a policy of gpedit.msc or of the registry: 0, 1, 2 or None"""
     try:
-        with open("/etc/ment2k/policies.json", encoding="utf-8") as f:
-            return json.load(f).get(name)
-    except (OSError, ValueError, AttributeError):
+        import ment2k_policy
+        return ment2k_policy.value(name)
+    except ImportError:
         return None
 
 

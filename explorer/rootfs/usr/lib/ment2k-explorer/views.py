@@ -1514,12 +1514,13 @@ class FolderTree(dropping.DropSide, Gtk.Layout):
             ]
             return
         if u == ns.MYCOMPUTER:
-            for letter, name, root, icon, kind, obj in ns.DRIVES.list():
+            for letter, name, root, icon, kind, obj in ns.DRIVES.shown():
                 # unmounted volumes show too (as in Win2K); selecting one mounts it
                 node.children.append(TreeNode(root.get_uri() if root is not None else 'drive:' + letter,
                                               name, icon, d, node))
-            node.children.append(TreeNode(ns.CONTROLPANEL, 'Control Panel', 'preferences-system', d, node,
-                                          bool(ns.cpl_folders())))
+            if not ns.no_control_panel():
+                node.children.append(TreeNode(ns.CONTROLPANEL, 'Control Panel', 'preferences-system', d, node,
+                                              bool(ns.cpl_folders())))
             return
         if u == ns.CONTROLPANEL:
             node.children = [TreeNode(c, ns.display_name(c), ns.location_icon(c), d, node, False) for c in ns.cpl_folders()]
@@ -1527,8 +1528,12 @@ class FolderTree(dropping.DropSide, Gtk.Layout):
         if u in (ns.TRASH, ns.ENTIRENET, ns.NEARME, ns.FOUND) or u in ns.VFOLDERS or u.startswith(('trash:', 'drive:')):
             return
         if u == ns.NETWORK:
-            node.children.append(TreeNode(ns.ENTIRENET, 'Entire Network', 'ment2k-entire-network', d, node))
-            node.children.append(TreeNode(ns.NEARME, 'Computers Near Me', 'ment2k-computers-near-me', d, node))
+            if not ns.ment2k_policy.on('NoEntireNetwork'):
+                node.children.append(TreeNode(ns.ENTIRENET, 'Entire Network', 'ment2k-entire-network', d, node))
+            if not ns.ment2k_policy.on('NoComputersNearMe'):
+                node.children.append(TreeNode(ns.NEARME, 'Computers Near Me', 'ment2k-computers-near-me', d, node))
+            return
+        if ns.closed(u):
             return
         gf = Gio.File.new_for_uri(u)
         try:

@@ -578,10 +578,10 @@ class Engine:
         if os.path.exists(sr) and any(o['p'] == sr and o['before']['t'] == '-' for o in plan['ops']): run('/usr/bin/python3', '-I', sr, 'off')
         dom = '/usr/local/libexec/ment2k-domain-helper'                            # a member of a domain goes back to its workgroup while the program for it is there
         if os.path.exists(dom) and any(o['p'] == dom and o['before']['t'] == '-' for o in plan['ops']): run('/usr/bin/python3', '-I', dom, '--leave')
-        for h in ('efs', 'quota', 'ras', 'ics', 'audit'):                                              # what they switched on goes with them: PAM profile, units, quotas of the drives, open ports, forwarded calls
+        for h in ('efs', 'quota', 'ras', 'ics', 'audit', 'print', 'tcpfilter', 'adapter'):                                              # what they switched on goes with them: PAM profile, units, quotas of the drives, open ports, forwarded calls
             h = '/usr/local/libexec/ment2k-%s-helper' % h
             if os.path.exists(h) and any(o['p'] == h and o['before']['t'] == '-' for o in plan['ops']): run('env', '-u', 'PKEXEC_UID', h, 'off')
-        for h, cmd in (('/usr/local/libexec/ment2k-hibernate', None), ('/usr/local/libexec/ment2k-ups', ('systemctl', 'disable', '--now', 'ment2k-ups.service')), ('/usr/local/libexec/ment2k-messenger', ('systemctl', 'disable', '--now', 'ment2k-messenger.service')),
+        for h, cmd in (('/usr/local/libexec/ment2k-hibernate', None), ('/usr/local/libexec/ment2k-printhours', None), ('/usr/local/libexec/ment2k-wsdd', None), ('/usr/local/libexec/ment2k-ups', ('systemctl', 'disable', '--now', 'ment2k-ups.service')), ('/usr/local/libexec/ment2k-messenger', ('systemctl', 'disable', '--now', 'ment2k-messenger.service')),
                        ('/usr/local/libexec/ment2k-remote-shutdown', ('sh', '-c', "echo '{\"do\": \"remote-shutdown\", \"accounts\": []}' | PKEXEC_UID=0 /usr/local/libexec/ment2k-share-helper")),
                        ('/usr/lib/systemd/system/ment2k-sfc.service', ('/usr/local/libexec/ment2k-sfc-helper', 'cancel')),
                        ('/usr/local/libexec/ment2k-cmdtools-helper', ('sh', '-c', "echo '{\"servers\": []}' | /usr/local/libexec/ment2k-cmdtools-helper sntp")),

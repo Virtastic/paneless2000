@@ -40,6 +40,9 @@ vlines  dw 0                            ; +70 43 or 50 lines from the start
 conv    dw 0                            ; +72 KB of conventional memory for the program, 0: all there is
 shown   dw 0                            ; +74 head when the picture was taken: later lines are still in it
 pics    dw 0                            ; +76 pictures taken; before the first one the place holds what dosrun.py gave
+xms     dw 0                            ; +78 KB of extended memory for the program, 0: all there is
+ems     dw 0                            ; +80 pages of expanded memory, 0: all there is
+brk     dw 0                            ; +82 Ctrl+C was pressed while the program read no keys
         align 16, db 0
 
 prog    times 80 db 0
@@ -55,6 +58,11 @@ old16   dd 0
 old21   dd 0
 old29   dd 0
 old33   dd 0
+old2f   dd 0
+old67   dd 0
+oldx    dd 0                            ; the entry of the XMS driver
+xused   dw 0                            ; KB and pages the program has
+eused   dw 0
 count   dw 0                            ; looks for a key without finding one
 inshot  db 0
 outer   db 0                            ; this is the call of DOS; the BIOS that DOS uses for it comes here once more
@@ -373,6 +381,17 @@ int16:
         sti
         retf 2
 
+int23:                                  ; Ctrl+C ends the program, never this one
+        cmp byte [cs:running], 0
+        je .no
+        stc
+        retf                            ; so says the book: DOS ends it
+.no:    push bp
+        mov bp, sp
+        and byte [bp+6], 0feh
+        pop bp
+        iret
+
 int28:                                  ; DOS itself waits for a key: the machine rests
         mov byte [cs:idle], 1
         sti
@@ -399,6 +418,41 @@ iscon:                                  ; is the handle BX the screen? CF clear:
 
 int21:
         sti
+        cmp byte [cs:brk], 0            ; DOS looks for Ctrl+C at these calls
+        je .go
+        cmp ah, 40h
+        jne .b1
+        call iscon
+        jc .go
+        jmp .break
+.b1:    cmp ah, 0
+        je .go
+        cmp ah, 0ch
+        ja .go
+.break: mov byte [cs:brk], 0
+        push ax
+        push bx
+        mov bx, 7
+        mov ax, 0e00h + '^'
+        int 10h
+        mov ax, 0e00h + 'C'
+        int 10h
+        mov ax, 0e00h + 13
+        int 10h
+        mov ax, 0e00h + 10
+        int 10h
+        pop bx
+        pop ax
+        mov [cs:brksp], sp
+        clc
+        int 23h                         ; IRET: go on; RETF with carry: the end
+        jnc .b2
+        cmp sp, [cs:brksp]
+        je .go
+        mov ax, 4c00h
+        jmp .old
+.b2:    mov sp, [cs:brksp]
+.go:
         cmp ah, 40h
         je .write
         cmp ah, 2
@@ -449,7 +503,24 @@ int21:
         retf 2
 .isone: pop ax
         jmp .old
-.make:  pushf                           ; no right to make a file there: 5, not "not found"
+
+.make:  call devname                    ; LPT1 where there is no printer: no such device, and never a file with that name
+        jnc .make1
+        push ax
+        mov ax, 3d02h
+        pushf
+        call far [cs:old21]
+        jnc .dev
+        pop ax
+        mov ax, 2
+        sti
+        stc
+        retf 2
+.dev:   add sp, 2
+        sti
+        clc
+        retf 2
+.make1: pushf                           ; no right to make a file there: 5, not "not found"
         call far [cs:old21]
         jnc .made
         cmp ax, 2
@@ -543,8 +614,277 @@ int21:
         pop bp
         iret
 
+; ---------------------------------------------------------------- the amounts of memory the .pif allows
+int2f:
+        cmp ax, 4310h
+        jne .old
+        cmp word [cs:xms], 0
+        je .old
+        pushf
+        call far [cs:old2f]
+        mov [cs:oldx], bx
+        mov [cs:oldx+2], es
+        push cs
+        pop es
+        mov bx, xentry
+        iret
+.old:   jmp far [cs:old2f]
+
+xentry: jmp short .go                   ; as the rules for this entry want it
+        times 3 nop
+.go:    cmp ah, 8
+        je .free
+        cmp ah, 88h
+        je .free
+        cmp ah, 9
+        je .alloc
+        cmp ah, 89h
+        je .alloc
+        cmp ah, 0ah
+        je .release
+        cmp ah, 0fh
+        je .resize
+        cmp ah, 8fh
+        je .resize
+        jmp far [cs:oldx]
+.free:  mov byte [cs:big], ah
+        call far [cs:oldx]
+        push ecx
+        movzx ecx, word [cs:xms]
+        sub cx, [cs:xused]
+        cmp byte [cs:big], 8
+        jne .f32
+        cmp ax, cx
+        jbe .f1
+        mov ax, cx
+.f1:    cmp dx, cx
+        jbe .f2
+        mov dx, cx
+.f2:    pop ecx
+        retf
+.f32:   cmp eax, ecx
+        jbe .f3
+        mov eax, ecx
+.f3:    cmp edx, ecx
+        jbe .f2
+        mov edx, ecx
+        jmp .f2
+.alloc: push edx
+        push ecx
+        cmp ah, 9
+        jne .a1
+        movzx edx, dx
+.a1:    movzx ecx, word [cs:xms]
+        sub cx, [cs:xused]
+        cmp edx, ecx
+        pop ecx
+        ja .none
+        mov [cs:want], dx
+        call far [cs:oldx]
+        add sp, 4
+        cmp ax, 1
+        jne .r
+        push dx
+        mov dx, [cs:want]
+        add [cs:xused], dx
+        pop dx
+.r:     retf
+.none:  pop edx
+.none2: xor ax, ax
+        mov bl, 0a0h                    ; all of it is taken
+        retf
+.release:
+        call .size
+        call far [cs:oldx]
+        cmp ax, 1
+        jne .r
+        push dx
+        mov dx, [cs:want]
+        sub [cs:xused], dx
+        pop dx
+        retf
+.resize:                                ; DX handle, BX or EBX the new size
+        push eax
+        push ecx
+        call .size
+        cmp ah, 0fh
+        movzx eax, bx
+        je .s1
+        mov eax, ebx
+.s1:    movzx ecx, word [cs:xms]
+        sub cx, [cs:xused]
+        add cx, [cs:want]
+        cmp eax, ecx
+        pop ecx
+        pop eax
+        ja .none2
+        push bx
+        call far [cs:oldx]
+        pop bx
+        cmp ax, 1
+        jne .r
+        push bx
+        sub bx, [cs:want]
+        add [cs:xused], bx
+        pop bx
+        retf
+.size:  push eax                        ; want := KB of the handle DX
+        push ebx
+        push ecx
+        push edx
+        mov ah, 0eh
+        call far [cs:oldx]
+        cmp ax, 1
+        je .z
+        xor dx, dx
+.z:     mov [cs:want], dx
+        pop edx
+        pop ecx
+        pop ebx
+        pop eax
+        ret
+
+        align 16, db 0
+emmhead times 10 db 0                   ; programs look for the driver's name at this place of the segment of INT 67h
+        db 'EMMXXXX0'
+emmjmp: db 0eah
+        dw int67, 0
+int67:
+        cmp word [cs:ems], 0
+        je .old
+        cmp ah, 42h
+        je .count
+        cmp ah, 43h
+        je .alloc
+        cmp ah, 5ah
+        je .alloc
+        cmp ah, 45h
+        je .free
+        cmp ah, 51h
+        je .resize
+.old:   jmp far [cs:old67]
+.count: pushf
+        call far [cs:old67]
+        or ah, ah
+        jnz .i
+        mov dx, [cs:ems]
+        push dx
+        sub dx, [cs:eused]
+        cmp bx, dx
+        jbe .c
+        mov bx, dx
+.c:     pop dx
+.i:     iret
+.alloc: push bx
+        add bx, [cs:eused]
+        jc .no
+        cmp bx, [cs:ems]
+        ja .no
+        pop bx
+        push bx
+        pushf
+        call far [cs:old67]
+        pop bx
+        or ah, ah
+        jnz .i
+        add [cs:eused], bx
+        iret
+.no:    pop bx
+        mov ah, 88h                     ; so many are not free
+        iret
+.free:  call .size
+        pushf
+        call far [cs:old67]
+        or ah, ah
+        jnz .i
+        push bx
+        mov bx, [cs:want]
+        sub [cs:eused], bx
+        pop bx
+        iret
+.resize: call .size
+        push bx
+        sub bx, [cs:want]
+        add bx, [cs:eused]
+        cmp bx, [cs:ems]
+        pop bx
+        jg .no2
+        push bx
+        pushf
+        call far [cs:old67]
+        pop bx
+        or ah, ah
+        jnz .i
+        push bx
+        sub bx, [cs:want]
+        add [cs:eused], bx
+        pop bx
+        iret
+.no2:   mov ah, 88h
+        iret
+.size:  push ax
+        push bx
+        mov ah, 4ch
+        pushf
+        call far [cs:old67]
+        or ah, ah
+        jz .z
+        xor bx, bx
+.z:     mov [cs:want], bx
+        pop bx
+        pop ax
+        ret
+want    dw 0
+big     db 0
+
 ; Names that begin with a dot are hidden files here: a search that does not ask for hidden files does not get them.
 ; Short names do not show the dot, so the long one is asked for; the folder of a search is kept with its DTA.
+devname:                                ; CF: DS:DX is a printer or a serial port (all registers kept)
+        cmp ah, 39h
+        je .o
+        pushad
+        mov si, dx
+.t:     mov di, si
+.l:     lodsb
+        cmp al, '\'
+        je .t
+        cmp al, '/'
+        je .t
+        cmp al, ':'
+        jne .z
+        cmp byte [si], 0
+        jne .t
+.z:     or al, al
+        jnz .l
+        mov eax, [di]                   ; the name behind the folder
+        and eax, 0dfdfdfh
+        cmp eax, 'PRN'
+        je .three
+        cmp eax, 'AUX'
+        je .three
+        cmp eax, 'LPT'
+        je .four
+        cmp eax, 'COM'
+        jne .no
+.four:  mov al, [di+3]
+        sub al, '1'
+        cmp al, 8
+        ja .no
+        inc di
+.three: mov al, [di+3]
+        or al, al
+        jz .yes
+        cmp al, '.'
+        je .yes
+        cmp al, ':'
+        je .yes
+.no:    popad
+.o:     clc
+        ret
+.yes:   popad
+        stc
+        ret
+
 SLOTS   equ 6
 SLOT    equ 84                          ; DTA (0: none), folder of the search
 find:
@@ -760,6 +1100,8 @@ slotn   dw slots
 slots   times SLOTS*SLOT db 0
 lmask   times 32 db 0
 lattr   db 0
+brksp   dw 0
+running db 0                            ; the program runs
 fname   times SLOT+14 db 0
 lname   times 270 db 0
 
@@ -1003,6 +1345,37 @@ start:
         mov ax, 2533h
         int 21h
 .nomouse:
+        mov ax, 352fh
+        int 21h
+        mov [old2f], bx
+        mov [old2f+2], es
+        mov ax, 3567h
+        int 21h
+        mov [old67], bx
+        mov [old67+2], es
+        mov dx, int2f
+        mov ax, 252fh
+        int 21h
+        cmp word [ems], 0
+        je .noems
+        mov ax, [old67]
+        or ax, [old67+2]
+        jz .noems
+        push ds                         ; is it the EMS driver? it carries its name
+        mov ds, [old67+2]
+        cmp dword [10], 'EMMX'
+        pop ds
+        jne .noems
+        mov [emmjmp+3], cs
+        push ds
+        mov ax, cs
+        add ax, (emmhead - $$ + 100h) >> 4
+        mov ds, ax
+        mov dx, emmjmp - emmhead
+        mov ax, 2567h
+        int 21h
+        pop ds
+.noems:
         mov dx, int8
         mov ax, 2508h
         int 21h
@@ -1050,15 +1423,20 @@ start:
         mov [savesp], sp
         push cs
         pop es
+        mov dx, int23
+        mov ax, 2523h
+        int 21h
         mov dx, prog
         mov bx, execb
         cli                             ; no picture before DOS has read name and environment
         mov word [state], 3
+        mov byte [running], 1
         mov ax, 4b00h
         int 21h
         cli
         mov ss, [cs:savess]
         mov sp, [cs:savesp]
+        mov byte [cs:running], 0
         sti
         push cs
         pop ds

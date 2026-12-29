@@ -27,11 +27,11 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
 | [Control Panel](#controlpanel) | 157 | 16 | 4 | 3 | 1 | 0 |
-| [Administrative Tools](#consoles) | 180 | 14 | 10 | 0 | 6 | 4 |
+| [Administrative Tools](#consoles) | 185 | 15 | 10 | 0 | 6 | 4 |
 | [Explorer, network and sharing](#shellnet) | 136 | 7 | 8 | 4 | 6 | 3 |
 | [Programs and accessories](#programs) | 317 | 20 | 8 | 1 | 3 | 3 |
 | [Command Prompt](#cmdline) | 120 | 9 | 0 | 0 | 0 | 1 |
-| **All** | **935** | **67** | **30** | **9** | **16** | **11** |
+| **All** | **940** | **68** | **30** | **9** | **16** | **11** |
 
 <a id="controlpanel"></a>
 
@@ -231,7 +231,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Administrative Tools
 
 <details>
-<summary><b>214 functions</b></summary>
+<summary><b>220 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -309,8 +309,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Password Policy: look | Local Security Policy > Account Policies | login.defs, pam\_unix | yes |
 | Password Policy: change | Local Security Policy > Account Policies | login.defs, libpam-pwquality (not installed) | yes |
 | Account Lockout Policy | Local Security Policy > Account Policies | pam\_faillock (not in use) | yes |
-| Audit Policy | Local Security Policy > Local Policies | systemd journal | yes |
-| User Rights Assignment | Local Security Policy > Local Policies | polkit rules | yes |
+| Audit Policy | Local Security Policy > Local Policies | systemd journal | partly |
+| User Rights Assignment | Local Security Policy > Local Policies | polkit rules | partly |
 | Security Options: look | Local Security Policy > Local Policies | logon screen, kernel, swap, Samba client | yes |
 | Do not display last user name in logon screen | Local Security Policy > Security Options | /etc/lightdm/ment2k-greeter.conf | yes |
 | Message title and text for users attempting to log on | Local Security Policy > Security Options | the logon screen has no such box | yes |
@@ -407,7 +407,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Services (systemd) | Services | systemctl | yes |
 | Password rules (login.defs) | Local Security Policy > Password Policy | /etc/login.defs | yes |
 | Lockout after wrong passwords (faillock) | Local Security Policy > Account Lockout Policy | not switched on | yes |
-| Who may do what (polkit) | Local Security Policy > User Rights Assignment | polkit | partly |
+| Who may do what (polkit) | Local Security Policy > User Rights Assignment | polkit | yes |
 | Trusted certificates | certmgr.msc; Internet Options | ca-certificates | yes |
 | Compressed memory (zram) | Task Manager, System Information: Page File | zram0 | yes |
 | TRIM of the SSD | Disk Defragmenter | fstrim.timer weekly | yes |
@@ -449,6 +449,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Event Viewer, Find over the whole log |  |  | yes |
 | Scheduled Tasks, run without anyone logged on |  |  | yes |
 | Scheduled Tasks, Wake the computer to run this task |  |  | partly |
+| Policies typed into Registry Editor |  |  | yes |
+| Policies: Start menu, taskbar, desktop, Explorer, Control Panel, System, Windows Update, Offline Files, Task Scheduler, printers |  |  | yes |
+| Policies: RestrictRun, DisallowRun |  |  | yes |
+| Policies: screen saver, its password and its time |  |  | yes |
+| Scripts (Logon/Logoff) |  |  | yes |
+| Scripts (Startup/Shutdown) |  |  | yes |
 
 </details>
 

@@ -25,6 +25,7 @@ warnings.filterwarnings("ignore", category=DeprecationWarning)   # Gtk.StatusIco
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, Gio, GLib  # noqa: E402
+import ment2k_policy  # noqa: E402
 
 TITLE = 'Automatic Updates'
 ICON = 'system-software-update'
@@ -153,6 +154,8 @@ class Notifier:
 
     # -- check
     def check(self):
+        if ment2k_policy.on('DisableWindowsUpdateAccess'):          # gpedit.msc
+            return True
         restart = self.demo_restart or (self.demo_n is None and os.path.exists(REBOOT_FLAG))
         n = self.demo_n if self.demo_n is not None else (apt_count() + snap_count() + svcpack_count())
         if restart:

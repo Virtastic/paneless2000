@@ -1,6 +1,6 @@
 # Round 26, policy: Group Policy, scripts, audit policy, user rights
 
-`rootfs/<part>/rootfs/...` whole, `update/target/engine.py`, `patches/` one each (`patch -p1`), rebased on the project of 29 December, 12:35. No new packages.
+`rootfs/<part>/rootfs/...` whole, `update/target/engine.py`, `patches/` one each (`patch -p1`), rebased on the project of 29 December, 13:25 (after `consoles`, `print`, `browser`). No new packages.
 
 ## Files
 - **The one reader**: `cpl2` `dist-packages/ment2k_policy.py`; `admintools` `policy.py` only passes on to it; the C modules use `ment2k-policy.h` (two equal copies, `deskmenu/` and `taskbar3/`). Damaged files count as "not configured".
@@ -10,7 +10,7 @@
 - Shared with others: helpers (admintools, share, audit), `acctpolicy.py`, `services.tsv`, `snap_secpol.py`, `snap_events.py`, `explorer.py`, `model.py`, `shellns.py`, `shellfolders.py`, `cmdlang`, `wintools`, `engine.py`.
 
 ## Merging and build
-1. `qa/tools/merge-part.py qa/round26/policy`; conflicts with later parts (`consoles`, `access`, `print`): keep the lines of both.
+1. `qa/tools/merge-part.py qa/round26/policy`: no conflict at 13:25. In `snap_events.py` the audit filter sits in `Reader.__iter__`, and `FIELDS` needs `W2K_IMAGE` and `W2K_PARENT`: keep both.
 2. Build `libment2k-deskmenu.so` and `libment2k-taskbar.so` again (`tools/build-c.sh`); mine were built with the `ment2k-exts.h` of 29 December. `libment2k-toolbar.so` is not mine.
 3. 755: the helpers, `gpscripts.py`, `ment2k-*` programs. The `multi-user.target.wants` links are links. `ment2k-logon-rights` (pam-configs) has "Default: no": never enable it in the image.
 4. Add `26/policy` to `MERGED` in `qa/map/recount.py`.
@@ -33,4 +33,4 @@ Nothing changes until its owner sets something: no rule, PAM line or unit does a
 2. secpol: put a second user into "Deny logon locally": refused at the logon screen, `sudo` and the administrator unaffected; put Administrators in: refused, nothing changed.
 3. `tools/both.py` (root, test machine with a user `mary`): logon hours (cmd part) and logon rights at once, on and off in any order; passed on 29 December.
 4. A startup script that sleeps for an hour: the logon screen comes after the time limit.
-5. `qa/smoke/every.py`, `arguments.py`, `buttons.py`.
+5. `tools/ev.py` (root): process tracking on and off, events 592 and 612. Then `qa/smoke/every.py`, `arguments.py`, `buttons.py`.

@@ -3,7 +3,7 @@
   HKEY_CLASSES_ROOT     the file types of ASSOC and FTYPE
   HKEY_CURRENT_USER     Control Panel\\Desktop, Keyboard and Mouse: the settings Control Panel changes (xfconf);
                         Control Panel\\International: Regional Options; Environment: the user's variables;
-                        Software\\...\\Run: the session's own start-up programs
+                        Software\\...\\Run: the session's own start-up programs; the two Policies keys: Group Policy's values, for this user
   HKEY_LOCAL_MACHINE    HARDWARE (CPU and BIOS from /proc and /sys), SOFTWARE, SYSTEM\\CurrentControlSet\\Services (systemd units,
                         named by services.tsv)
   HKEY_USERS            .DEFAULT and the user's SID (= HKEY_CURRENT_USER)
@@ -32,7 +32,9 @@ gi.require_version('PangoCairo', '1.0')
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
 import hives  # noqa: E402
+import ment2k_policy  # noqa: E402
 import ment2k_release  # noqa: E402
+import privileged  # noqa: E402
 import w2kicons  # noqa: E402
 import w2klist  # noqa: E402
 import w2kui  # noqa: E402
@@ -340,6 +342,124 @@ class EnvKey(Key):
         self.write(d)
 
 
+class Closed(PermissionError):
+    """the question for the password was closed: nothing to say"""
+
+
+class PolicyKey(Key):
+    """A key below ...\\Policies: the values that programs here obey (ment2k_policy.py), the same ones as in Group Policy. In HKEY_CURRENT_USER
+    they hold for this user, in HKEY_LOCAL_MACHINE for everybody; as in Windows only an administrator may change them, here with the password.
+    Every other value and key stays with the Windows programs' registry."""
+
+    def __init__(self, name, path, machine):
+        super().__init__(name)
+        self.where, self.machine = path.lower(), machine
+        self.all = ment2k_policy.places(machine)
+        self.takes = self.all.get(self.where, {})
+
+    def raw(self, n):
+        """(value, may it be changed here)"""
+        alls = ment2k_policy.load(ment2k_policy.FILE)
+        if self.machine:
+            return alls.get(n), True
+        return (alls[n], False) if n in alls else (ment2k_policy.load(ment2k_policy.own_file()).get(n), True)
+
+    def at(self, name):
+        """the key below this one, if a policy has its place there or further down"""
+        w = self.where + '\\' + name.lower()
+        return PolicyKey(name, w, self.machine) if any(k == w or k.startswith(w + '\\') for k in self.all) else None
+
+    def load_subkeys(self):
+        out = {}
+        for k, vals in self.all.items():
+            if k.startswith(self.where + '\\') and any(self.raw(n)[0] is not None for n, _a in vals.values()):
+                spelt = next(iter(vals.values()))[1]['key'].split('\\')[self.where.count('\\') + 1]
+                out.setdefault(spelt.lower(), self.at(spelt))
+        return out.values()
+
+    def load_values(self):
+        out = []
+        for low, (n, a) in self.takes.items():
+            v = self.raw(n)[0]
+            if v is None or v is False:
+                continue
+            if low is None:
+                out += [sz(str(i), x) for i, x in enumerate(v, 1)] if isinstance(v, list) else []
+                continue
+            if a['kind'] == 'SWITCH':
+                off = a.get('off')
+                v = a['on'] if v else off if off is not None else '0' if isinstance(a['on'], str) else 0
+            out.append(sz(a['reg'], str(v)) if isinstance(v, str) or a.get('txtconvert') else dword(a['reg'], v))
+        return out
+
+    def given(self, name, data):
+        """{id: what Group Policy would keep for this value}; data None: the value goes"""
+        n, a = self.takes.get(name.lower()) or self.takes.get(None) or (None, None)
+        if n is None:
+            raise PermissionError
+        old, mine = self.raw(n)
+        if not mine:
+            raise PermissionError                               # Group Policy has it, for everybody
+        if a['kind'] == 'LISTBOX':
+            lst = list(old) if isinstance(old, list) else []
+            i = int(name) - 1 if name.isdigit() else len(lst)
+            if data is not None and not isinstance(data, str):
+                raise ValueError(data)
+            lst[i:i + 1] = [data] if data else []
+            return {n: lst or None}
+        if data is None:
+            return {n: None}
+        if a['kind'] == 'SWITCH':
+            same = lambda x: x is not None and str(x) == str(data).strip()
+            if not isinstance(data, (int, str)) or isinstance(data, str) and not data.strip().isdigit():
+                raise ValueError(data)
+            return {n: 1 if same(a['on']) else 0 if same(a.get('off')) or int(data) == 0 else int(a['on'] == 1)}
+        if a['kind'] == 'NUMERIC' or a['kind'] == 'DROPDOWNLIST' and isinstance(a['items'][0][1], int):
+            return {n: int(data)}
+        return {n: str(data) or None}
+
+    def keep(self, values):
+        ok, err = privileged.run('policy-set', text=json.dumps({'who': 'all' if self.machine else 'me', 'values': values}))
+        self.invalidate()
+        if not ok:
+            raise PermissionError(err) if err else Closed
+
+    def set_value(self, val, data):
+        self.keep(self.given(val.name, data))
+
+    def reset_value(self, val):
+        self.keep(self.given(val.name, None))
+
+    def clear(self):
+        """the whole key goes"""
+        out = {}
+        for k, vals in self.all.items():
+            if k == self.where or k.startswith(self.where + '\\'):
+                for n, _a in vals.values():
+                    v, mine = self.raw(n)
+                    if v is not None and not mine:
+                        raise PermissionError
+                    out.update({n: None} if v is not None else {})
+        if out:
+            self.keep(out)
+
+
+POLICIES = ('Software\\Microsoft\\Windows\\CurrentVersion\\Policies', 'Software\\Policies')
+
+
+def policy_key(name, i, machine):
+    return PolicyKey(name, POLICIES[i], machine)
+
+
+def policy_at(path):
+    """the PolicyKey of a path in a registration file, or None"""
+    hive, _, rest = shown_path(path).partition('\\')
+    if hive in ('HKEY_CURRENT_USER', 'HKEY_LOCAL_MACHINE') and any((rest + '\\').lower().startswith(p.lower() + '\\') for p in POLICIES):
+        k = PolicyKey(rest.rsplit('\\', 1)[-1], rest, hive == 'HKEY_LOCAL_MACHINE')
+        return k if any(x == k.where or x.startswith(k.where + '\\') for x in k.all) else None
+    return None
+
+
 class RunKey(Key):
     """Programs that start with this user's session (~/.config/autostart), as the Run key lists them"""
     DIR = os.path.join(GLib.get_user_config_dir(), 'autostart')
@@ -410,7 +530,7 @@ def hkcu():
         EnvKey('Environment'),
         Key('Identities'), Key('Keyboard Layout'), Key('Printers'),
         Key('Software', [Key('Classes'), Key('Microsoft', [Key('Windows', [Key('CurrentVersion', [
-            Key('Explorer'), Key('Policies'), RunKey('Run')])])]), Key('Policies')]),
+            Key('Explorer'), policy_key('Policies', 0, False), RunKey('Run')])])]), policy_key('Policies', 1, False)]),
         Key('UNICODE Program Groups')])
 
 
@@ -491,11 +611,11 @@ def hklm_software():
         sz('RegisteredOwner', owner), sz('SystemRoot', 'C:\\WINNT')])
     return Key('SOFTWARE', [
         ClassesAlias(), ClientsKey(),
-        Key('Microsoft', [Key('Windows', [Key('CurrentVersion')]),
+        Key('Microsoft', [Key('Windows', [Key('CurrentVersion', [policy_key('Policies', 0, True)])]),
                           Key('Windows NT', [cv])]),
         Key('ODBC', [IniKey('ODBC.INI', '/etc/odbc.ini'),
                      IniKey('ODBCINST.INI', '/etc/odbcinst.ini')]),
-        Key('Policies', [Key('Microsoft', [Key('Windows')])]),
+        policy_key('Policies', 1, True),
         Key('Program Groups'), Key('Secure')])
 
 
@@ -659,6 +779,7 @@ class Both(Key):
         return [own[low] if low in own and own[low].sealed else self.child(name, own.get(low)) for low, name in names.items()]
 
     def child(self, name, own=None):
+        own = own or (self.own.at(name) if isinstance(self.own, PolicyKey) else None)
         k = (BothRun if isinstance(own, RunKey) else Both)(name, own, [p + '\\' + name for p in self.places])
         k.parent = self
         return k
@@ -698,9 +819,16 @@ class Both(Key):
         elif isinstance(self.own, EnvKey) and self.own.takes(val.name, data):
             self.own.set_value(val, data)                       # a new variable, now that it has a value
             self.put((val.name, None, None))
+        elif self.policy(val.name):
+            self.own.set_value(val, data)                       # a policy, now that it has a value
+            self.put((val.name, None, None))
         else:
             self.put((val.name, val.type, data))
         self.invalidate()
+
+    def policy(self, name):
+        """does a value of this name belong to Group Policy?"""
+        return isinstance(self.own, PolicyKey) and (None in self.own.takes or name.lower() in self.own.takes)
 
     def reset_value(self, val):
         if self.ours(val):
@@ -715,6 +843,9 @@ class Both(Key):
     def rename_value(self, val, name):
         if self.ours(val):
             self.own.rename_value(val, name)
+        elif val.data and self.policy(name):                    # still 0 or empty: it becomes a policy when it is given a value
+            self.own.set_value(sz(name, ''), val.data)
+            self.put((val.name, None, None))
         else:
             self.put((val.name, None, None), (name, val.type, val.data))
         self.invalidate()
@@ -726,8 +857,10 @@ class Both(Key):
         return k
 
     def remove(self):
-        if self.own or self.parent is None:
+        if self.own and not (isinstance(self.own, PolicyKey) and self.own.takes) or self.parent is None:
             raise PermissionError
+        if self.own:
+            self.own.clear()
         write([(p, False, []) for p, _n in self.nodes()])
         self.parent.subkeys().remove(self)
 
@@ -834,13 +967,34 @@ def save_file(fn, keys, narrow=False):
 
 def enter(ops, root):
     """The information of a registration file into the registry -> how much of it could not be written"""
-    failed, left = 0, []
+    failed, left, given = 0, [], {}
     for path, wanted, vals in ops:
+        pol = policy_at(path)
+        if pol is not None and wanted:
+            free = []
+            for name, kind, data in vals:
+                try:
+                    if name.lower() not in pol.takes and None not in pol.takes:
+                        free.append((name, kind, data))
+                    elif None in pol.takes:                     # the values of a list, one after the other
+                        n = pol.takes[None][0]
+                        given.setdefault(pol.machine, (pol, {}))[1].setdefault(n, []).extend([data] if data else [])
+                    else:
+                        given.setdefault(pol.machine, (pol, {}))[1].update(pol.given(name, data if kind is not None else None))
+                except (PermissionError, ValueError):
+                    failed += 1
+            vals = free
         k = root
         for part in path.split('\\'):
             k = next((s for s in k.subkeys() if s.name.lower() == part.lower()), None) if k else None
         own = k.own if isinstance(k, Both) else k
         if not wanted:
+            if isinstance(own, PolicyKey) and own.takes:
+                try:
+                    own.clear()
+                    own = None
+                except PermissionError:
+                    pass
             failed += own is not None
             if own is None:
                 left.append((shown_path(path), False, []))
@@ -867,6 +1021,11 @@ def enter(ops, root):
             own.invalidate()
         if rest or own is None:
             left.append((shown_path(path), True, rest))
+    for pol, values in given.values():                          # one question for the password, however many there are
+        try:
+            pol.keep({n: v if v != [] else None for n, v in values.items()})
+        except PermissionError:
+            failed += len(values)
     if left:
         try:
             write(left)
@@ -1315,6 +1474,8 @@ class RegEdit(Gtk.Window):
             return
         try:
             self.key.set_value(v, new)
+        except Closed:
+            pass
         except Exception:                                       # noqa: BLE001: whatever it was, it is not written
             w2kui.msgbox(self, "Cannot edit %s:  Error writing the value's new contents." % name, 'Error Editing Value', 'error')
         self.key.invalidate()
@@ -1333,6 +1494,8 @@ class RegEdit(Gtk.Window):
                 if v.data is None and not v.name:               # (value not set)
                     raise PermissionError
                 self.key.reset_value(v)
+            except Closed:
+                break
             except Exception:                                   # noqa: BLE001
                 bad = True
         self.key.invalidate()
@@ -1379,6 +1542,8 @@ class RegEdit(Gtk.Window):
         else:
             try:
                 self.key.rename_value(v, new)
+            except Closed:
+                new = v.name
             except Exception:                                   # noqa: BLE001
                 err = 'Error while renaming value.'
         if err:
@@ -1460,6 +1625,8 @@ class RegEdit(Gtk.Window):
             return
         try:
             k.remove()
+        except Closed:
+            return
         except Exception:                                       # noqa: BLE001
             w2kui.msgbox(self, 'Cannot delete %s:  Error while deleting key.' % k.name, 'Error Deleting Key', 'error')
             return

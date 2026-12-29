@@ -1,0 +1,13 @@
+DIALOG 0,0 252x218 style=48c00040 title='Scripts' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   18x20   style=50000003 ex=00000000 '#5'
+  STATIC             id=101     46,  12  197x16   style=50020000 ex=00000000 '%s Scripts for %s'
+  STATIC             id=65535    7,  34  238x1    style=50001007 ex=00000000 ''
+  SysListView32      id=103      7,  43  181x108  style=5081800d ex=00000000 ''
+  BUTTON             id=104    195,  55   50x14   style=50010000 ex=00000000 '&Up'
+  BUTTON             id=105    195,  69   50x14   style=50010000 ex=00000000 'Do&wn'
+  BUTTON             id=106    195, 101   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=107    195, 119   50x14   style=50010000 ex=00000000 '&Edit...'
+  BUTTON             id=108    195, 137   50x14   style=50010000 ex=00000000 '&Remove'
+  STATIC             id=65535    7, 167  238x1    style=50001007 ex=00000000 ''
+  STATIC             id=65535    7, 173  197x16   style=50020000 ex=00000000 'To view the script files stored in this Group Policy Object, press the button below.'
+  BUTTON             id=109      7, 195   80x14   style=50010000 ex=00000000 '&Show Files...'

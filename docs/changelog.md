@@ -23,6 +23,8 @@ All tests ran in virtual machines.
 - **File types:** 77 more types have Windows' names; `.ht`, `.nfo`, `.theme`, `.fon`, `.evt`, `.bkf` and `.scf` open with the right program. "Hide protected operating system files" works.
 - **MS-DOS programs** start by themselves, as in Windows 2000: typed in the Command Prompt they run in the same window (also with `>`, `|` and in batch files), by double-click or Start > Run in a window of their own. Their Properties have the pages Program, Font, Memory, Screen and Misc. DOSBox-X does the work out of sight. 16-bit Windows programs go to Wine.
 - **Windows programs** started from the Command Prompt open in front (until release 22 they opened behind it).
+- **Group Policy:** 97 policies from Windows 2000's own templates take effect, for the computer and for its users, also when typed into Registry Editor; startup, shutdown, logon and logoff scripts run.
+- **Local Security Policy:** Audit Policy decides what the Security Log shows, and user rights apply: who may log on, use the network, set the clock, shut down or eject disks. An administrator can never be locked out.
 - **Backup:** the System State is complete (it asks for an administrator's password); what could not be read is named in the report instead of being left out silently.
 - **Event Viewer:** searches, filters and saves the whole log. Clear All Events empties only the log you chose, after the saved copy was read back.
 - **Device Manager:** a disabled device stays disabled after a restart. The display, the disk in use and the only keyboard or pointer cannot be disabled.

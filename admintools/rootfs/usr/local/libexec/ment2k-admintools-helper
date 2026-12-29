@@ -26,6 +26,9 @@
                                        with the system's; yes: the fail count is added as /fail=
   recovery-act <unit>                  ment2k-recovery@.service: that next failure has come
   policy <Name> none|0|1|2             Group Policy: a policy from /usr/share/ment2k/policies.json, for everybody (none = not configured)
+  policy-set                           Group Policy, Registry Editor: {"who": "all"|"me", "values": {id: value or null}} on standard input, see
+                                       ment2k_policy.py; "me" = the key HKEY_CURRENT_USER of the person who asks
+  scripts-set Startup|Shutdown|Logon|Logoff      Group Policy: {"scripts": [[name, parameters]], "files": {name: base64}} on standard input
   startup-options <seconds> true|false [<system>]
                                        System > Startup and Recovery: seconds the list of operating systems is shown (0 = not shown,
                                        at most 500), whether the computer restarts by itself after a system failure, and which system
@@ -42,9 +45,12 @@
                                        or nothing: {"policy": {account policy: number}, "logon": {LOGON_KEYS: true|false}, "message":
                                        {"title"|"text": text}, "clear-pagefile": true|false, "sharing": {"sign-client"|"sign-server":
                                        true|false, "idle": minutes}}. A power failure in the middle: the next start completes it
+  rights-set                           Local Security Policy, User Rights Assignment: {right: [names] or null, "eject": 0 to 2} on standard
+                                       input, see security/secrights.py
   security-finish                      that completion (ment2k-security-set.service)
   disk-check <mount point> on|off      chkdsk /F, chkntfs /C, Check Now: a full check of a disk of /etc/fstab at the next start, once
 """
+import base64
 import fcntl
 import importlib.util
 import json
@@ -453,8 +459,8 @@ def write(path, text, mode=0o644):
     os.makedirs(os.path.dirname(path), mode=0o755, exist_ok=True)
     tmp = path + '.ment2k-new'
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, mode)
-    with os.fdopen(fd, 'w', encoding='utf-8') as f:
-        f.write(text)
+    with os.fdopen(fd, 'wb') as f:
+        f.write(text if isinstance(text, bytes) else text.encode('utf-8'))
         f.flush()
         os.fsync(f.fileno())
         os.fchmod(f.fileno(), mode)
@@ -599,21 +605,148 @@ def index(word):
         die('The Indexing Service could not be controlled.')
 
 
-def policy(name, value):
+def policy_kinds():
+    """{id: (cls, kind, what it may be)} of every policy of the table"""
+    out = {}
     with open('/usr/share/ment2k/policies.json', encoding='utf-8') as f:
-        known = {p['name']: [str(n) for n, _t in p['choice'][1]] if 'choice' in p else ['1'] for p in json.load(f)}
-    if name not in known or value not in ['none', '0'] + known[name]:
+        for p in json.load(f):
+            if p['name']:
+                out[p['name']] = p['cls'], 'SWITCH', None
+            for a in p['parts']:
+                if a.get('name'):
+                    out[a['name']] = p['cls'], a['kind'], a
+    return out
+
+
+def policy_ok(name, value, kinds):
+    """is this value one that the policy may have?  Nothing here is ever run or used as a path by root"""
+    layer = 'MACHINE' if name.startswith('M:') else 'USER'
+    cls, kind, a = kinds.get(name) or kinds.get(name[2:] if layer == 'MACHINE' else '') or ('', '', None)
+    if not kind or layer == 'USER' and cls != 'USER':
+        return False
+    if value is False:
+        return True
+    if kind == 'SWITCH' or kind == 'CHECKBOX':
+        return type(value) is int and value in (0, 1)
+    if kind == 'DROPDOWNLIST':
+        top = {'NoDrives': (1 << 26) - 1, 'NoViewOnDrive': (1 << 26) - 1, 'NoDriveTypeAutoRun': 255}.get(name.removeprefix('M:'))
+        return type(value) is int and 0 <= value <= top if top else value in [v for _t, v in a['items']] and type(value) in (int, str)
+    if kind == 'NUMERIC':
+        return type(value) is int and a.get('min', 0) <= value <= a.get('max', 9999)
+    line = lambda v, top: isinstance(v, str) and 0 < len(v) <= top and v.isprintable()
+    if kind == 'LISTBOX':
+        return isinstance(value, list) and len(value) <= 200 and all(line(v, 512) for v in value)
+    return kind == 'EDITTEXT' and line(value, min(a.get('maxlen', 512), 512))
+
+
+def policy_set(who, values):
+    """all of them or none.  who: 'all' = everybody and the computer, 'me' = only the person who was asked for the password"""
+    kinds = policy_kinds()
+    if who not in ('all', 'me') or not isinstance(values, dict) or not values or not all(
+            v is None or policy_ok(n, v, kinds) for n, v in values.items() if isinstance(n, str)) or who == 'me' and any(n.startswith('M:') for n in values):
         die('Invalid policy.')
+    path = '/etc/ment2k/policies.json'
+    if who == 'me':
+        uid = os.environ.get('PKEXEC_UID', '')
+        if not uid.isdigit():
+            die('Invalid policy.')
+        path = '/etc/ment2k/policies.d/' + uid
+    lock = os.open('/run/ment2k-policies.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    fcntl.flock(lock, fcntl.LOCK_EX)
     try:
-        with open('/etc/ment2k/policies.json', encoding='utf-8') as f:
+        with open(path, encoding='utf-8') as f:
             now = json.load(f)
-        now = {k: v for k, v in now.items() if k in known and isinstance(v, int)}
+        now = {k: False if (k, v) == ('DisableCMD', 0) else v for k, v in now.items()}               # as it was kept before there were parts
+        now = {k: v for k, v in now.items() if policy_ok(k, v, kinds)}
+    except (OSError, ValueError, AttributeError, RecursionError):
+        now = {}
+    for n, v in values.items():
+        now.pop(n, None)
+        if v is not None:
+            now[n] = v
+    updates = {'M:NoAutoUpdate', 'M:AUOptions', 'M:ScheduledInstallDay', 'M:ScheduledInstallTime'} & set(values)
+    if updates:
+        auto_updates_before(now)
+    write(path, json.dumps(now, indent=1, sort_keys=True, ensure_ascii=False) + '\n')
+    if updates:
+        auto_updates(now)
+
+
+AUTO_BEFORE = '/etc/ment2k/automatic-updates.before-policy'
+
+
+def auto_updates_before(now):
+    """what Automatic Updates in Control Panel had, before the first policy"""
+    if 'M:NoAutoUpdate' in now and not os.path.exists(AUTO_BEFORE):
+        try:
+            with open('/etc/apt/apt.conf.d/21ment2k-automatic-updates', encoding='utf-8') as f:
+                m = re.search(r'mode: (notify|download|install|off) day: ([0-7]) hour: (-1|1?\d|2[0-3])\n', f.read())
+        except OSError:
+            m = None
+        write(AUTO_BEFORE, ' '.join(m.groups() if m else ('install', '0', '-1')) + '\n')
+
+
+def auto_updates(now):
+    """Configure Automatic Updates: the same helper and the same words as Control Panel's page"""
+    v = now.get('M:NoAutoUpdate')
+    if v is None:
+        try:
+            with open(AUTO_BEFORE, encoding='utf-8') as f:
+                want = f.read().split()
+        except OSError:
+            return
+        if len(want) != 3:
+            want = ['install', '0', '-1']
+    elif not v:
+        want = ['off', '0', '-1']
+    else:
+        mode = {2: 'notify', 3: 'download', 4: 'install'}[now.get('M:AUOptions') or 3]
+        want = [mode, str(now.get('M:ScheduledInstallDay') or 0) if mode == 'install' else '0', str(now.get('M:ScheduledInstallTime') or 0) if mode == 'install' else '-1']
+    if subprocess.run(['/usr/lib/ment2k/winupdate/helper', 'set-auto'] + want, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                      stderr=subprocess.DEVNULL).returncode:
+        die('Automatic Updates could not take the new settings.')
+    if v is None:
+        os.unlink(AUTO_BEFORE)
+
+
+def policy(name, value):
+    if value not in ('none', '0', '1', '2'):
+        die('Invalid policy.')
+    policy_set('all', {name: None if value == 'none' else False if (name, value) == ('DisableCMD', '0') else int(value)})
+
+
+# ---- scripts of Group Policy (gpedit.msc): Startup and Shutdown run as the computer, Logon and Logoff as the user (/usr/local/lib/ment2k/gpscripts.py)
+def scripts_set(kind, text):
+    """The scripts of one occasion, in their order, and the files that are new. Everything lies in a folder that only root can write to"""
+    half = {'Startup': 'Machine', 'Shutdown': 'Machine', 'Logon': 'User', 'Logoff': 'User'}.get(kind)
+    ends = 'bat|cmd' if half == 'Machine' else 'bat|cmd|exe'
+    try:
+        r = json.loads(text)
+        rows, files = [[a, b] for a, b in r['scripts']], {n: base64.b64decode(d, validate=True) for n, d in r['files'].items()}
+        good = half and len(rows) <= 50 and all(
+            isinstance(a, str) and isinstance(b, str) and re.fullmatch(r"[\w!#$()+,=@{}~'][\w !#$()+,=@{}~'.-]{0,120}\.(%s)" % ends, a, re.I | re.A)
+            and len(b) <= 260 and (b.isprintable() or not b) for a, b in rows) and set(files) <= {a for a, _b in rows}
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        good = False
+    if not good:
+        die('A script has a name or parameters that cannot be used here.')
+    top = '/etc/ment2k/GroupPolicy/'
+    folder = '%s%s/Scripts/%s/' % (top, half, kind)
+    os.umask(0o022)
+    os.makedirs(folder, exist_ok=True)
+    if any(a not in files and not os.path.isfile(folder + a) for a, _b in rows):
+        die('The system cannot find the file specified.')
+    for n, data in files.items():
+        write(folder + n, data)
+    try:
+        with open(top + 'scripts.json', encoding='utf-8') as f:
+            now = {k: v for k, v in json.load(f).items() if k in ('Startup', 'Shutdown', 'Logon', 'Logoff')}
     except (OSError, ValueError, AttributeError):
         now = {}
-    now.pop(name, None)
-    if value != 'none':
-        now[name] = int(value)
-    write('/etc/ment2k/policies.json', json.dumps(now, indent=1, sort_keys=True) + '\n')
+    now[kind] = rows
+    write(top + 'scripts.json', json.dumps({k: v for k, v in now.items() if v}, indent=1) + '\n')
+    if kind == 'Shutdown':                              # from now on, not only after the next start
+        subprocess.run(['systemctl', '--no-block', 'start' if rows else 'reset-failed', 'ment2k-shutdown-scripts.service'], stderr=subprocess.DEVNULL)
 
 
 # ---- the paging file
@@ -875,9 +1008,31 @@ def clear_pagefile(value):
         os.unlink(CLEAR_PAGEFILE)
 
 
-def account_rules():
+def rights_set(text_):
+    """secrights.py checks everything; what changed goes into the Security Log where changes of the policy are audited"""
+    rights = account_rules('secrights')
+    try:
+        changed = rights.change(json.loads(text_))
+    except (ValueError, RecursionError):
+        die('Invalid setting.')
+    except (rights.Refused, account_rules().Refused) as e:
+        die(str(e))
+    if '/usr/lib/ment2k' not in sys.path:
+        sys.path.append('/usr/lib/ment2k')
+    import auditing
+    if not auditing.category('Policy Change') & auditing.SUCCESS:
+        return
+    by = os.environ.get('PKEXEC_UID', '0')
+    for right, who, given in changed:
+        logon = right.endswith('LogonRight')
+        what = ('System Security Access %s' % ('Granted' if given else 'Removed') if logon else 'User Right %s' % ('Assigned' if given else 'Removed'))
+        subprocess.run(['logger', '--journald'], text=True, input='MESSAGE=%s: %s, %s\nPRIORITY=5\nSYSLOG_IDENTIFIER=ment2k-rights\nW2K_LOG=sec\nW2K_EVENT=%d\nW2K_CATEGORY=Policy Change\n'
+                       'W2K_TYPE=success\nW2K_USER=%s\n' % (what, right, who.partition(':')[2] or who, (621 if given else 622) if logon else (608 if given else 609), by if by.isdigit() else 0))
+
+
+def account_rules(name='acctpolicy'):
     """acctpolicy.py: the one place that writes Password and Account Lockout Policy"""
-    spec = importlib.util.spec_from_file_location('acctpolicy', '/usr/local/lib/ment2k/security/acctpolicy.py')
+    spec = importlib.util.spec_from_file_location(name, '/usr/local/lib/ment2k/security/%s.py' % name)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return m
@@ -891,7 +1046,7 @@ def security_checked(r, rules):
     policy, logon, message, sharing = parts
     if not (all(k in LOGON_KEYS and type(v) is bool for k, v in logon.items())
             and all(k in LONGEST and isinstance(v, str) and len(v) <= LONGEST[k] and v.isprintable() for k, v in message.items())
-            and all(k in ('sign-client', 'sign-server') and type(v) is bool or k == 'idle' and type(v) is int and 0 <= v <= 99999
+            and all(k in ('sign-client', 'sign-server', 'keep-machine-password') and type(v) is bool or k == 'anonymous' and type(v) is int and 0 <= v <= 2 or k == 'idle' and type(v) is int and 0 <= v <= 99999
                     for k, v in sharing.items())
             and type(r.get('clear-pagefile', True)) is bool):
         die('Invalid setting.')
@@ -1103,6 +1258,14 @@ def main():
         index(sys.argv[2])
     elif act == 'policy' and len(sys.argv) == 4:
         policy(*sys.argv[2:])
+    elif act == 'policy-set' and len(sys.argv) == 2:
+        try:
+            r = json.loads(sys.stdin.read(1 << 18))
+            policy_set(r['who'], r['values'])
+        except (ValueError, KeyError, TypeError, RecursionError):
+            die('Invalid policy.')
+    elif act == 'scripts-set' and len(sys.argv) == 3:
+        scripts_set(sys.argv[2], sys.stdin.read(64 << 20))
     elif act == 'paging-file' and len(sys.argv) == 3:
         paging_file(number(sys.argv[2], 0, LARGEST))
     elif act == 'hibernate' and sys.argv[2:] in (['on'], ['off']):
@@ -1125,6 +1288,8 @@ def main():
         clear_pagefile(sys.argv[2])
     elif act == 'security-set' and len(sys.argv) == 2:
         security_set(sys.stdin.read(65536))
+    elif act == 'rights-set' and len(sys.argv) == 2:
+        rights_set(sys.stdin.read(1 << 18))
     elif act == 'security-finish' and len(sys.argv) == 2:
         security_finish(account_rules())
     elif act == 'disk-check' and len(sys.argv) == 4:

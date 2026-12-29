@@ -10,13 +10,17 @@ time). One request as JSON on standard input, so that no password is ever on a c
   {"do": "server", "on", "card"}  the same for one network card: the service gets no traffic from it (systemd's RestrictNetworkInterfaces)
   {"do": "workgroup", "name"}
   {"do": "security", "key", "value"}   Local Security Policy: "sign-client" or "sign-server" with true (every message must be signed) or
-                                  false (as shipped: signed when the other side asks for it), "idle" with 0 to 99999 minutes; "later": true: smb.conf only, the service starts afterwards
-                                  "comment" with the server comment (at most 48 characters), "hidden" with true (this computer does not announce its shares)
+                                  false (as shipped: signed when the other side asks for it), "idle" with 0 to 99999 minutes,
+                                  "anonymous" with 0 to 2 (restrict anonymous), "keep-machine-password" with true or false,
+                                  "comment" with the server comment (at most 48 characters), "hidden" with true (this computer does not announce its shares);
+                                  "later": true: smb.conf only, the service starts afterwards
   {"do": "account", "password"}   the account that asks may connect from other computers. Samba keeps passwords in a form of its
                                   own, so it needs the logon password once; a wrong one is refused
   {"do": "close", "pid"}          disconnect one session
   {"do": "remote-shutdown", "accounts": [...]}   who may shut this computer down or restart it from another one ("Force shutdown from a remote system"):
                                   names of users with a network password, or of the domain (KESTREL\\ann). [] = nobody, as shipped
+  {"do": "network-rights", "allow": [who, ...] or null, "deny": [who, ...]}   "Access this computer from the network" and "Deny access ..." for every
+                                  share; null = everybody who has a network password, as shipped
   {"do": "status"}                what smbstatus says, as JSON
   {"do": "many", "jobs": [...]}   several of these with one password question; the first that fails ends it
 
@@ -74,7 +78,7 @@ def load():
         die('The list of shares cannot be read (%s).' % LIST)
     return {'on': d.get('on', True), 'shares': d.get('shares', []), 'accounts': d.get('accounts', []),
             'off': [c for c in d.get('off', []) if isinstance(c, str) and CARD.fullmatch(c)],
-            'remote': [n for n in d.get('remote', []) if isinstance(n, str)]}
+            'remote': [n for n in d.get('remote', []) if isinstance(n, str)], **({'rights': d['rights']} if isinstance(d.get('rights'), dict) else {})}
 
 
 def write(path, text, mode=0o644):
@@ -287,6 +291,33 @@ def remote(d, names):
     save(d)
 
 
+def network_rights(d, allow, deny):
+    """valid users and invalid users of [global], which every share takes over, IPC$ too; as in Windows the refusal is stronger"""
+    def names(who):
+        if not isinstance(who, list) or len(who) > 100 or not all(isinstance(w, str) and re.fullmatch(r'(user|group):[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}', w) for w in who):
+            die('Invalid request.', 2)
+        for w in who:
+            sid(w)
+        return ', '.join(('+' if w[0] == 'g' else '') + w.partition(':')[2] for w in who)
+    # an empty list lets nobody in; Samba understands an empty line as everybody, so it gets a group without members that connect
+    lines = ([] if allow is None else ['   valid users = ' + (names(allow) or '+root')]) + (['   invalid users = ' + names(deny)] if deny else [])
+    with open(CONF) as f:
+        head, mark_, rest = f.read().partition(MARK)
+    head = re.sub(r'(?m)^[ \t]*(?:in)?valid users[ \t]*=.*\n', '', head)
+    if lines:
+        head, n = re.subn(r'(?m)^\[global\][ \t]*\n', lambda m: m.group(0) + '\n'.join(lines) + '\n', head, count=1)
+        if n != 1:
+            die('The settings of File and Printer Sharing cannot be read.')
+    write(CONF, head + mark_ + rest)
+    d['rights'] = {'allow': allow, 'deny': deny}
+    if not lines:
+        del d['rights']
+    write(LIST, json.dumps(d, indent=1) + '\n')
+    if wanted(d):
+        service(d)
+        run(['systemctl', 'restart', 'smbd.service'])                     # who is connected now is asked again
+
+
 def main():
     if os.geteuid() != 0 or not os.environ.get('PKEXEC_UID', '').isdigit():
         die('usage: pkexec %s < request' % sys.argv[0], 2)
@@ -372,6 +403,10 @@ def do(d, act, r):
             die('Invalid request.', 2)
         if key in SIGN and type(v) is bool:
             line = '   %s = mandatory' % SIGN[key] if v else None
+        elif key == 'anonymous' and type(v) is int and 0 <= v <= 2:
+            line = '   restrict anonymous = %d' % v if v else None
+        elif key == 'keep-machine-password' and type(v) is bool:
+            line = '   machine password timeout = 0' if v else None
         elif key == 'idle' and type(v) is int and 0 <= v <= 99999:
             line = '   deadtime = %d' % v
         elif key == 'comment' and len(clean(v, 'comment', 48)) < 49 and '%' not in v:
@@ -382,7 +417,7 @@ def do(d, act, r):
             die('Invalid request.', 2)
         with open(CONF) as f:
             head, mark_, rest = f.read().partition(MARK)
-        head = re.sub(r'(?m)^[ \t]*%s[ \t]*=.*\n' % dict(SIGN, comment='server string', hidden='multicast dns register').get(key, 'deadtime'), '', head)
+        head = re.sub(r'(?m)^[ \t]*%s[ \t]*=.*\n' % {**SIGN, 'comment': 'server string', 'hidden': 'multicast dns register', 'anonymous': 'restrict anonymous', 'keep-machine-password': 'machine password timeout'}.get(key, 'deadtime'), '', head)
         if line:
             head, n = re.subn(r'(?m)^\[global\][ \t]*\n', lambda m: m.group(0) + line + '\n', head, count=1)
             if n != 1:
@@ -390,6 +425,8 @@ def do(d, act, r):
         write(CONF, head + mark_ + rest)
         if wanted(d) and r.get('later') is not True:
             service(d)
+    elif act == 'network-rights':
+        network_rights(d, r.get('allow'), r.get('deny'))
     elif act == 'remote-shutdown':
         if r.get('password') is not None:
             account(d, r['password'])

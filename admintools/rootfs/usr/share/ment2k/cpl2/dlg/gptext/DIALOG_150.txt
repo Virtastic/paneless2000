@@ -1,0 +1,8 @@
+DIALOG 0,0 252x100 style=90c800c0 title='Add a Script' font=MS Shell Dlg 8
+  STATIC             id=65535    8,  11  145x8    style=50020000 ex=00000000 'Script &Name:'
+  EDIT               id=151      8,  23  177x12   style=50810080 ex=00000000 ''
+  STATIC             id=65535    8,  46  147x8    style=50020000 ex=00000000 'Script &Parameters:'
+  EDIT               id=152      8,  58  177x12   style=50810080 ex=00000000 ''
+  BUTTON             id=153    194,  22   50x14   style=50010000 ex=00000000 '&Browse...'
+  BUTTON             id=1      138,  82   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195,  82   50x14   style=50010000 ex=00000000 'Cancel'

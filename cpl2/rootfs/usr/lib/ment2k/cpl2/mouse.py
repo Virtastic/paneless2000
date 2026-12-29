@@ -6,7 +6,7 @@ import os
 import re
 
 import cairo
-from cplbase import (Gtk, GLib, Gdk, cpl, paint, surface, logical_size, pick_tab, edge, icon, list_view,
+from cplbase import (Gtk, GLib, Gdk, cpl, paint, surface, logical_size, hide_page, pick_tab, edge, icon, list_view,
                      sunken, spawn, message, act)
 import cues
 import hwinfo
@@ -203,6 +203,7 @@ def hardware_page(sheet, devices, kind, icon_name, maker, find=None, more=None, 
             p.move_ctrl(cid, y=r[1] + dy, h=r[3] + dh)
     sheet.dev_view.get_style_context().add_class('w2k-flathead')
     sheet.dev_view.get_selection().select_path(Gtk.TreePath.new_first())
+    hide_page(sheet, p, 'NoHardwareTab')
     return p
 
 

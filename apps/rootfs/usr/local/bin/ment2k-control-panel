@@ -6,6 +6,11 @@
 # THUNAR_WINDOW_TITLE_STYLE_FOLDER_NAME_WITHOUT_THUNAR_SUFFIX (ment2k-session-setup)
 # and shows each launcher by its Name=/Icon= once trusted.
 dir=${1:-/usr/share/ment2k/Control Panel}
+if [ -s /etc/ment2k/policies.json ] || [ -s "/etc/ment2k/policies.d/$(id -u)" ]; then      # gpedit.msc
+  case "$dir" in *"/Control Panel")
+    /usr/local/lib/ment2k/policy.py NoControlPanel && /usr/local/lib/ment2k/policy.py NoSetFolders || exit 1 ;;
+  esac
+fi
 ment2k-trust-launchers >/dev/null 2>&1
 explorer=$(sed -n 's/^explorer=//p' /etc/ment2k/cpl-tools.conf 2>/dev/null | tail -n1)
 [ -z "$explorer" ] && command -v ment2k-explorer >/dev/null 2>&1 && explorer=ment2k-explorer

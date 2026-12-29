@@ -189,13 +189,20 @@ FALLBACK = {
 }
 
 
+# what Control Panel holds; the other names are dialogs of Explorer, Printers and the network
+CONTROL_PANEL = ('system', 'telephon', 'display', 'desk', 'power', 'powercfg', 'access', 'timedate', 'wuaucpl', 'intl', 'sounds', 'joy', 'users', 'appwiz', 'fonts',
+                 'hdwwiz', 'printers', 'fax', 'scanners', 'sticpl', 'mouse', 'keyboard')
+
+
 def refused(what):
-    """Display can be switched off for this computer (gpedit.msc)"""
+    """Control Panel, Display, Add/Remove Programs, Windows Update and so on can be switched off (gpedit.msc)"""
     sys.path.append('/usr/local/lib/ment2k')
     try:
         import policy
-        if what in ('display', 'desk') and policy.on('NoDispCPL'):
-            policy.refuse('NoDispCPL')
+        off = {'display': 'NoDispCPL', 'desk': 'NoDispCPL', 'appwiz': 'NoAddRemovePrograms', 'addprinter': 'NoAddPrinter', 'mapdrive': 'NoNetConnectDisconnect',
+               'disconnectdrive': 'NoNetConnectDisconnect', 'taskwizard': 'TaskCreation', 'wuaucpl': 'DisableWindowsUpdateAccess'}.get(what)
+        if what in CONTROL_PANEL and policy.on('NoControlPanel') or off and policy.on(off):
+            policy.refuse()
             return True
     except ImportError:
         pass

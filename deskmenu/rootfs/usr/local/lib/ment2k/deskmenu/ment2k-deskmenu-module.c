@@ -32,6 +32,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 #include "ment2k-exts.h"
+#include "ment2k-policy.h"
 
 #define HELPER "/usr/local/lib/ment2k/deskmenu/deskmenu-helper"
 #define CPL_DIR "/usr/share/ment2k/Control Panel"
@@ -1909,6 +1910,20 @@ on_activate (GtkMenuItem *mi, gpointer data)
 }
 
 /* ---- menu building */
+/* gpedit.msc: is this left out of the menu? */
+static gboolean
+item_off (gint act, Ctx *c)
+{
+  switch (act) {
+  case A_SEARCH: return ment2k_policy_on ("NoFind");
+  case A_MANAGE: return ment2k_policy_on ("NoManageMyComputerVerb");
+  case A_MAPDRIVE: case A_DISCONNECT: return ment2k_policy_on ("NoNetConnectDisconnect");
+  case A_PROPS: return c && ((c->kind == K_MYCOMPUTER && ment2k_policy_on ("NoPropertiesMyComputer")) ||
+                             (c->kind == K_MYDOCS && ment2k_policy_on ("NoPropertiesMyDocuments")));
+  default: return FALSE;
+  }
+}
+
 static GtkWidget *
 item (GtkWidget *menu, const gchar *win_label, gint act, Ctx *c, gboolean bold, gboolean sensitive)
 {
@@ -1936,7 +1951,14 @@ item (GtkWidget *menu, const gchar *win_label, gint act, Ctx *c, gboolean bold, 
     g_object_set_data (G_OBJECT (mi), KEY_ACT, GINT_TO_POINTER (act));
     g_signal_connect (mi, "activate", G_CALLBACK (on_activate), NULL);
   }
-  gtk_widget_show (mi);
+  if (act && item_off (act, c)) {
+    GList *all = gtk_container_get_children (GTK_CONTAINER (menu)), *last = g_list_last (all);
+    if ((act == A_PROPS || act == A_DISCONNECT) && last && GTK_IS_SEPARATOR_MENU_ITEM (last->data))
+      gtk_widget_hide (last->data);                  /* the line above it, too */
+    g_list_free (all);
+    gtk_widget_set_no_show_all (mi, TRUE);
+  } else
+    gtk_widget_show (mi);
   gtk_menu_shell_append (GTK_MENU_SHELL (menu), mi);
   return mi;
 }
@@ -2794,6 +2816,8 @@ icon_view_event (GtkWidget *iv, GdkEvent *e, gpointer data)
   switch (e->type) {
   case GDK_BUTTON_PRESS:
     slow_cancel ();
+    if (e->button.button == 3 && ment2k_policy_on ("NoViewContextMenu"))
+      return TRUE;
     if (e->button.button == 1 && !(e->button.state & (GDK_CONTROL_MASK | GDK_SHIFT_MASK | GDK_MOD1_MASK)) &&
         gtk_window_has_toplevel_focus (GTK_WINDOW (gtk_widget_get_toplevel (iv)))) {
       gpointer icon = selected_icon (iv, &n);
@@ -2851,6 +2875,8 @@ desktop_press (GtkWidget *desktop, GdkEvent *e, gpointer data)
   }
   if (e->type != GDK_BUTTON_PRESS || ev->button != 3)
     return FALSE;
+  if (ment2k_policy_on ("NoViewContextMenu"))
+    return TRUE;
   find_icon_view (desktop, &iv);
   if (iv && gtk_widget_get_mapped (iv))
     return FALSE;          /* xfdesktop's file icon manager handles it (and our show hook rebuilds it) */

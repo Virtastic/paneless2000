@@ -223,6 +223,15 @@ def edge(cr, x, y, w, h, kind='sunken'):
         fill(cr, x + w - 1 - i, y + i, 1, h - 2 * i, br)
 
 
+def hide_page(sheet, page, name):
+    """Group Policy (gpedit.msc) can take a page out of a sheet: it is built as ever, but it has no tab"""
+    import ment2k_policy
+    box = next((b for b in sheet.notebook.get_children() if page is b or page.is_ancestor(b)), None)
+    if box is not None and ment2k_policy.on(name):
+        Gtk.Widget.hide(box)                 # a DlgPage has a hide() of its own
+        box.set_no_show_all(True)
+
+
 def pick_tab(sheet, arg):
     """Open on a tab given as 0-based index or title."""
     if arg is None or arg == '':

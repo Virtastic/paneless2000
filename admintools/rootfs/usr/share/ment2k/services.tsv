@@ -60,6 +60,7 @@ lm-sensors	Hardware Sensors	HwSensors	Sets up temperature and fan sensors.
 logrotate	Event Log Maintenance	LogMaint	Archives and removes old log files.
 man-db	Help Index	HelpIdx	Updates the index of the command reference.
 ment2k-account-policy	Account Policies	AcctPolicy	Completes a change of the account policies or logon hours that a power failure interrupted.
+ment2k-rights	User Rights	UserRights	Puts the user rights of Local Security Policy into force before the logon.
 ment2k-allusers	All Users Start Menu	AllUsers	Shows the shared Start menu to everyone who uses this computer.
 ment2k-clear-pagefile	Virtual Memory Cleanup	ClearPage	Clears the paging file when the computer shuts down, if Local Security Policy asks for it.
 ment2k-fax	Fax Service	Fax	Helps you send and receive faxes
@@ -74,6 +75,8 @@ ment2k-installer-strings	Windows 2000 Setup Text	SetupText	Prepares the texts of
 ment2k-oe-update	Outlook Express Updates	OEUpdate	Installs security updates for Outlook Express.
 ment2k-quiet-end	Shutdown Screen	ShutScreen	Shows the shutdown screen.
 ment2k-reapply	Windows File Protection	WFP	Checks that updates have not replaced protected Windows files.
+ment2k-shutdown-scripts	Shutdown Scripts	ShutdownScripts	Runs the shutdown scripts of Group Policy.
+ment2k-startup-scripts	Startup Scripts	StartupScripts	Runs the startup scripts of Group Policy.
 ment2k-ups	Uninterruptible Power Supply	UPS	Manages an uninterruptible power supply (UPS) connected to the computer.
 ment2k-recovery@	Service Recovery	SvcRecovery	Runs a file or restarts the computer when a service failed, as set on its Recovery page.
 ment2k-sfc	Windows File Checker	Sfc	Checks the protected Windows files when the computer starts, if you asked for it with SFC.

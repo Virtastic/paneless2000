@@ -55,7 +55,7 @@ ENOUGH = int(os.environ.get('MENT2K_EVENTVWR_MAX', '50000'))         # lines the
 CLEARED = '/etc/ment2k/eventlog-cleared.json'                       # also in ment2k-admintools-helper
 FIELDS = ('_COMM', 'SYSLOG_IDENTIFIER', 'SYSLOG_FACILITY', '_TRANSPORT', '_UID', '_SYSTEMD_UNIT', '_SYSTEMD_USER_UNIT', 'MESSAGE', 'PRIORITY',
           'MESSAGE_ID', 'UNIT', 'USER_UNIT', '_HOSTNAME', '_EXE', '_PID', '_CMDLINE', 'OBJECT_UID', 'W2K_EVENT', 'W2K_LOG', 'W2K_CATEGORY',
-          'W2K_TYPE', 'W2K_USER', 'W2K_ACCESS', 'W2K_OBJECT', 'W2K_PID')
+          'W2K_TYPE', 'W2K_USER', 'W2K_ACCESS', 'W2K_OBJECT', 'W2K_PID', 'W2K_IMAGE', 'W2K_PARENT')
 KEEP = ('_UID', '_SYSTEMD_UNIT', '_SYSTEMD_USER_UNIT', '_EXE', '_PID', '_CMDLINE')        # what Event Properties and Save need of an entry
 SEC_COMMS = {'sudo', 'su', 'sshd', 'sshd-session', 'polkitd', 'pkexec', 'login', 'lightdm',
              'gdm-password', 'passwd', 'chpasswd', 'useradd', 'userdel', 'usermod', 'groupadd',
@@ -83,7 +83,7 @@ FAIL_RE = re.compile(r'fail|denied|invalid|incorrect|not authorized|error|refuse
                      r'authentication failure|bad password', re.I)
 FILES = {'app': 'AppEvent.Evt', 'sec': 'SecEvent.Evt', 'sys': 'SysEvent.Evt'}
 NUMBERS = {'System Event': 1, 'Logon/Logoff': 2, 'Object Access': 3, 'Privilege Use': 4, 'Detailed Tracking': 5, 'Policy Change': 6,
-           'Account Management': 7}                 # the categories of the Security Log in an .evt file
+           'Account Management': 7, 'Account Logon': 9}                 # the categories of the Security Log in an .evt file
 UNKNOWN = ('The description for Event ID ( %s ) in Source ( %s ) cannot be found. The local computer may not have the necessary '
            'registry information or message DLL files to display messages from a remote computer. The following information is part '
            'of the event: %s.')
@@ -177,12 +177,61 @@ def audited(msg):
     return None
 
 
+_known = (None, [])
+
+
+def _policy():
+    """the changes of Audit Policy, read once for each version of the file"""
+    global _known
+    try:
+        at = os.stat(auditing.CATEGORIES).st_mtime_ns
+    except OSError:
+        at = None
+    if _known[0] != at:
+        _known = (at, auditing.history() if at else [])
+    return _known[1]
+
+
+def _at(e):
+    return int(_text(e.get('__REALTIME_TIMESTAMP')) or 0) / 1e6
+
+
+def _tracked(e):
+    return auditing.category('Detailed Tracking', _at(e), _policy()) & auditing.SUCCESS
+
+
+def was_audited(ev):
+    """Audit Policy at the time of the event: was this category to be recorded, with this result?"""
+    if ev.category not in auditing.STANDARD:                         # Object Access has its own switch where it is recorded
+        return True
+    return bool(auditing.category(ev.category, ev.ts, _policy()) & (auditing.FAILURE if ev.type == 'Failure Audit' else auditing.SUCCESS))
+
+
+def account_logon(ev):
+    """the event 680 or 681 that Windows writes beside 528 and 529 when the logons of its own accounts are audited; None if there is none"""
+    if ev.event not in ('528', '529') or ev.source != 'Security':
+        return None
+    m = re.search(r'User Name:\t(\S+)', ev.message)
+    out = Event()
+    for k in Event.__slots__:
+        setattr(out, k, getattr(ev, k, None))
+    pc = w2kui.computer_name().split('.')[0].upper()
+    out.category, out.user, name = 'Account Logon', 'SYSTEM', m[1] if m else '-'
+    if ev.event == '528':
+        out.event, out.message = '680', 'Account Used for Logon by: pam_unix\n Account Name:\n\t%s\n Workstation:\n\t%s' % (name, pc)
+    else:
+        out.event, out.message = '681', 'The logon to account: %s\n by: pam_unix\n from workstation: %s\n failed. The error code was: 3221225578' % (name, pc)
+    return out if was_audited(out) else None
+
+
 def classify(e):
     comm = _text(e.get('_COMM'))
     ident = _text(e.get('SYSLOG_IDENTIFIER'))
     fac = _text(e.get('SYSLOG_FACILITY'))
     if w2k_event(e) and _text(e.get('W2K_LOG')) == 'sec':
         return 'sec'
+    if ident.lower() == 'cron' or comm.lower() == 'cron':                # a task was started: in the Security Log only while process tracking is audited
+        return 'sec' if _tracked(e) else 'sys'
     if fac in ('4', '10') or comm in SEC_COMMS or ident in SEC_COMMS:
         return 'sec'
     if e.get('_TRANSPORT') == 'kernel':
@@ -281,6 +330,10 @@ def to_event(e, log):
             if ev.event == '560':
                 mask = int(_text(e.get('W2K_ACCESS')) or 0)
                 ev.message = object_open(_text(e.get('W2K_OBJECT')), _text(e.get('W2K_PID')), ev.user, [n for b, n in auditing.NAMES if mask & b])
+            elif ev.event == '592':
+                ev.message = 'A new process has been created:\n' + '\n'.join('\t%s:\t%s' % r for r in (
+                    ('New Process ID', _text(e.get('W2K_PID'))), ('Image File Name', _text(e.get('W2K_IMAGE'))), ('Creator Process ID', _text(e.get('W2K_PARENT'))),
+                    ('User Name', ev.user), ('Domain', '\t' + w2kui.computer_name().split('.')[0].upper()), ('Logon ID', '\t-')))
     if ident == 'systemd-coredump' and '/usr/lib/systemd/systemd-coredump' in (_text(e.get('_EXE')), ev.raw.get('_EXE')):
         m = re.match(r'Process \d+ \(([^)]*)\) of user (\d+) (?:terminated abnormally|dumped core)', msg)
         if m:
@@ -386,7 +439,11 @@ class Reader:
             if self.stopped:
                 return
             if classify(e) == self.log and NOT_AN_EVENT not in _text(e.get('MESSAGE')):
-                yield to_event(e, self.log)
+                ev = to_event(e, self.log)
+                if self.log == 'sec':                                    # Audit Policy at the time of the event
+                    yield from (x for x in ((ev if was_audited(ev) else None), account_logon(ev)) if x is not None)
+                else:
+                    yield ev
 
 
 class FileReader:

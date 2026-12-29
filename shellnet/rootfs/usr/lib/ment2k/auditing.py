@@ -2,6 +2,8 @@
 
 /etc/ment2k/audit.json    {"paths": {PATH: {"protected": bool, "entries": [entry...]}}}, for administrators only, as in Windows
 /etc/ment2k/audit-policy  "Audit object access" of the Local Security Policy: 1 = Success, 2 = Failure, 3 = both, 0 = nothing
+/etc/ment2k/audit-categories.json  {"history": [[time, {category: 0 to 3}], ...]}: the other categories, and since when.  The system's own
+                          programs always write into the journal; the Security Log holds what was to be audited at the time it happened
 entry: {"who": "Everyone" | "user:NAME" | "group:NAME", "type": 1 success | 2 failure | 3 all, "mask": rights, "scope": 48 to 54, "only": bool}
 The numbers of the scopes are those of their names in rshx32.dll; the rights are Windows' own bits."""
 import grp
@@ -35,6 +37,32 @@ NOT_HERE = ('/proc', '/sys', '/dev', '/run', '/var/log', '/var/tmp', '/tmp')
 
 def possible(path):
     return path != '/' and not any(path == p or path.startswith(p + '/') for p in NOT_HERE)
+
+
+CATEGORIES = '/etc/ment2k/audit-categories.json'
+# category of the Security Log: what is audited while nobody has chosen anything
+STANDARD = {'Account Logon': 0, 'Account Management': 3, 'Logon/Logoff': 3, 'Policy Change': 0, 'Privilege Use': 3, 'Detailed Tracking': 0, 'System Event': 3}
+KEPT = 500                                                      # changes of the policy that are remembered; older events go by the oldest of them
+
+
+def history():
+    """[(time, {category: value})], oldest first; [] when nobody has chosen anything or the file is damaged"""
+    try:
+        with open(CATEGORIES, encoding='utf-8') as f:
+            h = json.loads(f.read(1 << 20))['history']
+        return sorted(((float(t), {k: v for k, v in d.items() if k in STANDARD and type(v) is int and 0 <= v <= 3}) for t, d in h), key=lambda x: x[0])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        return []
+
+
+def category(name, when=None, known=None):
+    """what is audited in this category now, or was at that time: 1 = Success, 2 = Failure, 3 = both, 0 = nothing"""
+    v = STANDARD[name]
+    for t, d in history() if known is None else known:
+        if when is not None and t > when:
+            break
+        v = d.get(name, v)
+    return v
 
 
 def policy():

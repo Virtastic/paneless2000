@@ -2,11 +2,11 @@
 
 Names from wsecedit.dll and sceregvl.inf, dialogs by their templates (wsecedit 226-235).  Where the values come from:
   Password Policy, Account Lockout Policy    acctpolicy.py: what PAM and /etc/login.defs really do
-  Audit Policy            what the event log records of its own accord (AUDIT)
-  User Rights Assignment  polkit's rules for the session's user, the capabilities only root has
+  Audit Policy            auditing.py: what the Security Log takes from the journal, files and started programs from the kernel
+  User Rights Assignment  secrights.py (logon, clock, shutdown), sharing.py (network); the others: polkit, the capabilities only root has
   Security Options        the logon screen's settings, the kernel, swap, polkit, Samba (testparm)
 A policy nothing here stands behind is "Not defined".  The account policies, the settings of the logon screen (LOGON, MESSAGE), those of
-file sharing (SHARING), the auditing of files (auditing.py) and the clearing of the paging file can be changed, with an administrator's password (ment2k-lusrmgr-helper, ment2k-admintools-helper,
+file sharing (SHARING), Audit Policy, the rights with a real counterpart (RIGHTS) and the clearing of the paging file can be changed, with an administrator's password (ment2k-lusrmgr-helper, ment2k-admintools-helper,
 ment2k-share-helper).  The others are read-only on purpose: a protection that is on stays on.
 """
 import configparser
@@ -24,6 +24,7 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 sys.path.append('/usr/local/lib/ment2k/security')
 import acctpolicy  # noqa: E402
+import secrights  # noqa: E402
 sys.path.remove('/usr/local/lib/ment2k/security')       # its w2k.py would hide the accessories' package w2k (Import Template, Export Registry File)
 import mmc  # noqa: E402
 import privileged  # noqa: E402
@@ -49,9 +50,10 @@ LOGON = {'Disable CTRL+ALT+DEL requirement for logon': ('require-ctrl-alt-del', 
          'Allow system to be shut down without having to log on': ('show-shutdown', True, True)}
 # policy: (part of the logon message, its limit)
 MESSAGE = {'Message text for users attempting to log on': ('text', 2048), 'Message title for users attempting to log on': ('title', 127)}
-AUDIT = (('Audit account logon events', 3), ('Audit account management', 3), ('Audit directory service access', 0),
-         ('Audit logon events', 3), ('Audit object access', 2), ('Audit policy change', 0), ('Audit privilege use', 3),
-         ('Audit process tracking', 1), ('Audit system events', 3))
+# policy: its category in the Security Log; '' has its own switch, None: there is no directory here
+AUDIT = (('Audit account logon events', 'Account Logon'), ('Audit account management', 'Account Management'), ('Audit directory service access', None),
+         ('Audit logon events', 'Logon/Logoff'), ('Audit object access', ''), ('Audit policy change', 'Policy Change'), ('Audit privilege use', 'Privilege Use'),
+         ('Audit process tracking', 'Detailed Tracking'), ('Audit system events', 'System Event'))
 AUDIT_TEXT = ('No auditing', 'Success', 'Failure', 'Success, Failure')
 
 
@@ -147,27 +149,69 @@ def set_account(values):
     return snap_users.ask_helper({'do': 'policy', 'values': values})
 
 
-def set_auditing(value):
+def set_auditing(value, category=''):
     """Audit object access: what is recorded about files that have auditing entries (Security > Advanced > Auditing) and about what AppArmor refused"""
     try:
-        p = subprocess.run(['pkexec', auditing.HELPER], capture_output=True, text=True, timeout=300, input=json.dumps({'do': 'policy', 'value': value}))
+        p = subprocess.run(['pkexec', auditing.HELPER], capture_output=True, text=True, timeout=300, input=json.dumps(
+            {'do': 'category', 'values': {category: value}} if category else {'do': 'policy', 'value': value}))
     except (OSError, subprocess.SubprocessError) as e:
         return False, str(e)
     return p.returncode == 0, '' if p.returncode in (0, 126, 127) else p.stderr.strip()
 
 
 def audit_policies():
-    return [Policy(n, auditing.policy(), 'audit', change=set_auditing) if n == 'Audit object access' else Policy(n, v, 'audit') for n, v in AUDIT]
+    return [Policy(n, 0, 'audit') if c is None else Policy(n, auditing.category(c) if c else auditing.policy(), 'audit', change=lambda v, c=c: set_auditing(v, c))
+            for n, c in AUDIT]
 
 
-def network_users():
-    """Who may connect to what is shared: the accounts with a network password, while something is shared at all"""
+def network(part):
+    """'allow' or 'deny': the two rights about connecting from another computer, kept by the helper of Sharing (Samba's valid users, invalid users)"""
     try:
         with open('/etc/samba/shares.json', encoding='utf-8') as f:
-            d = json.load(f)
-        return list(d['accounts']) if d.get('on', True) and d['shares'] else []
+            v = json.load(f)['rights'][part]
     except (OSError, ValueError, KeyError, TypeError):
-        return []
+        v = None
+    return ['Everyone'] if v is None and part == 'allow' else [w for w in v or [] if isinstance(w, str)]
+
+
+# policy: its name in secrights.py
+RIGHTS = {'Log on locally': 'logon', 'Deny logon locally': 'deny-logon', 'Change the system time': 'time', 'Shut down the system': 'shutdown'}
+NETWORK = {'Access this computer from the network': 'allow', 'Deny access to this computer from the network': 'deny'}
+CALLED = {'group:sudo': 'Administrators', 'group:users': 'Users'}
+
+
+def called(who):
+    return CALLED.get(who) or who.partition(':')[2] or who
+
+
+def principal(name):
+    """the other way round"""
+    if name == 'Everyone':
+        return name
+    kind = next((k for k, v in CALLED.items() if v == name), None)
+    if kind:
+        return kind
+    try:
+        grp.getgrnam(name)
+        import pwd
+        pwd.getpwnam(name)
+    except KeyError as e:
+        return ('user:' if 'getgrnam' in str(e) or not e.args else 'group:') + name
+    return 'user:' + name
+
+
+def set_right(name, who):
+    """the names of the list"""
+    if name in RIGHTS:
+        return privileged.run('rights-set', text=json.dumps({RIGHTS[name]: who}))
+    now = {p: network(p) for p in ('allow', 'deny')}
+    now[NETWORK[name]] = who
+    if any(w in ('Everyone', 'group:users') for w in now['allow']):
+        now['allow'] = None
+    if any(w in ('Everyone', 'group:users') for w in now['deny']):
+        now['allow'], now['deny'] = [], [w for w in now['deny'] if w not in ('Everyone', 'group:users')]
+    rc, text = sharing.helper([{'do': 'network-rights', **now}])
+    return rc == 0, '' if rc in (0, 126, 127) else text
 
 
 FORCE = 'Force shutdown from a remote system'
@@ -185,13 +229,22 @@ def set_remote(names, password=None):
 def rights():
     admin, none = ['Administrators'], []
     both = ['Administrators', 'Users']
-    return [Policy(n, v, 'rights', change=set_remote if n == FORCE and sharing.installed() else None) for n, v in (
-        ('Access this computer from the network', network_users()),
+    held = secrights.read()
+
+    def line(n, v):
+        if n in RIGHTS:
+            v = [called(w) for w in held[RIGHTS[n]]]
+        elif n in NETWORK:
+            v = [called(w) for w in network(NETWORK[n])]
+        real = n in RIGHTS or sharing.installed() and (n == FORCE or n in NETWORK)
+        return Policy(n, v, 'rights', change=(set_remote if n == FORCE else lambda who, n=n: set_right(n, [principal(w) for w in who])) if real else None)
+    return [line(n, v) for n, v in (
+        ('Access this computer from the network', none),
         ('Act as part of the operating system', none),
         ('Add workstations to domain', none),
         ('Back up files and directories', admin),
         ('Bypass traverse checking', admin),
-        ('Change the system time', polkit('org.ment2k.clock.helper')),
+        ('Change the system time', none),
         ('Create a pagefile', admin),
         ('Create a token object', none),
         ('Create global objects', both if os.access('/dev/shm', os.W_OK) else admin),
@@ -211,7 +264,7 @@ def rights():
         ('Lock pages in memory', none),
         ('Log on as a batch job', both),
         ('Log on as a service', none),
-        ('Log on locally', both),
+        ('Log on locally', none),
         ('Manage auditing and security log', admin),
         ('Modify firmware environment values', admin),
         ('Profile single process', admin if int(read('/proc/sys/kernel/perf_event_paranoid').strip() or 2) > 2 else both),
@@ -219,7 +272,7 @@ def rights():
         ('Remove computer from docking station', both),
         ('Replace a process level token', none),
         ('Restore files and directories', admin),
-        ('Shut down the system', polkit('org.freedesktop.login1.power-off')),
+        ('Shut down the system', none),
         ('Synchronize directory service data', none),
         ('Take ownership of files or other objects', admin))]
 
@@ -316,9 +369,11 @@ OPTIONS = (
     ('Strengthen default permissions of global system objects (e.g. Symbolic Links)', 0, None),
     ('Unsigned driver installation behavior', 3, DRIVER),
     ('Unsigned non-driver installation behavior', 3, DRIVER))
+EJECT = 'Allowed to eject removable NTFS media'
 # what the Samba settings of our own helper are called (ment2k-share-helper, "security")
 SHARING = {'Digitally sign client communication (always)': 'sign-client', 'Digitally sign server communication (always)': 'sign-server',
-           'Amount of idle time required before disconnecting session': 'idle'}
+           'Amount of idle time required before disconnecting session': 'idle', 'Additional restrictions for anonymous connections': 'anonymous',
+           'Prevent system maintenance of computer account password': 'keep-machine-password'}
 
 
 def logon_message(part):
@@ -332,7 +387,7 @@ def logon_message(part):
 def options():
     smb = smb_settings()
     known = {
-        'Allowed to eject removable NTFS media': 2 if len(polkit('org.freedesktop.udisks2.eject-media')) == 2 else 0,
+        EJECT: secrights.read()['eject'],
         'Audit the access of global system objects': False,
         'Audit use of Backup and Restore privilege': False,
         'Clear virtual memory pagefile when system shuts down': pagefile_cleared(),
@@ -376,6 +431,8 @@ def options():
             continue
         elif n.startswith('Clear virtual memory pagefile') and os.path.exists('/swap.img'):
             change = lambda on: privileged.run('clear-pagefile', 'on' if on else 'off')  # noqa: E731
+        elif n == EJECT:
+            change = lambda v: privileged.run('rights-set', text=json.dumps({'eject': v}))  # noqa: E731
         elif n in SHARING and smb:
             change = lambda v, key=SHARING[n]: set_sharing(key, v)  # noqa: E731
         if n == WARN:
@@ -537,6 +594,8 @@ def takes(p, value):
         return False
     if p.kind == 'number':
         return p.low <= value <= p.top
+    if p.kind == 'list':
+        return p.name in SHARING and type(value) is int and 0 <= value < len(p.data)
     return p.kind == 'choice' or p.kind == 'text' and len(value) <= p.top and value.isprintable()
 
 
@@ -629,8 +688,8 @@ def open_policy(win, p, done):
     else:
         def more(*_):
             import aclui
-            for w in aclui.pick(d, 'Select Users or Groups', only=lambda w: w.startswith('user:')):
-                box.include(w.partition(':')[2])
+            for w in aclui.pick(d, 'Select Users or Groups', only=lambda w: p.name != FORCE or w.startswith('user:'), domain=p.name == FORCE):
+                box.include(called(w))
         if p.change:
             g.click(246, more)
         lock = (246,)
