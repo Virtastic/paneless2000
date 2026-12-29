@@ -1053,7 +1053,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         self.view.set_items([])
         self._replace = False
         self._refresh_keep = None
-        self.model.show_hidden = self.app.show_hidden
+        self.model.show_hidden, self.model.hide_protected = self.app.show_hidden, self.app.opt_hide_protected
         self.model.load(uri)
         if self.folders_on and not from_tree:
             self.tree.select_uri(uri)
@@ -1079,7 +1079,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         if mode != self.view.mode:
             self.view.set_mode(mode)
             self.header.set_visible(mode == DETAILS)
-        self.model.show_hidden = self.app.show_hidden
+        self.model.show_hidden, self.model.hide_protected = self.app.show_hidden, self.app.opt_hide_protected
         self.refresh(keep=True)
         self._update_webview_visibility()
         self._update_pane()
@@ -1359,7 +1359,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
 
     def _can_modify(self, sel):
         return bool(sel) and not (self.uri == ns.FOUND and any(it.path is None for it in sel)) and all(it.kind in ('file', 'launcher', 'trashitem') for it in sel) and \
-            self.uri != ns.CONTROLPANEL
+            self.uri != ns.CONTROLPANEL and not any(it.is_dir and ns.fixed_place(it.gfile) for it in sel)      # a share: grey, as in Windows
 
     def _update_status(self):
         sel = self.view.selected()
@@ -1384,7 +1384,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             stext = ns.fmt_bytes(size) if any(not it.is_dir for it in sel) and uri not in (ns.NETWORK, ns.CONTROLPANEL) else ''
         else:
             text = '%d object(s)' % len(items) if uri != ns.FOUND else self._find_status()
-            if self.model.hidden_count and not self.app.show_hidden and uri != ns.ADMIN_URI:
+            if self.model.hidden_count and uri != ns.ADMIN_URI:
                 text += ' (plus %d hidden)' % self.model.hidden_count
             p = ns.path_of(uri) if uri.startswith('file:') else None
             if p and uri not in (ns.CONTROLPANEL, ns.ADMIN_URI):
@@ -1687,7 +1687,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
 
     def select_all(self):
         n = self.model.hidden_count
-        if n and not self.app.show_hidden and self._is_fs():         # shell32 4170
+        if n and self._is_fs():         # shell32 4170
             msgbox(self, 'Select All', 'This folder contains %d hidden file(s).\nIf you want to select these files as well,\nenable viewing of '
                    'hidden files in the Folder Options control panel.' % n, 'dialog-information')
         self.view.select_all()
@@ -2080,14 +2080,15 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             self._sep(m)
             self._fill_sendto(self._sub(m, 'Se_nd To'), sel)
             self._sep(m)
-            self._mi(m, 'Cu_t', self.cut)
+            can = self._can_modify(sel)                                          # not the shares of a computer
+            self._mi(m, 'Cu_t', self.cut, sensitive=can)
             self._mi(m, '_Copy', self.copy)
             if item.is_dir and len(sel) == 1:
                 self._mi(m, '_Paste', lambda: self.paste(item.location), sensitive=self.app.clip.has())
             self._sep(m)
             self._mi(m, 'Create _Shortcut', self.create_shortcut)
-            self._mi(m, '_Delete', self.delete_selected)
-            self._mi(m, 'Rena_me', self.rename_selected, sensitive=len(sel) == 1)
+            self._mi(m, '_Delete', self.delete_selected, sensitive=can)
+            self._mi(m, 'Rena_me', self.rename_selected, sensitive=can and len(sel) == 1)
             self._sep(m)
             self._mi(m, 'P_roperties', self.properties)
         m.show_all()
@@ -2601,6 +2602,7 @@ class ExplorerApp(Gtk.Application):
             self.webview_on = b('web_view', self.webview_on)
             self.show_hidden = b('show_hidden', self.show_hidden)
         self.opt_hide_ext = b('hide_extensions', True)
+        self.opt_hide_protected = b('hide_protected', True)
         self.opt_full_path_address = b('full_path_address', False)
         self.opt_full_path_title = b('full_path_title', False)
         self.opt_single_click = b('single_click', False)

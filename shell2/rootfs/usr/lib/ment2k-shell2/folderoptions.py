@@ -37,9 +37,14 @@ ADVANCED = [
 ]
 
 
-# nothing here can do these: Linux has no NTFS compression mark, and no "protected" files, and every folder
-# window already runs in the one Explorer process
-NOT_HERE = ('show_compressed_color', 'hide_protected', 'separate_process')
+# nothing here can do these: the disk has no compressed files, and all folder windows share one Explorer process
+# (its Undo, its Clipboard and its saved views)
+NOT_HERE = ('show_compressed_color', 'separate_process')
+# shell32's string 28964
+UNPROTECT = '''You have chosen to display protected operating system files (files labeled System and Hidden) in Windows Explorer.
+
+These files are required to start and run Windows 2000. Deleting or editing them can make your computer inoperable.
+Are you sure you want to display these files?'''
 
 
 def thunar_title_style(full):
@@ -476,7 +481,7 @@ class FolderOptionsSheet(Sheet):
             b.get_style_context().add_class('w2k-h24')
         lb = label('Advanced settings:')
         put(lb, 28, 165)
-        self.adv = CheckList(on_change=self.changed)
+        self.adv = CheckList(on_change=self.adv_changed)
         self._fill_adv(None, ADVANCED)
         self.adv.finish()
         self.adv_values_from(self.fo)
@@ -497,6 +502,14 @@ class FolderOptionsSheet(Sheet):
             else:
                 self.adv.add(parent, 'check', text, key=it[2], sensitive=it[2] not in NOT_HERE)
 
+    def adv_changed(self):
+        now = self.adv.values()['hide_protected']
+        if self.protect and not now and not self.yesno('Warning', UNPROTECT, Gtk.MessageType.WARNING):
+            self.adv.set_values({'hide_protected': True})
+            now = True
+        self.protect = now
+        self.changed()
+
     def adv_values_from(self, src):
         vals = {}
         for k in FO_DEFAULTS['view']:
@@ -506,6 +519,7 @@ class FolderOptionsSheet(Sheet):
             vals[k] = b
             vals['!' + k] = not b
         self.adv.set_values(vals)
+        self.protect = vals['hide_protected']
 
     def view_defaults(self):
         d = FO_DEFAULTS['view']
@@ -515,6 +529,7 @@ class FolderOptionsSheet(Sheet):
                 vals[k] = v == 'true'
                 vals['!' + k] = v != 'true'
         self.adv.set_values(vals)
+        self.protect = vals['hide_protected']
         self.adv.queue_draw()
         self.changed()
 
@@ -537,8 +552,8 @@ class FolderOptionsSheet(Sheet):
                 pass
             notify_explorer()
 
-    def yesno(self, title, text):
-        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+    def yesno(self, title, text, kind=Gtk.MessageType.QUESTION):
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=kind,
                               buttons=Gtk.ButtonsType.YES_NO, text=text)
         d.set_title(title)
         r = d.run()

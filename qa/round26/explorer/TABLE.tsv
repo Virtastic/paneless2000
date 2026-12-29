@@ -1,0 +1,12 @@
+function	state	proof
++explorer: Cut, Delete, Rename of a network share grey	works	menus, toolbar, Delete key in the machine; scripted delete, move and trash of a share refused
++explorer: file operations end on every error, Cancel stops	works	40,000-file delete cancelled; denied, missing and crashing jobs end with a message and close their window
+Advanced Attributes: encrypt (EFS)	works	foreign file: refusal box, Ignore and Cancel; 1.5 GB cancelled in under 0.1 s, checksum equal. Open: power cut during encryption, 2x
+File types: associate, modify	works	65 sample files have name and program of the CD; .ht .nfo .theme .fon .evt .bkf .scf opened; user's choices kept. Not opened: .cda. No program on purpose: .pbk .job .icc .cat .stl
+Properties of a file: General, Security, Summary	works	18 files of 16 formats written, read back, cleared; Office files open in LibreOffice; copy, move, move to another disk, cmd copy and xcopy keep it; several files, read-only, hard link, symbolic link, file in use
+Properties: Version page	works	dll of the CD read; files without a version resource have no page
+View: the other settings, Like Current Folder, Reset	partial	Hide protected operating system files works, with shell32's question. Grey: compressed files (the disk has none), separate process (one process holds Undo, Clipboard, views)
+Search: files and folders (name, text, date, type, size), Stop	works	one text found in txt, UTF-16, ANSI, rtf, doc, docx, odt, pdf, xls, xlsx, ods and 300 MB into a file; C: by text 32 s, by name 1 s; files newer than the index found
++explorer: Search slow files	works	network folder below the place searched: left out, and found when ticked
+Indexing Service	works	names only, once a day; dialog, console and help say so. No index of words
+Services (systemd)	works	no dracut rows, no name twice (list read in the machine)

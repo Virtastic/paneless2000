@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Desktop Themes
+Exec=ment2k-cpl2 themes %f
+Icon=preferences-desktop-theme
+MimeType=application/x-theme;
+NoDisplay=true
+Terminal=false
+StartupNotify=true

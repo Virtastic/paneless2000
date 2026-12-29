@@ -24,7 +24,7 @@ import zlib
 import gi
 
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gdk, Gtk  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 import evtfile  # noqa: E402
 import mmc  # noqa: E402
@@ -519,12 +519,12 @@ class LogView(mmc.ListView):
             d.add_filter(f)
         path = d.get_filename() if d.run() == Gtk.ResponseType.OK else None
         d.destroy()
-        if not path:
-            return
-        try:
-            audit = any(r['type'].endswith('Audit') for r in evtfile.read(path))
-        except (OSError, ValueError) as e:
-            w2kui.msgbox(self.win, 'Unable to open archived event log file %s\n%s' % (path, e if isinstance(e, ValueError) else e.strerror), 'Event Viewer', 'error')
+        if path:
+            self.show_saved(path)
+
+    def show_saved(self, path):
+        audit = is_audit(self.win, path)
+        if audit is None:
             return
         log = 'sec' if audit else 'app' if self.log == 'sec' else self.log
         self.win.add_node(self.node.parent, LogNode(log, path=path, title='Saved %s' % LOGS[log][0]))
@@ -1082,8 +1082,26 @@ def make_node(standalone=False):
     return n
 
 
-def main():
+def is_audit(win, path):
+    """Does the saved log hold audits (the Security log)?  None, with a message, when it cannot be read"""
+    try:
+        return any(r['type'].endswith('Audit') for r in evtfile.read(path))
+    except (OSError, ValueError) as e:
+        w2kui.msgbox(win, 'Unable to open archived event log file %s\n%s' % (path, e if isinstance(e, ValueError) else e.strerror), 'Event Viewer', 'error')
+        return None
+
+
+def main(*args):
+    """eventvwr [/L:FILE.evt | FILE.evt]"""
+    path = next((os.path.abspath(a[3:] if a.lower().startswith('/l:') else a) for a in args if a.lower().startswith('/l:') or os.path.isfile(a)), None)
     root = make_node(True)
     win = mmc.MMCWindow('Event Viewer', 'eventvwr', [root], show_tree=True, size=(640, 480),
                         help_text=HELP, show_desc=True)
+
+    def saved():
+        audit = is_audit(win, path)
+        if audit is not None:
+            win.add_node(root, LogNode('sec' if audit else 'app', path=path, title=os.path.splitext(os.path.basename(path))[0]))
+    if path:
+        GLib.idle_add(lambda: (saved(), False)[1])
     mmc.run_console(win)

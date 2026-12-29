@@ -1,7 +1,7 @@
 # MENT2K Explorer - file operations with the Windows 2000 dialogs:
 # Confirm File/Folder/Multiple File Delete, Confirm File Replace, the "Copying..." progress dialog with
 # the flying-paper animation, error boxes, Recycle Bin restore/empty, Undo.
-import errno, json, os, sys, threading, time, stat
+import errno, json, os, re, sys, threading, time, stat, traceback
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, Gio, GLib, GObject, Pango
@@ -442,6 +442,8 @@ class Ops(GObject.Object):
                 Gio.Application.get_default()._focus_new_windows()       # a job of the desktop: the question must not hide behind a window
             try:
                 box['r'] = fn(*args)
+            except Exception as e:                  # the job must not wait for ever for an answer nobody can give
+                box['e'] = e
             finally:
                 ProgressDialog.asking -= 1
                 ev.set()
@@ -451,21 +453,35 @@ class Ops(GObject.Object):
             return False
         GLib.idle_add(run)
         ev.wait()
+        if 'e' in box:
+            raise box['e']
         return box['r']
 
-    def _job(self, fn, *args):
+    def _job(self, action, first, fn, parent, dlg, *args):
+        """fn(parent, dlg, ...) in a thread.  However it ends, its window goes, and an error nobody expected is told, not swallowed"""
         self.jobs += 1
 
         def end():
             self.jobs -= 1
+            dlg.finish()
             ns.touched()
             return False
 
         def run():
+            wrong = None
             try:
-                fn(*args)
+                fn(parent, dlg, *args)
+            except Exception as e:
+                traceback.print_exc()
+                wrong = e if isinstance(e, (GLib.Error, OSError)) else 'The operation could not be completed.'
             finally:
+                dlg._done = True
                 GLib.idle_add(end)
+            if wrong is not None:
+                try:
+                    self._error_t(parent, action, first, wrong)
+                except Exception:
+                    traceback.print_exc()
         threading.Thread(target=run, daemon=True).start()
 
     def _set_undo(self, label, fn, what=''):
@@ -531,6 +547,8 @@ class Ops(GObject.Object):
                 if briefui.add(parent, uris, dest.get_path()):
                     return
         srcs = [Gio.File.new_for_uri(u) for u in uris]
+        if action == 'move' and any(ns.fixed_place(s) for s in srcs):          # a share, a disk: its files stay where they are
+            return self._refuse(parent, 'move', next(s for s in srcs if ns.fixed_place(s)))
         into = [s for s in srcs if self._inside(dest, s)] if action != 'link' else []      # a shortcut to C: may lie on C:
         srcs = [s for s in srcs if s not in into]
         if not paste:                          # a folder dropped on itself: the mouse only slipped
@@ -562,7 +580,7 @@ class Ops(GObject.Object):
                 dlg_shown[0] = True
             return False
         GLib.timeout_add(400, show_later)     # Win2K shows the dialog only for operations that take a while
-        self._job(self._transfer_worker, parent, dlg, srcs, dest, action, undoable)
+        self._job(action, srcs[0], self._transfer_worker, parent, dlg, srcs, dest, action, undoable)
 
     def _walk(self, f, cancel):
         """total bytes, count of a file tree"""
@@ -591,44 +609,37 @@ class Ops(GObject.Object):
             t, c = (0, 1) if action == 'move' else self._walk(s, cancel)
             state['total'] += t
         dest_disp = ns.display_name(dest.get_uri())
-        try:
-            for s in srcs:
-                if cancel.is_cancelled():
+        for s in srcs:
+            if cancel.is_cancelled():
+                break
+            target = dest.get_child(_old_name(s))
+            if target.equal(s) or self._same(s.get_parent(), dest):
+                # copy onto itself: Win2K makes "Copy of X"
+                if action == 'copy':
+                    target = self._copy_of(dest, s.get_basename())
+                else:
+                    continue
+            if action == 'move' and undoable and not state.get('roall') and _read_only(s):          # shell32 1016, 1017
+                kind = 'folder' if os.path.isdir(s.get_path()) else 'file'
+                r = self._ask(confirm, parent, 1017 if kind == 'folder' else 1016, 12292, ('', s.get_basename()),
+                              (YES, YESALL, NO, CANCEL) if len(srcs) > 1 else (YES, NO))
+                if r == YESALL:
+                    state['roall'] = True
+                elif r == NO:
+                    continue
+                elif r != YES:
                     break
-                target = dest.get_child(_old_name(s))
-                if target.equal(s) or self._same(s.get_parent(), dest):
-                    # copy onto itself: Win2K makes "Copy of X"
-                    if action == 'copy':
-                        target = self._copy_of(dest, s.get_basename())
-                    else:
-                        continue
-                if action == 'move' and undoable and not state.get('roall') and _read_only(s):          # shell32 1016, 1017
-                    kind = 'folder' if os.path.isdir(s.get_path()) else 'file'
-                    r = self._ask(confirm, parent, 1017 if kind == 'folder' else 1016, 12292, ('', s.get_basename()),
-                                  (YES, YESALL, NO, CANCEL) if len(srcs) > 1 else (YES, NO))
-                    if r == YESALL:
-                        state['roall'] = True
-                    elif r == NO:
-                        continue
-                    elif r != YES:
-                        break
-                existed = target.query_exists(None)
-                merged = existed and target.query_file_type(0, None) == Gio.FileType.DIRECTORY
-                r = self._one(parent, dlg, s, target, action, state, dest_disp)
-                if r == CANCEL:
-                    break
-                # no Undo for what went into something that was already there: it would take that along
-                if r and not (merged if action == 'move' else existed):
-                    (moved if action == 'move' else created).append((s, target))
-                if r and action == 'move':
-                    import briefcase
-                    briefcase.follow(s.get_path(), target.get_path())
-        finally:
-            def fin():
-                dlg._done = True
-                dlg.finish()
-                return False
-            GLib.idle_add(fin)
+            existed = target.query_exists(None)
+            merged = existed and target.query_file_type(0, None) == Gio.FileType.DIRECTORY
+            r = self._one(parent, dlg, s, target, action, state, dest_disp)
+            if r == CANCEL:
+                break
+            # no Undo for what went into something that was already there: it would take that along
+            if r and not (merged if action == 'move' else existed):
+                (moved if action == 'move' else created).append((s, target))
+            if r and action == 'move':
+                import briefcase
+                briefcase.follow(s.get_path(), target.get_path())
         if not undoable:
             pass
         elif action == 'move' and moved:
@@ -662,7 +673,7 @@ class Ops(GObject.Object):
         except GLib.Error as e:
             return self._error_t(parent, action, s, e)
         isdir = info.get_file_type() == Gio.FileType.DIRECTORY
-        src_disp = ns.display_name(s.get_parent().get_uri()) if s.get_parent() else ''
+        src_disp = _from(s)
         GLib.idle_add(dlg.update, info.get_display_name(), src_disp, dest_disp, state['done'], state['total'])
         if target.query_exists(cancel):
             if not state['yesall']:
@@ -693,7 +704,9 @@ class Ops(GObject.Object):
             if s.has_uri_scheme('trash'):       # only whole items can be deleted from the Recycle Bin
                 r = self._copy_tree(parent, dlg, s, target, state, dest_disp, isdir)
                 if r is True:
-                    self._rm_tree(s)
+                    bad = self._rm_tree(s)          # not cancelled half way: the whole copy is there
+                    if bad:
+                        return self._error_t(parent, 'delete', *bad)
                 return r
             # cross-device or merge: copy, deleting each source file once its copy is complete
             return self._copy_tree(parent, dlg, s, target, state, dest_disp, isdir, True)
@@ -768,7 +781,7 @@ class Ops(GObject.Object):
         def prog(cur, tot, *a):
             state['done'] = base + cur
             if int(time.time() * 10) % 2 == 0:
-                GLib.idle_add(dlg.update, s.get_basename(), ns.display_name(s.get_parent().get_uri()),
+                GLib.idle_add(dlg.update, s.get_basename(), _from(s),
                               dest_disp, state['done'], state['total'])
         try:
             if s.get_path() and target.get_path() and not os.path.islink(s.get_path()) and efs.keeps(s.get_path(), os.path.dirname(target.get_path())):
@@ -792,25 +805,29 @@ class Ops(GObject.Object):
                 return self._error_t(parent, 'delete', s, e)
         return True
 
-    def _rm_tree(self, f):
-        """None, or the error that kept (part of) f from being deleted."""
-        err = None
+    def _rm_tree(self, f, cancel=None):
+        """None, or (file, error): as in Windows it ends at the first one that cannot be deleted; Cancel ends it before the next file"""
         try:
-            info = f.query_info('standard::type', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, None)
+            info = f.query_info('standard::type', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, cancel)
             if info.get_file_type() == Gio.FileType.DIRECTORY:
-                for ci in f.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, None):
-                    err = self._rm_tree(f.get_child(ci.get_name())) or err
-            f.delete(None)
+                if ns.fixed_place(f):               # a disk mounted inside a folder keeps its files
+                    return f, GLib.Error.new_literal(Gio.io_error_quark(), 'busy', Gio.IOErrorEnum.BUSY)
+                for ci in list(f.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, cancel)):
+                    bad = self._rm_tree(f.get_child(ci.get_name()), cancel)
+                    if bad:
+                        return bad
+            f.delete(cancel)
         except GLib.Error as e:
-            return err or e
+            return f, e
         return None
 
+    def _refuse(self, parent, action, f):
+        self._error(parent, ERROR_TITLE[action], 'Cannot %s %s: Access is denied.' % (action, _shown_name(f)))
+
     def _error_t(self, parent, action, s, e):
-        verb = {'copy': 'copy', 'move': 'move', 'delete': 'delete'}.get(action, action)
-        title = {'copy': 'Error Copying File or Folder', 'move': 'Error Moving File or Folder',
-                 'delete': 'Error Deleting File or Folder'}.get(action, 'Error')
-        reason = _win_reason(e)
-        self._ask(msgbox, parent, title, 'Cannot %s %s: %s' % (verb, s.get_basename(), reason),
+        if _cancelled(e):                           # what the user wanted is no error
+            return CANCEL
+        self._ask(msgbox, parent, ERROR_TITLE.get(action, 'Error'), 'Cannot %s %s: %s' % (action, _shown_name(s), _win_reason(e)),
                   'dialog-error', (OK,))
         return None
 
@@ -885,57 +902,53 @@ class Ops(GObject.Object):
         return confirm(parent, 1011, 12295 if permanent else 12291, (it.name,), icon=icon) == YES
 
     def trash(self, parent, files, undoable=True):
+        if any(ns.fixed_place(f) for f in files):
+            return self._refuse(parent, 'delete', next(f for f in files if ns.fixed_place(f)))
         dlg = ProgressDialog(parent, 'Deleting...', 'recycle')
         GLib.timeout_add(500, lambda: (not getattr(dlg, '_done', False)) and dlg.show_all() and False)
-        self._job(self._trash_worker, parent, dlg, files, undoable)
+        self._job('delete', files[0] if files else None, self._trash_worker, parent, dlg, files, undoable)
 
     def _trash_worker(self, parent, dlg, files, undoable=True):
         done = []
-        try:
-            for i, f in enumerate(files):
-                if dlg.cancel.is_cancelled():
-                    break
-                GLib.idle_add(dlg.update, f.get_basename(), ns.display_name(f.get_parent().get_uri()), '', i, len(files))
-                try:
-                    f.trash(dlg.cancel)
-                    done.append(f.get_path())
-                except GLib.Error as e:
-                    if e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.NOT_SUPPORTED):
-                        r = self._ask(msgbox, parent, 'Confirm File Delete',
-                                      'The file %s cannot be moved to the Recycle Bin.\n\nDo you want to delete it '
-                                      'instead?' % _quote(f.get_basename()), 'edit-delete', (YES, NO))
-                        if r == YES:
-                            err = self._rm_tree(f)
-                            if err:
-                                self._error_t(parent, 'delete', f, err)
-                    else:
-                        self._error_t(parent, 'delete', f, e)
-        finally:
-            def fin():
-                dlg._done = True
-                dlg.finish()
-                return False
-            GLib.idle_add(fin)
+        for i, f in enumerate(files):
+            if dlg.cancel.is_cancelled():
+                break
+            GLib.idle_add(dlg.update, f.get_basename(), _from(f), '', i, len(files))
+            try:
+                f.trash(dlg.cancel)
+                done.append(f.get_path())
+            except GLib.Error as e:
+                if e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.NOT_SUPPORTED):
+                    r = self._ask(msgbox, parent, 'Confirm File Delete',
+                                  'The file %s cannot be moved to the Recycle Bin.\n\nDo you want to delete it '
+                                  'instead?' % _quote(f.get_basename()), 'edit-delete', (YES, NO))
+                    if r == YES:
+                        bad = self._rm_tree(f, dlg.cancel)
+                        if bad:
+                            self._error_t(parent, 'delete', *bad)
+                else:
+                    self._error_t(parent, 'delete', f, e)
         if done and undoable:
             self._set_undo('Undo Delete', lambda: self._restore_paths(done),
                            _undo_words('Delete', [Gio.File.new_for_path(p) for p in done if p]))
 
     def delete(self, parent, files, kind='delete'):
+        if any(ns.fixed_place(f) for f in files):
+            return self._refuse(parent, 'delete', next(f for f in files if ns.fixed_place(f)))
         dlg = ProgressDialog(parent, 'Deleting...', kind)
         GLib.timeout_add(500, lambda: (not getattr(dlg, '_done', False)) and dlg.show_all() and False)
 
-        def work():
+        def work(parent, dlg):
             for i, f in enumerate(files):
                 if dlg.cancel.is_cancelled():
                     break
-                GLib.idle_add(dlg.update, f.get_basename(), ns.display_name(f.get_parent().get_uri()), '', i, len(files))
-                err = self._rm_tree(f)
-                if err:
-                    self._error_t(parent, 'delete', f, err)
-            dlg._done = True
-            GLib.idle_add(lambda: dlg.finish() or False)
+                GLib.idle_add(dlg.update, f.get_basename(), _from(f), '', i, len(files))
+                bad = self._rm_tree(f, dlg.cancel)
+                if bad:
+                    self._error_t(parent, 'delete', *bad)
+                    break
             self._set_undo(None, None)
-        self._job(work)
+        self._job('delete', files[0] if files else None, work, parent, dlg)
 
     # ---- recycle bin
     def _trash_items(self):
@@ -1104,6 +1117,25 @@ def _read_only(f):
         (ns.read_only(p) or not os.access(p, os.W_OK))
 
 
+ERROR_TITLE = {'copy': 'Error Copying File or Folder', 'move': 'Error Moving File or Folder', 'delete': 'Error Deleting File or Folder'}
+
+
+def _cancelled(e):
+    return isinstance(e, GLib.Error) and e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED)
+
+
+def _from(f):
+    """the folder it lies in, as the progress box shows it; a share or a disk lies in none"""
+    par = f.get_parent()
+    return ns.display_name(par.get_uri()) if par else ''
+
+
+def _shown_name(f):
+    if f is None:
+        return 'file'
+    return ns.display_name(f.get_uri()) if ns.fixed_place(f) else _old_name(f)
+
+
 def _old_name(f):
     """the name a file gets when it is put somewhere: one from the Recycle Bin has a made-up name there"""
     if f.has_uri_scheme('trash'):
@@ -1113,6 +1145,9 @@ def _old_name(f):
                 return os.path.basename(o)
         except GLib.Error:
             pass
+    elif f.get_basename() in (None, '', '/'):                              # a whole share or disk is copied into a folder of its name
+        x = ns.netpath.split(ns.netpath.back(f.get_uri()))
+        return x[1] or x[0] if x else re.sub(r'[\\/:*?"<>|]', '', ns.display_name(f.get_uri())).strip() or 'Disk'
     return f.get_basename()
 
 

@@ -735,8 +735,10 @@ class DesktopThemes(Gtk.Window):
         d.set_current_folder(self.folder)
         f = d.get_filename() if d.run() == Gtk.ResponseType.ACCEPT else None
         d.destroy()
-        if not f:
-            return
+        if f:
+            self.open(f)
+
+    def open(self, f):
         if not themefile.is_theme(f):
             message(self, T(17) % self.name(f), Gtk.MessageType.WARNING, title=T(0))
             return
@@ -902,4 +904,7 @@ def show(*args):
     if args and args[0].lower() == '/r':
         rotate()
         return None
-    return DesktopThemes()
+    w = DesktopThemes()
+    if args and os.path.isfile(args[0]):                # a .theme file was double-clicked
+        GLib.idle_add(lambda: w.open(os.path.abspath(args[0])) and False)
+    return w

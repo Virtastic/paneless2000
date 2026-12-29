@@ -28,7 +28,15 @@ dbus	COM+ Event System	EventSystem	Carries messages between programs and service
 dbus-broker	COM+ Event System	EventSystem	Carries messages between programs and services.
 dmesg	Startup Log	StartLog	Saves the messages of the last start.
 dpkg-db-backup	Installed Programs Backup	ProgBackup	Backs up the list of installed programs every day.
+dracut-cmdline	Startup Files: Settings	StartFiles1	Reads the startup settings before Windows starts.
+dracut-initqueue	Startup Files: Waiting for Disks	StartFiles4	Waits for the disk that Windows starts from.
+dracut-mount	Startup Files: System Drive	StartFiles6	Checks that the system drive is ready.
+dracut-pre-mount	Startup Files: Before the System Drive	StartFiles5	Prepares the system drive before it is opened.
+dracut-pre-pivot	Startup Files: Handover	StartFiles7	Hands over from the startup files to Windows.
+dracut-pre-trigger	Startup Files: Before the Devices	StartFiles3	Prepares the detection of the devices.
+dracut-pre-udev	Startup Files: Device Rules	StartFiles2	Prepares the device drivers that the startup needs.
 dracut-shutdown	Shutdown Files	ShutFiles	Prepares the files Windows needs for the last step of shutting down.
+dracut-shutdown-onfailure	Shutdown Files Cleanup	ShutFilesCl	Cleans up when the files for shutting down could not be prepared.
 e2scrub_all	Disk Error Checking	DiskCheck	Checks the disks for errors.
 e2scrub_reap	Disk Error Checking Cleanup	DiskCheckCl	Removes what is left of earlier disk checks.
 esm-cache	Extended Updates List	ExtUpd	Keeps the list of extended security updates.
@@ -97,7 +105,7 @@ plymouth-start	Startup Picture	StartPic	Shows the startup picture.
 plymouth-switch-root	Startup Picture Handover	StartHand	Keeps the startup picture on the screen while Windows loads.
 plymouth-switch-root-initramfs	Shutdown Picture Handover	ShutHand	Keeps the shutdown picture on the screen while Windows ends.
 polkit	RunAs Service	seclogon	Enables starting processes under alternate credentials.
-quotaon-root	Disk Quota	DiskQuota	Turns on disk quotas.
+quotaon-root	Disk Quota Startup	DiskQuotaOn	Turns on the disk quotas of the system drive when Windows starts.
 rc-local	Startup Script	StartScript	Runs the startup script.
 rsync	File Replication	NtFrs	Maintains file synchronization of folders with other computers.
 rsyslog	System Log	SysLog	Writes system messages to log files.

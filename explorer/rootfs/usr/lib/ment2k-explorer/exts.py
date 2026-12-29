@@ -15,7 +15,32 @@ EXT_NAMES = {'msc': 'Microsoft Common Console Document',
              'cpl': 'Control Panel extension', 'scr': 'Screen Saver', 'ocx': 'ActiveX Control', 'drv': 'Device driver', 'pnf': 'Precompiled Setup Information',
              'chk': 'Recovered File Fragments',
              'vbs': 'VBScript Script File', 'js': 'JScript Script File', 'wsf': 'Windows Script File',
-             'vcf': 'vCard File', 'mht': 'Microsoft MHTML Document 5.0', 'mhtml': 'Microsoft MHTML Document 5.0'}
+             'vcf': 'vCard File', 'mht': 'Microsoft MHTML Document 5.0', 'mhtml': 'Microsoft MHTML Document 5.0',
+             # the names in the CD's INF files and in cryptext, msi, msxml, mshtml and wab32.dll
+             '323': 'H.323 Internet Telephony', 'aaf': 'Microsoft Agent Character File', 'acf': 'Microsoft Agent Character File',
+             'acs': 'Microsoft Agent Character File', 'ani': 'Animated Cursor', 'bfc': 'Briefcase', 'bkf': 'Microsoft Backup File',
+             'cat': 'Security Catalog', 'cda': 'CD Audio Track', 'cer': 'Security Certificate', 'clp': 'Clipboard Clip',
+             'cnf': 'SpeedDial', 'com': 'MS-DOS Application', 'cov': 'Fax Cover Page File', 'crl': 'Certificate Revocation List',
+             'crt': 'Security Certificate', 'cur': 'Cursor', 'dcx': 'DCX Image Document', 'der': 'Security Certificate',
+             'evt': 'Event Log', 'fnd': 'Saved Search', 'fon': 'Font file', 'ht': 'HyperTerminal File', 'hta': 'HTML Application',
+             'icc': 'ICC Profile', 'icm': 'ICC Profile', 'iii': 'Intel IPhone Compatible', 'ins': 'Internet Communication Settings',
+             'isp': 'Internet Communication Settings', 'job': 'Task Scheduler Task Object', 'jse': 'JScript Encoded Script File',
+             'lwv': 'Microsoft Linguistically Enhanced Sound File', 'mmm': 'Media Clip', 'msg': 'Mail Message',
+             'msi': 'Windows Installer Package', 'msp': 'Windows Installer Patch', 'nfo': 'MSInfo Document',
+             'nmw': 'Microsoft Netmeeting T126 Compatible Whiteboard Document', 'otf': 'OpenType Font file',
+             'p10': 'Certificate Request', 'p12': 'Personal Information Exchange', 'p7b': 'PKCS #7 Certificates',
+             'p7c': 'PKCS #7 MIME Message', 'p7m': 'PKCS #7 MIME Message', 'p7s': 'PKCS #7 Signature', 'pbk': 'Dial-Up Phonebook',
+             'pcx': 'PCX Image Document', 'pfm': 'Type 1 Font file', 'pfx': 'Personal Information Exchange',
+             'pif': 'Shortcut to MS-DOS Program', 'pko': 'Public Key Security Object', 'pma': 'Performance Monitor File',
+             'pmc': 'Performance Monitor File', 'pml': 'Performance Monitor File', 'pmr': 'Performance Monitor File',
+             'pmw': 'Performance Monitor File', 'que': 'Scheduler Queue Object', 'rnk': 'Dial-Up Shortcut',
+             'scf': 'Windows Explorer Command', 'scp': 'Text Document', 'shb': 'Shortcut into a document', 'spc': 'PKCS #7 Certificates',
+             'sst': 'Microsoft Serialized Certificate Store', 'stl': 'Certificate Trust List', 'theme': 'Theme File',
+             'tif': 'TIF Image Document', 'tiff': 'TIF Image Document', 'ttc': 'TrueType Collection Font file',
+             'uls': 'Internet Location Service', 'vbe': 'VBScript Encoded Script File', 'wab': 'Address Book File', 'webpnp': 'Webpnp',
+             'wht': 'Microsoft NetMeeting Old Whiteboard Document', 'wif': 'WIF Image Document',
+             'wsh': 'Windows Script Host Settings File', 'wtx': 'Text Document', 'xif': 'XIF Image Document', 'xml': 'XML Document',
+             'xsl': 'XSL Stylesheet', 'zap': 'Software Installation Settings'}
 
 ALWAYS = ('dll', 'sys', 'drv', 'pnf')                          # shown even with "Hide file extensions for known file types"
 LIBRARY = ('dll', 'sys', 'drv', 'pnf', 'ocx', 'chk')           # shell32's icon 154

@@ -17,6 +17,10 @@ All tests ran in virtual machines.
 - **Fonts** are installed for everyone who uses the computer, with the administrator's password.
 - **Log on using VPN connection:** in the logon window while there is a VPN connection for all users; it is made before the logon.
 - **Outlook Express:** the daily security update tries again when there was no network.
+- **Explorer:** a network share or a drive can no longer be cut, deleted or renamed as if it were a folder; Cancel stops a long delete; encrypting a file of somebody else no longer hangs, it asks.
+- **Properties > Summary** can be changed: title, subject, author and more, kept in Office documents, pictures and MP3 files, and beside every other file. Libraries and programs show their version.
+- **Search** finds words inside Word, Excel, PDF and rich text files, and files that are newer than the index; "Search slow files" works.
+- **File types:** 77 more types have Windows' names; `.ht`, `.nfo`, `.theme`, `.fon`, `.evt`, `.bkf` and `.scf` open with the right program. "Hide protected operating system files" works.
 - **Command Prompt:** `assoc` and `ftype` change file types; `reg`, `net use /persistent`, `net user /times` and `/scriptpath`, `net time /setsntp`, `net config server`,
   `sfc /scanonce`, `netsh interface` and the priorities of `start` do what they say. The files in `C:\WINNT\system32\drivers\etc` can be saved from Notepad and `edit` with the password.
 

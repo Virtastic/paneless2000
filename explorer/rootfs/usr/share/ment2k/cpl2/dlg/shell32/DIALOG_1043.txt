@@ -1,0 +1,12 @@
+DIALOG 0,0 227x200 style=80c001c8 title='Version' font=MS Shell Dlg 8
+  STATIC             id=65535   7,  10   44x8    style=50020000 ex=00000000 'File version:'
+  EDIT               id=13139  54,  10  150x12   style=50010880 ex=00000000 ''
+  STATIC             id=65535   7,  29   42x8    style=50020000 ex=00000000 'Description:'
+  EDIT               id=13140  54,  29  150x12   style=50010880 ex=00000000 ''
+  STATIC             id=65535   7,  48   40x8    style=50020000 ex=00000000 'Copyright:'
+  EDIT               id=13141  54,  48  150x12   style=50010880 ex=00000000 ''
+  BUTTON             id=65535   7,  70  212x122  style=50000007 ex=00000000 'Other version information'
+  STATIC             id=65535  16,  84   51x8    style=50020000 ex=00000000 'Item name:'
+  STATIC             id=65535 106,  84   92x8    style=50020000 ex=00000000 'Value:'
+  LISTBOX            id=13137  16,  94   84x89   style=50b10103 ex=00000000 ''
+  EDIT               id=13138 105,  94  106x89   style=50a10804 ex=00000000 ''

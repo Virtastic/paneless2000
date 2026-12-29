@@ -1,0 +1,131 @@
+301 Advanced Properties for %s
+302 Advanced Properties for %d Files
+309 Apply Changes
+311 (multiple values)
+312 Property Tree
+501 Audio
+502 Audio attributes.
+503 Video
+504 Video attributes.
+506 MIDI
+507 Musical Instrument Digital Interface attributes.
+601 Stream name
+602 Name of the video stream
+603 Frame width
+604 Width of the video frame
+605 %d pixels
+606 Frame height
+607 Height of the video frame
+608 %d pixels
+609 Play length
+610 Run length of the video stream
+611 %0d.%02d seconds
+612 Frame count
+613 Number of frames in the video stream
+615 Frame rate
+616 Number of frames per second
+617 %0d.%02d frames/second
+618 Data rate
+619 Rate at which video data is transmitted to the output device.
+620 %0d.%02d Kb/second
+621 Video sample size
+622 Size of each video sample
+623 %d bit
+624 Video compression
+625 Compression mode used to store video information.
+700 Audio format
+701 Audio storage format
+702 Play length
+703 Run length of the audio stream
+704 %0d.%03d seconds
+705 Average data rate
+706 Average amount of audio data transferred to playback device per unit of time.
+707 %0d.%02d Kb/second
+708 Sample rate
+709 Number of audio samples recorded per unit of time
+710 %0d.%02d kHz
+711 Audio sample size
+712 Size of each audio sample
+713 %d bit
+714 Channels
+715 Number of audio channels
+1001 Property
+1002 Value
+1003 No source items have been selected.
+1004 There are no summary properties in common among the selected sources.
+1005 Summary properties are unavailable for the selected source(s).
+1006  (read-only)
+1007 Summary Properties
+1008 Changes to Summary properties could not be saved; access has been denied.\n\nThe file may be marked read-only or may be in use by another application.
+1009 Changes to Summary properties could not be saved for one or more files; access has been denied.\n\nThe file(s) may be marked read-only or may be in use by another application.
+1010 Changes to Summary properties could not be saved.\n\nThe file is in use by another application.
+1011 Changes to Summary properties could not be saved for one or more files.\n\nThe file(s) are in use by another application.
+2001 Description|Description|General attributes.
+2002 Origin|Origin|Information concerning the authorship, origination and production.
+2003 Image|Image|Image attributes.
+4001 Title|Title|Document or file title.
+4002 Subject|Subject|Document or file subject name.
+4003 Author|Author|Name of the document or file\'s author.
+4004 Keywords|Keywords|List of keywords describing the file\'s content.
+4005 Comments|Comments|Description or comments for the file.
+4006 Template|Template|Name of the template used to create the document.
+4007 LastAuthor|Last Saved By|Name of the last author to contribute to the document\'s content.
+4008 RevNumber|Revision Number|File or document revision number.
+4009 EditTime|Edit time|Amount of time clocked in editing the document.
+4010 LastPrinted|Last Printed|Date the file or document was most recently printed.
+4011 CreateDTM|Date of Creation|Date the file or document was created (not equivalent to file creation date).
+4012 LastSaveDTM|Date Last Saved|Date the file or document was most recently saved.
+4013 PageCount|Page Count|Number of pages contained in the document.
+4014 WordCount|Word Count|Number of words contained in the document.
+4015 CharCount|Character Count|Number of characters contained in the document.
+4016 Thumbnail|Thumbnail Image|Condensed representation of the file\'s content.
+4017 AppName|Application Name|Name of primary application used to create the file\'s content.
+4018 DocSecurity|Security|Document security.
+5001 Category|Category|Subject category.
+5002 PresFormat|Presentation Format|
+5003 ByteCount|Byte Count|Size of file contents.
+5004 LineCount|Lines|Number of lines in document.
+5005 ParCount|Paragraphs|Number of paragraphs in document.
+5006 SlideCount|Slides|Number of slides in document.
+5007 NoteCount|Notes|Number of notes attached to document.
+5008 HiddenCount|Hidden Objects|Number of hidden objects in document.
+5009 MmClipCount|Multimedia Clips|Number of media clips attached to the document.
+5010 Scale|Scale|Document scaled for output?
+5011 HeadingPair|Heading Pairs|Number of heading pairs in the document.
+5012 DocPart|Document Parts|Number of subcomponents in document.
+5013 Manager|Manager|Name of Document Manager.
+5014 Company|Company Name|Name of company or institution.
+5015 LinksDirty|Links Dirty?|Links need updating?|
+6001 FileType|File Type|File format.
+6002 FileVersion|File Type Version|Image format version information.
+6003 Width|Width|Image width (horizontal dimension), in pixels.
+6004 Height|Height|Image height (vertical dimension), in pixels.
+6005 ResolutionX|Horizontal Resolution|Horizontal image resolution in pixels per inch.
+6006 ResolutionY|Vertical Resolution|Vertical image resolution in pixels per inch.
+6007 BitDepth|Bit Depth|Bits per pixel.
+6009 Color Space|Color Representation|Internal color table representation.
+6010 Compression|Compression|Internal compression mode.
+6011 Gamma|Gamma Value|Gamma correction value.
+7001 Editor|Editor|Name of file\'s principal editor.
+7002 Source|Source|Name of the file\'s source.
+13002 Graphics Interchange Format (GIF)
+13003 Windows or OS/2 Bitmap (BMP)
+13004 Joint Photographic Experts Group (JPEG)
+13005 Tagged Information File Format (TIFF)
+13006 Portable Network Graphics (PNG)
+13007 Photo CD (PCD)
+13008 PC Paintbrush (PCX)
+13009 Targa (TGA)
+13010 PICT
+13011 Monochrome
+13012 Gray scale
+13013 Gray scale with alpha
+13014 Palettized
+13015 True color RGB
+13016 True color RGB, 8 bit planar
+13017 True color RGB with alpha
+13018 True color RGB with alpha, 8 bit planar
+13019 CMYK color scheme
+13020 YCC color scheme
+13021 CIELAB color scheme
+13022 (indeterminate)

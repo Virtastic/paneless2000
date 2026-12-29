@@ -83,7 +83,7 @@ def parse_unit_file(path):
 
 
 # Steps of the start-up itself, which nobody can use from the Services window: left out while they do not run
-BOOT_STEPS = ('breakpoint-', 'initrd-', 'systemd-', 'rc-local', 'emergency', 'rescue', 'debug-shell', 'casper-md5check')
+BOOT_STEPS = ('breakpoint-', 'initrd-', 'dracut-', 'systemd-', 'rc-local', 'emergency', 'rescue', 'debug-shell', 'casper-md5check')
 # The units of the package whose drivers "Uninterruptible Power Supply" (ment2k-ups) uses: blocked for good, so left out
 UPS_PACKAGE = ('nut-', 'ups-monitor.', 'upsd.', 'upsmon.')
 # The program a unit starts says nothing about the service itself when it is one of these

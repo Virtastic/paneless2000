@@ -1326,6 +1326,12 @@ def copy_file(f, target):
             os.setxattr(target, DOS, b"0x%x" % v)
         except OSError:
             pass
+    try:                                                   # title, author ... of the Summary page (Explorer's summary.py)
+        for a in os.listxattr(f):
+            if a.startswith(("user.dublincore.", "user.xdg.")) and a != "user.xdg.origin.url":
+                os.setxattr(target, a, os.getxattr(f, a))
+    except OSError:                                        # that disk keeps none
+        pass
 
 
 def cmd_del(args):

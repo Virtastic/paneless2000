@@ -1,0 +1,3 @@
+# package - why - installed size - what it brings along
+dosbox-x	the MS-DOS machine (processor, PC, DOS) behind wine/dosrun.py; the games installer uses the same package	24.2 MB with its new dependencies dosbox-x-data, libminizip1t64, libopusfile0, libphysfs1, libsdl2-net-2.0-0, libslirp0; 6.2 MB download	no service, no tray icon, no group; one menu entry (com.dosbox_x.DOSBox-X.desktop), hidden by our file in /usr/local/share/applications; the program file gets cap_net_raw from the package, our starter runs it without
+# compared: dosbox 0.74-3 (3.7 MB, no long file names, SDL 1.2); dosbox-staging, dosemu2, emu2 are not in the archive

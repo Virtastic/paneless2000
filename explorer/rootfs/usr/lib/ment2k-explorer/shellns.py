@@ -492,6 +492,24 @@ SERVERS = ('ftp', 'ftps', 'sftp', 'nfs', 'smb', 'dav', 'davs')
 WATCHERS = weakref.WeakSet()             # open folders on servers
 
 
+def fixed_place(f):
+    """the top of something: a computer of the network, one of its shares, a disk, a folder a disk is mounted on.  Windows has Cut, Delete and
+    Rename grey there, and no command of ours may ever go into it to take its files away one by one"""
+    if f is None:
+        return True
+    uri = netpath.back(f.get_uri())
+    scheme = uri.split(':', 1)[0].lower()
+    if scheme == 'smb':
+        x = netpath.split(uri)
+        return not (x and x[2])
+    p = f.get_path() if scheme in ('file', '') else None
+    if p is None:                                                          # an FTP site, a camera, the Recycle Bin itself: its top
+        return not uri.partition('://')[2].partition('/')[2].strip('/')
+    if re.fullmatch(r'/run/user/\d+/(gvfs(/[^/]+)?|net(/[^/]+){0,2})/?', p):
+        return True
+    return p == '/' or os.path.ismount(p)
+
+
 def touched():
     """a file command of ours has ended: folders on servers look again (local ones notice by themselves)"""
     for m in list(WATCHERS):
@@ -901,6 +919,14 @@ def shared_folders():
     except (OSError, ValueError, KeyError, TypeError):
         _shares[:] = [None, frozenset()]
     return _shares[1]
+
+
+def system_file(p):
+    """the System attribute (attrib +s)"""
+    try:
+        return bool(int(os.getxattr(p, DOS).split(b'\0')[0], 16) & 4)
+    except (OSError, ValueError):
+        return False
 
 
 def read_only(p):

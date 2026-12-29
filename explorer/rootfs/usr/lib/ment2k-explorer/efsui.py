@@ -4,6 +4,7 @@ import json
 import os
 import signal
 import subprocess
+import traceback
 
 import gi
 gi.require_version('Gtk', '3.0')
@@ -110,10 +111,10 @@ def _failed(win, path, why):
     import w2kdlg
     d = w2kdlg.dialog(win, 'shell32', '1058')
     p = d.page
-    for c in p.ctrls:
-        if c.text == '#32515':
-            p.w[c.id].set_from_icon_name('dialog-warning', Gtk.IconSize.DND)
-            p.w[c.id].set_pixel_size(32)
+    for w in p.get_children():                             # the picture has no number of its own in the template
+        if isinstance(w, Gtk.Image):
+            w.set_from_icon_name('dialog-warning', Gtk.IconSize.DND)
+            w.set_pixel_size(32)
     p.text(102, _shown(path))
     p.text(13168, why)
     p.w[102].set_tooltip_text(_shown(path))
@@ -142,12 +143,24 @@ def apply(win, paths, on, deep):
         except OSError:
             pass
 
-    def line(_fd, cond):
-        t = proc.stdout.readline()
+    rest = [b'']
+
+    def arrived(fd, _cond):
+        """whatever has come: two lines often come together, and a buffered readline() would keep the second one to itself"""
+        t = os.read(fd, 65536)
+        *lines, rest[0] = (rest[0] + t).split(b'\n')
+        try:
+            for one in lines:
+                line(json.loads(one))
+        except Exception:                                  # noqa: BLE001: a window of ours failed; the program behind must not wait for its answer for ever
+            traceback.print_exc()
+            st['error'] = efs.WORDS[6000 if on else 6001]
+            dlg.cancel.cancel()
         if not t:
             loop.quit()
-            return False
-        m = json.loads(t)
+        return bool(t)
+
+    def line(m):
         if 'total' in m:
             st['total'] = max(1, m['total'])
         elif 'at' in m:
@@ -157,35 +170,44 @@ def apply(win, paths, on, deep):
         elif 'ask' in m:
             if st['all'] and not dlg.cancel.is_cancelled():
                 say('ignore')
-                return True
+                return
             up = dlg.get_visible()
             dlg.hide()
-            a = 'cancel' if dlg.cancel.is_cancelled() else _failed(win, m['ask'], m['why'])
+            ProgressDialog.asking += 1                             # the progress window stays away from the question
+            try:
+                a = 'cancel' if dlg.cancel.is_cancelled() else _failed(win, m['ask'], m['why'])
+            finally:
+                ProgressDialog.asking -= 1
             st['all'] = a == 'all'
             if up and a != 'cancel':
                 dlg.show_all()
             say('ignore' if a == 'all' else a)
-        elif 'done' in m:
-            st['ok'] = True
+        elif 'done' in m or 'cancelled' in m:
+            st['ok'] = 'done' in m
         elif 'error' in m:
             st['error'] = m['error']
-        return True
-    GLib.io_add_watch(proc.stdout.fileno(), GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP, line)
+    GLib.io_add_watch(proc.stdout.fileno(), GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP, arrived)
     dlg.cancel.connect(lambda *_: proc.poll() is None and proc.send_signal(signal.SIGTERM))
-    later = GLib.timeout_add(400, lambda: (not getattr(dlg, '_done', False) and not ProgressDialog.asking and dlg.show_all()) and False)
+
+    def show():
+        if ProgressDialog.asking:
+            return True                                            # when the question is answered
+        dlg.show_all()
+        gone.append(1)
+        return False
+    gone, later = [], GLib.timeout_add(400, show)
     say(json.dumps({'paths': paths, 'on': on, 'deep': bool(deep)}))
     if win:
         win.set_sensitive(False)
     loop.run()
     proc.wait()
     dlg.finish()
-    if later:
-        try:
-            GLib.source_remove(later)
-        except (GLib.Error, TypeError):
-            pass
+    if not gone:
+        GLib.source_remove(later)
     if win:
         win.set_sensitive(True)
+    if st['ok'] is None and 'error' not in st:                 # it ended without a word
+        st['error'] = efs.WORDS[6000 if on else 6001]
     if 'error' in st:
         from fileops import OK, msgbox
         msgbox(win, 'Error Applying Attributes', 'An error occurred applying attributes to the file:\n\n%s\n\n%s' % (_shown(paths[0]), st['error']),

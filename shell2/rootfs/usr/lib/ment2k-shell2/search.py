@@ -76,12 +76,12 @@ def desktop_dir():
     return GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or os.path.expanduser('~/Desktop')
 
 
-def local_roots():
-    """'My Computer' = C: plus mounted local disks (removable drives included)."""
+def local_roots(slow=False):
+    """'My Computer' = C: plus mounted local disks (removable drives included); with "Search slow files" the network drives, too"""
     roots = ['/']
     for m in Gio.VolumeMonitor.get().get_mounts():
         r = m.get_root().get_path()
-        if r and r != '/' and not r.startswith(('/proc', '/sys', '/run/user')):
+        if r and r != '/' and not r.startswith(('/proc', '/sys') if slow else ('/proc', '/sys', '/run/user')):
             roots.append(r)
     return roots
 
@@ -325,8 +325,8 @@ class IndexingSettings(Gtk.Dialog):
                  'For more information, click Help.', 243), 7, 7, 243, 32)
         ready = os.path.exists('/var/lib/plocate/plocate.db')
         put(text('Status: ' + ('Indexing Service is currently disabled.' if not self.on else
-                               'Indexing Service has finished building an index of all the files on your local '
-                               'hard disks and is monitoring changes' if ready else
+                               'Indexing Service has finished building an index of the names of all the files on your local '
+                               'hard disks and renews it every day.' if ready else
                                'Indexing Service is currently building an index of files on your local drives.'),
                  241), 7, 39, 241, 21)
         fr = Gtk.Frame(label='Do you want to enable Indexing Service?')
@@ -843,10 +843,13 @@ class SearchPane(Gtk.Box):
             self.look.set_active(pos)
         self._last_look = self.look.get_active()
 
+    def slow(self):
+        return self.opt['adv'].get_active() and self.c_slow.get_active()
+
     def roots(self):
         it = self.look.get_active_iter()
         key = self.look_store[it][2] if it else 'c'
-        return {'mydocs': [docs_dir()], 'desktop': [desktop_dir()], 'mycomputer': local_roots(),
+        return {'mydocs': [docs_dir()], 'desktop': [desktop_dir()], 'mycomputer': local_roots(self.slow()),
                 'c': ['/'], 'browse': ['/']}.get(key, [key])
 
     # ------------------------------------------------------------------ searching
@@ -884,7 +887,7 @@ class SearchPane(Gtk.Box):
         return se.Query(self.roots(), use_index=index_enabled(),
                         named=self.e_named.get_text(), containing=self.e_text.get_text(),
                         case=case, subfolders=subfolders, show_hidden=FolderOptions().get('view', 'show_hidden'),
-                        date=date, size=size, ctype=ctype)
+                        date=date, size=size, ctype=ctype, slow=self.slow())
 
     def search_now(self):
         self.stop()

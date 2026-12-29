@@ -23,13 +23,14 @@ ATTRS = ','.join([
 
 class Item:
     __slots__ = ('uri', 'name', 'gfile', 'info', 'is_dir', 'size', 'mtime', 'tname', 'gicon', 'kind',
-                 'extra', 'hidden', 'link', 'shared', 'offline', 'sortname', '_lo')
+                 'extra', 'hidden', 'protected', 'link', 'shared', 'offline', 'sortname', '_lo')
 
     def __init__(self, uri, name, gfile=None, info=None, is_dir=False, size=-1, mtime=0, tname='',
                  gicon=None, kind='file', extra=None, hidden=False, link=False):
         self.uri = uri; self.name = name; self.gfile = gfile; self.info = info; self.is_dir = is_dir
         self.size = size; self.mtime = mtime; self.tname = tname; self.gicon = gicon; self.kind = kind
         self.extra = extra or {}; self.hidden = hidden; self.link = link
+        self.protected = False            # Hidden and System
         self.offline = False              # the double arrow: made available offline
         self.shared = bool(is_dir and not link and gfile is not None and gfile.get_path() in ns.shared_folders())
         self.sortname = name.casefold(); self._lo = None
@@ -142,8 +143,12 @@ def item_from_info(parent, info, folder_uri=None):
         link = True                         # a program shortcut has the arrow too
     if path and os.path.dirname(path) == '/' and (name in ('lost+found', 'swapfile', 'swap.img', 'hiberfil.sys') or
                                                   ns.root_noise(path)):
-        hidden = True
-    return Item(gf.get_uri(), disp, gf, info, is_dir, size, mt, tname, gicon, kind, extra, hidden, link)
+        hidden = protected = True
+    else:                                   # Hidden and System, as attrib shows it
+        protected = hidden and bool(path) and (name.lower() in ('desktop.ini', '.hidden') or ns.system_file(path))
+    it = Item(gf.get_uri(), disp, gf, info, is_dir, size, mt, tname, gicon, kind, extra, hidden, link)
+    it.protected = protected
+    return it
 
 
 def special_items(which):
@@ -226,7 +231,7 @@ class FolderModel(GObject.Object):
         self.uri = None
         self.items = []
         self.hidden_count = 0
-        self.show_hidden = False
+        self.show_hidden, self.hide_protected = False, True      # Folder Options > View
         self._cancel = None
         self._monitor = None
         self._vm_ids = []
@@ -395,7 +400,7 @@ class FolderModel(GObject.Object):
                     it.offline = ns.netpath.pinned(it.uri)
                 if it.hidden and self.uri == ns.CONTROLPANEL:
                     continue                 # no folder in Win2K: its helper files never show
-                if it.hidden and not self.show_hidden:
+                if it.hidden and (not self.show_hidden or self.hide_protected and it.protected):
                     self.hidden_count += 1
                     continue
                 batch.append(it)

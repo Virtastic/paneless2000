@@ -3,8 +3,8 @@
 # One worker thread per search, at nice +10 and idle I/O priority, so a search never makes the
 # Pixelbook hot or the UI sluggish.  Candidates come from a directory walk (os.scandir, no
 # symlink following, pseudo file systems skipped) or, for whole-disk name searches, from the
-# plocate index (verified with lstat, so stale entries never show).  "Containing text" is a
-# bounded content scan (per-file byte cap, UTF-8 + UTF-16LE needles, case folding as asked).
+# plocate index (verified with lstat, so stale entries never show); the disk itself is read after
+# it, for what is newer than the index.  "Containing text": searchtext.py.
 # Results are handed to the UI in batches through a queue; cancel() stops within ~1 file.
 import ctypes
 import fnmatch
@@ -16,13 +16,15 @@ import subprocess
 import threading
 import time
 
+import searchtext
+
 PSEUDO_FS = {'proc', 'sysfs', 'devtmpfs', 'devpts', 'tmpfs', 'cgroup', 'cgroup2', 'securityfs', 'pstore',
              'debugfs', 'tracefs', 'configfs', 'fusectl', 'mqueue', 'hugetlbfs', 'bpf', 'autofs', 'binfmt_misc',
              'efivarfs', 'rpc_pipefs', 'nsfs', 'ramfs', 'squashfs', 'overlay', 'fuse.gvfsd-fuse', 'fuse.offlinefs', 'fuse.portal',
              'fuse.snapfuse', 'nfsd'}
 SKIP_ROOT = ('/proc', '/sys', '/dev', '/run', '/snap', '/tmp/.X11-unix', '/var/lib/snapd', '/lost+found')
-CONTENT_CAP = int(os.environ.get('MENT2K_SEARCH_CONTENT_CAP', str(64 * 1024 * 1024)))   # bytes per file
-CHUNK = 1024 * 1024
+# "Search slow files": the folders of other computers that are met on the way
+SLOW_FS = {'cifs', 'smb3', 'nfs', 'nfs4', 'ncpfs', '9p', 'fuse.sshfs', 'davfs', 'fuse.davfs2', 'fuse.gvfsd-fuse', 'fuse.offlinefs', 'fuse.rclone'}
 
 
 def lower_priority():
@@ -40,13 +42,14 @@ def lower_priority():
         pass
 
 
-def pseudo_mounts():
+def pseudo_mounts(slow=False):
+    skip = PSEUDO_FS - SLOW_FS if slow else PSEUDO_FS | SLOW_FS
     out = set()
     try:
         with open('/proc/self/mounts') as f:
             for l in f:
                 p = l.split()
-                if len(p) >= 3 and p[2] in PSEUDO_FS:
+                if len(p) >= 3 and p[2] in skip:
                     out.add(p[1].replace('\\040', ' '))
     except OSError:
         pass
@@ -72,7 +75,7 @@ def name_regex(text, case=False):
 
 class Query:
     def __init__(self, roots, named='', containing='', case=False, subfolders=True, show_hidden=False,
-                 date=None, size=None, ctype=None, use_index=True):
+                 date=None, size=None, ctype=None, use_index=True, slow=False):
         self.roots = [os.path.realpath(r) for r in roots]
         self.named = named
         self.containing = containing
@@ -83,6 +86,7 @@ class Query:
         self.size = size            # ('min'|'max', bytes) or None
         self.ctype = ctype          # callable(path, is_dir) -> bool, or None
         self.use_index = use_index
+        self.slow = slow
 
 
 class Searcher(threading.Thread):
@@ -100,23 +104,9 @@ class Searcher(threading.Thread):
         self._batch = []
         self._last = time.monotonic()
         self.rx = name_regex(q.named, q.case)
-        self.needles = self._needles(q.containing, q.case)
-        self.skip = pseudo_mounts()
-        self.seen = None
-        self._emitted = []
-
-    @staticmethod
-    def _needles(text, case):
-        if not text:
-            return None
-        out = []
-        for enc in ('utf-8', 'utf-16-le'):
-            try:
-                b = text.encode(enc)
-            except UnicodeError:
-                continue
-            out.append(re.compile(re.escape(b), 0 if case else re.IGNORECASE))
-        return out
+        self.needles = searchtext.Finder(q.containing, q.case, self.cancelled.is_set) if q.containing else None
+        self.skip = pseudo_mounts(q.slow)
+        self.seen = set()                # what the first of two passes looked at
 
     def cancel(self):
         self.cancelled.set()
@@ -127,7 +117,7 @@ class Searcher(threading.Thread):
             return False
         isdir = stat.S_ISDIR(st.st_mode)
         if self.needles is not None:
-            if isdir or not stat.S_ISREG(st.st_mode) or not self._contains(path, st.st_size):
+            if isdir or not stat.S_ISREG(st.st_mode) or not st.st_size:
                 return False
         if self.q.date:
             field, a, b = self.q.date
@@ -142,35 +132,15 @@ class Searcher(threading.Thread):
                 return False
         if self.q.ctype is not None and not self.q.ctype(path, isdir):
             return False
-        return True
+        return self.needles is None or self._contains(path)             # last: it takes the longest
 
-    def _contains(self, path, size):
+    def _contains(self, path):
         try:
-            with open(path, 'rb', buffering=0) as f:
-                tail = b''
-                read = 0
-                while read < min(size, CONTENT_CAP):
-                    if self.cancelled.is_set():
-                        return False
-                    buf = f.read(CHUNK)
-                    if not buf:
-                        break
-                    read += len(buf)
-                    data = tail + buf
-                    for n in self.needles:
-                        if n.search(data):
-                            return True
-                    tail = data[-256:]
+            return self.needles.inside(path)
         except OSError:
             return False
-        return False
 
     def _emit(self, path, st):
-        if self.seen is not None:
-            if path in self.seen:
-                return
-        elif self.used_index:
-            self._emitted.append(path)
         self._batch.append((path, st))
         self.found += 1
         now = time.monotonic()
@@ -187,7 +157,7 @@ class Searcher(threading.Thread):
     def _hidden(self, name):
         return name.startswith('.') and not self.q.show_hidden
 
-    def walk(self, root):
+    def walk(self, root, note=False):
         stack = [root]
         first = True
         while stack:
@@ -204,6 +174,8 @@ class Searcher(threading.Thread):
                 for e in it:
                     if self.cancelled.is_set():
                         return
+                    if self._batch and time.monotonic() - self._last > 0.15:
+                        self._flush()
                     name = e.name
                     if self._hidden(name):
                         continue
@@ -216,6 +188,10 @@ class Searcher(threading.Thread):
                         if p in self.skip or (root == '/' and p.startswith(SKIP_ROOT)):
                             continue
                         subdirs.append(p)
+                    if p in self.seen:
+                        continue
+                    if note:
+                        self.seen.add(p)
                     if self._match(p, name, st):
                         self._emit(p, st)
             if self.q.subfolders or first:
@@ -244,7 +220,7 @@ class Searcher(threading.Thread):
     def run(self):
         lower_priority()
         try:
-            whole_disk = any(r == '/' for r in self.q.roots)
+            whole_disk = self.q.subfolders and any(r == '/' for r in self.q.roots)
             proc = self.index_candidates() if whole_disk else None
             if proc is not None:
                 self.used_index = True
@@ -267,6 +243,7 @@ class Searcher(threading.Thread):
                         except OSError:
                             continue                  # stale index entry
                         self.current = os.path.dirname(p)
+                        self.seen.add(p)
                         if self._match(p, os.path.basename(p), st):
                             self._emit(p, st)
                 try:
@@ -274,20 +251,16 @@ class Searcher(threading.Thread):
                 except OSError:
                     pass
                 rc = proc.wait()
-                if rc not in (0, 1, -9) and self.found == 0 and not self.cancelled.is_set():
-                    self.used_index = False          # index unreadable: fall back to walking
-                    for r in self.q.roots:
-                        self.walk(r)
-                elif not self.cancelled.is_set():
-                    # the index is refreshed daily: walk the home folder live, so files made
-                    # today are found too (duplicates dropped)
-                    self.seen = set(self._emitted)
-                    self.walk(os.path.expanduser('~'))
-            else:
-                for r in self.q.roots:
-                    if self.cancelled.is_set():
-                        break
-                    self.walk(r)
+                self.used_index = rc in (0, 1, -9)
+            # the index is made once a day: the disk itself is read as well, for what is new since then; the user's own
+            # files come first (what was seen before is left out)
+            home = os.path.expanduser('~')
+            if whole_disk:
+                self.walk(home, True)
+            for r in self.q.roots:
+                if self.cancelled.is_set():
+                    break
+                self.walk(r, len(self.q.roots) > 1)
         finally:
             self._flush()
             self.done = True

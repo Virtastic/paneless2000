@@ -1,0 +1,13 @@
+# function	state	proof
+append, fastopen, nlsfunc, setver, share, graftabl, graphics, forcedos, mem, exe2bin	works	mem, exe2bin, forcedos run now (output read); mem prints the summary only, also with /P /D /C; the others as before
++cmdline: MS-DOS programs typed, in .BAT, start, start /wait, > < |, ERRORLEVEL	works	own programs hello, args, upper, line, t.bat, s.bat; a C program built with bcc
++cmdline: detection by file header; damaged and too big programs	works	kind of 6 files; bad .exe files only checked as "bad", box not photographed; big.com gives "Program too big to fit in memory"
++shell: MS-DOS program by double click, Run, shortcut, .pif	works	pictures in the test machine, 1x and 2x
++shell: Open With for MS-DOS programs	not tested	same starter
++vdm: graphics window, Alt+Enter, mouse, End Program	works	gfx, paint, screen; pictures
++vdm: sound	works	recorded: level 6000 of 32767, stream closed 3 s after the last tone; also after standby
++vdm: waiting program uses little processor	works	3.6-4 % of one processor in the test machine, 6 % for a program that never asks for keys
++vdm: standby	works	gfx went on after suspend to memory
++vdm: file names cannot run commands	works	folder and file with $( ) ` ; & % quotes
++vdm: Properties Program, Font, Memory, Screen, Misc	partly	compare-*.png; saved and followed: memory, full screen, size, font, run maximized, close on exit; not tried: minimized, EMS/XMS numbers, suspend, exclusive, idle, fast pasting, Alt+Enter off; grey: see report
++vdm: 16-bit Windows programs (NE)	works	own WIN16.EXE opens its window in the Wine of the archive; one program only

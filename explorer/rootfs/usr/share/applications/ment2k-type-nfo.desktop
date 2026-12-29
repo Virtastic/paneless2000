@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=System Information
+Exec=/usr/local/bin/msinfo32 %f
+Icon=application-x-msinfo
+MimeType=text/x-nfo;
+NoDisplay=true
+Terminal=false
+StartupNotify=true

@@ -4,7 +4,7 @@
 #include <gio/gio.h>
 #include <string.h>
 
-#define EXTS_WINDOWS " msc ini inf log txt bat cmd exe dll sys lnk url reg hlp chm cab wri doc bmp desktop css avi csv shs cpl scr ocx drv pnf chk vbs js wsf vcf mht mhtml "
+#define EXTS_WINDOWS " msc ini inf log txt bat cmd exe dll sys lnk url reg hlp chm cab wri doc bmp desktop css avi csv shs cpl scr ocx drv pnf chk vbs js wsf vcf mht mhtml 323 aaf acf acs ani bfc bkf cat cda cer clp cnf com cov crl crt cur dcx der evt fnd fon ht hta icc icm iii ins isp job jse lwv mmm msg msi msp nfo nmw otf p10 p12 p7b p7c p7m p7s pbk pcx pfm pfx pif pko pma pmc pml pmr pmw que rnk scf scp shb spc sst stl theme tif tiff ttc uls vbe wab webpnp wht wif wsh wtx xif xml xsl zap "
 #define EXTS_ALWAYS " dll sys drv pnf "
 #define EXTS_LIBRARY " dll sys drv pnf ocx chk "
 #define EXTS_NOOPEN " dll sys ocx drv vxd bin dos dat nls chk "

@@ -12,6 +12,7 @@ import launching
 import pages
 import props
 import shellns as ns
+import summarypage
 
 ICON, NAME, NAME2, COUNT = 13057, 13156, 102, 14113                       # control numbers of the pages
 TYPE, PLACE, SIZE, DISK = 13059, 13065, 13064, 13106
@@ -224,6 +225,8 @@ class FileProperties(cpl.Sheet):
         if n == '1041' and it.path and (it.kind == 'launcher' or it.link):
             self.shortcut = add_page(self, ShortcutPage(self, it))
         self.extra = pages.pages(it, self.changed) if len(items) == 1 else []
+        first, last = summarypage.pages(items, self.changed)                   # Version, Summary
+        self.extra = first + self.extra + last
         for x in self.extra:
             add_page(self, x)
         fit_sheet(self, p.get_size_request()[0])

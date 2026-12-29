@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Event Viewer
+Exec=eventvwr %f
+Icon=ment2k-admin-eventvwr
+MimeType=application/x-ms-evt;
+NoDisplay=true
+Terminal=false
+StartupNotify=true

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Windows NT Font Viewer
+Exec=ment2k-cpl2 fontview %f
+Icon=font-x-generic
+MimeType=application/x-ms-fon;
+NoDisplay=true
+Terminal=false
+StartupNotify=true

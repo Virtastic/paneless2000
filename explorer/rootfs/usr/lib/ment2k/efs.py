@@ -808,12 +808,24 @@ def swap_one(top):
 
 
 class Alone:
-    """one job at a time for a user; the next one waits"""
+    """one job at a time for a user; the next one waits, and tick() can end the waiting"""
+
+    def __init__(self, tick=lambda n: None):
+        self.tick = tick
 
     def __enter__(self):
         self.fd = os.open(os.path.join(work(), 'plain'), os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
-        fcntl.flock(self.fd, fcntl.LOCK_EX)
-        return self
+        try:
+            while True:
+                try:
+                    fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    return self
+                except BlockingIOError:
+                    self.tick(0)
+                    time.sleep(.1)
+        except BaseException:
+            os.close(self.fd)
+            raise
 
     def __exit__(self, *_a):
         os.close(self.fd)
@@ -824,7 +836,7 @@ def run(paths, on, deep, ask, tell=lambda p: None, tick=lambda n: None, force=Fa
     if not account().get('policies'):
         raise EfsError(6006 if config().get('agents') else 6003)
     j = Job(on, ask, tell, tick, force)
-    with Alone():
+    with Alone(tick):
         tidy()
         for p in paths:
             p = os.path.abspath(p)
@@ -880,10 +892,13 @@ def _job():
     """{"paths", "on", "deep"} -> lines {"total": files and folders}, {"at": path}, {"ask": path, "why": text}; the answer is one word on a line; at the end {"done", "failed"}"""
     say = lambda **k: print(json.dumps(k), flush=True)  # noqa: E731
     r = json.loads(sys.stdin.readline())
-    say(total=sum(1 + sum(len(f) for _d, _s, f in os.walk(p)) if r['deep'] else 1 for p in r['paths']))
+    stop, asking = [], []
 
-    stop = []
-    signal.signal(signal.SIGTERM, lambda *_a: stop.append(1))            # Cancel: between two pieces of a file, never in the middle of a change
+    def end(*_a):                                                        # Cancel: between two pieces of a file, never in the middle of a change
+        stop.append(1)
+        if asking:                                                       # nothing is being changed while it waits for an answer
+            raise Cancelled
+    signal.signal(signal.SIGTERM, end)
 
     def go_on(n=0):
         if stop:
@@ -894,15 +909,30 @@ def _job():
         say(at=p)
 
     def ask(p, e):
+        go_on()
         say(ask=p, why=e.strerror, code=e.code)
-        a = sys.stdin.readline().strip()
+        try:
+            asking.append(1)
+            go_on()
+            a = sys.stdin.readline().strip()
+        finally:
+            asking.clear()
         return a if a in ('ignore', 'retry') else 'cancel'
+
+    def count(p):
+        n = 1
+        for _d, _s, f in os.walk(p) if r['deep'] else ():
+            go_on()
+            n += len(f)
+        return n
     try:
+        say(total=sum(map(count, r['paths'])))
         j = run(r['paths'], bool(r['on']), bool(r['deep']), ask, at, go_on)
         say(done=j.done, failed=j.failed)
     except Cancelled:
         say(cancelled=True)
-    except EfsError as e:
+    except OSError as e:
+        e = windows(e, encrypting=bool(r['on']))
         say(error=e.strerror, code=e.code)
 
 

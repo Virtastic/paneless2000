@@ -26,12 +26,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 154 | 15 | 4 | 3 | 1 | 0 |
+| [Control Panel](#controlpanel) | 153 | 16 | 4 | 3 | 1 | 0 |
 | [Administrative Tools](#consoles) | 177 | 13 | 10 | 0 | 6 | 4 |
-| [Explorer, network and sharing](#shellnet) | 130 | 7 | 9 | 4 | 6 | 3 |
+| [Explorer, network and sharing](#shellnet) | 131 | 7 | 9 | 4 | 6 | 3 |
 | [Programs and accessories](#programs) | 308 | 18 | 9 | 1 | 3 | 3 |
 | [Command Prompt](#cmdline) | 117 | 9 | 0 | 0 | 0 | 2 |
-| **All** | **901** | **62** | **32** | **8** | **16** | **12** |
+| **All** | **904** | **63** | **32** | **8** | **16** | **12** |
 
 <a id="controlpanel"></a>
 
@@ -95,7 +95,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | General: web content in folders, same or own window | Control Panel > Folder Options > General | our Explorer | yes |
 | Active Desktop choice | Control Panel > Folder Options > General |  | yes |
 | View: hidden files, extensions, path in title | Control Panel > Folder Options > View | our Explorer | yes |
-| View: the other settings, Like Current Folder, Reset | Control Panel > Folder Options > View | our Explorer | yes |
+| View: the other settings, Like Current Folder, Reset | Control Panel > Folder Options > View | our Explorer | partly |
 | File Types: list, New, Delete, Change, Advanced | Control Panel > Folder Options > File Types | MIME database | yes |
 | Offline Files | Control Panel > Folder Options > Offline Files |  | yes |
 | Fonts folder: install | Control Panel > Fonts | fontconfig | yes |
@@ -449,7 +449,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Explorer, network and sharing
 
 <details>
-<summary><b>159 functions</b></summary>
+<summary><b>160 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -513,6 +513,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Open With, Always use this program | context menu | GIO content types | yes |
 | File types: associate, modify | Folder Options > File Types | GIO (filetypes.py) | yes |
 | Properties of a file: General, Security, Summary | Explorer | GIO, ACL | yes |
+| Properties: Version page | program files |  | yes |
 | Properties of several items together | Explorer | Explorer | yes |
 | Read-only, Hidden | Properties > General | mode, .hidden | yes |
 | Display hidden files and folders | Folder Options > View | Explorer | yes |

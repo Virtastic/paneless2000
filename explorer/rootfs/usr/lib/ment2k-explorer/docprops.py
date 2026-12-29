@@ -2,6 +2,7 @@
 # Office 97-2003 files (OLE summary information), Office Open XML and OpenDocument.  Reading never fails: {} means nothing known.
 import os, re, struct, zipfile
 import xml.etree.ElementTree as ET
+import summary
 
 KEYS = ('title', 'subject', 'author', 'comment', 'pages')
 OLE = ('.doc', '.dot', '.xls', '.xlt', '.ppt', '.pot', '.msi', '.vsd', '.pub')
@@ -13,20 +14,22 @@ _cache = {}
 def get(path):
     ext = os.path.splitext(path or '')[1].lower()
     read = _ole if ext in OLE else _ooxml if ext in OOXML else _odf if ext in ODF else None
-    if read is None:
+    beside = {} if not path or '/gvfs/' in path else summary.attr_read(path)            # what the Summary page put beside the content
+    if read is None and not beside:
         return {}
     try:
         st = os.stat(path)
     except OSError:
         return {}
-    key = (path, st.st_mtime_ns, st.st_size)
+    key = (path, st.st_mtime_ns, st.st_ctime_ns, st.st_size)
     if key not in _cache:
         if len(_cache) > 2000:
             _cache.clear()
         try:
-            d = read(path)
+            d = read(path) if read else {}
         except Exception:                    # damaged, encrypted or not what its name says
             d = {}
+        d.update({'comment' if k == 'comments' else k: v for k, v in beside.items()})
         _cache[key] = {k: re.sub(r'\s+', ' ', str(v)).strip()[:260] for k, v in d.items() if v not in (None, '')}
     return _cache[key]
 
