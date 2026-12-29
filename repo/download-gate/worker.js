@@ -89,6 +89,14 @@ async function human(token, ip, env) {
   } catch { return false; }
 }
 
+async function opens(link) {
+  try {
+    const r = await fetch(link, { headers: { Range: "bytes=0-0" }, signal: AbortSignal.timeout(10000) });
+    await r.body?.cancel();
+    return r.status === 206;
+  } catch { return false; }
+}
+
 const handler = {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -108,14 +116,15 @@ const handler = {
     const id = data.get("file");
     if (typeof id !== "string" || !Object.hasOwn(FILES, id)) return message("There is no such file.", 400);
     if (!(await human(data.get("cf-turnstile-response"), ip, env))) return message("The check did not pass. Please try again.", 403);
-    if (!env.S3_ACCESS_KEY || !env.S3_SECRET_KEY) {
-      // No storage key: hand out the link that was signed in advance (secrets LINK_ISO and LINK_UPDATE, good until LINKS_END).
-      const ready = env["LINK_" + id.toUpperCase()];
-      if (!ready || !(Date.now() < Date.parse(env.LINKS_END))) return message("Downloads are switched off at the moment. Please come back later.", 503);
-      return new Response(null, { status: 303, headers: { Location: ready, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+    let link = "";
+    if (env.S3_ACCESS_KEY && env.S3_SECRET_KEY) {
+      const signed = await sign({ host: env.S3_HOST, region: env.S3_REGION, key: FILES[id].key,
+        id: env.S3_ACCESS_KEY.trim(), secret: env.S3_SECRET_KEY.trim(), seconds: LINK_SECONDS, now: new Date() });
+      if (await opens(signed)) link = signed;
     }
-    const link = await sign({ host: env.S3_HOST, region: env.S3_REGION, key: FILES[id].key,
-      id: env.S3_ACCESS_KEY, secret: env.S3_SECRET_KEY, seconds: LINK_SECONDS, now: new Date() });
+    // No storage key, or one without access: the link signed in advance (LINK_ISO, LINK_UPDATE, good until LINKS_END).
+    if (!link && Date.now() < Date.parse(env.LINKS_END)) link = env["LINK_" + id.toUpperCase()] || "";
+    if (!link) return message("Downloads are switched off at the moment. Please come back later.", 503);
     return new Response(null, { status: 303, headers: { Location: link, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
   },
 };
