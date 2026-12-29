@@ -2,8 +2,10 @@
 """Privileged helper for the MENT2K Administrative Tools. Run only through pkexec
 (polkit action org.ment2k.admintools.helper). Every argument is validated.
 
-  device-disable <sysfs device path>   unbind the device's driver (Device Manager "Disable")
+  device-disable <sysfs device path>   unbind the device's driver (Device Manager "Disable"), now and at every start (DISABLED)
   device-enable  <sysfs device path>   rebind the driver recorded at disable time
+  device-start                         ment2k-devices-disabled.service: what is to stay disabled, at the start and when it is plugged in
+  device-check   <sysfs device path>   says why the device cannot be disabled, if so (needs no rights)
   device-wake <sysfs device path> on|off
                                        Power Management: may this device wake the computer; kept over a restart
   driver-start <name> | driver-stop <name>
@@ -12,12 +14,17 @@
   driver-startup <name> demand|disabled
                                        the same drivers: whether anything may load it; two lines in MODPROBE, taken out again
   drive-letter <device> <letter>       Disk Management: the letter a volume has in My Computer, D to Z; kept for the next time
-  journal-clear                        Event Viewer "Clear all Events": rotate + vacuum journal
+  journal-clear app|sec|sys <microseconds>
+                                       Event Viewer "Clear all Events": from now on this log starts after that moment (CLEARED); what is older
+                                       than the beginning of all logs is deleted from the disk
   journal-limit <KB> <days>            Event Viewer, log properties: size of the event log and how many days it keeps (0 = all)
   journal-limit default                the system's own limits again
   service-pause <unit> | service-resume <unit>      Services: hold a running service and let it go on
-  service-recovery <unit> <n> <days> <minutes>
-                                       Services, Recovery: restart a service that failed n times (0 none, 1, 2, 3 = every time)
+  service-recovery <unit> <n> <days> <minutes> [reboot <minutes> | run yes|no <file> [<parameter> ...]]
+                                       Services, Recovery: restart a service that failed n times (0 none, 1, 2, 3 = every time), and what
+                                       happens at the next failure (RECOVERY). The file runs with the rights of the user who set it, never
+                                       with the system's; yes: the fail count is added as /fail=
+  recovery-act <unit>                  ment2k-recovery@.service: that next failure has come
   policy <Name> none|0|1|2             Group Policy: a policy from /usr/share/ment2k/policies.json, for everybody (none = not configured)
   startup-options <seconds> true|false [<system>]
                                        System > Startup and Recovery: seconds the list of operating systems is shown (0 = not shown,
@@ -42,15 +49,21 @@ import fcntl
 import importlib.util
 import json
 import os
+import pwd
 import re
 import signal
 import stat
 import subprocess
 import sys
+import time
 
-STATE = '/run/ment2k-admintools/disabled'
+STATE = '/run/ment2k-admintools/disabled'           # until release 22: only until the next start
+DISABLED = '/etc/ment2k/devices-disabled.json'      # {"/sys/devices/...": {"bus", "driver", "ids"}}; also in devices.py
+DISABLED_RULES = '/etc/udev/rules.d/90-ment2k-devices-disabled.rules'
 JOURNAL = '/etc/systemd/journald.conf.d/90-ment2k-eventlog.conf'
+CLEARED = '/etc/ment2k/eventlog-cleared.json'      # {"sys"|"sec"|"app:<user>": microseconds since 1970}; also in snap_events.py
 UNITS = '/etc/systemd/system'
+RECOVERY, RESTARTS = '/etc/ment2k/service-recovery.json', '/var/lib/ment2k/recovery-restarts.json'      # the first one also in snap_services.py
 BOOT, PANIC = '/etc/default/grub.d/95-ment2k-startup.cfg', '/etc/sysctl.d/90-ment2k-startup.conf'
 LETTERS, DRIVES = '/etc/ment2k/drive-letters.conf', '/run/ment2k-drives'
 SYSTEMS = '/boot/grub/ment2k-systems'
@@ -119,6 +132,155 @@ def holds_mounted_disk(p):
 
 def state_file(p):
     return os.path.join(STATE, re.sub(r'[^A-Za-z0-9_.:-]', '_', p[len('/sys/devices/'):]))
+
+
+def ids(p):
+    """What the device is: another one at the same place is not disabled. Also in devices.py"""
+    def read(*names):
+        out = []
+        for n in names:
+            try:
+                with open(os.path.join(p, n), encoding='utf-8', errors='replace') as f:
+                    out.append(f.read().strip())
+            except OSError:
+                return ''
+        return ':'.join(out)
+    return read('vendor', 'device', 'subsystem_vendor', 'subsystem_device') or read('idVendor', 'idProduct') or read('../idVendor', '../idProduct') or read('modalias')
+
+
+def input_devices(kinds):
+    """The real keyboards or pointing devices that work now: their places. Programs and radio links have theirs in /sys/devices/virtual."""
+    out = []
+    for e in os.listdir('/sys/class/input'):
+        place = os.path.realpath('/sys/class/input/' + e)
+        if e.startswith('event') and not place.startswith('/sys/devices/virtual/'):
+            try:
+                with open(place + '/dev') as f, open('/run/udev/data/c' + f.read().strip(), encoding='utf-8', errors='replace') as g:
+                    if any(line.strip() in kinds for line in g):
+                        out.append(place)
+            except OSError:
+                pass
+    return out
+
+
+def essential(p):
+    """Why device p cannot be disabled, '' if it can: nobody loses the disk, the screen, the only keyboard or the only pointing device"""
+    below = p + '/'
+    if holds_mounted_disk(p):
+        return 'This device cannot be disabled: a disk that Windows is using is connected to it.'
+    if any(os.path.realpath('/sys/class/drm/' + n).startswith(below) for n in (os.listdir('/sys/class/drm') if os.path.isdir('/sys/class/drm') else ())):
+        return 'This device cannot be disabled: the display is connected to it.'
+    try:
+        with open(p + '/class') as f:
+            if f.read().startswith('0x03'):
+                return 'This device cannot be disabled: the display is connected to it.'
+    except OSError:
+        pass
+    for what, kinds in (('keyboard', ('E:ID_INPUT_KEYBOARD=1',)), ('mouse or other pointing device', ('E:ID_INPUT_MOUSE=1', 'E:ID_INPUT_TOUCHPAD=1', 'E:ID_INPUT_POINTINGSTICK=1'))):
+        all_ = input_devices(kinds)
+        if all_ and all(x.startswith(below) for x in all_):
+            return 'This device cannot be disabled: the only %s of this computer is connected to it.' % what
+    try:
+        dname = os.path.basename(os.path.realpath(p + '/driver')) if os.path.exists(p + '/driver') else ''
+    except OSError:
+        dname = ''
+    if re.match(r'max98|snd_soc', dname):           # Pixelbook speaker amplifiers: their volume limits must stay in force
+        return 'This device cannot be disabled: it protects the speakers. Mute the sound instead.'
+    return ''
+
+
+def devices_disabled():
+    try:
+        with open(DISABLED, encoding='utf-8') as f:
+            return {k: v for k, v in json.load(f).items() if re.fullmatch(r'/sys/devices/[A-Za-z0-9_.:/-]{1,300}', k) and '..' not in k and
+                    all(re.fullmatch(r'[\w.:-]{1,60}', v[n]) for n in ('bus', 'driver')) and isinstance(v['ids'], str)}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return {}
+
+
+def devices_keep(all_):
+    """The list, and the rule that calls it when one of them gets its driver (it was plugged in, or its driver came late)"""
+    if all_:
+        write(DISABLED, json.dumps(all_, indent=1, sort_keys=True) + '\n')
+        write(DISABLED_RULES, '# Device Manager, Disable: the list is ' + DISABLED + '\n' + ''.join(
+            'ACTION=="bind", DEVPATH=="%s", RUN+="/usr/bin/systemctl start --no-block ment2k-devices-disabled.service"\n' % k[len('/sys'):] for k in sorted(all_)))
+    else:
+        for f in (DISABLED_RULES, DISABLED):
+            if os.path.lexists(f):
+                os.unlink(f)
+
+
+def unbind(p):
+    with open(os.path.join(p, 'driver/unbind'), 'w') as f:
+        f.write(os.path.basename(p))
+
+
+def device_disable(p):
+    if not re.fullmatch(r'/sys/devices/[A-Za-z0-9_.:/-]{1,300}', p):
+        die('Invalid device path.')
+    if not os.path.exists(p + '/driver'):
+        die('This device has no driver loaded.')
+    why = essential(p)
+    if why:
+        die(why)
+    old = devices_disabled()
+    if len(old) > 99:
+        die('This device cannot be disabled.')
+    devices_keep({**old, p: {'bus': os.path.basename(os.path.realpath(p + '/subsystem')), 'driver': os.path.basename(os.path.realpath(p + '/driver')), 'ids': ids(p)}})
+    try:
+        unbind(p)
+    except OSError:
+        devices_keep(old)
+        raise
+
+
+def device_enable(p):
+    all_ = devices_disabled()
+    d = all_.pop(p, None)
+    if d:
+        devices_keep(all_)                          # first: its driver would be taken away again
+        bus, dname = d['bus'], d['driver']
+    else:
+        try:
+            with open(state_file(p)) as f:
+                path, bus, dname = f.read().split()
+        except (OSError, ValueError):
+            die('This device was not disabled by Device Manager.')
+        if path != p or not re.fullmatch(r'[\w.:-]+', bus + dname):
+            die('Invalid state.')
+    if os.path.lexists(state_file(p)):
+        os.unlink(state_file(p))
+    if not os.path.exists(p + '/driver'):
+        bind = '/sys/bus/%s/drivers/%s/bind' % (bus, dname)
+        if not os.path.exists(bind):                # the driver was never loaded in this session: Windows loads it for its device
+            try:
+                with open(p + '/modalias') as f:
+                    subprocess.run(['modprobe', '-b', '--', f.read().strip()], stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, check=False)
+            except OSError:
+                pass
+        if not os.path.exists(p + '/driver'):
+            with open(bind, 'w') as f:
+                f.write(os.path.basename(p))
+
+
+def device_start():
+    """Safe Mode starts with everything enabled. A device that became the only keyboard, or that holds a disk in use, stays on, too."""
+    with open('/proc/cmdline') as f:
+        words = f.read().split()
+    if any(w in ('recovery', 'single', 'emergency', 'rescue') or w.startswith('systemd.unit=') for w in words):
+        return
+    for _ in range(2):                              # a second look: a driver may come while the first one runs
+        subprocess.run(['udevadm', 'settle', '--timeout=20'], stdin=subprocess.DEVNULL, check=False)
+        for p, d in devices_disabled().items():
+            if os.path.exists(p + '/driver') and os.path.realpath(p) == p and ids(p) == d['ids']:
+                why = essential(p)
+                try:
+                    if not why:
+                        unbind(p)
+                except OSError as e:
+                    why = str(e)
+                if why:
+                    sys.stderr.write('%s stays enabled. %s\n' % (p, why))
 
 
 def device_wake(p, value):
@@ -310,6 +472,37 @@ def journal_limit(args):
         die('The event log could not take the new size.')
 
 
+def journal_clear(log, until):
+    """One journal holds all three logs, and it only gives back whole files. So each log has a beginning of its own; the files that are older than
+    the beginning of every log (the Application Log of each user is one) go. The Security Log says who cleared it, as in Windows 2000."""
+    if log not in ('app', 'sec', 'sys') or not re.fullmatch(r'[0-9]{15,17}', until):
+        die('Invalid setting.')
+    until, now = int(until), int(time.time() * 1e6)
+    if until > now:
+        die('Invalid setting.')
+    who = os.environ.get('PKEXEC_UID', '0')
+    who = int(who) if who.isdigit() else 0
+    try:
+        with open(CLEARED, encoding='utf-8') as f:
+            old = {k: v for k, v in json.load(f).items() if re.fullmatch(r'sys|sec|app:[0-9]{1,10}', k) and type(v) is int and v <= now}
+    except (OSError, ValueError, AttributeError):
+        old = {}
+    key = 'app:%d' % who if log == 'app' else log
+    old[key] = max(until, old.get(key, 0))
+    write(CLEARED, json.dumps(old) + '\n')
+    if log == 'sec':
+        name = pwd.getpwuid(who).pw_name
+        pc = os.uname().nodename.split('.')[0].upper()
+        rows = ['The audit log was cleared', '\tPrimary User Name:\tSYSTEM', '\tPrimary Domain:\tNT AUTHORITY', '\tClient User Name:\t' + name, '\tClient Domain:\t' + pc]
+        subprocess.run(['logger', '--journald'], text=True, stderr=subprocess.PIPE, check=False, input=''.join('MESSAGE=%s\n' % r for r in rows) +
+                       'SYSLOG_IDENTIFIER=Security\nPRIORITY=6\nW2K_LOG=sec\nW2K_EVENT=517\nW2K_CATEGORY=System Event\nW2K_USER=%d\n' % who)
+    subprocess.run(['journalctl', '--rotate'], stderr=subprocess.PIPE, check=False)
+    logs = ['sys', 'sec'] + ['app:%d' % p.pw_uid for p in pwd.getpwall() if 1000 <= p.pw_uid < 60000]
+    first = min(old.get(k, 0) for k in logs)
+    if first:
+        subprocess.run(['journalctl', '--vacuum-time=%ds' % max(1, (int(time.time() * 1e6) - first) // 10 ** 6)], stderr=subprocess.PIPE, check=False)
+
+
 def service(unit):
     if not re.fullmatch(r'[A-Za-z0-9:_.\\@-]{1,200}\.service', unit) or unit.startswith(('.', '-')):
         die('Invalid service name.')
@@ -323,18 +516,72 @@ def service_pause(unit, verb):
         die('The requested control is not valid for this service.')
 
 
-def service_recovery(unit, n, days, minutes):
+def recovery_list(path=RECOVERY):
+    try:
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def recovery_plan(words):
+    if not words:
+        return None
+    if words[0] == 'reboot' and len(words) == 2:
+        return {'do': 'reboot', 'minutes': number(words[1], 0, 1440)}
+    if words[0] != 'run' or not 3 <= len(words) <= 40 or words[1] not in ('yes', 'no'):
+        die('Unknown action.', 2)
+    who = os.environ.get('PKEXEC_UID', '')
+    if not who.isdigit() or not 1000 <= int(who) < 60000 and int(who) < 65536:
+        die('Error 5: Access is denied.')
+    if not words[2].startswith('/') or any(len(w) > 1000 or re.search(r'[\x00-\x1f]', w) for w in words[2:]):
+        die('Invalid file name.')
+    return {'do': 'run', 'file': words[2], 'args': words[3:], 'count': words[1] == 'yes', 'uid': int(who)}
+
+
+def recovery_act(unit):
     service(unit)
+    plan = recovery_list().get(unit)
+    if not isinstance(plan, dict):
+        return
+    if plan.get('do') == 'reboot':
+        now, past = time.time(), recovery_list(RESTARTS)
+        times = [t for t in past.get(unit, []) if isinstance(t, (int, float)) and now - 3600 < t <= now]
+        if len(times) >= 2:                              # it fails at every start: the computer must stay usable
+            die('The computer was restarted twice in the last hour because of %s and is not restarted again.' % unit)
+        write(RESTARTS, json.dumps(dict(past, **{unit: times + [now]})) + '\n')
+        # the user at the screen sees "System Shutdown" with the time left (at least 30 seconds)
+        if subprocess.run(['/usr/local/libexec/ment2k-remote-shutdown', 'start', str(int(plan['minutes']) * 60), '-r', '-f', 'NT AUTHORITY\\SYSTEM']).returncode:
+            die('The computer could not be restarted.')
+    elif plan.get('do') == 'run' and int(plan['uid']) >= 1000:
+        args = [str(a) for a in plan['args']]
+        if plan.get('count'):
+            p = subprocess.run(['systemctl', 'show', '-p', 'NRestarts', '--value', '--', unit], capture_output=True, text=True)
+            args.append('/fail=%d' % max(1, int(p.stdout.strip() or 0)))         # the restart that was not made any more counts, too
+        p = subprocess.run(['systemd-run', '--quiet', '--collect', '--expand-environment=no', '--uid=%d' % int(plan['uid']), '--property=WorkingDirectory=~',
+                            '--description=Recovery program of %s' % unit, '--', str(plan['file'])] + args)
+        if p.returncode:
+            die('The program could not be started.')
+
+
+def service_recovery(unit, n, days, minutes, *words):
+    service(unit)
+    plan = recovery_plan(words)
     n, days, minutes = number(n, 0, 3), number(days, 0, 365), number(minutes, 0, 1440)
     p = subprocess.run(['systemctl', 'show', '-p', 'LoadState', '--value', '--', unit], capture_output=True, text=True)
     if p.stdout.strip() != 'loaded':
         die('The specified service does not exist as an installed service.')
-    text = '# Services, Recovery\n[Unit]\n'
+    text = '# Services, Recovery\n[Unit]\n' + ('OnFailure=ment2k-recovery@%n.service\n' if plan else '')
     # systemd counts starts: the first one and n restarts. "Every time" has no count to run out of.
     text += 'StartLimitIntervalSec=0\n' if n in (0, 3) else 'StartLimitIntervalSec=%dday\nStartLimitBurst=%d\n' % (max(1, days), n + 1)
     text += '\n[Service]\nRestart=%s\n' % ('on-failure' if n else 'no')
     if n:
-        text += 'RestartSec=%s\nRestartSteps=0\n' % ('%dmin' % minutes if minutes else '1s')
+        text += 'RestartSec=%s\nRestartSteps=0\n' % ('%dmin' % minutes if minutes else '1s') + 'RestartMode=direct\n' * bool(plan)       # OnFailure= only after the last restart, not at each
+    plans = recovery_list()
+    if plan or unit in plans:                             # first what is to be done, then the order to do it
+        plans.pop(unit, None)
+        write(RECOVERY, json.dumps(dict(plans, **({unit: plan} if plan else {})), indent=1) + '\n')
     write(os.path.join(UNITS, unit + '.d', '90-ment2k-recovery.conf'), text)
     if subprocess.run(['systemctl', 'daemon-reload'], stderr=subprocess.PIPE).returncode:
         die('The service could not take the new settings.')
@@ -823,39 +1070,17 @@ def ups(args):
 
 
 def main():
+    if sys.argv[1:2] == ['device-check'] and len(sys.argv) == 3:
+        die(essential(devpath(sys.argv[2])), 0)
     if os.geteuid() != 0 or len(sys.argv) < 2:
         die('usage: pkexec %s ACTION [ARG]' % sys.argv[0], 2)
     act = sys.argv[1]
     if act == 'device-disable' and len(sys.argv) == 3:
-        p = devpath(sys.argv[2])
-        drv = os.path.join(p, 'driver')
-        if not os.path.exists(drv):
-            die('This device has no driver loaded.')
-        if holds_mounted_disk(p):
-            die('This device cannot be disabled: a disk that Windows is using is connected to it.')
-        dname = os.path.basename(os.path.realpath(drv))
-        if re.match(r'max98|snd_soc', dname):       # Pixelbook speaker amplifiers: their volume limits must stay in force
-            die('This device cannot be disabled: it protects the speakers. Mute the sound instead.')
-        bus = os.path.basename(os.path.realpath(os.path.join(p, 'subsystem')))
-        os.makedirs(STATE, mode=0o755, exist_ok=True)
-        with open(state_file(p), 'w') as f:
-            f.write('%s %s %s\n' % (p, bus, dname))
-        with open(os.path.join(drv, 'unbind'), 'w') as f:
-            f.write(os.path.basename(p))
+        device_disable(devpath(sys.argv[2]))
     elif act == 'device-enable' and len(sys.argv) == 3:
-        p = devpath(sys.argv[2])
-        sf = state_file(p)
-        try:
-            path, bus, dname = open(sf).read().split()
-        except (OSError, ValueError):
-            die('This device was not disabled by Device Manager.')
-        if path != p or not re.match(r'^[\w.:-]+$', bus + dname):
-            die('Invalid state.')
-        bind = '/sys/bus/%s/drivers/%s/bind' % (bus, dname)
-        if not os.path.exists(os.path.join(p, 'driver')):
-            with open(bind, 'w') as f:
-                f.write(os.path.basename(p))
-        os.unlink(sf)
+        device_enable(devpath(sys.argv[2]))
+    elif act == 'device-start' and len(sys.argv) == 2:
+        device_start()
     elif act == 'device-wake' and len(sys.argv) == 4:
         device_wake(devpath(sys.argv[2]), sys.argv[3])
     elif act in ('driver-start', 'driver-stop') and len(sys.argv) == 3:
@@ -864,15 +1089,16 @@ def main():
         driver(*sys.argv[1:])
     elif act == 'drive-letter' and len(sys.argv) == 4:
         drive_letter(sys.argv[2], sys.argv[3])
-    elif act == 'journal-clear' and len(sys.argv) == 2:
-        subprocess.run(['journalctl', '--rotate'], check=False)
-        subprocess.run(['journalctl', '--vacuum-time=1s'], check=False)
+    elif act == 'journal-clear' and len(sys.argv) == 4:
+        journal_clear(*sys.argv[2:])
     elif act == 'journal-limit' and (sys.argv[2:] == ['default'] or len(sys.argv) == 4):
         journal_limit(sys.argv[2:])
     elif act in ('service-pause', 'service-resume') and len(sys.argv) == 3:
         service_pause(sys.argv[2], 'freeze' if act == 'service-pause' else 'thaw')
-    elif act == 'service-recovery' and len(sys.argv) == 6:
+    elif act == 'service-recovery' and 6 <= len(sys.argv) <= 48:
         service_recovery(*sys.argv[2:])
+    elif act == 'recovery-act' and len(sys.argv) == 3:
+        recovery_act(sys.argv[2])
     elif act == 'index' and len(sys.argv) == 3:
         index(sys.argv[2])
     elif act == 'policy' and len(sys.argv) == 4:

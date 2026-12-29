@@ -23,6 +23,12 @@ All tests ran in virtual machines.
 - **File types:** 77 more types have Windows' names; `.ht`, `.nfo`, `.theme`, `.fon`, `.evt`, `.bkf` and `.scf` open with the right program. "Hide protected operating system files" works.
 - **MS-DOS programs** start by themselves, as in Windows 2000: typed in the Command Prompt they run in the same window (also with `>`, `|` and in batch files), by double-click or Start > Run in a window of their own. Their Properties have the pages Program, Font, Memory, Screen and Misc. DOSBox-X does the work out of sight. 16-bit Windows programs go to Wine.
 - **Windows programs** started from the Command Prompt open in front (until release 22 they opened behind it).
+- **Backup:** the System State is complete (it asks for an administrator's password); what could not be read is named in the report instead of being left out silently.
+- **Event Viewer:** searches, filters and saves the whole log. Clear All Events empties only the log you chose, after the saved copy was read back.
+- **Device Manager:** a disabled device stays disabled after a restart. The display, the disk in use and the only keyboard or pointer cannot be disabled.
+- **Scheduled Tasks:** a task with a password runs with nobody logged on, at the start too; missed runs are reported; a task can wake the computer.
+- **Services and Performance:** Recovery can run a file or restart the computer; counter logs and alerts go on after a restart.
+- **Dr. Watson:** the log shows registers, instructions and the stack of every thread, and a memory dump is kept for its owner alone.
 - **Printers:** the Security page decides who may print and who may manage documents, also for other computers; "Available from" hours and a document's Schedule are kept to the minute.
 - **Network:** TCP/IP filtering works, Configure opens the network card's own Properties (speed, power saving, wake), a VPN can leave the default gateway alone, and newer Windows computers find this one in their network folder while it shares folders.
 - **Internet Explorer:** security zones work (Restricted sites run no scripts, set no cookies, download nothing), Text Size stays, Send Page sends the page, Content Advisor blocks or allows sites with a supervisor password.

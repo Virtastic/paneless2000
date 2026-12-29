@@ -1,0 +1,8 @@
+DIALOG 0,0 269x137 style=800000c0 title='' font=MS Shell Dlg 8
+  STATIC             id=65535  90,   0  172x23   style=50020000 ex=00000000 'Enter the name and password of a user.  The task will run as if it were started by that user.'
+  STATIC             id=65535  90,  34   74x8    style=50020000 ex=00000000 'Enter the user n&ame:'
+  EDIT               id=1001  169,  32   93x12   style=50810080 ex=00000000 ''
+  STATIC             id=65535  90,  53   69x8    style=50020000 ex=00000000 'Enter the &password:'
+  EDIT               id=1002  169,  51   93x12   style=508100a0 ex=00000000 ''
+  STATIC             id=65535  90,  72   70x8    style=50020000 ex=00000000 '&Confirm password:'
+  EDIT               id=1003  169,  70   93x12   style=508100a0 ex=00000000 ''

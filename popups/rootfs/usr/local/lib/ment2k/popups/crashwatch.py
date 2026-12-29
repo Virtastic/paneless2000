@@ -80,14 +80,15 @@ class Crashes:
 
     def show(self, exe, args, pid='', sig=0):
         got = name(exe, args)
-        if got and got[1] not in self.open and time.monotonic() - self.last.get(got[1], -99) > 5:
+        if got and time.monotonic() - self.last.get(got[1], -99) > 5:
             self.last[got[1]] = time.monotonic()
             try:
-                crashlog.add(got[1], pid, sig)
+                # the box comes at once and says that the log is being created; reading the dump takes some seconds
+                GLib.spawn_async(['/usr/bin/python3', '-I', crashlog.__file__, 'collect', got[1], pid, str(sig)])
                 visual = crashlog.options()['visual']
             except (OSError, ValueError, KeyError):         # a full disk must not hide the box
                 visual = True
-            if not visual:                                  # drwtsn32: Visual Notification
+            if not visual or got[1] in self.open:           # drwtsn32: Visual Notification; one box for a program at a time
                 return False
             self.open.add(got[1])
             box(got[1], lambda _w, n=got[1]: self.open.discard(n))

@@ -1079,7 +1079,12 @@ class Tasks(Provider):
         else:
             win._mi(m, '_Pause Task Scheduler', lambda: turn('paused'), sensitive=now == 'running',
                     help='When paused, temporarily prevents Task Scheduler from running all scheduled programs.')
-        win._mi(m, '_Notify Me of Missed Tasks', None, sensitive=False)
+
+        def tell():
+            err = self.t.notify(not self.t.notify())
+            if err:
+                msg(win, 'Task Scheduler', err, 'dialog-error')
+        win._mi(m, '_Notify Me of Missed Tasks', tell, check=self.t.notify(), help='Notifies you when scheduled tasks have been missed.')
         win._mi(m, 'A_T Service Account', None, sensitive=False)
         win._mi(m, '_View Log', lambda: self.spawn(win, ['ment2k-notepad', self.t.LOG]), sensitive=os.path.exists(self.t.LOG),
                 help='Displays a log of the programs that Task Scheduler has run recently.')

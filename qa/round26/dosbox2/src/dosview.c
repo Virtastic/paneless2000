@@ -827,7 +827,7 @@ static int snap(int *k)                         /* a whole picture and the lines
     }
     return 0;
 }
-static int have_first;
+static int have_first, main_r, main_c;          /* the cursor on the first page: there it goes on if the program is ended from outside */
 static void show(int last)
 {
     int k = 0;
@@ -871,6 +871,8 @@ static void show(int last)
                 memcpy(saved, M, sizeof M);
                 saved_T = T;
                 set_attr(7);
+                at_row = -1;
+                go(main_r, main_c);
                 o("\033[?1049h\033[2J");
                 at_row = -1;
                 alt = 1;
@@ -895,6 +897,8 @@ static void show(int last)
     if (show_cur) {
         set_attr(7);
         go(T + (N.cur >> 8), N.cur & 255);
+        if (!alt)
+            main_r = T + (N.cur >> 8), main_c = N.cur & 255;
     }
     if (show_cur != cursor_on)
         o(show_cur ? "\033[?25h" : "\033[?25l");
@@ -1150,6 +1154,7 @@ static void start_tty(void)
     for (int r = 0; r < ROWS_MAX; r++)
         for (int c = 0; c < 80; c++)
             M[r][c] = T + r < row || (T + r == row && c < col) ? UNKNOWN : 0x0720;
+    main_r = row, main_c = col < C ? col : 0;
     box->curset = (row - T) << 8 | (col < 80 ? col : 0);
 }
 

@@ -56,14 +56,24 @@ class DevMgrView(mmc.ResultView):
                          % devs, 'Device Manager', 'error')
             devs = []
         self.devs = devs
-        self.populate()
+        self.populate(True)
         want, DevMgrView.wanted = DevMgrView.wanted, None
         for d in devs:
             if want and d.syspath == want:
                 DeviceProperties(self.win, d).present()
                 break
 
-    def populate(self):
+    def _key(self, it):
+        v = self.store[it][2]
+        return ('device', v.syspath or v.name, v.cls) if isinstance(v, devices.Device) else ('text', self.store[it][1])
+
+    def populate(self, keep=False):
+        """keep: what was open and selected stays so (a device was changed, or looked for)"""
+        opened, chosen = set(), None
+        if keep and self.store.get_iter_first():
+            self.tv.map_expanded_rows(lambda tv, path: opened.add(self._key(self.store.get_iter(path))))
+            it = self.tv.get_selection().get_selected()[1]
+            chosen = self._key(it) if it is not None else None
         self.store.clear()
         host = w2kui.computer_name()
         root = self.store.append(None, [w2kicons.surface('devmgr'), host, None])
@@ -134,6 +144,16 @@ class DevMgrView(mmc.ResultView):
         for it in expand:
             self.tv.expand_row(self.store.get_path(it), False)
         self.tv.get_selection().select_iter(root)
+
+        def back(store, path, it):
+            key = self._key(it)
+            if key in opened:
+                self.tv.expand_row(path, False)
+            if key == chosen:
+                self.tv.expand_to_path(path)
+                self.tv.set_cursor(path)
+        if keep:
+            self.store.foreach(back)
         self.win.update_ui()
 
     def selected(self):
@@ -217,6 +237,10 @@ class DevMgrView(mmc.ResultView):
 
     def set_enabled(self, d, enable):
         if not enable:
+            why = subprocess.run([privileged.HELPER, 'device-check', d.syspath], capture_output=True, text=True, stdin=subprocess.DEVNULL).stderr.strip()
+            if why:
+                w2kui.msgbox(self.win, why, d.name, 'error')
+                return
             if w2kui.msgbox(self.win, 'Disabling this device will cause it to stop '
                             'functioning.\n\nDo you really want to disable it?', d.name,
                             'warning', ('_Yes', '_No'), 1) != 0:
@@ -224,8 +248,11 @@ class DevMgrView(mmc.ResultView):
             ok, err = privileged.run('device-disable', d.syspath)
         else:
             ok, err = privileged.run('device-enable', d.syspath)
-        if not ok and err:
-            w2kui.msgbox(self.win, err, d.name, 'error')
+        if not ok:
+            if err:
+                w2kui.msgbox(self.win, err, d.name, 'error')
+            else:
+                return                            # the password question was closed: nothing changed
         self.rescan()
 
     def status(self):

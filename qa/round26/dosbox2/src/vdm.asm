@@ -311,9 +311,13 @@ int33:
         cmp ax, 2
         jne .old
 .off:   mov byte [cs:mouse], 0
+        cmp ax, 2
+        je .text
 .old:   jmp far [cs:old33]
 .on:    mov byte [cs:mouse], 1
-        jmp .old
+.text:  cmp byte [cs:graph], 0          ; in a console the pointer of the screen is the pointer: no block under it
+        jne .old
+        iret
 
 int16:
         cmp ah, 0

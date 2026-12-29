@@ -1,0 +1,8 @@
+DIALOG 30,30 252x148 style=80c820c0 title='Restart Computer Options' font=MS Shell Dlg 8
+  STATIC             id=307     7,  10   73x8    style=50020000 ex=00000000 '&Restart computer after:'
+  EDIT               id=311    92,   7   30x14   style=50812080 ex=00000000 ''
+  STATIC             id=302   130,  10   46x8    style=50020000 ex=00000000 'minutes'
+  BUTTON             id=321     7,  35  237x10   style=50012403 ex=00000000 '&Before restart, send this message to computers on the network:'
+  EDIT               id=308    19,  47  225x65   style=50a11044 ex=00000000 ''
+  BUTTON             id=1     140, 127   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     194, 127   50x14   style=50010000 ex=00000000 'Cancel'

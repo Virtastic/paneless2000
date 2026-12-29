@@ -133,6 +133,7 @@ APPLETS = {
     'hdwwiz': ('hdwwiz', 'HardwareWizard'),
     'taskwizard': ('taskui', 'TaskWizard'),
     'taskprops': ('taskui', 'TaskSheet'),
+    'taskmissed': ('taskui', 'Missed'),
     'printers': ('printers', 'PrintersFolder'),
     'addprinter': ('addprinter', 'AddPrinterWizard'),
     'printerprops': ('printerprops', 'properties'),

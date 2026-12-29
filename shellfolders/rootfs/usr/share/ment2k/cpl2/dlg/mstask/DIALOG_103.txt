@@ -1,0 +1,9 @@
+DIALOG 0,0 236x98 style=90c800c0 title='Set Account Information' font=MS Shell Dlg 8
+  STATIC             id=1007    9,  13   45x9    style=50020000 ex=00000000 'R&un as:'
+  EDIT               id=1008  113,  10  110x14   style=50810080 ex=00000000 ''
+  STATIC             id=1009    9,  36   49x8    style=50020000 ex=00000000 '&Password:'
+  EDIT               id=1011  113,  32  111x15   style=508300a0 ex=00000000 ''
+  STATIC             id=1010    9,  53   58x8    style=50020000 ex=00000000 '&Confirm password:'
+  EDIT               id=1012  113,  50  111x14   style=508100a0 ex=00000000 ''
+  BUTTON             id=1      52,  75   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     133,  75   50x14   style=50010000 ex=00000000 'Cancel'

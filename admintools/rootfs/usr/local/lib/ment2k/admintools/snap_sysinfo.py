@@ -198,6 +198,58 @@ def modules():
     return sorted(rows)
 
 
+def loaded():
+    """The program libraries that running programs have in memory: those this user may look at, as Windows lists them. Not the drivers"""
+    import subprocess
+    files = set()
+    for m in glob.glob('/proc/[0-9]*/maps'):
+        for line in _read(m).splitlines():
+            w = line.split(None, 5)
+            if len(w) == 6 and 'x' in w[1] and w[5].startswith('/') and re.search(r'\.so(\.|$)', w[5]) and not w[5].endswith(' (deleted)') and 'ment2k' not in w[5]:
+                files.add(w[5])
+    files = sorted(files)
+    owner, version = {}, {}
+    try:                                              # /usr/lib/... may be registered as /lib/...
+        ask = files + [f[4:] for f in files if f.startswith('/usr/lib')]
+        env = dict(os.environ, LC_ALL='C')
+        for line in subprocess.run(['dpkg-query', '-S', '--'] + ask, capture_output=True, text=True, env=env, timeout=20).stdout.splitlines():
+            pack, _s, f = line.partition(': ')
+            owner[f] = pack.split(',')[0]
+        out = subprocess.run(['dpkg-query', '-W', '-f', '${binary:Package}\t${Package}\t${Version}\n'], capture_output=True, text=True, env=env, timeout=20).stdout
+        for line in out.splitlines():
+            a, b, v = line.split('\t')
+            version[a] = version[b] = re.sub(r'^\d+:|(-[^-]*)?$', '', v)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    try:
+        sys.path.append('/usr/lib/ment2k-explorer')
+        from shellns import to_win
+    except Exception:
+        def to_win(f):
+            return f
+    rows = []
+    for f in files:
+        try:
+            st = os.stat(f)
+        except OSError:
+            continue
+        rows.append((os.path.basename(f), version.get(owner.get(f) or owner.get(f[4:]), 'Not Available'), _kb(st.st_size // 1024),
+                     w2kui.region.stamp(datetime.datetime.fromtimestamp(st.st_mtime)), to_win(f) or f))
+    return sorted(rows, key=lambda r: r[0].lower())
+
+
+def printing():
+    sys.path.append('/usr/lib/ment2k/cpl2')
+    import cupsinfo
+    import printadmin
+    me = w2kui.computer_name().split('.')[0].upper()
+    rows = []
+    for p in cupsinfo.printers():
+        host = re.match(r'[a-z]+://(?:[^@/]*@)?([^:/]+)', p.uri) if p.uri.split(':')[0] in ('smb', 'ipp', 'ipps', 'http', 'https') else None
+        rows.append((p.name, p.model or 'Not Available', printadmin.port_name(p.uri)[0], '\\\\' + (host.group(1) if host else me)))
+    return rows
+
+
 def tasks():
     import procnames
     tick = os.sysconf('SC_CLK_TCK')
@@ -714,7 +766,7 @@ def make_tree():
                 InfoNode('Disks', devs({'Disk drives'})),
                 InfoNode('SCSI', devs({'SCSI and RAID controllers'})),
                 InfoNode('IDE', devs({'IDE ATA/ATAPI controllers'}))]),
-            InfoNode('Printing', lambda: []),
+            InfoNode('Printing', printing, (('Name', 160), ('Driver', 200), ('Port Name', 100), ('Server Name', 100))),
             InfoNode('Problem Devices', devs(problem=True)),
             InfoNode('USB', devs({'Universal Serial Bus controllers'}))]
     sw = [InfoNode('Drivers', modules, (('Name', 140), ('Size', 80), ('State', 70),
@@ -725,8 +777,7 @@ def make_tree():
                                                     ('Status', 80), ('User Name', 100))),
           InfoNode('Running Tasks', tasks, (('Name', 120), ('Path', 240), ('Process ID', 70), ('Priority', 60),
                                             ('Start Time', 130))),
-          InfoNode('Loaded Modules', modules, (('Name', 140), ('Size', 80), ('State', 70),
-                                               ('Used By', 200))),
+          InfoNode('Loaded Modules', loaded, (('Name', 160), ('Version', 120), ('Size', 80), ('File Date', 130), ('Path', 280))),
           InfoNode('Services', services, (('Display Name', 160), ('Name', 120),
                                           ('State', 60), ('Start Mode', 70), ('Path', 200))),
           InfoNode('Startup Programs', startup, (('Program', 160), ('Command', 240),

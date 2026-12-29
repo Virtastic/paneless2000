@@ -378,7 +378,7 @@ class LogProperties(_Sheet):
             r.pack_start(w, False, False, 0)
         b.pack_start(self.r_man, False, False, 0)
         b.pack_start(r, False, False, 0)
-        b.pack_start(w2kui.label('The log also stops when the log file is full, if the Log Files tab sets a limit, and when you log off.',
+        b.pack_start(w2kui.label('The log also stops when the log file is full, if the Log Files tab sets a limit. It goes on when you log off and when the computer starts again.',
                                  wrap=True), False, False, 4)
         p.pack_start(w2kui.groupbox('Stop log', b), False, False, 0)
         self.example()

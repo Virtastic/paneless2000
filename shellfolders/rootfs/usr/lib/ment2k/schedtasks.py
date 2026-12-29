@@ -7,6 +7,12 @@ section, which systemd ignores; the history is in ~/.local/share/ment2k/tasks/.
                              program, records when it ran and its result
   schedtasks.py idle UNIT    runs from logon on for a task with a schedule "When idle": starts it when nobody has used the
                              keyboard or mouse for that long
+  schedtasks.py away UNIT    cron, at the times of a task that has an account ('away'): runs it when its user is not logged on
+  schedtasks.py boot UNIT    cron, when the computer starts: "When my computer starts" of a task that has an account
+  schedtasks.py missed       from logon on, while "Notify Me of Missed Tasks" is on
+
+A user's timers only run while the user is logged on. A task whose password was given and found right (it is not kept) also gets lines in
+the user's own crontab: cron runs a user's jobs with nobody logged on, as that user, without any further right.
 
 A task can have several schedules: the first one in the settings themselves, the others in 'more'. The log that Advanced > View Log
 shows is SchedLgU.Txt beside the history, 32 KB at most, as in Windows 2000.
@@ -34,7 +40,8 @@ DEFAULTS = {'name': '', 'run': '', 'dir': '', 'comments': '', 'enabled': True, '
             'every': 1, 'weekdays': False, 'days': [], 'day': 1, 'nth': '', 'months': list(range(1, 13)), 'end': '',
             'delete': False, 'limit': 72 * 60, 'ac_only': True, 'creator': '',
             'idle': 10, 'repeat': 0, 'span': 0, 'cut': False,       # When idle: minutes; every so many minutes, for how long, end it then
-            'more': [], 'idle_only': False, 'idle_for': 10, 'idle_retry': 60, 'idle_stop': False, 'ac_stop': False, 'made': 0}
+            'more': [], 'idle_only': False, 'idle_for': 10, 'idle_retry': 60, 'idle_stop': False, 'ac_stop': False, 'made': 0,
+            'away': False, 'wake': False}                       # run whether or not the user is logged on; wake the computer
 TRIGGER = ('kind', 'time', 'start', 'every', 'weekdays', 'days', 'day', 'nth', 'months', 'end', 'idle', 'repeat', 'span', 'cut')
 EVENTS = ('startup', 'logon', 'idle')
 IDLE = 'ment2k-taskidle-'
@@ -236,6 +243,24 @@ def history(unit):
         return {}
 
 
+def alone(unit, h):
+    """the process of a run that cron started, 0 when it has ended"""
+    pid = h.get('pid', 0)
+    try:
+        with open('/proc/%d/environ' % pid, 'rb') as f:
+            return pid if b'MENT2K_TASK=' + unit.encode() in f.read().split(b'\0') else 0
+    except (OSError, TypeError):
+        return 0
+
+
+def missed(s, h, now=None):
+    """when a run was due that did not take place (the computer was off, or the user was not logged on); None if there is none"""
+    now = now or dt.datetime.now()
+    since = max(s['made'], h.get('last', 0), h.get('checked', 0))
+    n = next_run(s, dt.datetime.fromtimestamp(since)) if since else None
+    return n if n and n < now - dt.timedelta(minutes=3) else None
+
+
 def own_tasks():
     try:
         names = sorted(n[:-6] for n in os.listdir(UNITS) if n.startswith(PREFIX) and n.endswith('.timer'))
@@ -251,10 +276,10 @@ def own_tasks():
         t.unit, t.name, t.spec, t.schedule, t.creator = n, s['name'], s, text(s), s['creator']
         t.path = os.path.join(UNITS, n + '.timer')
         t.when(int(nx.timestamp()) if nx else 0, h.get('last', 0), not s['enabled'])
-        run = state.get(n + '.service', {}).get('ActiveState') in ('active', 'activating')
+        run = state.get(n + '.service', {}).get('ActiveState') in ('active', 'activating') or bool(alone(n, h))
         t.status = 'Running' if run else 'Could not start' if h.get('failed') else ''
         t.result = '0x%x' % (h.get('result', 0) & 0xffffffff)
-        if h.get('missed') and not run and s['enabled']:
+        if (h.get('missed') or missed(s, h)) and not run and s['enabled']:
             t.status = 'Missed'
         events = [k for k in triggers(s) if k['kind'] in EVENTS]
         if events and not nx and s['enabled']:
@@ -331,6 +356,63 @@ def write(path, data):
     os.replace(tmp, path)
 
 
+def at_logon(s, t):
+    """does this trigger fire at the logon?  "When my computer starts" does, too, for a task without an account"""
+    return t['kind'] == 'logon' or t['kind'] == 'startup' and not s['away']
+
+
+def cron_end(unit):
+    return ' %s >/dev/null 2>&1' % unit
+
+
+def cron_lines(unit, s):
+    """the lines of a task in the user's crontab: the times of day; due() decides about the day"""
+    if not (s['away'] and s['enabled']):
+        return []
+    hours = {}
+    for t in triggers(s):
+        if t['kind'] not in EVENTS:
+            h = hm(t)
+            for o in offsets(t):
+                m = (h.hour * 60 + h.minute + o) % 1440
+                hours.setdefault(m // 60, set()).add(m % 60)
+    same = {}
+    for h, ms in hours.items():
+        same.setdefault(tuple(sorted(ms)), []).append(h)
+    end = ' /usr/bin/python3 -I /usr/lib/ment2k/schedtasks.py %s' + cron_end(unit)
+    words = lambda xs, n: '*' if len(xs) == n else ','.join(map(str, sorted(xs)))
+    return ['%s %s * * *' % (words(ms, 60), words(hs, 24)) + end % 'away' for ms, hs in sorted(same.items())] + \
+        (['@reboot' + end % 'boot'] if any(t['kind'] == 'startup' for t in triggers(s)) else [])
+
+
+def cron(end, new):
+    """these lines into the user's crontab, for the ones that end so; every other line stays as it is -> error text. Also for perflogd.py"""
+    env = dict(os.environ, LC_ALL='C')
+    try:
+        p = subprocess.run(['crontab', '-l'], capture_output=True, text=True, stdin=subprocess.DEVNULL, env=env, timeout=15)
+        if p.returncode and 'no crontab for' not in p.stderr:
+            return p.stderr.strip() if new else ''
+        old = p.stdout.splitlines() if not p.returncode else []
+        keep = [l for l in old if not l.endswith(end)]
+        if keep + new == old:
+            return ''
+        p = subprocess.run(['crontab', '-'] if keep + new else ['crontab', '-r'], input=''.join(l + '\n' for l in keep + new), capture_output=True, text=True,
+                           env=env, timeout=15)
+        return p.stderr.strip() or 'Access is denied.' if p.returncode else ''
+    except (OSError, subprocess.SubprocessError) as e:
+        return str(e) if new else ''
+
+
+def password_ok(pw):
+    """is it the logon password of this user?  Asked the way a screen saver does; it is not kept"""
+    import pwd
+    try:
+        return subprocess.run(['/usr/sbin/unix_chkpwd', pwd.getpwuid(os.getuid()).pw_name, 'nullok'], input=pw.encode() + b'\0', capture_output=True,
+                              timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def save(spec, unit=None):
     """create or change a task -> (unit, error text)"""
     s = dict(DEFAULTS, **spec)
@@ -340,8 +422,10 @@ def save(spec, unit=None):
     ts = triggers(s)
     idle = [t['idle'] for t in ts if t['kind'] == 'idle']
     when = ['OnCalendar=' + c for t in ts if t['kind'] not in EVENTS for c in calendars(t)]
-    if any(t['kind'] in ('startup', 'logon') for t in ts):  # user units start with the user's session: both are the same moment here
+    if any(at_logon(s, t) for t in ts):       # user units start with the user's session
         when.insert(0, 'OnStartupSec=20s')
+    if s['wake'] and len(when) > sum(w.startswith('OnStartup') for w in when):
+        when.append('WakeSystem=true')
     watcher = os.path.join(UNITS, IDLE + unit[len(PREFIX):] + '.service')
     try:
         os.makedirs(UNITS, exist_ok=True)
@@ -369,7 +453,8 @@ def save(spec, unit=None):
             if idle and rc == 0:
                 ctl(True, 'enable', os.path.basename(watcher))
                 rc, _, err = ctl(True, 'restart', os.path.basename(watcher))
-    return unit, err if rc else ''
+    bad = cron(cron_end(unit), cron_lines(unit, s))
+    return unit, err if rc else bad
 
 
 def run_now(t):
@@ -378,6 +463,13 @@ def run_now(t):
 
 
 def end(t):
+    pid = alone(t.unit, history(t.unit)) if t.own else 0
+    if pid:                                   # execute() is waiting for it and writes down how it ended
+        try:
+            os.killpg(pid, signal.SIGTERM)
+            return ''
+        except OSError as e:
+            return e.strerror or str(e)
     rc, _, err = ctl(t.user, 'stop', (t.unit if t.own else t.unit[:-6]) + '.service')
     return err if rc else ''
 
@@ -389,8 +481,8 @@ def delete(t):
     watcher = os.path.join(UNITS, IDLE + t.unit[len(PREFIX):] + '.service')
     if os.path.exists(watcher):
         ctl(True, 'disable', '--now', os.path.basename(watcher))
-    err = ''
-    for p in (os.path.join(UNITS, t.unit + '.timer'), os.path.join(UNITS, t.unit + '.service'), watcher,
+    err = cron(cron_end(t.unit), [])
+    for p in (os.path.join(UNITS, 'timers.target.wants', t.unit + '.timer'), os.path.join(UNITS, t.unit + '.timer'), os.path.join(UNITS, t.unit + '.service'), watcher,
               os.path.join(STATE, t.unit + '.json')):
         try:
             os.unlink(p)
@@ -549,13 +641,13 @@ def watch_idle(unit):
 
 def due(s, now):
     """did one of the schedules bring the task here? (None, or the minutes after which "stop it at this time" ends it)"""
-    mixed = any(t['kind'] in ('startup', 'logon') for t in triggers(s))
+    mixed = any(at_logon(s, t) for t in triggers(s))
     for t in triggers(s):
-        if t['kind'] in ('startup', 'logon'):
+        if at_logon(s, t):
             began = session_start()
             if began > s['made'] and now.timestamp() - began < 180:
                 return 0
-        elif t['kind'] != 'idle':
+        elif t['kind'] not in EVENTS:
             for o in offsets(t):
                 at = now - dt.timedelta(minutes=o)
                 late = (at - dt.datetime.combine(at.date(), hm(t))).total_seconds()     # after a sleep a task may come late
@@ -564,14 +656,73 @@ def due(s, now):
     return None
 
 
-def execute(unit):
+def from_cron(unit, boot):
+    """a task that has an account, started by cron"""
+    s = spec_of(os.path.join(UNITS, unit + '.timer'))
+    if not s or not s['away'] or not s['enabled']:
+        return 0
+    os.environ.setdefault('XDG_RUNTIME_DIR', '/run/user/%d' % os.getuid())
+    if not boot:
+        p = show(True, [unit + '.timer'], 'ActiveState,ActiveEnterTimestamp').get(unit + '.timer', {})
+        if p.get('ActiveState') == 'active' and epoch(p.get('ActiveEnterTimestamp')) < time.time() // 60 * 60:
+            return 0                          # the user is logged on: the timer runs it, in the user's session
+    elif not any(t['kind'] == 'startup' for t in triggers(s)):
+        return 0
+    return execute(unit, 'boot' if boot else 'away')
+
+
+NOTIFY = 'ment2k-taskmissed.service'
+
+
+def notify(on=None):
+    """Notify Me of Missed Tasks: is it on / switch it -> error text"""
+    path = os.path.join(UNITS, NOTIFY)
+    if on is None:
+        return os.path.exists(path)
+    try:
+        if on:
+            os.makedirs(UNITS, exist_ok=True)
+            write(path, '# written by Scheduled Tasks\n[Unit]\nDescription=Notify of missed tasks\n\n[Service]\nType=exec\n'
+                  'ExecStart=/usr/bin/python3 -I /usr/lib/ment2k/schedtasks.py missed\nRestart=on-failure\nRestartSec=15\n\n[Install]\nWantedBy=default.target\n')
+            ctl(True, 'daemon-reload')
+            rc, _, err = ctl(True, 'enable', NOTIFY)
+            return err if rc else ''
+        ctl(True, 'disable', NOTIFY)
+        os.unlink(path)
+        ctl(True, 'daemon-reload')
+    except OSError as e:
+        return e.strerror or str(e)
+    return ''
+
+
+def tell_missed():
+    """once after each logon, about the runs missed since it was last told"""
+    if idle_seconds() is None:
+        return 1                              # no screen yet: systemd tries again
+    told = os.path.join(STATE, 'told')
+    try:
+        with open(told, encoding='utf-8') as f:
+            before = int(f.read())
+    except (OSError, ValueError):
+        before = 0
+    now = int(time.time()) - 30                   # a run due within the last seconds may just be starting: that one is for the next time
+    until = dt.datetime.fromtimestamp(now) + dt.timedelta(minutes=3)      # without the three minutes that missed() waits
+    runs = [missed(t.spec, history(t.unit), until) for t in own_tasks() if t.spec['enabled']]
+    os.makedirs(STATE, exist_ok=True)
+    write(told, str(now))
+    if any(r and r.timestamp() > before for r in runs):
+        subprocess.run(['ment2k-cpl2', 'taskmissed'], stdin=subprocess.DEVNULL)
+    return 0
+
+
+def execute(unit, how=''):
     path = os.path.join(UNITS, unit + '.timer')
     s = spec_of(path)
     if not s:
         return 1
     now = dt.datetime.now()
     # started by the timer (systemd says so since v254; else assume it) on a day the rules leave out?
-    by_timer, cut = 'TRIGGER_UNIT' in os.environ, 0
+    by_timer, cut = bool(how) or 'TRIGGER_UNIT' in os.environ, 0
     try:
         prog = os.path.basename(shlex.split(s['run'])[0])
     except (ValueError, IndexError):
@@ -582,15 +733,15 @@ def execute(unit):
 
     def skip(why):
         note('%s %s %s ** WARNING **\n\t%s.\n' % (head, fdate(now), stamp(now), why))
-        write(state, json.dumps(dict(history(unit), missed=True)))
+        write(state, json.dumps(dict(history(unit), missed=True, checked=int(now.timestamp()))))
         return 0
     if by_timer:
-        cut = due(s, now)
+        cut = 0 if how == 'boot' else due(s, now)
         if cut is None or service() != 'running':
             return 0
         if s['ac_only'] and on_battery():
             return skip('The scheduled run was not started because the system was running on batteries')
-        if s['idle_only'] and not wait_idle(max(1, s['idle_for']) * 60, s['idle_retry'] * 60):
+        if s['idle_only'] and not how and not wait_idle(max(1, s['idle_for']) * 60, s['idle_retry'] * 60):
             return skip('The run was not started because the system was not idle')
         now = dt.datetime.now()
     h = {'last': int(now.timestamp()), 'result': 0, 'failed': False}
@@ -599,7 +750,9 @@ def execute(unit):
     why = ''
     try:
         d = s['dir'] if s['dir'] and os.path.isdir(s['dir']) else HOME
-        p = subprocess.Popen(shlex.split(s['run']), cwd=d, stdin=subprocess.DEVNULL, start_new_session=True)
+        p = subprocess.Popen(shlex.split(s['run']), cwd=d, stdin=subprocess.DEVNULL, start_new_session=True, env=dict(os.environ, MENT2K_TASK=unit))
+        if how:
+            write(state, json.dumps(dict(h, pid=p.pid)))
         ends = [(time.monotonic() + m * 60, w) for m, w in ((s['limit'], 'The task was forced to close since its execution time exceeded the configured maximum'),
                                                           (cut, 'The task was terminated')) if m]
         idle = 0
@@ -646,6 +799,9 @@ def execute(unit):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) == 3 and sys.argv[1] in ('exec', 'idle') and re.fullmatch(r'ment2k-(task|sync)-[a-z0-9-]+', sys.argv[2]):
-        sys.exit((execute if sys.argv[1] == 'exec' else watch_idle)(sys.argv[2]))
+    WORDS = {'exec': execute, 'idle': watch_idle, 'away': lambda u: from_cron(u, False), 'boot': lambda u: from_cron(u, True)}
+    if sys.argv[1:] == ['missed']:
+        sys.exit(tell_missed())
+    if len(sys.argv) == 3 and sys.argv[1] in WORDS and re.fullmatch(r'ment2k-(task|sync)-[a-z0-9-]+', sys.argv[2]):
+        sys.exit(WORDS[sys.argv[1]](sys.argv[2]))
     sys.exit(__doc__)

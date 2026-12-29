@@ -27,11 +27,11 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
 | [Control Panel](#controlpanel) | 157 | 16 | 4 | 3 | 1 | 0 |
-| [Administrative Tools](#consoles) | 177 | 13 | 10 | 0 | 6 | 4 |
+| [Administrative Tools](#consoles) | 180 | 14 | 10 | 0 | 6 | 4 |
 | [Explorer, network and sharing](#shellnet) | 136 | 7 | 8 | 4 | 6 | 3 |
 | [Programs and accessories](#programs) | 317 | 20 | 8 | 1 | 3 | 3 |
 | [Command Prompt](#cmdline) | 120 | 9 | 0 | 0 | 0 | 1 |
-| **All** | **932** | **66** | **30** | **9** | **16** | **11** |
+| **All** | **935** | **67** | **30** | **9** | **16** | **11** |
 
 <a id="controlpanel"></a>
 
@@ -231,7 +231,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Administrative Tools
 
 <details>
-<summary><b>210 functions</b></summary>
+<summary><b>214 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -445,6 +445,10 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Computer Locked, Windows Security and Task Manager with a domain user |  |  | yes |
 | Group Policy of the domain |  |  | partly |
 | Local Security Policy: Import Policy, Export Policy |  |  | yes |
+| Backup report never replaces another file |  |  | yes |
+| Event Viewer, Find over the whole log |  |  | yes |
+| Scheduled Tasks, run without anyone logged on |  |  | yes |
+| Scheduled Tasks, Wake the computer to run this task |  |  | partly |
 
 </details>
 

@@ -1,6 +1,7 @@
 """Scheduled Task Wizard and the property sheet of a task (Task, Schedule, Settings), over schedtasks.py.
 Page geometry as on Windows 2000 (refs/technet-taskwiz-*.gif); the picture beside the pages is drawn here.
-A task always runs as the user who made it, so nothing here asks for a password."""
+A task always runs as the user who made it. With the password of that user it also runs when nobody is logged on: the password is
+checked, and not kept."""
 import calendar
 import datetime as dt
 import math
@@ -393,6 +394,35 @@ def radios(page, rows, cb):
     return out
 
 
+def account_name():
+    import socket
+    return '%s\\%s' % (socket.gethostname().split('.')[0].upper(), pwd.getpwuid(os.getuid()).pw_name)
+
+
+def check_password(parent, first, again):
+    """True: right; False: left empty although the account has one (the task only runs while the user is logged on); None: to be typed again"""
+    pw = first.get_text()
+    if pw != again.get_text():
+        message(parent, 'The passwords do not match. Please try again', Gtk.MessageType.ERROR)
+    elif st.password_ok(pw):
+        return True
+    elif not pw:
+        return False
+    else:
+        message(parent, 'Logon failure: unknown user name or bad password.', Gtk.MessageType.ERROR)
+    first.set_text(''); again.set_text(''); first.grab_focus()
+    return None
+
+
+class Missed:
+    """Advanced > Notify Me of Missed Tasks"""
+
+    def __init__(self, *_):
+        message(None, 'Some tasks did not execute at their scheduled times because the Task Scheduler Service was not running.  You can view the list of '
+                'missed tasks, and attempt to run them again, from within the Scheduled Tasks folder.', Gtk.MessageType.WARNING, title='Task Scheduler')
+        sys.exit(0)
+
+
 class TaskWizard(Gtk.Window):
     W, H = 435, 292
 
@@ -512,6 +542,16 @@ class TaskWizard(Gtk.Window):
         p = self._add('once')
         self.o_time, self.o_date = self._when(p, 15, 50)
 
+        p = self._add('account')                    # mstask.dll 308
+        p.at(text('Enter the name and password of a user.  The task will run as if it were started by that user.'), 0, 0, 172)
+        self.a_name, self.a_pw, self.a_again = Gtk.Entry(), Gtk.Entry(), Gtk.Entry()
+        for e, l, y in ((self.a_name, 'Enter the user n_ame:', 34), (self.a_pw, 'Enter the _password:', 53), (self.a_again, '_Confirm password:', 72)):
+            l = Gtk.Label.new_with_mnemonic(l); l.set_xalign(0); l.set_mnemonic_widget(e)
+            p.at(l, 0, y)
+            e.set_width_chars(1); e.set_activates_default(True); e.set_visibility(e is self.a_name)
+            p.at(e, 79, y - 2, 93, 12)
+        self.a_name.set_text(account_name()); self.a_name.set_sensitive(False)       # a task runs as the user who made it
+
         p = self._add('finish')
         p.at(text('You have successfully scheduled the following task:'), 0, 0, 178)
         p.at(icon('ment2k-task', 32), 0, 10)
@@ -551,7 +591,7 @@ class TaskWizard(Gtk.Window):
         self.stack.set_visible_child_name(n)
         self.update()
         when = getattr(self, {'daily': 'd', 'weekly': 'w', 'monthly': 'm', 'once': 'o'}.get(n, '-') + '_time', None)
-        {'program': self.app, 'name': self.name}.get(n, when.e if when else self.next).grab_focus()
+        {'program': self.app, 'name': self.name, 'account': self.a_pw}.get(n, when.e if when else self.next).grab_focus()
 
     @staticmethod
     def clean(name):
@@ -596,13 +636,21 @@ class TaskWizard(Gtk.Window):
             if old and not self.ask('A task with the name %s already exists.  Do you want to replace it?' % n):
                 return
             s.update(name=n, kind=self.picked(self.kind)); self.old = old
-            self.goto(s['kind']) if s['kind'] in ('daily', 'weekly', 'monthly', 'once') else self.finish()
+            self.goto(s['kind']) if s['kind'] in ('daily', 'weekly', 'monthly', 'once') else self.goto('account')
+        elif p == 'account':
+            ok = check_password(self, self.a_pw, self.a_again)
+            if ok is not None:
+                s['away'] = ok
+                self.finish()
         elif p == 'finish':
             spec = {k: v for k, v in s.items() if not k.startswith('_')}
             unit, err = save(spec, self.old.unit if self.old else None)
             if err:
                 message(self, 'The new task could not be created\n\n' + err, Gtk.MessageType.ERROR)
                 return
+            if not s['away']:
+                message(self, 'The new task has been created, but may not run because the account information could not be set.\n\n'
+                        'It will run only while you are logged on.', Gtk.MessageType.WARNING)
             if self.f_adv.get_active():
                 dry_spawn(['ment2k-cpl2', 'taskprops', 'user', unit])
             self.destroy()
@@ -612,7 +660,7 @@ class TaskWizard(Gtk.Window):
                 message(self, 'The day of the month to run is set to %d. This day is not valid for the month(s) selected, so the '
                         'task will not run.' % s['day'], Gtk.MessageType.WARNING)
                 return
-            self.finish()
+            self.goto('account')
 
     def collect(self, p):
         s, today = self.s, dt.date.today().isoformat()
@@ -671,7 +719,7 @@ class TaskSheet(Sheet):
         s = self.s = dict(t.spec or st.DEFAULTS)
         self.quiet = True
         # ---- Task
-        p = self.p = add_page(self, rules(DlgPage('mstask', 401, custom={500: lambda c: icon('ment2k-task', 32), 1000: self._password})))
+        p = self.p = add_page(self, rules(DlgPage('mstask', 401, custom={500: lambda c: icon('ment2k-task', 32), 1000: self._set_password})))
         p.text(1650, 'C:\\WINNT\\Tasks\\%s.job' % t.name if own else t.path)
         p.text(1654, as_windows(s['run']))
         p.text(1667, s['dir'])
@@ -703,12 +751,31 @@ class TaskSheet(Sheet):
         p.w[1652].get_buffer().connect('changed', lambda *_: self.changed())
         self.load()
 
-    @staticmethod
-    def _password(c):                 # a task runs as the user who made it: no password is kept anywhere
+    def _set_password(self, _c):
         b = Gtk.Button.new_with_mnemonic('_Set password...')
         b.get_style_context().add_class('ment2k-button')
-        b.set_sensitive(False)
+        b.set_sensitive(self.t.spec is not None)
+        b.connect('clicked', lambda *_: self.set_password())
         return b
+
+    def set_password(self):
+        """Set Account Information: with the right password the task also runs when the user is not logged on. It is checked, and not kept."""
+        d = dialog(self, 'mstask', 103)
+        p = d.page
+        p.text(1008, account_name()); p.sensitive(1008, False)
+        for i in (1011, 1012):
+            p.w[i].set_visibility(False); p.w[i].set_activates_default(True)
+        d.show_all(); p.w[1011].grab_focus()
+        while d.run() == Gtk.ResponseType.OK:
+            ok = check_password(d, p.w[1011], p.w[1012])
+            if ok is not None:
+                if self.s['away'] != ok:
+                    self.s['away'] = ok
+                    self.changed()
+                if not ok:
+                    message(d, 'The account information could not be set.\n\nThe task will run only while you are logged on.', Gtk.MessageType.WARNING)
+                break
+        d.destroy()
 
     def _edit(self):
         if not self.quiet:
@@ -932,7 +999,7 @@ class TaskSheet(Sheet):
         for i, on in ((1675, s['delete']), (1677, bool(s['limit'])), (1671, s['idle_only']), (1672, s['idle_stop']), (1673, s['ac_only']),
                       (1674, s['ac_stop'])):
             p.check(i, on)
-        p.sensitive(1700, False)              # waking the computer needs a right that programs of a user do not have
+        p.check(1700, s['wake'])
 
         def state(*_):
             for i in (1788, 1678, 1679, 1789, 1680, 1681):
@@ -955,7 +1022,7 @@ class TaskSheet(Sheet):
         s.update(self.ts[0], more=self.ts[1:])
         s.update(run=as_command(p.text(1654).strip(), self.s['run']), dir=p.text(1667).strip(), enabled=p.check(1664),
                  comments=b.get_text(b.get_start_iter(), b.get_end_iter(), False), delete=r.check(1675), ac_only=r.check(1673), ac_stop=r.check(1674),
-                 idle_only=r.check(1671), idle_for=self.number(r, 1683, 1, 999), idle_retry=self.number(r, 1689, 0, 999), idle_stop=r.check(1672),
+                 idle_only=r.check(1671), idle_for=self.number(r, 1683, 1, 999), idle_retry=self.number(r, 1689, 0, 999), idle_stop=r.check(1672), wake=r.check(1700),
                  limit=self.number(r, 1678, 0, 999) * 60 + self.number(r, 1680, 0, 59) if r.check(1677) else 0)
         return s
 

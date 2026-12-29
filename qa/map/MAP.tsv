@@ -173,8 +173,8 @@ consoles	consoles	Indexing Service	Computer Management > Services and Applicatio
 consoles	consoles	Removable Storage (30 help pages)	Computer Management > Storage	rsmcon_w, ntmsmgr.msc	nothing	partial	media pools, library, drive, media, side with all Properties from the real drives; Mount and Eject really mount and open the drive (disc in the test machine), list follows by itself, Work Queue with items. Greyed: Create Media Pool, Clean, Prepare, Enable and Disable, options: no tape library and no media database. Drives with one slot only	
 consoles	consoles	Logical Drives	Computer Management > Storage	logdrive.dll	lsblk	works	proven in toolsreal/REALITY.md	
 consoles	consoles	Logical Drives > Properties: label, security	Computer Management	logdrive.dll	the shell's drive sheet (driveprops), UDisks	works	r11 live machine 1x: USB stick put to use, label changed, lsblk asked	no Security page on a FAT disk, as in Windows
-consoles	consoles	System Information: Summary, Resources, Components	msinfo32; Computer Management	msinfo32: msinfo_display_data	/proc, /sys, udev	works	proven in toolsreal/REALITY.md	
-consoles	consoles	System Information: Software Environment	msinfo32	msinfo32	/proc, units, startup files	works	r9: all pages read; before, they showed file names of the new system and an empty startup list	PATH variable still shows its real value
+consoles	consoles	System Information: Summary, Resources, Components	msinfo32; Computer Management	msinfo32: msinfo_display_data	/proc, /sys, udev	works	Printing: two test printers with driver, port and server	
+consoles	consoles	System Information: Software Environment	msinfo32	msinfo32	/proc, units, startup files	works	Loaded Modules: 400 program libraries with version, size, date, path; no longer the list of Drivers	
 consoles	consoles	Tools > Windows menu	msinfo32 > Tools	msinfo32: msinfo_run_tool	starts our windows	works	r9: Disk Cleanup started from it	new; Update Wizard Uninstall and Windows Report Tool greyed
 consoles	consoles	Save As Text File	msinfo32 > Action	msinfo32: msinfo_save_text	text file	works	r9: 846 lines	new
 consoles	consoles	Save As System Information File, open one	msinfo32 > Action	msinfo32: msinfo_saving_data, msinfo_open_file	our own .nfo file (all pages)	works	r10: live 1x: saved, opened again on the same machine	an .nfo of Windows cannot be read; it says so
@@ -182,13 +182,13 @@ consoles	consoles	Find	msinfo32 > Action	msinfo32: msinfo_find_command	nothing	w
 consoles	consoles	Print	msinfo32 > Action	msinfo32: msinfo_print	nothing	works	round 11: msinfo32 and Device Manager, pages arrived at a test printer	
 consoles	consoles	Basic and Advanced view	msinfo32 > View	msinfo32: msinfo_switch_view	nothing	works	r10: live 1x: the Advanced pages come and go	
 consoles	consoles	System Monitor: chart, histogram, report, counters	Performance	sysmon.ocx	/proc, /sys	works	proven in toolsreal/REALITY.md	
-consoles	consoles	Counter Logs, Alerts	Performance	smlogcfg.dll	systemd user units, CSV	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Counter Logs, Alerts	Performance	smlogcfg.dll	systemd user units, CSV	works	restart and power cut, nobody logged on: same file goes on after about 30 s, alert events in the log; tests/perflogs.py	
 consoles	consoles	Trace Logs	Performance	smlogcfg.dll	nothing	impossible	ETW's kernel events have no counterpart that Performance could read	
 consoles	consoles	Shares, Sessions, Open Files; 10 help pages	Shared Folders	file_srv	Samba, not installed	works	release 20: two real connections listed with their time, one closed from the window (smbstatus 3 -> 2)	
 consoles	consoles	Tree, by type	Device Manager	devmgr: devmgr_viewing_device_status	sysfs, udev	works	proven in toolsreal/REALITY.md	
 consoles	consoles	View by connection	Device Manager > View	devmgr: devmgr_viewing_device_by_connection	sysfs	works	r9: tree changed	
 consoles	consoles	Resources by type, hidden devices	Device Manager > View	devmgr: devmgr_viewing_device_by_connection	sysfs, /proc/interrupts	works	seen again at 1x and 2x: View > Show hidden devices adds Non-Plug and Play Drivers and Storage volumes	
-consoles	consoles	Disable, Enable	Device Manager	devmgr: devmgr_disable_device, devmgr_enable_device	driver unbind, bind	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Disable, Enable	Device Manager	devmgr: devmgr_disable_device, devmgr_enable_device	driver unbind, bind	works	sound card: off after two restarts and a power cut, enabled again in the window; refused for display, boot disk, only keyboard; Safe Mode with everything enabled	
 consoles	consoles	Update Driver	Device Manager	devmgr: devmgr_changing_drivers	Windows Update window	works	proven in toolsreal/REALITY.md	
 consoles	consoles	Scan for hardware changes	Device Manager > Action	devmgr: devmgr_reinstall_device	the device list read anew	works	r10: installed, 2x: chosen, list read again	a device plugged in meanwhile not tried this way
 consoles	consoles	Uninstall	Device Manager	devmgr: devmgr_remove_device	nothing	greyed	proven in toolsreal/REALITY.md	drivers are part of the system
@@ -218,18 +218,18 @@ consoles	consoles	Certificates: trusted roots, open one	certmgr.msc	certmgr.dll	
 consoles	consoles	Certificates: Export	certmgr.msc	certmgr.dll	.cer file	works	r9: file read back with openssl	new
 consoles	consoles	Security Templates, Security Configuration and Analysis	mmc	scecon_w (11), scmcon_w (8)	nothing	partial	as before; secedit uses the same database and templates	
 consoles	consoles	Group Policy	gpedit.msc	gpedit.msc	the same	works	r10: live 1x: gpedit.msc opens, a policy set through its sheet, file read back	
-consoles	consoles	Read the three logs, details, sort, refresh	Event Viewer	els: nt_viewdetail_how_ev, nt_sort_how_ev	systemd journal	works	proven in toolsreal/REALITY.md	
-consoles	consoles	Filter	Event Viewer > View	els: nt_filteringevents_how_ev, layout 102	same	works	r9: Information off leaves 12 warnings and errors; stays set; Restore Defaults	box redone from the CD layout
+consoles	consoles	Read the three logs, details, sort, refresh	Event Viewer	els: nt_viewdetail_how_ev, nt_sort_how_ev	systemd journal	works	whole log: 25,585 events, first 1,500 at once; 200,000 synthetic events stay usable (about 390 MB of memory); tests/events.py	
+consoles	consoles	Filter	Event Viewer > View	els: nt_filteringevents_how_ev, layout 102	same	works	over the whole log: 201 errors of 200,000	
 consoles	consoles	Find	msinfo32 > Action	msinfo32: msinfo_find_command	search over all pages	works	round 11: msinfo32, own printout and find	
-consoles	consoles	Save Log File As (.evt, .txt, .csv)	Event Viewer > Action	els: nt_archivelog_how_ev	real .evt format	works	r9: .evt written and opened again	new; not tried in a real Windows
-consoles	consoles	Open Log File, New Log View	Event Viewer > Action	els: nt_viewlog_how_ev, selecting_another_log	.evt file	works	r9: both used	new
+consoles	consoles	Save Log File As (.evt, .txt, .csv)	Event Viewer > Action	els: nt_archivelog_how_ev	real .evt format	works	count and content equal to the log; full disk and broken journal leave the old file; not tried in a real Windows	
+consoles	consoles	Open Log File, New Log View	Event Viewer > Action	els: nt_viewlog_how_ev, selecting_another_log	.evt file	works	saved Security Log with 1,130 events opened, after the merge with explorer's change	
 consoles	consoles	Log size, Restore Defaults	Event Viewer > Properties	els: nt_eventsettings_how_ev, hc_shrink_log_size_warning	journald, asks for the password	works	r9: journald setting asked	new; "Do not overwrite" is grey
-consoles	consoles	Clear all Events	Event Viewer > Action	els: hc_save_log_message	journalctl	works	proven in toolsreal/REALITY.md	clears all three logs together; see REPORT, owner's decision
+consoles	consoles	Clear all Events	Event Viewer > Action	els: hc_save_log_message	journalctl	works	only the asked log; Yes: saved, read back, then cleared; password cancelled: nothing changed; still cleared after six restarts; the question says when the disk space is free again	
 consoles	consoles	Select another computer	Event Viewer	els: nt_viewevtlogs_how_nt	nothing	works	Event Viewer > Action and the page in mmc's Add Snap-in: this computer or another one, Browse, and 'Unable to connect to the computer ... The network path was not found.'	
 consoles	consoles	Audit files and folders; halt when the log is full	Event Viewer	els: els_start_filefolder_audit and 3 more	auditd, not installed	partial	tests/audit.sh, all PASS: success and failure of opening, writing, deleting, attributes, permissions and owner as Security Log events 560, 562, 564 with user and program; off until an entry and Audit object access are set. The halt stays out: a full log must never stop the computer	
 consoles	consoles	Start, Stop, Restart, startup type	Services	sys_srv: sys_srv_start_service, sys_srv_configure_startup	systemd	works	proven in toolsreal/REALITY.md	
 consoles	consoles	Pause, Resume	Services	sys_srv: sys_srv_start_service	systemctl freeze, thaw; asks for the password	works	r9: Print Spooler frozen, then running, asked systemd	new; refused for services the desktop needs
-consoles	consoles	Recovery page: restart after a failure	Services > Properties	sys_srv: sys_srv_recovery, layout 213	systemd drop-in, asks for the password	works	r9: service killed, started again after a minute	new; Run a File and Reboot are grey
+consoles	consoles	Recovery page: restart after a failure	Services > Properties	sys_srv: sys_srv_recovery, layout 213	systemd drop-in, asks for the password	works	with "Run a File" (as the user who set it, never as the system; tests/recovery.sh) and "Reboot the Computer" (System Shutdown box, two restarts, then it stops); password cancelled: nothing changed. Grey: message to other computers. Browse button not clicked	
 consoles	consoles	Log On page	Services > Properties	sys_srv: sys_srv_logon_user	unit file	greyed	proven in toolsreal/REALITY.md	another account would break the service
 consoles	consoles	Hardware profile per service	Services > Properties > Log On	sys_srv: sys_srv_hardware_profiles	nothing	greyed		no hardware profiles
 consoles	consoles	Dependencies page	Services > Properties	sys_srv: srvdep_view_service_dependencies	systemd	works	r9: page read for Print Spooler	
@@ -259,7 +259,7 @@ consoles	consoles	Dynamic disks, volumes over several disks (24 help pages)	Disk
 consoles	consoles	dxdiag: 6 pages	Start > Run > dxdiag	dxdiag.exe, layouts 101 to 109	/proc, Mesa, PipeWire	works	r9: all pages read; also at 2x	new
 consoles	consoles	dxdiag: Test DirectSound	dxdiag > Sound	dxdiag.exe	plays through PipeWire	works	r9: test run	new
 consoles	consoles	dxdiag: Save All Information	dxdiag	dxdiag	dxdiag.py	works	r11 live 2x: file written and read, holds the result of the DirectDraw test	
-consoles	consoles	Dr. Watson: settings, list, View, Clear	Start > Run > drwtsn32	drwtsn32.exe, layouts 502, 507	own log of crashes	works	r9: Notepad crashed on purpose, log read, cleared	new; dump file, symbols, wave file grey
+consoles	consoles	Dr. Watson: settings, list, View, Clear	Start > Run > drwtsn32	drwtsn32.exe, layouts 502, 507	own log of crashes	works	Calculator crashed eight times: registers, instructions, stack of every thread; user.dmp 0600; path and number of instructions changed; limit of the folder tried with 6 MB. Grey: symbol table, sound, wave file	
 consoles	consoles	Program Error box and log after a crash	by itself	drwtsn32.exe	journal, coredump message	works	r9: box and log	
 consoles	consoles	File Signature Verification: scan, list, log	Start > Run > sigverif	sigverif.exe; wind_w: sig_verification_* (3)	checksums of the installed packages	works	r9: 29884 files, only the 4 that the image changes	new
 consoles	consoles	Driver Verifier	Start > Run > verifier	verifier.exe	nothing	missing	for authors of drivers; it can stop the computer	
@@ -271,7 +271,7 @@ consoles	consoles	Restore Wizard	Backup	ntbackup.exe	same	works	r9: deleted file
 consoles	consoles	Schedule a backup	Backup > Schedule Jobs; wizard > Advanced	ntbackup: ntbackup_schedule_backup	systemd user timer	works	r9: ran at its minute, file written	fixed; runs only while the user is logged on
 consoles	consoles	Backup type: Normal, Copy, Incremental, Differential, Daily	Backup > Options	ntbackup: ntbackup_options_type	tar with a list of what was saved before	works	r10: live 1x: Normal, Copy, Incremental, Differential, Daily: contents of each archive read	
 consoles	consoles	Options: exclude files, restore options, log	Backup > Tools > Options	ntbackup: 5 pages	ntbackup_options.py	works	r10: live 1x: exclude list, restore choices, log	mounted-drives option not tried with a real drive
-consoles	consoles	System State	Backup	ntbackup: ntbackup_backup_sysstate, ntbackup_restore_sysstate	/etc, package list, boot files, through the password	works	r10: live 1x: saved and listed	restore to another folder only: writing it back over a running system is refused
+consoles	consoles	System State	Backup	ntbackup: ntbackup_backup_sysstate, ntbackup_restore_sysstate	/etc, package list, boot files, through the password	works	password given: 3,249 files, "Completed", .bkf 0600, report names the 44 files read with the rights of an administrator; cancelled: question, 3,209 files, "Completed with Skipped Files", all 49 named; Report button there; tests/backup.py. Restore to the original place stays refused	
 consoles	consoles	Emergency Repair Disk	Backup	ntbackup: recovery_create_erd	nothing	greyed	no registry hives and no NT boot files to save	
 consoles	consoles	Tapes: erase, format, retension, catalogs	Backup	ntbackup: 5 pages	no tape drive	n/a		
 consoles	consoles	Exchange Server; Backup Operators	Backup	ntbackup: 3 pages	-	n/a		not part of Professional's use
@@ -279,12 +279,12 @@ consoles	consoles	Disk Cleanup	Accessories > System Tools	cleanmgr.exe	trash, ca
 consoles	consoles	Defragment, Analyze	Accessories > System Tools	defrag: 2 pages	e4defrag, TRIM	works	proven in toolsreal/REALITY.md	says so where it cannot analyze
 consoles	consoles	Scheduled Task Wizard, one time only	Scheduled Tasks	mstask_w: agent_add_task	systemd user timer	works	r9: Character Map opened at its minute; before: typed time was lost	fixed; list shows the Start menu's programs
 consoles	consoles	Triggers: daily, weekly, monthly	Scheduled Tasks wizard	mstask_w: agent_add_task	systemd timers	works	r10: live 1x: daily and minutely runs waited for	weekly and monthly dates by calculation
-consoles	consoles	Triggers: when my computer starts, when I log on	Scheduled Tasks wizard	mstask_w: agent_add_task	systemd user units	works	r10: installed: restart: the logon task and the startup task ran at the real logon	both start at the logon: tasks run as the user
+consoles	consoles	Triggers: when my computer starts, when I log on	Scheduled Tasks wizard	mstask_w: agent_add_task	systemd user units	works	restart, nobody logged on: ran at the start; tasks of the old version ran as before	
 consoles	consoles	Trigger: when idle; idle and power settings	Scheduled Tasks > Properties	mstask_w: agent_idle_time, agent_power_manage	watcher on the session's idle time, battery of the system	works	r10: live 1x: idle task ran after 1 minute, "only if idle" held back	battery choices not tried: no battery in the test machine
 consoles	consoles	Change a task: Run, schedule, enabled	Scheduled Tasks > Properties	mstask_w: agent_change_schedule	same	works	r9: Run changed to calc.exe, saved, read back; before: showed an internal name	fixed; Run shows and takes Windows names; Enter = OK
 consoles	consoles	Run now, delete	Scheduled Tasks	mstask_w: agent_run_now, agent_remove_task	systemctl --user	works	r9: program opened, Status: Running; deleted task has no unit left	
 consoles	consoles	End Task	Scheduled Tasks	mstask_w: agent_schedule_disable	systemctl --user stop	works	r10: live 1x: a running task stopped	
-consoles	consoles	Advanced: Stop, Pause Task Scheduler, notify of missed tasks	Scheduled Tasks > Advanced	mstask_w: 3 pages	the timers themselves; .stopped/.paused	works	r10: live 1x: Pause held a task back, Continue started again; installed, 2x: Stop Using: a task that was due did not run	Notify of missed tasks greyed
+consoles	consoles	Advanced: Stop, Pause Task Scheduler, notify of missed tasks	Scheduled Tasks > Advanced	mstask_w: 3 pages	the timers themselves; .stopped/.paused	works	task missed at the logon screen: box at the next logon, "Missed" in the list	
 consoles	consoles	Advanced: View Log	Scheduled Tasks > Advanced	mstask_w: agent_view_log	SchedLgU.Txt	works	r10: live 1x: opened in Notepad, start, end and faults of real runs in it	
 consoles	consoles	Advanced: AT Service Account; remote tasks	Scheduled Tasks > Advanced	mstask_w: at_service_account, view_remote	nothing	greyed	r10: 	everything runs as the user; remote tasks need remote management
 consoles	consoles	Windows Installer: install, repair, remove a package	double click .msi; msiexec	wininstl: 10 pages	Wine	works	release 9: PuTTY's .msi and own packages (winapps/installers)	
@@ -321,7 +321,7 @@ consoles	xubuntu	Statistics over days (sysstat)	Performance > Counter Logs	smlog
 consoles	xubuntu	LVM, RAID, encryption of a disk	Disk Management	diskmgmt.msc	lvm2, cryptsetup	missing	the same reason; opening an encrypted disk works	
 consoles	xubuntu	SMART state of the disk	message at the screen	none	UDisks SmartFailing / SmartCriticalWarning, traywatch.py	works	r11 installed machine 1x: an own virtual NVMe disk was told to report a critical warning; the box came up within 10 minutes	no SMART page in the Properties of a disk, as in Windows 2000
 consoles	xubuntu	Package file check	File Signature Verification, sfc	sigverif.exe	package checksums	works	r9	
-consoles	xubuntu	Crash reports (apport)	Dr. Watson	drwtsn32.exe	journal	works	r9: box and log of our own instead	
+consoles	xubuntu	Crash reports (apport)	Dr. Watson	drwtsn32.exe	journal	works	systemd-coredump and gdb; another user: Permission denied; a program that forbids dumps leaves none	
 consoles	xubuntu	Backup (rsync, tar)	Backup	ntbackup.exe	tar.zst	works	r9	
 consoles	xubuntu	Boot loader menu, recovery mode	boot menu, F8	NTLDR	GRUB	works	proven in grub/INTEGRATION.md	
 consoles	xubuntu	Firmware of the disk and board (fwupd)		not in Windows 2000	fwupd	n/a		see programs
@@ -1094,6 +1094,10 @@ controlpanel	controlpanel	Printer Properties > Advanced: Available from ... To		
 controlpanel	controlpanel	document Properties > Schedule				works	printed at 12:44:00 for a document allowed from 12:44; also with the window	
 controlpanel	controlpanel	Shared as for printers made outside the wizard				works	lpadmin queue is Not shared while the server shares nothing	
 shellnet	shellnet	Network card > Configure: Properties with Advanced page				works	e1000e: speed and duplex, buffers applied, read back with ethtool, kept after a hard power cut; Wi-Fi power saving kept in NetworkManager (simulated card). Wake on LAN: the test card's driver refuses it, which is said; the switch itself needs a real card	
+consoles	consoles	Backup report never replaces another file				works	already in the tree, kept; tests/backup.py	
+consoles	consoles	Event Viewer, Find over the whole log				works	entry near the oldest end of 200,000 found in 12 s	
+consoles	consoles	Scheduled Tasks, run without anyone logged on				works	every minute exactly once before and after the logon; wizard page with password: wrong one refused, right one in no file; only as the own user, the name is grey	
+consoles	consoles	Scheduled Tasks, Wake the computer to run this task				partial	VM: standby 12:29:26, awake 12:32:01, task ran, computer locked; only while the user is logged on; not tried on the Pixelbook	
 cmdline	cmdline	MS-DOS programs typed, in .BAT, start, start /wait, > < |, ERRORLEVEL				works	own programs hello, args, upper, line, t.bat, s.bat; a C program built with bcc	
 cmdline	cmdline	detection by file header; damaged and too big programs				works	kind of 6 files; bad .exe files only checked as "bad", box not photographed; big.com gives "Program too big to fit in memory"	
 shell	shell	MS-DOS program by double click, Run, shortcut, .pif				works	pictures in the test machine, 1x and 2x	

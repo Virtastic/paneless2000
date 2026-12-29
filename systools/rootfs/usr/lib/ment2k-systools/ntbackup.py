@@ -415,7 +415,7 @@ class ProgressDialog:
         self.f_est.set_text('{:,}'.format(est_files) if est_files is not None else '')
         self.b_est.set_text('{:,}'.format(est_bytes) if est_bytes is not None else '')
 
-    def done(self, text, log):
+    def done(self, text, log, status=None):
         self.finished = True
         self.log = log
         self.msg.set_text(text)
@@ -423,7 +423,7 @@ class ProgressDialog:
         self.b2.set_visible(bool(log))
         self.rem_head.set_text('')
         self.t_rem.set_text('')
-        self.v['Status:'].set_text('Completed' if 'is complete' in text else 'Cancelled' if self.cancel.is_set() else 'Failed')
+        self.v['Status:'].set_text(status or 'Completed' if 'is complete' in text else 'Cancelled' if self.cancel.is_set() else 'Failed')
 
     def report(self):
         if self.log:
@@ -688,6 +688,31 @@ class BackupWindow(Gtk.Window):
         self.run_backup(roots, excl, dest, label, o)
 
     def run_backup(self, roots, excl, dest, label, o=None):
+        """The System State has files only an administrator may read: the password first, then the backup"""
+        if eng.STATE not in roots or st.MOCK:
+            self.write_backup(roots, excl, dest, label, o)
+            return
+        self.b_start.set_sensitive(False)
+
+        def got(secrets):
+            self.b_start.set_sensitive(True)
+            if isinstance(secrets, Exception):
+                st.msgbox(self, 'The System State could not be read.\n\n%s' % secrets, TITLE, 'error')
+                return
+            if secrets is None:
+                if st.msgbox(self, 'Only an administrator can back up the whole System State.\n\nDo you want to back it up without the passwords of '
+                             'the accounts and the other files that only an administrator can read? The report lists them.', TITLE, 'question',
+                             ('_Yes', '_No'), 1) != 0:
+                    return
+            elif not eng.private(os.path.dirname(dest)) and st.msgbox(
+                    self, 'This backup will contain the passwords of the accounts and the keys of this computer, and the drive of %s cannot protect a '
+                    'file: everybody who has the drive can read them.\n\nDo you want to save the backup there?' % st.win(dest), TITLE, 'warning',
+                    ('_Yes', '_No'), 1) != 0:
+                return
+            self.write_backup(roots, excl, dest, label, o, secrets)
+        w2kui.bg(eng.read_secrets, got)
+
+    def write_backup(self, roots, excl, dest, label, o=None, secrets=None):
         o, drive = o or eng.load_options(), named(roots[0])
         pd = ProgressDialog(self, 'Backup', drive, os.path.basename(dest) + ' created ' + st.now_label())
         excludes = eng.DEFAULT_EXCLUDES + list(excl or [])
@@ -702,10 +727,10 @@ class BackupWindow(Gtk.Window):
 
                 def prog(f, b, p):
                     s['files'], s['bytes'], s['cur'] = f, b, p
-                rep = eng.backup(dest, roots, excludes, label, prog, pd.cancel, o['type'], o['exclude'], o['mounted'], o['log'] == 'detailed')
+                rep = eng.backup(dest, roots, excludes, label, prog, pd.cancel, o['type'], o['exclude'], o['mounted'], o['log'] == 'detailed', secrets)
                 if o['verify'] and not rep['cancelled']:
                     s.update(status='Verifying files...', files=0, bytes=0)
-                    rep['verify'] = eng.verify(dest, prog, pd.cancel)
+                    rep['verify'] = eng.verify(dest, prog, pd.cancel, secrets)
                 s['rep'] = rep
             except Exception as e:  # report any I/O error in the dialog
                 s['err'] = str(e)
@@ -719,17 +744,25 @@ class BackupWindow(Gtk.Window):
                 return False
             rep = s['rep']
             pd.update('Completed', rep['files'], rep['bytes'], rep['files'], rep['bytes'])
-            log = eng.write_log(rep, 'Backup') if o['log'] != 'none' else None
-            bad = rep.get('verify', {}).get('different')
-            pd.done('The backup is complete, but %d file%s different on the disk now.\nTo see detailed information, click Report.' % (
-                    len(bad), ' is' if len(bad) == 1 else 's are') if bad else
-                    'The backup is complete.' if log is None and not rep['cancelled'] else
-                    'The operation was cancelled.' if rep['cancelled'] else
-                    'The backup is complete.\nTo see detailed information, click Report.', log)
+            bad, n = rep.get('verify', {}).get('different'), len(rep['skipped'])
+            log, why = self.write_log(rep, 'Backup') if o['log'] != 'none' or n else (None, '')       # what is missing is always listed
+            see = '\nTo see detailed information, click Report.' if log else why
+            pd.done('The operation was cancelled.' if rep['cancelled'] else
+                    'The backup is complete, but %d file%s different on the disk now.%s' % (len(bad), ' is' if len(bad) == 1 else 's are', see) if bad else
+                    'The backup is complete, but %d file%s skipped.%s' % (n, ' was' if n == 1 else 's were', see) if n else
+                    'The backup is complete.' + see, log, 'Completed with Skipped Files' if n and not rep['cancelled'] else None)
             self.load_restore(force=True)
             return False
         threading.Thread(target=work, daemon=True).start()
         GLib.timeout_add(150, poll)
+
+    @staticmethod
+    def write_log(rep, kind):
+        """(report, '') or (None, why there is none): whatever happens, the window has to come to its end"""
+        try:
+            return eng.write_log(rep, kind), ''
+        except Exception as e:                      # noqa: BLE001
+            return None, '\nThe report could not be written: %s' % (getattr(e, 'strerror', None) or e)
 
     # ---- Restore tab
     def _restore_tab(self):
@@ -1066,9 +1099,16 @@ class BackupWindow(Gtk.Window):
                 pd.done('The restore did not complete.\n%s' % s['err'], None)
                 return False
             rep = s['rep'][-1]
+            for r in s['rep'][:-1]:                 # several backups: one report for all
+                rep['files'], rep['bytes'] = rep['files'] + r['files'], rep['bytes'] + r['bytes']
+                rep['skipped'], rep['existing'] = r['skipped'] + rep['skipped'], r['existing'] + rep['existing']
+                rep['started'] = min(rep['started'], r['started'])
             pd.update('Completed', rep['files'], rep['bytes'], rep['files'], rep['bytes'])
-            pd.done('The restore is complete.\nTo see detailed information, click Report.',
-                    eng.write_log(rep, 'Restore'))
+            (log, why), n = self.write_log(rep, 'Restore'), len(rep['skipped'])
+            see = '\nTo see detailed information, click Report.' if log else why
+            pd.done('The operation was cancelled.' if rep['cancelled'] else
+                    'The restore is complete, but %d file%s skipped.%s' % (n, ' was' if n == 1 else 's were', see) if n else
+                    'The restore is complete.' + see, log, 'Completed with Skipped Files' if n and not rep['cancelled'] else None)
             return False
         threading.Thread(target=work, daemon=True).start()
         GLib.timeout_add(150, poll)
@@ -1823,7 +1863,7 @@ def run_job(path):
                      'Set created %s (scheduled)' % st.now_label(), kind=o['type'], masks=o['exclude'], mounted=o['mounted'], names=o['log'] == 'detailed')
     if o['verify']:
         rep['verify'] = eng.verify(job['dest'])
-    if o['log'] != 'none':
+    if o['log'] != 'none' or rep['skipped']:
         print(eng.write_log(rep, 'Backup'))
     return 0 if not rep['cancelled'] else 1
 

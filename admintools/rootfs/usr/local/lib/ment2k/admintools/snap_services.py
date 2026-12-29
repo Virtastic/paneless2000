@@ -1,11 +1,15 @@
 """Services snap-in (services.msc) backed by systemd."""
+import json
 import os
 import re
+import shlex
+import sys
 
 import gi
 
+gi.require_version('Gdk', '3.0')
 gi.require_version('Gtk', '3.0')
-from gi.repository import GLib, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 import mmc  # noqa: E402
 import privileged  # noqa: E402
@@ -31,6 +35,40 @@ CRITICAL = ('dbus.service', 'dbus-broker.service', 'systemd-logind.service', 'li
 
 def critical(unit):
     return unit in CRITICAL or unit.startswith(('user@', 'user-runtime-dir@'))
+
+
+def recovery_plan(unit):
+    """What the Recovery page set for the failure after the last restart (admintools helper, RECOVERY)"""
+    try:
+        with open('/etc/ment2k/service-recovery.json', encoding='utf-8') as f:
+            plan = json.load(f).get(unit)
+        return plan if isinstance(plan, dict) else {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def _shellns():
+    if '/usr/lib/ment2k-explorer' not in sys.path:
+        sys.path.append('/usr/lib/ment2k-explorer')
+    import shellns
+    return shellns
+
+
+def win_path(path):
+    try:
+        return _shellns().to_win(path) or path
+    except Exception:
+        return path
+
+
+def real_path(text):
+    text = text.strip().strip('"')
+    if text.startswith('/'):
+        return text
+    try:
+        return _shellns().from_win(text) or ''
+    except Exception:
+        return ''
 
 
 def paused():
@@ -507,43 +545,84 @@ class ServiceProperties(w2kui.PropertySheet):
         self.view.control(what, self.svc, done, self)
 
     def recovery_page(self, p):
-        """Dialog 213 of filemgmt.dll on systemd's Restart=.  systemd restarts a failed service or leaves it: "Run a File" and
-        "Reboot the Computer" are not offered (a service that fails at every start would keep the computer restarting)."""
+        """Dialog 213 of filemgmt.dll on systemd's Restart= and OnFailure= (ment2k-recovery@.service).  A service that was not restarted does
+        not run, so nothing of it can fail again until somebody starts it: the choices after "Run a File", "Reboot the Computer" and "Take No
+        Action" follow that one.  The file runs with the rights of the user who sets it, not with the system's."""
         import tpl
         g = self.rec = tpl.page(self, 'filemgmt', 213)
-        actions = [('0', 'Take No Action'), ('1', 'Restart the Service')]
+        actions = [('0', 'Take No Action'), ('1', 'Restart the Service'), ('2', 'Run a File'), ('3', 'Reboot the Computer')]
         window, burst = p.get('StartLimitIntervalUSec', 0) or 0, p.get('StartLimitBurst', 0) or 0
         n = 0 if p.get('Restart', 'no') in ('no', '') else min(3, max(0, burst - 1)) if window >= 86400e6 else 3
+        plan = recovery_plan(self.svc.unit)
+        last = {'run': '2', 'reboot': '3'}.get(plan.get('do'), '0')
         for k, cid in enumerate((247, 236, 237)):
-            g.combo(cid, actions, '1' if n > k else '0')
+            g.combo(cid, actions, '1' if n > k else last)
         g.text(238, str(int(window / 86400e6)) if window < 1 << 62 else '0')
         g.text(309, str(int(round((p.get('RestartUSec', 0) or 0) / 60e6)) if n else 0))
+        self.rec_minutes = plan.get('minutes', 1)
+        if last == '2':
+            g.text(235, win_path(plan.get('file', '')))
+            g.text(240, shlex.join(plan.get('args', [])))
+            g.check(310, bool(plan.get('count')))
         self.rec_was = self.rec_now()
         self.rec_ok = self.svc.unit.endswith('.service') and not critical(self.svc.unit) and not self.svc.unit.startswith('systemd-') and p.get('LoadState') == 'loaded'
 
         def state(*_):
-            first, second = g.w[247].get_active() == 1, g.w[236].get_active() == 1
-            if not first and second:            # nothing restarts it a second time after "Take No Action"
-                g.w[236].set_active(0)
-            elif not second and g.w[237].get_active() == 1:
-                g.w[237].set_active(0)
+            for a, b in ((247, 236), (236, 237)):
+                if g.w[a].get_active() != 1 and g.w[b].get_active() != g.w[a].get_active():
+                    g.w[b].set_active(g.w[a].get_active())
+            first, second, end = (g.w[c].get_active() for c in (247, 236, 237))
             for cid in (247, 289, 290):
                 g.sensitive(cid, self.rec_ok)
             for cid in (236, 291):
-                g.sensitive(cid, self.rec_ok and first)
+                g.sensitive(cid, self.rec_ok and first == 1)
             for cid in (237, 292):
-                g.sensitive(cid, self.rec_ok and first and second)
+                g.sensitive(cid, self.rec_ok and first == second == 1)
             for cid in (238, 293):
-                g.sensitive(cid, self.rec_ok and first and g.w[237].get_active() != 1)
+                g.sensitive(cid, self.rec_ok and first == 1 and end != 1)
             for cid in (309, 249, 250):
-                g.sensitive(cid, self.rec_ok and first)
+                g.sensitive(cid, self.rec_ok and first == 1)
+            for cid in (251, 252, 235, 239, 253, 240, 310):
+                g.sensitive(cid, self.rec_ok and end == 2)
+            g.sensitive(246, self.rec_ok and end == 3)
             if self.rec_now() != self.rec_was:
                 self.changed()
-        for cid in (247, 236, 237, 238, 309):
+        for cid in (247, 236, 237, 238, 309, 235, 240):
             g.w[cid].connect('changed', state)
-        for cid in (251, 252, 235, 239, 253, 240, 310, 246):
-            g.sensitive(cid, False)
+        g.w[310].connect('toggled', state)
+        g.click(239, self.rec_browse)
+        g.click(246, self.rec_reboot)
+        self.rec_state = state
         state()
+
+    def rec_browse(self, *_):
+        d = Gtk.FileChooserDialog(title='Open', transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        d.add_button('Cancel', Gtk.ResponseType.CANCEL)
+        d.add_button('_Open', Gtk.ResponseType.OK)
+        d.set_default_response(Gtk.ResponseType.OK)
+        if d.run() == Gtk.ResponseType.OK:
+            self.rec.text(235, win_path(d.get_filename()))
+        d.destroy()
+
+    def rec_reboot(self, *_):
+        """Dialog 214; the message to the computers of the network is not sent, so its box is grey"""
+        import tpl
+        d = tpl.dlg(self, 'filemgmt', 214)
+        d.page.text(311, str(self.rec_minutes))
+        for cid in (321, 308):
+            d.page.sensitive(cid, False)
+        for w in (d.page.w[308], d.page.w[308].get_child() if isinstance(d.page.w[308], Gtk.Bin) else None):
+            if isinstance(w, Gtk.TextView):
+                w.override_background_color(Gtk.StateFlags.INSENSITIVE, Gdk.RGBA(212 / 255, 208 / 255, 200 / 255, 1))
+        d.show_all()
+        while d.run() == Gtk.ResponseType.OK:
+            m = d.page.text(311).strip()
+            if m.isdigit() and int(m) <= 1440:
+                self.rec_minutes = int(m)
+                self.rec_state()
+                break
+            w2kui.msgbox(d, 'Type a number from 0 to 1440.', 'Services', 'warning')
+        d.destroy()
 
     def rec_now(self):
         g = self.rec
@@ -552,7 +631,9 @@ class ServiceProperties(w2kui.PropertySheet):
             if g.w[cid].get_active() != 1:
                 break
             n += 1
-        return n, g.text(238).strip() or '0', g.text(309).strip() or '0'
+        last = g.w[237].get_active()
+        more = ('reboot', str(self.rec_minutes)) if last == 3 else ('run', 'yes' if g.check(310) else 'no', g.text(235).strip(), g.text(240).strip()) if last == 2 else ()
+        return (n, g.text(238).strip() or '0', g.text(309).strip() or '0') + more
 
     def apply_recovery(self):
         now = self.rec_now()
@@ -561,7 +642,19 @@ class ServiceProperties(w2kui.PropertySheet):
         if not (now[1].isdigit() and int(now[1]) <= 365 and now[2].isdigit() and int(now[2]) <= 1440):
             w2kui.msgbox(self, 'The fail count can be reset after 0 to 365 days and the service restarted after 0 to 1440 minutes.', 'Services', 'warning')
             return False
-        ok, err = privileged.run('service-recovery', self.svc.unit, *now)
+        words = now
+        if now[3:4] == ('run',):
+            fn = real_path(now[5])
+            try:
+                args = shlex.split(now[6])
+            except ValueError:
+                w2kui.msgbox(self, 'A quotation mark is missing in the command line parameters.', 'Services', 'warning')
+                return False
+            if not (os.path.isfile(fn) and os.access(fn, os.X_OK)):
+                w2kui.msgbox(self, "Cannot find the file '%s', or it is not a program." % now[5], 'Services', 'warning')
+                return False
+            words = now[:5] + (fn,) + tuple(args)
+        ok, err = privileged.run('service-recovery', self.svc.unit, *(str(w) for w in words))
         if not ok:
             if err:
                 w2kui.msgbox(self, 'The recovery settings of the %s service could not be changed.\n\n%s' % (self.svc.display, err), 'Services', 'error')

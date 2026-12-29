@@ -39,7 +39,7 @@ apt-get "${APT[@]}" install -y -qq --no-install-recommends "${avail[@]}" >/dev/n
 # Unused (user, 2026-12-24: "take them out"): kernel developers' tools, the old help viewer, LibreOffice's spare pictures, and programs whose
 # Windows 2000 counterpart is ours. Installed machines keep them (update/make-update). Keep cpp (xrdb, so the whole desktop, needs it),
 # the compiler (the games installer builds with it) and xfburn (the only program that writes CDs).
-UNUSED=(linux-perf bpftrace bpfcc-tools python3-bpfcc libbpfcc bpftool trace-cmd ubuntu-kernel-accessories gdb libc6-dbg libclang-cpp21 libclang1-21
+UNUSED=(linux-perf bpftrace bpfcc-tools python3-bpfcc libbpfcc bpftool trace-cmd ubuntu-kernel-accessories libc6-dbg libclang-cpp21 libclang1-21
         yelp yelp-xsl libyelp-1-0 libwebkitgtk-6.0-4 libjavascriptcoregtk-6.0-1
         libreoffice-style-yaru libreoffice-style-elementary
         sgt-puzzles sgt-launcher gnome-mines gnome-sudoku mate-calc mate-calc-common xfce4-taskmanager catfish gucharmap gnome-font-viewer
@@ -861,6 +861,7 @@ PKG22=(
   nut-server                                          # power: drivers for a UPS; its own services are masked (rootfs/etc/systemd/system/nut*)
   efax                                                # telephony: sends and receives faxes; started only by ment2k-faxd
   fscrypt libpam-fscrypt quota                        # files: Encrypting File System, disk quotas; both off (recipe 35-efs-quota)
+  systemd-coredump gdb                                # consoles: Dr. Watson's memory dump, registers and stack; popups/crash-note starts them
   winbind libnss-winbind libpam-winbind               # domain: joining a Windows domain; all three off until then (recipe 33-domain)
   # vpn: Incoming Connections; all four by name, or apt takes go-l2tp. Never network-manager-l2tp: a user could become root through it (qa/round22/vpn)
   xl2tpd strongswan-starter strongswan-swanctl libstrongswan-standard-plugins
@@ -880,6 +881,8 @@ sh "$S/updatesafe/rootfs/usr/lib/ment2k/reapply.d/38-odbc" apply || [ $? = 10 ] 
 # round 26, print: the hours of printers, TCP/IP filtering and the Advanced page of network cards. The units do nothing until somebody sets something
 chown root:root /usr/local/libexec/ment2k-{print,tcpfilter,adapter}-helper /usr/local/libexec/ment2k-{printhours,wsdd} /usr/share/polkit-1/actions/org.ment2k.{print,tcpfilter,adapter}.policy /usr/lib/NetworkManager/dispatcher.d/90-ment2k-wsdd
 chmod 755 /usr/local/libexec/ment2k-{print,tcpfilter,adapter}-helper /usr/local/libexec/ment2k-{printhours,wsdd} /usr/lib/NetworkManager/dispatcher.d/90-ment2k-wsdd
+# round 26, consoles: the closed part of the System State for Backup
+chown root:root /usr/libexec/ment2k-backup-helper /usr/share/polkit-1/actions/org.ment2k.backup.policy; chmod 755 /usr/libexec/ment2k-backup-helper
 systemctl enable ment2k-tcpfilter.service ment2k-printhours.service ment2k-printhours.path >/dev/null 2>&1 || echo "  !! round26: print: units not enabled"
 for u in winbind xl2tpd strongswan-starter ment2k-ras ment2k-messenger ment2k-audit ment2k-wsdd; do ! systemctl is-enabled -q $u.service 2>/dev/null || echo "  !! round22: $u would start by itself"; done
 if grep -rnE '^[^#]*(winbind|pwquality|faillock|pwhistory|pam_fscrypt)' /etc/pam.d; then echo "  !! round22: rules for passwords or a domain are on in a fresh system"; fi

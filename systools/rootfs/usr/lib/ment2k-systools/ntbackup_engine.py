@@ -12,8 +12,13 @@ Other mount points under a selected folder are not crossed (like Win2K, a drive 
 The five types of backup need Windows' archive attribute ("changed since it was last backed up"). Nothing on this system keeps
 one, so a normal or incremental backup writes down what each file looked like (size, time of change, inode) in archive.db; a file
 that is not in there or looks different now has the attribute.
+
+The System State also has files that only an administrator may read (passwords of the accounts, keys of this computer). read_secrets() gets them
+from the root helper after the administrator's password; a backup that holds them is a file only its owner may read, from its first byte on.
 """
 import fnmatch
+import hashlib
+import io
 import json
 import os
 import re
@@ -147,8 +152,12 @@ def mounted_drives():
     return out
 
 
-def walk(roots, excludes, masks=(), mounted=False):
-    """Yield (abs path, lstat) for everything to back up (dirs first); other mounts only with `mounted`."""
+def walk(roots, excludes, masks=(), mounted=False, missed=None):
+    """Yield (abs path, lstat) for everything to back up (dirs first); other mounts only with `mounted`.
+    missed(path, reason): a file or folder that cannot be read, so that no backup leaves something out without saying so"""
+    def gone(e):
+        if missed is not None and not isinstance(e, FileNotFoundError):       # one that was deleted meanwhile is no loss
+            missed(e.filename, e.strerror)
     excludes = [expand(e) for e in excludes]
     drives = mounted_drives() if mounted else set()
     seen = set()
@@ -159,19 +168,22 @@ def walk(roots, excludes, masks=(), mounted=False):
         seen.add(root)
         try:
             rst = os.lstat(root)
-        except OSError:
+        except OSError as e:
+            if root not in STATE_PATHS:
+                (missed or (lambda *_: None))(root, e.strerror)              # it was chosen by its name
             continue
         yield root, rst
         if not stat.S_ISDIR(rst.st_mode):
             continue
         dev = rst.st_dev
-        for dp, dns, fns in os.walk(root, followlinks=False, onerror=lambda e: None):
+        for dp, dns, fns in os.walk(root, followlinks=False, onerror=gone):
             keep = []
             for d in sorted(dns):
                 p = os.path.join(dp, d)
                 try:
                     ls = os.lstat(p)
-                except OSError:
+                except OSError as e:
+                    gone(e)
                     continue
                 if ls.st_dev != dev and p not in drives and not (mounted and ls.st_dev == os.lstat(dp).st_dev) or _excluded(p, excludes):
                     continue
@@ -184,7 +196,8 @@ def walk(roots, excludes, masks=(), mounted=False):
                     continue
                 try:
                     ls = os.lstat(p)
-                except OSError:
+                except OSError as e:
+                    gone(e)
                     continue
                 if stat.S_ISREG(ls.st_mode) or stat.S_ISLNK(ls.st_mode):
                     yield p, ls
@@ -208,13 +221,64 @@ def plan(roots, excludes, cancel=None, kind='Normal', masks=(), mounted=False):
     return files, size
 
 
-def _open_write(dest):
+HELPER = '/usr/libexec/ment2k-backup-helper'
+
+
+class Secrets:
+    """The closed part of the System State, in memory only: a tar file and what the helper itself could not read"""
+
+    def __init__(self, data, notes=''):
+        self.data = data
+        self.failed = [tuple(x.split('\t', 1)) for x in notes.splitlines() if x.startswith('/') and '\t' in x]
+        with self.open() as tf:
+            self.sums = {'/' + m.name: hashlib.sha256(tf.extractfile(m).read()).digest() if m.isreg() else b'' for m in tf}
+
+    def open(self):
+        return tarfile.open(fileobj=io.BytesIO(self.data), mode='r:')
+
+
+def read_secrets():
+    """Asks for the administrator's password -> Secrets, or None when the question was closed or answered wrongly"""
+    p = subprocess.run(['pkexec', HELPER, 'system-state'], capture_output=True, stdin=subprocess.DEVNULL)
+    if p.returncode in (126, 127):
+        return None
+    if p.returncode:
+        raise OSError(0, p.stderr.decode('utf-8', 'replace').strip()[-300:] or 'The System State could not be read.')
+    return Secrets(p.stdout, p.stderr.decode('utf-8', 'surrogateescape'))
+
+
+def private(folder):
+    """Can this drive keep a file to its owner?  FAT and most network drives cannot"""
+    path = os.path.join(folder, '.~backup%d' % os.getpid())
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    except OSError:
+        return True                       # the backup itself will say what is wrong
+    try:
+        os.fchmod(fd, 0o600)
+        return stat.S_IMODE(os.fstat(fd).st_mode) == 0o600
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+        os.unlink(path)
+
+
+def _open_write(dest, mode=0o666):
+    if os.path.lexists(dest):             # left by a power failure; its rights must not live on
+        os.unlink(dest)
+    out = os.fdopen(os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode), 'wb')
     if 'zst' in getattr(tarfile.TarFile, 'OPEN_METH', {}):
-        return tarfile.open(dest, 'w:zst'), None
+        try:
+            tf = tarfile.open(fileobj=out, mode='w:zst')
+        except BaseException:
+            out.close()
+            raise
+        tf.ment2k_file = out
+        return tf, None
     # older Python: stream through the zstd program
     if not shutil.which('zstd'):
         raise RuntimeError('zstd is not installed')
-    out = open(dest, 'wb')
     p = subprocess.Popen(['zstd', '-q', '-T0', '-c'], stdin=subprocess.PIPE, stdout=out)
     out.close()
     return tarfile.open(fileobj=p.stdin, mode='w|'), p
@@ -242,25 +306,30 @@ class _Exact:
         return data
 
 
-def backup(dest, roots, excludes, label, progress=None, cancel=None, kind='Normal', masks=(), mounted=False, names=False):
-    """progress(files_done, bytes_done, current_path); names: the report lists every file (a detailed log)."""
+def backup(dest, roots, excludes, label, progress=None, cancel=None, kind='Normal', masks=(), mounted=False, names=False, secrets=None):
+    """progress(files_done, bytes_done, current_path); names: the report lists every file (a detailed log); secrets: what read_secrets() brought."""
     dest = expand(dest)
     excludes = list(excludes) + [dest]
     t0 = time.time()
     rep = {'label': label, 'file': dest, 'roots': roots, 'started': t0, 'files': 0, 'bytes': 0,
-           'skipped': [], 'cancelled': False, 'type': kind, 'names': [], 'detailed': names}
+           'skipped': [], 'cancelled': False, 'type': kind, 'names': [], 'detailed': names, 'secrets': []}
+    closed = secrets.sums if secrets and STATE in roots else {}
+
+    def missed(path, why):
+        if path not in closed:
+            rep['skipped'].append('%s (%s)' % (path, why))
     ar = Archive()
     wanted, stored = chooser(kind, ar), []
     tmp = dest + '.part'
-    tf, proc = _open_write(tmp)
+    tf, proc = _open_write(tmp, 0o600 if closed else 0o666)
     done = False
     try:
-        for p, ls in walk(roots, excludes, masks, mounted):
+        for p, ls in walk(roots, excludes, masks, mounted, missed):
             if cancel is not None and cancel.is_set():
                 rep['cancelled'] = True
                 break
             isdir = stat.S_ISDIR(ls.st_mode)
-            if not isdir and not wanted(p, ls):
+            if p in closed or not isdir and not wanted(p, ls):
                 continue
             f = None
             try:
@@ -274,7 +343,7 @@ def backup(dest, roots, excludes, label, progress=None, cancel=None, kind='Norma
                 elif isdir:
                     ntbackup_efs.folder(ti, p)
             except (OSError, tarfile.TarError) as e:
-                rep['skipped'].append('%s (%s)' % (p, getattr(e, 'strerror', None) or e))
+                missed(p, getattr(e, 'strerror', None) or e)
                 if f is not None:
                     f.close()
                 continue
@@ -295,10 +364,28 @@ def backup(dest, roots, excludes, label, progress=None, cancel=None, kind='Norma
                 rep['bytes'] += ls.st_size
             if progress:
                 progress(rep['files'], rep['bytes'], p)
+        if closed and not rep['cancelled']:
+            with secrets.open() as src:              # all of them, whatever the type of the backup: they are a few small files
+                for m in src:
+                    p = '/' + m.name
+                    if _excluded(p, [expand(e) for e in excludes]) or m.isreg() and masked(p, masks):
+                        continue
+                    tf.addfile(m, src.extractfile(m) if m.isreg() else None)
+                    if m.isreg():
+                        rep['secrets'].append(p)
+                    if names:
+                        rep['names'].append((p, m.isdir()))
+                    rep['files'] += not m.isdir()
+                    rep['bytes'] += m.size
+            rep['skipped'] += ['%s (%s)' % x for x in secrets.failed]
         done = True
     finally:
         try:
             tf.close()
+            if hasattr(tf, 'ment2k_file'):
+                tf.ment2k_file.flush()
+                os.fsync(tf.ment2k_file.fileno())
+                tf.ment2k_file.close()
             if proc is not None:
                 proc.stdin.close()
                 if proc.wait() != 0:
@@ -323,8 +410,9 @@ def backup(dest, roots, excludes, label, progress=None, cancel=None, kind='Norma
     return rep
 
 
-def verify(archive, progress=None, cancel=None):
-    """Compares every file of a backup with the one on disk"""
+def verify(archive, progress=None, cancel=None, secrets=None):
+    """Compares every file of a backup with the one on disk; those only an administrator may read with what the helper read"""
+    closed = secrets.sums if secrets else {}
     rep = {'files': 0, 'bytes': 0, 'different': [], 'started': time.time(), 'cancelled': False}
     mode = 'r:zst' if 'zst' in getattr(tarfile.TarFile, 'OPEN_METH', {}) else 'r:*'
     with tarfile.open(archive, mode) as tf:
@@ -335,7 +423,11 @@ def verify(archive, progress=None, cancel=None):
             p = '/' + m.name
             rep['files'] += not m.isdir()
             try:
-                if m.isreg():
+                if p in closed:
+                    if m.isreg() and hashlib.sha256(tf.extractfile(m).read()).digest() != closed[p]:
+                        rep['different'].append(p)
+                    rep['bytes'] += m.size
+                elif m.isreg():
                     a = ntbackup_efs.contents(tf, m)
                     with open(p, 'rb') as b:
                         while True:
@@ -363,6 +455,18 @@ def list_members(archive):
         for m in tf:
             out.append((m.name, m.size, m.isdir(), m.mtime))
     return out
+
+
+def link(to, dst, target, swap):
+    """A shortcut inside the file system comes back as it was, wherever it points. tarfile refuses the ones that lead out of the target, which left
+    them out of every restore; nothing is written through one, because tarfile checks the real place of each file."""
+    up, top = os.path.realpath(os.path.dirname(dst)), os.path.realpath(target)
+    if os.path.commonpath([up, top]) != top:
+        raise OSError(0, 'the folder is outside of the target')
+    os.makedirs(up, exist_ok=True)
+    os.symlink(to, swap or dst)
+    if swap:
+        os.replace(swap, dst)
 
 
 def restore(archive, names, target, progress=None, cancel=None, replace='never', flat=False):
@@ -397,6 +501,8 @@ def restore(archive, names, target, progress=None, cancel=None, replace='never',
                 if ntbackup_efs.is_sealed(m):
                     os.makedirs(os.path.dirname(dst), exist_ok=True)
                     ntbackup_efs.write(tf, m, dst)
+                elif m.issym():
+                    link(m.linkname, dst, target, swap and os.path.join(target, swap))
                 elif swap:
                     tf.extract(m.replace(name=swap, deep=False), target, filter='data')
                     os.replace(os.path.join(target, swap), dst)
@@ -458,6 +564,13 @@ def write_log(rep, kind='Backup'):
               'Time:  %d minutes and %d seconds' % (el // 60, el % 60)]
     for p, isdir in rep.get('names') or ():
         lines.append('Folder %s' % shown(p) if isdir else '    ' + os.path.basename(p))
+    if rep.get('secrets'):
+        lines += ['', 'This backup contains passwords and keys of this computer. Only you can open the file: keep it in a safe place.',
+                  'Files that were read with the rights of an administrator:']
+        lines += ['    ' + shown(p) for p in rep['secrets']] + ['']
+    n = len(rep.get('skipped', []))
+    if n:
+        lines.append('%d file%s skipped.' % (n, ' was' if n == 1 else 's were'))
     for s in rep.get('skipped', []):
         name, _sep, why = s.partition(' (')        # never "path": that is where this report is written
         lines.append('Warning: %s was skipped.' % (shown(name) + _sep + why))

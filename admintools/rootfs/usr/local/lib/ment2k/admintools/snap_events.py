@@ -7,10 +7,20 @@ Logs:  System      = kernel + system services (uid < 1000)
        Application = the user's own programs and user units (everything else)
 Type:  priority 0-3 Error, 4 Warning, 5-7 Information.  Source = SYSLOG_IDENTIFIER as Windows 2000 names it (svcnames.py).
 Event: a stable number (MESSAGE_ID, else a hash of source + message with digits removed).
-Read with `journalctl -o json --reverse`.  A user sees the whole system journal only as a
-member of the adm or systemd-journal group (the first Ubuntu user is in adm).
+A user sees the whole system journal only as a member of the adm or systemd-journal group (the first Ubuntu user is in adm).
+
+Reader and FileReader give the events of a log one after the other, all of them, however long it is.  The list takes them in pieces from a
+thread: the window shows the first ones at once and stays quick.  After ENOUGH lines the reader waits until somebody goes on (scrolls to the
+end, looks for something); Save, Filter and Find always go over the whole log.
+
+Clear all Events: the journal is one file for all three logs and cannot forget one of them.  So the helper keeps for each log when it was
+cleared (CLEARED) and the log starts there; what is older than that in all logs is deleted from the disk.
 """
 import csv
+import functools
+import hashlib
+import heapq
+import itertools
 import json
 import os
 import pwd
@@ -18,12 +28,15 @@ import re
 import struct
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 import zlib
 
 import gi
 
 gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 import evtfile  # noqa: E402
@@ -38,7 +51,12 @@ if '/usr/lib/ment2k' not in sys.path:
     sys.path.append('/usr/lib/ment2k')
 import auditing  # noqa: E402
 
-MAX_EVENTS = int(os.environ.get('MENT2K_EVENTVWR_MAX', '1500'))
+ENOUGH = int(os.environ.get('MENT2K_EVENTVWR_MAX', '50000'))         # lines the list takes by itself; more when somebody goes on
+CLEARED = '/etc/ment2k/eventlog-cleared.json'                       # also in ment2k-admintools-helper
+FIELDS = ('_COMM', 'SYSLOG_IDENTIFIER', 'SYSLOG_FACILITY', '_TRANSPORT', '_UID', '_SYSTEMD_UNIT', '_SYSTEMD_USER_UNIT', 'MESSAGE', 'PRIORITY',
+          'MESSAGE_ID', 'UNIT', 'USER_UNIT', '_HOSTNAME', '_EXE', '_PID', '_CMDLINE', 'OBJECT_UID', 'W2K_EVENT', 'W2K_LOG', 'W2K_CATEGORY',
+          'W2K_TYPE', 'W2K_USER', 'W2K_ACCESS', 'W2K_OBJECT', 'W2K_PID')
+KEEP = ('_UID', '_SYSTEMD_UNIT', '_SYSTEMD_USER_UNIT', '_EXE', '_PID', '_CMDLINE')        # what Event Properties and Save need of an entry
 SEC_COMMS = {'sudo', 'su', 'sshd', 'sshd-session', 'polkitd', 'pkexec', 'login', 'lightdm',
              'gdm-password', 'passwd', 'chpasswd', 'useradd', 'userdel', 'usermod', 'groupadd',
              'groupdel', 'gpasswd', 'chage', 'chfn', 'chsh', 'unix_chkpwd', 'systemd-logind',
@@ -205,9 +223,16 @@ def _user(uid):
     return _users[u]
 
 
+@functools.lru_cache(4096)
+def moment(sec):
+    """(date, time) as Regional Options says; many events share a second"""
+    lt = time.localtime(sec)
+    return w2kui.win_date(lt), w2kui.win_time(lt)
+
+
 def to_event(e, log):
     ev = Event()
-    ev.raw = e
+    ev.raw = {k: e[k] for k in KEEP if k in e}
     msg = _text(e.get('MESSAGE'))
     ev.message = msg
     try:
@@ -229,9 +254,7 @@ def to_event(e, log):
         ev.category = 'None'
     ts = int(_text(e.get('__REALTIME_TIMESTAMP')) or 0) / 1e6
     ev.ts = ts
-    lt = time.localtime(ts)
-    ev.date = w2kui.win_date(lt)
-    ev.time = w2kui.win_time(lt)
+    ev.date, ev.time = moment(int(ts))
     ev.source = svcnames.source(ident, _text(e.get('_SYSTEMD_UNIT')))
     mid = _text(e.get('MESSAGE_ID'))
     number, ev.message = svcnames.event(mid, _text(e.get('UNIT')) or _text(e.get('USER_UNIT')), msg)
@@ -258,55 +281,224 @@ def to_event(e, log):
             if ev.event == '560':
                 mask = int(_text(e.get('W2K_ACCESS')) or 0)
                 ev.message = object_open(_text(e.get('W2K_OBJECT')), _text(e.get('W2K_PID')), ev.user, [n for b, n in auditing.NAMES if mask & b])
+    if ident == 'systemd-coredump' and '/usr/lib/systemd/systemd-coredump' in (_text(e.get('_EXE')), ev.raw.get('_EXE')):
+        m = re.match(r'Process \d+ \(([^)]*)\) of user (\d+) (?:terminated abnormally|dumped core)', msg)
+        if m:
+            ev.event, ev.user = '4097', _user(m.group(2))
+            ev.message = ('The memory dump of the application %s is being written.  The error occurred on %s @ %s.' if 'terminated' in m.group(0) else
+                          'The application, %s, generated an application error.  The error occurred on %s @ %s.') % (re.sub('^ment2k-', '', m.group(1)), ev.date, ev.time)
     ev.computer = (_text(e.get('_HOSTNAME')) or w2kui.computer_name()).split('.')[0].upper()
+    for k in ('type', 'date', 'time', 'source', 'category', 'event', 'user', 'computer'):       # the same few words thousands of times
+        setattr(ev, k, sys.intern(getattr(ev, k)))
     return ev
 
 
-def _journal(args, n):
-    cmd = ['journalctl', '-o', 'json', '--reverse', '--no-pager', '-n', str(n)] + args
+def cleared(log):
+    """Seconds since 1970: when this log was cleared, 0 = never"""
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=60,
-                             errors='replace').stdout
-    except (OSError, subprocess.SubprocessError):
-        return []
-    res = []
-    for line in out.splitlines():
+        with open(CLEARED, encoding='utf-8') as f:
+            return json.load(f).get('app:%d' % os.getuid() if log == 'app' else log, 0) / 1e6
+    except (OSError, ValueError, AttributeError, TypeError):
+        return 0
+
+
+def sees_all():
+    """May this user read the whole journal?  Others get only their own entries, without a word from journalctl"""
+    import grp
+    ok = {0}
+    for g in ('adm', 'systemd-journal'):
         try:
-            res.append(json.loads(line))
-        except ValueError:
+            ok.add(grp.getgrnam(g).gr_gid)
+        except KeyError:
             pass
-    return res
+    return os.getuid() == 0 or bool(ok & set(os.getgroups()))
 
 
-def read_log(log, n=MAX_EVENTS):
+def queries(log):
+    """The journalctl words that find at least every event of a log"""
     if log == 'sec':
         args = ['SYSLOG_FACILITY=4', 'SYSLOG_FACILITY=10']
         for c in sorted(SEC_COMMS):
-            args += ['+', '_COMM=%s' % c]
-        args += ['+', 'W2K_LOG=sec']
-        raw = _journal(args, n)
-        more = _journal(['_TRANSPORT=kernel', '--grep=apparmor=.DENIED'], n)
-        if more:
-            raw = sorted(raw + more, key=lambda e: int(_text(e.get('__REALTIME_TIMESTAMP')) or 0), reverse=True)
-    elif log == 'sys':
-        raw = _journal(['--system'], n * 2)
-    else:
-        raw = _journal(['_UID=%d' % os.getuid(), '+', '--user'], n * 2) if False else \
-            _journal(['_UID=%d' % os.getuid(), '+', 'W2K_LOG=app'], n * 2)
-    evs = [to_event(e, log) for e in raw if classify(e) == log and NOT_AN_EVENT not in _text(e.get('MESSAGE'))]
-    return evs[:n]
+            args += ['+', '_COMM=%s' % c, '+', 'SYSLOG_IDENTIFIER=%s' % c]
+        return [args + ['+', 'W2K_LOG=sec'], ['_TRANSPORT=kernel', '--grep=apparmor=.DENIED']]
+    return [['--system']] if log == 'sys' else [['_UID=%d' % os.getuid(), '+', 'W2K_LOG=app']]
+
+
+class Reader:
+    """The events of a log, all of them.  since, until: seconds; worst: only priorities 0 to this one;
+    raises OSError when the journal could not be read to its end.  stop() from any thread ends it."""
+
+    def __init__(self, log, newest=True, since=0, until=float('inf'), worst=None):
+        self.log, self.newest, self.worst = log, newest, worst if log != 'sec' else None        # there the type is no priority
+        self.since, self.until, self.start = since, until, cleared(log)
+        self.procs, self.stopped, self.lock = [], False, threading.Lock()
+
+    def stop(self):
+        with self.lock:
+            self.stopped = True
+            for p in self.procs:
+                if p.poll() is None:
+                    p.kill()
+
+    def _entries(self, args):
+        cmd = ['journalctl', '-o', 'json', '--no-pager', '--all', '--output-fields=' + ','.join(FIELDS)] + ['--reverse'] * self.newest
+        since = max(self.since, self.start)
+        if since:
+            cmd.append('--since=@%d' % int(since))
+        if self.until != float('inf'):
+            cmd.append('--until=@%d' % (int(self.until) + 1))
+        if self.worst is not None:
+            cmd.append('--priority=0..%d' % self.worst)
+        said = tempfile.TemporaryFile()
+        with self.lock:
+            if self.stopped:
+                return
+            p = subprocess.Popen(cmd + args, stdout=subprocess.PIPE, stderr=said, stdin=subprocess.DEVNULL, env=dict(os.environ, LC_ALL='C.UTF-8'))
+            self.procs.append(p)
+        n = 0
+        try:
+            for line in p.stdout:
+                try:
+                    e = json.loads(line)
+                    t = int(e['__REALTIME_TIMESTAMP']) / 1e6
+                except (ValueError, KeyError, TypeError):
+                    if not line.endswith(b'\n'):
+                        break                                # journalctl died in the middle of it
+                    continue
+                n += 1
+                if self.start < t and self.since <= t <= self.until:
+                    yield t, e
+            rc = p.wait()
+            if rc and not self.stopped and not (rc == 1 and not n and any(a.startswith('--grep') for a in args)):      # 1: nothing found
+                said.seek(0)
+                raise OSError(5, said.read().decode('utf-8', 'replace').strip()[-300:] or 'The event log could not be read.')
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+            p.stdout.close()
+            said.close()
+
+    def __iter__(self):
+        parts = [self._entries(a) for a in queries(self.log)]
+        both = parts[0] if len(parts) == 1 else heapq.merge(*parts, key=lambda x: x[0], reverse=self.newest)
+        for _t, e in both:
+            if self.stopped:
+                return
+            if classify(e) == self.log and NOT_AN_EVENT not in _text(e.get('MESSAGE')):
+                yield to_event(e, self.log)
+
+
+class FileReader:
+    """The same for a saved log"""
+
+    def __init__(self, path, newest=True, since=0, until=float('inf'), worst=None):
+        self.path, self.newest, self.since, self.until, self.stopped = path, newest, since, until, False
+
+    def stop(self):
+        self.stopped = True
+
+    def __iter__(self):
+        log = evtfile.Log(self.path)
+        for i in reversed(range(len(log))) if self.newest else range(len(log)):
+            if self.stopped:
+                return
+            r = log.record(i)
+            if self.since <= r['time'] <= self.until:
+                yield from_record(r)
+
+
+def reader(log, path=None, **how):
+    return FileReader(path, **how) if path else Reader(log, **how)
+
+
+def ends(log, path=None):
+    """[the oldest, the newest event of a log], [] when it is empty"""
+    out = []
+    for newest in (False, True):
+        r = reader(log, path, newest=newest)
+        try:
+            out += itertools.islice(iter(r), 1)
+        finally:
+            r.stop()
+    return out
+
+
+class _Summed:
+    """a file that remembers what was written to it"""
+
+    def __init__(self, f):
+        self.f, self.sum = f, hashlib.sha256()
+
+    def write(self, text):
+        data = text.encode('utf-8', 'replace')
+        self.sum.update(data)
+        self.f.write(data)
+
+
+def save(log, path, dest, ext, until=float('inf')):
+    """Every event of the log into a file -> how many.  The file gets its name only when it is complete: written, on the disk and read back.
+    Anything else raises OSError and leaves what was there before."""
+    src = reader(log, path, newest=ext != '.evt', until=until)
+    fd, tmp = tempfile.mkstemp(prefix='.~evt', dir=os.path.dirname(os.path.abspath(dest)))
+    try:
+        with os.fdopen(fd, 'w+b') as fh:
+            if ext == '.evt':
+                n, digest = evtfile.write(fh, (to_record(e) for e in src))
+            else:
+                n, out = 0, _Summed(fh)
+                w = csv.writer(out, delimiter=',' if ext == '.csv' else '\t', lineterminator='\r\n')
+                for e in src:
+                    w.writerow([e.date, e.time, e.source, e.type, e.category, e.event, e.user, e.computer, e.message.replace('\n', ' ')])
+                    n += 1
+                digest = out.sum.digest()
+            fh.flush()
+            os.fsync(fh.fileno())
+            try:
+                os.posix_fadvise(fh.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)         # what is read back comes from the disk
+            except OSError:
+                pass
+            old = os.umask(0)
+            os.umask(old)
+            try:
+                os.fchmod(fh.fileno(), 0o666 & ~old)
+            except OSError:                                                          # a drive without rights
+                pass
+        if ext == '.evt':
+            ok = evtfile.complete(tmp, n, digest)
+        else:
+            with open(tmp, 'rb') as fh:
+                ok = hashlib.file_digest(fh, 'sha256').digest() == digest
+        if not ok:
+            raise OSError(5, 'The file could not be read back as it was written.')
+        os.replace(tmp, dest)
+        folder = os.open(os.path.dirname(os.path.abspath(dest)), os.O_RDONLY)
+        try:
+            os.fsync(folder)
+        except OSError:
+            pass
+        finally:
+            os.close(folder)
+        return n
+    except ValueError as e:                                                         # a damaged saved log
+        raise OSError(5, str(e))
+    finally:
+        src.stop()
+        if os.path.lexists(tmp):
+            os.unlink(tmp)
 
 
 def log_size(log):
-    """Disk usage of the journal files behind a log (system vs. user journal files)."""
-    total = 0
+    """Disk usage of the journal files behind a log (system vs. user journal files); files from before it was cleared do not count."""
+    total, start = 0, cleared(log)
     for d in ('/var/log/journal', '/run/log/journal'):
         for root, _dirs, files in os.walk(d):
             for f in files:
                 user = f.startswith('user-')
                 if (log == 'app') == user:
                     try:
-                        total += os.stat(os.path.join(root, f)).st_size
+                        st = os.stat(os.path.join(root, f))
+                        total += st.st_size if st.st_mtime > start else 0
                     except OSError:
                         pass
     return total
@@ -321,7 +513,7 @@ def to_record(e):
     elif uid.isdigit():
         sid = bytes((1, 5, 0, 0, 0, 0, 0, 5)) + struct.pack('<5I', 21, 0, 0, 0, int(uid) & 0xffffffff)
     return {'time': e.ts, 'type': e.type, 'event': int(e.event), 'category': NUMBERS.get(e.category, 0), 'source': e.source,
-            'computer': e.computer, 'strings': [e.message], 'sid': e.raw.get('_sid', b'') or sid}
+            'computer': e.computer, 'strings': evtfile.pieces(e.message), 'sid': e.raw.get('_sid', b'') or sid}
 
 
 def from_record(r):
@@ -331,12 +523,11 @@ def from_record(r):
     ev.type = r['type']
     ev.icon = {'Error': 'ev-error', 'Warning': 'ev-warning', 'Success Audit': 'ev-success', 'Failure Audit': 'ev-failure'}.get(ev.type, 'ev-info')
     ev.ts = r['time']
-    lt = time.localtime(ev.ts)
-    ev.date, ev.time = w2kui.win_date(lt), w2kui.win_time(lt)
+    ev.date, ev.time = moment(int(ev.ts))
     ev.source, ev.computer, ev.event = r['source'], r['computer'], str(r['event'])
     audit = ev.type.endswith('Audit')
     ev.category = next((k for k, v in NUMBERS.items() if v == r['category']), 'None') if audit else '(%d)' % r['category'] if r['category'] else 'None'
-    ev.message = r['strings'][0] if r['own'] and r['strings'] else UNKNOWN % (ev.event, ev.source, '; '.join(r['strings']))
+    ev.message = ''.join(r['strings']) if r['own'] and r['strings'] else UNKNOWN % (ev.event, ev.source, '; '.join(r['strings']))
     ev.user = 'N/A'
     if len(sid) >= 12 and len(sid) == 8 + 4 * sid[1]:
         sub = struct.unpack('<%dI' % sid[1], sid[8:])
@@ -347,10 +538,6 @@ def from_record(r):
         else:
             ev.user = 'S-1-%d-%s' % (int.from_bytes(sid[2:8], 'big'), '-'.join(map(str, sub)))
     return ev
-
-
-def read_file(path):
-    return [from_record(r) for r in reversed(evtfile.read(path))]
 
 
 def journal_config():
@@ -419,59 +606,129 @@ class LogView(mmc.ListView):
         super().__init__(win, node, [('Type', 92), ('Date', 70), ('Time', 72), ('Source', 100),
                                      ('Category', 82), ('Event', 44), ('User', 70),
                                      ('Computer', 110)])
+        for c in self.tv.get_columns():           # lines of one height: GTK does not measure each of a hundred thousand
+            c.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+        self.tv.set_fixed_height_mode(True)
         self.log = node.log
         self.events = []
         self.newest_first = True
         self.filter = self.filter_state = None
+        self.span = {}                         # what the filter lets journalctl leave out already
+        self.sources, self.categories = set(), set()
+        self.src, self.turn, self.whole, self.go_on = None, 0, True, threading.Event()
+        self.widget.connect('parent-set', lambda w, _old: w.get_parent() is None and self.stop())       # another log is shown
+        self.widget.get_vadjustment().connect('value-changed', self._scrolled)
         self.refresh()
 
+    def stop(self):
+        self.turn += 1
+        self.go_on.set()
+        if self.src:
+            self.src.stop()
+
+    def busy(self, on):
+        w = self.win.get_window()
+        if w:
+            w.set_cursor(Gdk.Cursor.new_from_name(self.win.get_display(), 'wait') if on else None)
+
     def refresh(self):
-        w = self.win.get_window()
-        if w:
-            w.set_cursor(Gdk.Cursor.new_from_name(self.win.get_display(), 'wait'))
-        if self.node.path:
-            w2kui.bg(read_file, self._loaded, self.node.path)
-        else:
-            w2kui.bg(read_log, self._loaded, self.log)
-
-    def _loaded(self, evs):
-        w = self.win.get_window()
-        if w:
-            w.set_cursor(None)
-        if isinstance(evs, Exception):
-            if self.node.path:
-                w2kui.msgbox(self.win, 'Unable to open archived event log file %s\n%s' % (
-                    self.node.path, 'The event log file is corrupt.' if isinstance(evs, ValueError) else getattr(evs, 'strerror', '') or str(evs)), 'Event Viewer', 'error')
-            evs = []
-        self.events = evs
-        self.populate()
-
-    def populate(self):
-        evs = self.events if self.newest_first else list(reversed(self.events))
-        if self.filter:
-            evs = [e for e in evs if self.filter(e)]
-        rows = []
-        for e in evs:
-            rows.append((e.icon, [e.type, e.date, e.time, e.source, e.category, e.event,
-                                  e.user, e.computer], e))
-        self.set_rows(rows)
-        self.win.update_ui()
-
-    def set_rows(self, rows):
-        # keep the journal order (newest first) unless the user clicks a column header
+        """Read the log again from its beginning, with the filter if there is one"""
+        self.stop()
+        moment.cache_clear()                      # the date format may have changed
+        self.events, self.whole, self.go_on = [], False, threading.Event()
+        self.limit = ENOUGH
         self.tv.set_model(None)
-        self.store.set_sort_column_id(-2, Gtk.SortType.ASCENDING)
+        self.store.set_sort_column_id(-2, Gtk.SortType.ASCENDING)       # the order of the journal unless the user clicks a column header
         self.store.clear()
-        for r in rows:
-            e = r[2]
-            self.add(r[0], r[1], e, {2: e.ts, 3: e.ts})
         self.tv.set_model(self.store)
+        self.src = reader(self.log, self.node.path, newest=self.newest_first, **self.span)
+        self.busy(True)
+        threading.Thread(target=self._read, args=(self.turn, self.src, self.filter, self.go_on), daemon=True).start()
 
+    populate = refresh
+
+    def _read(self, turn, src, wanted, go_on):
+        """The thread: hands over some events at a time and never gets far ahead of the window"""
+        room, piece, count, sent = threading.Semaphore(3), [], 0, time.monotonic()
+        def hand(done=None):
+            nonlocal piece, sent
+            while not room.acquire(timeout=.5):
+                if src.stopped:
+                    return
+            GLib.idle_add(self._take, turn, piece, done, room, priority=GLib.PRIORITY_DEFAULT_IDLE + 10)
+            piece, sent = [], time.monotonic()
+        try:
+            for e in src:
+                self.sources.add(e.source)
+                self.categories.add(e.category)
+                if not wanted or wanted(e):
+                    piece.append(e)
+                    count += 1
+                if len(piece) >= 250 or piece and time.monotonic() - sent > .3:
+                    hand()
+                if count >= self.limit and not src.stopped:
+                    hand(False)
+                    go_on.wait()
+                    go_on.clear()
+            hand(True)
+        except Exception as e:                       # noqa: BLE001: said in the window
+            hand(e)
+
+    def _take(self, turn, evs, done, room):
+        room.release()
+        if turn != self.turn:
+            return False
+        self.events += evs
+        for e in evs:
+            self.add(e.icon, [e.type, e.date, e.time, e.source, e.category, e.event, e.user, e.computer], e, {2: e.ts, 3: e.ts})
+        if done is not None:
+            self.busy(False)
+            self.whole = done is not False
+            if isinstance(done, Exception):
+                if self.node.path:
+                    w2kui.msgbox(self.win, 'Unable to open archived event log file %s\n%s' % (
+                        self.node.path, 'The event log file is corrupt.' if isinstance(done, ValueError) else getattr(done, 'strerror', '') or str(done)), 'Event Viewer', 'error')
+                else:
+                    w2kui.msgbox(self.win, 'Unable to read the event log.\n%s' % (getattr(done, 'strerror', '') or done), 'Event Viewer', 'error')
+        self.win.update_ui()
+        return False
+
+    def more(self, everything=False):
+        """Go on reading after ENOUGH lines"""
+        if not self.whole and len(self.events) >= self.limit:
+            self.limit = float('inf') if everything else self.limit + ENOUGH // 5
+            self.busy(True)
+            self.go_on.set()
+        elif everything:
+            self.limit = float('inf')
+
+    def _scrolled(self, a):
+        if a.get_value() > a.get_upper() - 3 * a.get_page_size():
+            self.more()
+
+    def wait_more(self, n, everything=False):
+        """Until there are more than n events (or all of them) -> are there more?"""
+        turn = self.turn
+        self.more(everything)
+        while turn == self.turn and not self.whole and (everything or len(self.events) <= n):
+            if len(self.events) >= self.limit:
+                self.more(everything)
+            Gtk.main_iteration()
+        return turn == self.turn and len(self.events) > n
+
+    def export_rows(self):
+        self.wait_more(0, True)                    # Export List: every line
+        return super().export_rows()
+
+    def shown(self):
+        """The events in the order of the lines"""
+        sid = self.store.get_sort_column_id()[0]
+        return self.events if sid is None or sid < 0 else [r[-2] for r in self.store]
 
     def description(self):
         n = len(self.store) if self.store is not None else 0
-        return '%s   %s event(s)' % (self.node.title if self.node.title.endswith('Log') else
-                                     LOGS[self.log][0], w2kui.fmt_int(n))
+        return '%s   %s%s event(s)' % (self.node.title if self.node.title.endswith('Log') else
+                                     LOGS[self.log][0], '' if self.whole or n < self.limit else 'more than ', w2kui.fmt_int(n))
 
     def has_properties(self):
         return True
@@ -546,11 +803,11 @@ class LogView(mmc.ListView):
             self.populate()
 
     def _all(self):
-        self.filter = self.filter_state = None
+        self.filter, self.filter_state, self.span = None, None, {}
         self.populate()
 
-    def do_save(self):
-        """Save Log File As: the log itself (.evt), or its list as text.  True when it was written."""
+    def do_save(self, until=float('inf')):
+        """Save Log File As: the log itself (.evt), or its list as text, always the whole log.  True when it was written and read back."""
         d = Gtk.FileChooserDialog(title='Save "%s" As' % self.node.title, transient_for=self.win, action=Gtk.FileChooserAction.SAVE)
         d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Save', Gtk.ResponseType.OK)
         d.set_do_overwrite_confirmation(True)
@@ -576,31 +833,38 @@ class LogView(mmc.ListView):
             return False
         if os.path.splitext(path)[1].lower() in ('.evt', '.txt', '.csv'):
             ext = os.path.splitext(path)[1].lower()
-        try:
-            if ext == '.evt':
-                with open(path, 'w+b') as fh:
-                    evtfile.write(fh, [to_record(e) for e in reversed(self.events)])
-            else:
-                with open(path, 'w', newline='', encoding='utf-8') as fh:
-                    w = csv.writer(fh, delimiter=',' if ext == '.csv' else '\t', lineterminator='\r\n')
-                    for e in self.events:
-                        w.writerow([e.date, e.time, e.source, e.type, e.category, e.event, e.user, e.computer, e.message.replace('\n', ' ')])
-        except OSError as e:
-            w2kui.msgbox(self.win, 'Unable to save event log to file "%s".\n%s' % (path, e.strerror or e), 'Event Viewer', 'error')
+        if not self.node.path and not sees_all():
+            w2kui.msgbox(self.win, 'You are not an administrator: the file contains only the events that you may see.', 'Event Viewer', 'warning')
+        got, loop = [], GLib.MainLoop()
+        self.busy(True)
+        self.win.set_sensitive(False)
+        w2kui.bg(save, lambda r: (got.append(r), loop.quit()), self.log, self.node.path, path, ext, until)
+        loop.run()
+        self.win.set_sensitive(True)
+        self.busy(False)
+        if isinstance(got[0], Exception):
+            w2kui.msgbox(self.win, 'Unable to save event log to file "%s".\n%s' % (path, getattr(got[0], 'strerror', None) or got[0]), 'Event Viewer', 'error')
             return False
         return True
 
     def clear_all(self):
-        name = LOGS[self.log][0]
-        r = w2kui.msgbox(self.win, 'Do you want to save "%s" before clearing it?\n\nThe Application, Security and System logs are '
-                         'kept in one file: all three are cleared.' % name,
+        name, until = LOGS[self.log][0], int(time.time() * 1e6)          # what comes from now on is neither saved nor cleared
+        r = w2kui.msgbox(self.win, 'Do you want to save "%s" before clearing it?\n\nOnly this log is cleared. The disk space of its events is free '
+                         'again when the other two logs have been cleared, too.' % name,
                          'Event Viewer', 'question', ('_Yes', '_No', 'Cancel'), 0)
-        if r not in (0, 1) or r == 0 and not self.do_save():
+        if r == 0 and not sees_all():
+            w2kui.msgbox(self.win, 'The log cannot be saved as a whole, because you may see only your own events. It is not cleared.', 'Event Viewer', 'error')
+            return
+        if r not in (0, 1) or r == 0 and not self.do_save(until / 1e6):
             return                               # not saved: nothing is cleared
-        ok, err = privileged.run('journal-clear')
-        if not ok and err:
-            w2kui.msgbox(self.win, err, 'Event Viewer', 'error')
-        self.refresh()
+
+        def done(res):
+            ok, err = res if isinstance(res, tuple) else (False, str(res))
+            if not ok and err:
+                w2kui.msgbox(self.win, err, 'Event Viewer', 'error')
+            if ok:
+                self.refresh()
+        w2kui.bg(privileged.run, done, 'journal-clear', self.log, until)
 
     def do_filter(self):
         FilterDialog(self.win, self).nb.set_current_page(1)
@@ -617,13 +881,14 @@ class FilterDialog(w2kui.PropertySheet):
     def __init__(self, win, view):
         super().__init__(win, '%s Properties' % (view.node.title if view.node.title.endswith(('Log', ')')) else LOGS[view.log][0]), width=380)
         self.view = view
+        self.when_known()
         self.general()
         import tpl
         g = self.fil = tpl.page(self, 'els', 102, custom={c: (lambda _c: Gtk.Entry(width_chars=1)) for c in (112, 113, 116, 117)})
         for cid in (119, 120, 121, 122, 123):
             g.check(cid, True)
-        g.combo(125, ['(All)'] + sorted({e.source for e in view.events}, key=str.lower), '(All)')
-        g.combo(127, ['(All)'] + sorted({e.category for e in view.events}), '(All)')
+        g.combo(125, ['(All)'] + sorted(view.sources, key=str.lower), '(All)')
+        g.combo(127, ['(All)'] + sorted(view.categories), '(All)')
         g.combo(111, ['First Event', 'Events On'], 'First Event')
         g.combo(115, ['Last Event', 'Events On'], 'Last Event')
         self.when()
@@ -651,10 +916,17 @@ class FilterDialog(w2kui.PropertySheet):
         self.on_apply = self.commit
         self.show_all()
 
+    def when_known(self):
+        """The first and the last event of the log, whatever the list shows"""
+        try:
+            self.ends = ends(self.view.log, self.view.node.path)
+        except (OSError, ValueError):
+            self.ends = []
+
     def when(self):
         """The first and the last event of the log, as the dates of "Events On" """
-        evs = self.view.events
-        for e, day, clock in ((evs[-1], 112, 113), (evs[0], 116, 117)) if evs else ():
+        evs = self.ends
+        for e, day, clock in ((evs[0], 112, 113), (evs[-1], 116, 117)) if evs else ():
             self.fil.text(day, e.date)
             self.fil.text(clock, e.time)
 
@@ -688,8 +960,8 @@ class FilterDialog(w2kui.PropertySheet):
             g.text(114, long_time(min(s.st_mtime for s in stats)))
             g.text(129, long_time(max(s.st_mtime for s in stats)))
             g.text(111, long_time(max(s.st_atime for s in stats)))
-        if self.view.events and not saved:
-            w2kui.bg(self.oldest, lambda t: g.text(114, long_time(t)) if isinstance(t, float) and g.get_parent() else None)
+        if not saved and len(self.ends) > 1:
+            g.text(114, long_time(self.ends[0].ts))
         kb, days = journal_config()
         g.text(125, str(kb // 64 * 64))
         g.updown(127, 125, 8192, 4194240)
@@ -718,11 +990,6 @@ class FilterDialog(w2kui.PropertySheet):
                 g.sensitive(cid, False)
         self.gen_was = self.gen_now()
         self.gen_default = False
-
-    @staticmethod
-    def oldest():
-        rows = subprocess.run(['journalctl', '-o', 'json', '--no-pager', '--output-fields=PRIORITY', '-n', '+1'], capture_output=True, text=True, timeout=20).stdout
-        return int(json.loads(rows.splitlines()[0])['__REALTIME_TIMESTAMP']) / 1e6
 
     def gen_now(self):
         g = self.gen
@@ -816,6 +1083,8 @@ class FilterDialog(w2kui.PropertySheet):
                                       for cid, w in g.w.items() if isinstance(w, (Gtk.CheckButton, Gtk.ComboBox, Gtk.Entry))}
         if state != self.view.filter_state:
             self.view.filter, self.view.filter_state = None if default else f, state
+            worst = None if want & {'Information', 'Success Audit', 'Failure Audit'} and self.view.log == 'sec' or 'Information' in want else 4 if 'Warning' in want else 3
+            self.view.span = {} if default else {'since': lo, 'until': hi, 'worst': worst}
             self.view.populate()
         return True
 
@@ -834,8 +1103,8 @@ class FindDialog(Gtk.Dialog):
         self.get_content_area().set_border_width(0)
         self.get_content_area().pack_start(g, False, False, 0)
         self.checks = {'Information': g.w[119], 'Warning': g.w[120], 'Error': g.w[121], 'Success Audit': g.w[122], 'Failure Audit': g.w[123]}
-        g.combo(125, ['(All)'] + sorted({e.source for e in view.events}, key=str.lower), '(All)')
-        g.combo(127, ['(All)'] + sorted({e.category for e in view.events}), '(All)')
+        g.combo(125, ['(All)'] + sorted(view.sources, key=str.lower), '(All)')
+        g.combo(127, ['(All)'] + sorted(view.categories), '(All)')
         self.src, self.cat, self.eid, self.user, self.comp, self.desc = (g.w[c] for c in (125, 127, 133, 129, 131, 207))
         self.up, self.down = g.w[209], g.w[210]
         g.click(212, self._defaults)
@@ -893,37 +1162,71 @@ class FindDialog(Gtk.Dialog):
             self.eid.grab_focus()
             return
         self._keep()
-        rows = list(v.store)
-        if not rows:
+        if getattr(self, 'looking', False):
             return
-        it, n = v.selected_iter(), len(rows)
+        self.looking = True
+        self.g.w[211].set_sensitive(False)
+        try:
+            self._look(v, d, eid)
+        finally:
+            self.looking = False
+            if v.finding is self:                    # not closed meanwhile
+                self.g.w[211].set_sensitive(True)
+
+    def _look(self, v, d, eid):
         down = self.down.get_active()
-        step, first, last = (1, 0, n - 1) if down else (-1, n - 1, 0)
-        start = at = v.store.get_path(it).get_indices()[0] if it else first - step
+        it = v.selected_iter()
+        start = v.store.get_path(it).get_indices()[0] if it else None
+        rows = v.shown()
+        if not rows and not v.wait_more(0):
+            return
         src, cat = self.src.get_active_text(), self.cat.get_active_text()
         user, comp = self.user.get_text().strip().lower(), self.comp.get_text().strip().lower()
         types = {k for k, c in self.checks.items() if c.get_active()}
-        while True:
-            if at == last:
-                if start in (first, first - step):
-                    break
-                if w2kui.msgbox(self, 'You have reached the end of the event log. Do you want to continue from the beginning?' if down else
-                                'You have reached the beginning of the event log. Do you want to continue from the end?', 'Event Viewer', 'question',
+
+        def hit(e):
+            return e.type in types and (not d or d in e.message.lower()) and src in ('(All)', e.source) and cat in ('(All)', e.category) and \
+                (not eid or eid == e.event) and (not user or user == e.user.lower()) and (not comp or comp == e.computer.lower())
+
+        def show(at):
+            v.select(v.store[at])
+
+        def known(at):
+            """is there a line number at?  the rest of a long log is read when the search gets there"""
+            nonlocal rows
+            if at >= len(rows):
+                v.wait_more(at)
+                rows = v.shown()
+            return at < len(rows)
+
+        if down:
+            at = 0 if start is None else start + 1
+            while known(at):
+                if hit(rows[at]):
+                    return show(at)
+                at += 1
+            if start and v.finding is self:
+                if w2kui.msgbox(self, 'You have reached the end of the event log. Do you want to continue from the beginning?', 'Event Viewer', 'question',
                                 ('_Yes', '_No')) != 0:
                     return
-                at = first
-            else:
-                at += step
-            if at == start:
-                break
-            r = rows[at]
-            e = r[-2]
-            if e.type in types and (not d or d in e.message.lower()) and \
-                    src in ('(All)', e.source) and cat in ('(All)', e.category) and \
-                    (not eid or eid == e.event) and (not user or user == e.user.lower()) and \
-                    (not comp or comp == e.computer.lower()):
-                v.select(r)
-                return
+                for at in range(start):
+                    if hit(rows[at]):
+                        return show(at)
+        else:
+            for at in range(start - 1 if start is not None else -1, -1, -1):
+                if hit(rows[at]):
+                    return show(at)
+            if start is not None:
+                if w2kui.msgbox(self, 'You have reached the beginning of the event log. Do you want to continue from the end?', 'Event Viewer', 'question',
+                                ('_Yes', '_No')) != 0:
+                    return
+            v.wait_more(0, True)
+            rows = v.shown()
+            for at in range(len(rows) - 1, -1 if start is None else start, -1):
+                if hit(rows[at]):
+                    return show(at)
+        if v.finding is not self:
+            return
         w2kui.msgbox(self, 'Search failed, %s of log reached' % ('end' if down else 'beginning'), 'Event Viewer', 'info')
 
 
@@ -996,6 +1299,8 @@ class EventProperties(w2kui.PropertySheet):
         m, it = tv.get_selection().get_selected()
         if it is None:
             return
+        if d > 0 and m.iter_next(it) is None:
+            self.view.wait_more(len(self.view.events))                    # a long log is not read to its end yet
         nxt = m.iter_next(it) if d > 0 else m.iter_previous(it)
         if nxt is not None:
             tv.get_selection().select_iter(nxt)
@@ -1085,7 +1390,8 @@ def make_node(standalone=False):
 def is_audit(win, path):
     """Does the saved log hold audits (the Security log)?  None, with a message, when it cannot be read"""
     try:
-        return any(r['type'].endswith('Audit') for r in evtfile.read(path))
+        saved = evtfile.Log(path)
+        return any(saved.record(i)['type'].endswith('Audit') for i in range(min(len(saved), 1000)))
     except (OSError, ValueError) as e:
         w2kui.msgbox(win, 'Unable to open archived event log file %s\n%s' % (path, e if isinstance(e, ValueError) else e.strerror), 'Event Viewer', 'error')
         return None

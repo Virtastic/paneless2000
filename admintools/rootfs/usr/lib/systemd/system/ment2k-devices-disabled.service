@@ -1,0 +1,13 @@
+[Unit]
+Description=Keep the devices disabled that were disabled in Device Manager
+ConditionPathExists=/etc/ment2k/devices-disabled.json
+After=local-fs.target systemd-udev-trigger.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/ment2k-admintools-helper device-start
+TimeoutStartSec=90
+
+[Install]
+WantedBy=multi-user.target

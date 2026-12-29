@@ -6,6 +6,7 @@ Sources: /sys (PCI, USB, block, input, ACPI, DRM, tty), `udevadm info --export-d
 Device classes, generic device names and status texts are the Windows 2000 ones.
 """
 import glob
+import json
 import os
 import re
 import subprocess
@@ -16,6 +17,7 @@ import ment2k_region as region
 
 SYS = os.environ.get('MENT2K_SYSFS', '/sys')
 STATE_DIR = '/run/ment2k-admintools/disabled'
+DISABLED = '/etc/ment2k/devices-disabled.json'
 
 # Win2K device setup classes -> icon
 CLASS_ICONS = {
@@ -237,9 +239,25 @@ def _strip_ids(s):
     return re.sub(r'\s*\[[0-9a-f]{4}\]$', '', s or '').strip()
 
 
+def _ids(p):
+    """As ids() in ment2k-admintools-helper"""
+    for names in (('vendor', 'device', 'subsystem_vendor', 'subsystem_device'), ('idVendor', 'idProduct'), ('../idVendor', '../idProduct'), ('modalias',)):
+        if all(os.path.isfile(os.path.join(p, n)) for n in names):
+            return ':'.join(_read(os.path.join(p, n)) for n in names)
+    return ''
+
+
 def _disabled_state():
-    """Devices disabled with the helper: one file per device, '<sysfs path> <driver>'."""
+    """Devices disabled with the helper: its list, and one file per device, '<sysfs path> <driver>', of a release before 23"""
     res = {}
+    try:
+        with open(DISABLED, encoding='utf-8') as f:
+            all_ = {p: True for p, d in json.load(f).items() if _ids(p) == d['ids']}
+        # one with a driver works: it became the only keyboard, say. In Safe Mode all work; there the list itself is shown, to be corrected.
+        safe = any(w == 'recovery' or w.startswith('systemd.unit=') for w in _read('/proc/cmdline').split())
+        res = {p: True for p in all_ if safe or not os.path.exists(p + '/driver')}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass
     try:
         for name in os.listdir(STATE_DIR):
             p = os.path.join(STATE_DIR, name)
