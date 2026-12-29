@@ -1642,6 +1642,8 @@ class Cmd:
             os._exit(1)
         try:
             return self.wait(pid)
+        except KeyboardInterrupt:
+            raise KeyboardInterrupt(*[] if echo else ["said"]) from None     # an MS-DOS program: MS-DOS has written ^C
         finally:
             term_restore(tty)
             self.say_title()

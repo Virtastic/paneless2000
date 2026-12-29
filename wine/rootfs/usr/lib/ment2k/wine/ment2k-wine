@@ -47,8 +47,9 @@ wine_env() {
   autoexec
   # Wine gives a new window the time of the user's last action in a Windows program, kept on the root window. Hours old, the window would open
   # behind the others: it gets the time of this start (Explorer's, Run's and the Command Prompt's start ID carry it)
-  local at=${DESKTOP_STARTUP_ID##*_TIME}
-  [[ ${DESKTOP_STARTUP_ID-} == *_TIME* && $at =~ ^[1-9][0-9]{0,9}$ && -n ${DISPLAY-} ]] && xprop -root -f _NET_WM_USER_TIME 32c -set _NET_WM_USER_TIME "$at" 2>/dev/null
+  local sid=${DESKTOP_STARTUP_ID-} at          # autostart and scripts have none
+  at=${sid##*_TIME}
+  [[ $sid == *_TIME* && $at =~ ^[1-9][0-9]{0,9}$ && -n ${DISPLAY-} ]] && xprop -root -f _NET_WM_USER_TIME 32c -set _NET_WM_USER_TIME "$at" 2>/dev/null
   # Wine Mono / Wine Gecko ship in /usr/share/wine/{mono,gecko} (from winehq.org; not in the Ubuntu
   # archive). Should they be missing, Wine would show its "Wine Mono Installer" / "Wine Gecko
   # Installer" download prompts: then disable the two DLLs that trigger them.

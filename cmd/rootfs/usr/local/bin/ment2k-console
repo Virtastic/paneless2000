@@ -1094,8 +1094,9 @@ class Console(Gtk.Window):
         try:
             f = os.path.join(os.environ["XDG_RUNTIME_DIR"], "ment2k-dos-%d" % os.tcgetpgrp(self.term.get_pty().get_fd()))
             with open(f) as h:
-                pid, unsaved = h.read().split()
+                pid, unsaved, *own = h.read().split()
             os.kill(int(pid), 0)
+            self.own_alt_enter = own[:1] == ["0"]            # Properties, Misc: Alt+Enter is a key of the program
             return unsaved == "1"
         except (OSError, KeyError, ValueError, AttributeError):
             return None
@@ -1385,7 +1386,7 @@ class Console(Gtk.Window):
             self.alt_is_ours()
             self.popup_system_menu(None, at_icon=True)
             return True
-        if e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and mods == Gdk.ModifierType.MOD1_MASK:
+        if e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and mods == Gdk.ModifierType.MOD1_MASK and not (self.dos_program() is not None and self.own_alt_enter):
             self.alt_is_ours()
             self.full_screen(not self._fs)
             return True

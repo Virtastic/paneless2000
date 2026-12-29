@@ -384,6 +384,7 @@ int16:
 int23:                                  ; Ctrl+C ends the program, never this one
         cmp byte [cs:running], 0
         je .no
+        mov byte [cs:brk], 2            ; the end by Ctrl+C
         stc
         retf                            ; so says the book: DOS ends it
 .no:    push bp
@@ -418,8 +419,8 @@ iscon:                                  ; is the handle BX the screen? CF clear:
 
 int21:
         sti
-        cmp byte [cs:brk], 0            ; DOS looks for Ctrl+C at these calls
-        je .go
+        cmp byte [cs:brk], 1            ; DOS looks for Ctrl+C at these calls
+        jne .go
         cmp ah, 40h
         jne .b1
         call iscon
@@ -449,6 +450,7 @@ int21:
         jnc .b2
         cmp sp, [cs:brksp]
         je .go
+        mov byte [cs:brk], 2            ; the end by Ctrl+C
         mov ax, 4c00h
         jmp .old
 .b2:    mov sp, [cs:brksp]
@@ -1423,6 +1425,8 @@ start:
         mov [savesp], sp
         push cs
         pop es
+        mov word [0ah], gone            ; DOS ends this one too after Ctrl+C, right after the program: then it goes on there
+        mov [0ch], cs
         mov dx, int23
         mov ax, 2523h
         int 21h
@@ -1445,7 +1449,10 @@ start:
         jc .bad
         mov ah, 4dh
         int 21h
-        mov [rc], ax
+        cmp byte [brk], 2
+        jne .rc
+        mov ah, 1
+.rc:    mov [rc], ax
         call shot
         mov word [state], 4
         jmp .end
@@ -1460,6 +1467,18 @@ start:
         int 21h
         mov ax, 4c00h
         int 21h
+
+gone:   cli
+        push cs
+        pop ss
+        mov sp, stack_
+        push cs
+        pop ds
+        sti
+        mov word [rc], 100h
+        call shot
+        mov word [state], 4
+        jmp start.end
 
 short_:                                 ; long name at SI -> short one in work
         mov di, work

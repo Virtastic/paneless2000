@@ -21,6 +21,7 @@ import stat
 import struct
 import subprocess
 import sys
+import tempfile
 import termios
 import time
 
@@ -39,7 +40,11 @@ BAD_FOLDER = 'Invalid startup directory, please check your pif file.'           
 BAD_NAME = 'Invalid program file name, please check your pif file.'                # string 20
 CRASHED = 'The NTVDM CPU has encountered an unhandled exception.'                  # string 27
 NO_MEMORY = 'The memory resources needed by NTVDM could not be allocated.'         # string 7
+NO_PORT = 'The system cannot open %s port requested by the application.'          # ntvdm.exe
 INACTIVE = 'Inactive '                                                             # string 503
+
+
+STOPPED = []
 
 
 def kind(path):
@@ -341,8 +346,7 @@ tandy=off
 serial1=disabled
 serial2=disabled
 [parallel]
-parallel1=disabled
-printer=false
+%(lpt)sprinter=false
 [ne2000]
 ne2000=false
 [autoexec]
@@ -400,6 +404,59 @@ def pump(src, dst):
                 return False
 
 
+class Printers:
+    """LPT1 to LPT3 of the program are what they are in the Command Prompt: the default printer, or the serial port of MODE LPT1=COM1.
+    Without one there is no such device, and the program says so itself."""
+    REST = 15                                                                       # seconds without a character: the document is over
+
+    def __init__(self, w):
+        self.w, self.files, self.seen = w, {}, {}
+        try:
+            r = subprocess.run(['lpstat', '-d'], capture_output=True, text=True, timeout=2, env=dict(os.environ, LC_ALL='C')).stdout
+        except (OSError, subprocess.SubprocessError):
+            r = ''
+        self.default = ': ' in r
+
+    def settings(self, work):
+        rows = []
+        for n in '123':
+            if self.default or self.w.lpt_route('LPT' + n):
+                self.files[n] = '%s/lpt%s' % (work, n)
+                rows.append('parallel%s=file append:%s timeout:500\n' % (n, self.files[n]))
+            else:
+                rows.append('parallel%s=disabled\n' % n)
+        return ''.join(rows)
+
+    def look(self, all_of_it=False):
+        for n, p in self.files.items():
+            size = os.path.getsize(p) if os.path.exists(p) else 0
+            sent, last, t = self.seen.get(n, (0, 0, 0))
+            if size != last:
+                t = time.monotonic()
+            if size > sent and (all_of_it or time.monotonic() - t > self.REST):
+                with open(p, 'rb') as f:
+                    f.seek(sent)
+                    self.send(n, f.read(size - sent))
+                sent = size
+            self.seen[n] = sent, size, t
+
+    def send(self, n, data):
+        com = self.w.lpt_route('LPT' + n)
+        if not com and not re.search(rb'[\x00-\x08\x0b\x0e-\x19\x1b-\x1f]', data):    # text, no commands for a certain printer
+            data = data.rstrip(b'\x1a').decode('cp' + country().split(',')[1], 'replace').rstrip('\f').encode()
+        if not data:
+            return
+        with tempfile.TemporaryFile() as f:
+            f.write(data)
+            f.seek(0)
+            try:
+                ok = self.w.to_serial(com, f.fileno()) if com else not subprocess.run(['lp', '-s', '-t', 'Local Downlevel Document'], stdin=f, capture_output=True, timeout=60).returncode
+            except (OSError, subprocess.SubprocessError):
+                ok = False
+        if not ok:
+            box(TITLE, NO_PORT % ('LPT' + n))
+
+
 def run_dos(how, prog, args, p, folder, own):
     """prog, folder: real paths; p: the settings of the .pif; own: this console window is for the program only"""
     if not os.access(EMULATOR, os.X_OK) or not os.path.exists(VDM + '/VDM.COM') or not os.path.exists(VDM + '/dosview.so'):
@@ -418,7 +475,7 @@ def run_dos(how, prog, args, p, folder, own):
         box(TITLE, '%s\n%s' % (w.winpath(prog), NO_MEMORY))
         return 1
     temps, files, put = [], {}, {}
-    tty = old = job = None
+    tty = old = job = ports = None
     try:
         tty = os.open('/dev/tty', os.O_RDWR | os.O_NOCTTY)
         os.set_inheritable(tty, True)
@@ -439,6 +496,7 @@ def run_dos(how, prog, args, p, folder, own):
         signal.signal(s, over)
     try:
         d = Drives(work, w)
+        ports = Printers(w)
         letter, _long, at = d.place(os.path.dirname(prog))
         cletter, _long, cshort = d.place(folder)
         tempdir = os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache'), 'Temp')
@@ -496,10 +554,11 @@ def run_dos(how, prog, args, p, folder, own):
         shutil.copyfile(VDM + '/VDM.COM', work + '/drivez/VDM.COM')
         shutil.copyfile(VDM + '/words.lng', work + '/words.lng')
         shutil.copyfile(VDM + '/keys.map', work + '/keys.map')
-        kb = max([int(x) for x in (p['xms'], p['ems']) if str(x).isdigit()] or [0])
+        xms, ems = (int(p[k]) if str(p[k]).isdigit() else 0 for k in ('xms', 'ems'))   # 0: auto or none
+        kb = xms + (ems or (1024 if p['ems'] == 'auto' else 0)) if xms else ems if p['xms'] == 'none' else 0
         silent = not os.environ.get('XDG_RUNTIME_DIR') or os.environ.get('MENT2K_NOSOUND')
         with open(work + '/dos.conf', 'w', encoding='ascii') as f:
-            f.write(SETTINGS % {'lock': 'true' if p['exclusive'] else 'false', 'work': work, 'name': 'MS-DOS', 'mem': min(max((kb + 1023) // 1024 + 1, 2), 63) if kb else 32,
+            f.write(SETTINGS % {'lpt': ports.settings(work), 'lock': 'true' if p['exclusive'] else 'false', 'work': work, 'name': 'MS-DOS', 'mem': min(max((kb + 1023) // 1024 + 1, 2), 63) if kb else 32,
                                 'xms': 'false' if p['xms'] == 'none' else 'true', 'ems': 'false' if p['ems'] == 'none' else 'true',
                                 'hma': 'true' if p['hma'] and p['xms'] != 'none' else 'false', 'country': country(), 'mute': 'true' if silent else 'false'})
             f.write('@echo off\n' + ''.join(x + ' >nul\n' for x in mounts) + 'mixer master 60:60 /noshow >nul\nconfig -securemode >nul\nZ:\\VDM.COM\nexit\n')
@@ -507,7 +566,7 @@ def run_dos(how, prog, args, p, folder, own):
         title = re.sub(r'[\x00-\x1f\x7f]', ' ', os.environ.get('DOS_TITLE') or '%s - %s' % (os.environ.get('MENT2K_CMD_TITLE') or 'Command Prompt', name))
         put = {'root': work + '/', 'dir': cshort, 'drive': cletter, 'prog': '%s:%s\\%s' % (letter, at.rstrip('\\'), short(os.path.dirname(prog), name)),
                'tail': rest, 'env': env, 'title': title, 'scale': scale(), 'icon': VDM + '/msdos.%d' % scale(), 'result': work + '/result',
-               'home': os.path.expanduser('~'), 'idle': p['idle'], 'warn': int(p['warn']), 'full': int(p['full']), 'lines': p['lines'], 'conv': p['conventional'] if p['conventional'] != 'auto' else 0,
+               'home': os.path.expanduser('~'), 'idle': p['idle'], 'warn': int(p['warn']), 'full': int(p['full']), 'lines': p['lines'], 'xms': xms, 'ems': ems, 'conv': p['conventional'] if p['conventional'] != 'auto' else 0,
                'altenter': int(p['altenter']), 'suspend': int(p['suspend']), 'fast': int(p['paste']), 'display': os.environ.get('DISPLAY', ''),
                'asker': HERE + '/dosend', 'codepage': 'CP' + country().split(',')[1], **files}
         if tty is not None:
@@ -533,9 +592,10 @@ def run_dos(how, prog, args, p, folder, own):
                                stdin=subprocess.DEVNULL, stdout=log, stderr=log, preexec_fn=lambda: LIBC.prctl(38, 1, 0, 0, 0), pass_fds=() if tty is None else (tty,))
         while True:
             try:
-                job.wait(0.05 if outs else None)
+                job.wait(0.05 if outs else 1 if ports.files else None)
             except subprocess.TimeoutExpired:
                 pass
+            ports.look()
             for f, fd in outs:
                 if not pump(f, fd):                                                 # nobody reads any more (| more, Q)
                     job.kill()
@@ -549,6 +609,7 @@ def run_dos(how, prog, args, p, folder, own):
         except (OSError, ValueError):
             state, rc, why = 0, 0, ''
         if state == 4:
+            STOPPED.extend([1] if rc >> 8 == 1 and how == 'cmd' and not own else [])
             return rc & 255
         if state == 5:
             text = ERRORS.get(rc, 'Cannot execute %s' % name)
@@ -559,6 +620,11 @@ def run_dos(how, prog, args, p, folder, own):
             else:
                 box(TITLE, '%s\n%s' % (w.winpath(prog), text))
             return 1
+        if tty is not None:                                                         # it could not give the console back itself
+            try:
+                os.write(tty, b'\x1b[0m\x1b[?1049l\x1b[?1002l\x1b[?1006l\x1b[?25h')
+            except OSError:
+                pass
         if job.returncode in (1, -1, -9, -15) and state == 0 and not why:           # the window was closed, or Task Manager ended it
             return 1
         try:
@@ -566,14 +632,14 @@ def run_dos(how, prog, args, p, folder, own):
                 f.write('dosrun: %s: state %d, end %s, %s\n' % (name, state, job.returncode, why))
         except OSError:
             pass
-        if tty is not None:
-            os.write(tty, b'\x1b[0m\x1b[?1049l\x1b[?1002l\x1b[?1006l\x1b[?25h')
         box(TITLE, '%s\n%s' % (w.winpath(prog), CRASHED))
         return 1
     finally:
         if job and job.poll() is None:
             job.kill()
             job.wait()
+        if ports and job:
+            ports.look(True)
         if tty is not None and old:
             try:
                 termios.tcsetattr(tty, termios.TCSADRAIN, old)
@@ -685,6 +751,10 @@ if __name__ == '__main__':
     if len(sys.argv) > 2 and sys.argv[1] == 'kind':
         print(kind(sys.argv[2]))
     elif len(sys.argv) > 3 and sys.argv[1] == 'run':
-        sys.exit(run(sys.argv[2], os.path.realpath(sys.argv[3]), sys.argv[4:]))
+        code = run(sys.argv[2], os.path.realpath(sys.argv[3]), sys.argv[4:])
+        if STOPPED:                                                                 # Ctrl+C ended it: a batch file asks whether to go on
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
+            os.killpg(0, signal.SIGINT)                                             # as the console does it when no program reads the keys
+        sys.exit(code)
     else:
         sys.exit(__doc__)

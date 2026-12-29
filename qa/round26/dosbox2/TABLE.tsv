@@ -1,0 +1,22 @@
+# function	state	proof
+Text follows the command directly (debug, then edlin)	works	pty: 25 and 40 rows with 0-60 lines before; real window default, scrolled up, maximized, shrunk to 12 rows at 1x, default at 2x; pictures looked at
+Window smaller than 25 lines grows to 25	works	real window, 1x
+Open With for an MS-DOS program	works	EDIT on a file with a long name, from the submenu and by ment2k-wine; the dialog's Other box adds it and passes the right command (log); its OK not repeated after the fix. The dialog's list does not keep the program, the submenu does
+Run minimized	works	text and graphics programs, taskbar button
+EMS and XMS sizes of the Memory page	works	MEM.EXE with 6 .pif files, own allocation test
+Always suspend	works	processor use falls to 2 %, graphics and text
+Exclusive mode	partial	graphics: pointer is confined after a click, Alt+Tab frees it; text programs: nothing to confine
+Fast pasting	works	450 characters: 3.9 s on, 30.4 s off, same text; sent through a pty, not by the Paste command
+Alt+Enter switched off	works	key reaches the program, window stays
+Damaged .EXE	works	box "is not a valid Win32 application." by double click (2x)
+EDIT: mouse, menus, F1/F3/F7, Find, Help	works	1x; File menu also at 2x
+EDIT: Save As into a folder with a long name	works	file found in the folder
+Printing (LPT1, PRN)	works	test printer received the text; without a printer error 2 and no file; plain text only
+Printing to a serial port by MODE LPT1=COMn	untested	no serial device
+Ctrl+C, also in batch files and in an own window	works	pty 7 of 7, window
+End Task on a program	works	End Now closes it, console is restored
+Redirection, pipes, sound, hostile file names	works	repeated with this version
+Idle sensitivity, reserved shortcut keys, screen saver, Protected, DPMI	greyed	unchanged, nothing behind them
+Start menu shows no emulator	works	Programs and Accessories looked at; also with a menu file naming it as the games installer writes; it did not appear
+Add/Remove Programs shows no emulator	works	window looked at
+SYSEDIT (16-bit)	partial	starts at 2x; says it cannot open C:\CONFIG.SYS (no such file on the disk); its window stays empty after OK, cause not examined

@@ -605,6 +605,17 @@ static int bios_keys(void)                      /* keys that wait for the progra
     return ((t - h + 32) & 31) / 2;
 }
 static int pace(void) { return getn("fast") ? 4 : 30; }     /* "Fast pasting" */
+static void to_buffer(int code)                 /* a key code straight into the keyboard buffer of the BIOS */
+{
+    uint16_t tail = *(volatile uint16_t *)(mem + 0x41c), next = tail + 2;
+    if (next >= 0x3e)
+        next = 0x1e;
+    if (next != *(volatile uint16_t *)(mem + 0x41a)) {
+        *(volatile uint16_t *)(mem + 0x400 + tail) = code;
+        __sync_synchronize();
+        *(volatile uint16_t *)(mem + 0x41c) = next;
+    }
+}
 static void send_keys(void)                     /* one after the other, never more than the machine can keep */
 {
     static long long last;
@@ -633,14 +644,8 @@ static void send_keys(void)                     /* one after the other, never mo
     }
     if (!k.scan) {
         int g = guest_char(k.ch);
-        uint16_t tail = *(volatile uint16_t *)(mem + 0x41c), next = tail + 2;
-        if (next >= 0x3e)
-            next = 0x1e;
-        if (g && next != *(volatile uint16_t *)(mem + 0x41a)) {
-            *(volatile uint16_t *)(mem + 0x400 + tail) = g;
-            __sync_synchronize();
-            *(volatile uint16_t *)(mem + 0x41c) = next;
-        }
+        if (g)
+            to_buffer(g);
         wake();
         return;
     }
@@ -648,6 +653,8 @@ static void send_keys(void)                     /* one after the other, never mo
     if (k.mods & ALT && !alt_on) push_key(SDL_SCANCODE_LALT, 1);
     if (k.mods & CTRL) push_key(SDL_SCANCODE_LCTRL, 1);
     push_key(k.scan, 1);
+    if (k.scan == SDL_SCANCODE_RETURN && k.mods & ALT && !(k.mods & CTRL))
+        to_buffer(0x1c00);                      /* the BIOS of the emulator has no code for it */
     held = k.scan;
     hmods = k.mods;
 }
@@ -1323,6 +1330,7 @@ static void open_window(void)
         return;
     if (!open_x())
         return;
+    int iconic = 0;
     win_w = src_w * factor(src_w, src_h), win_h = src_h * factor(src_w, src_h);
     find_console();
     if (console) {
@@ -1337,6 +1345,10 @@ static void open_window(void)
             if (at_y + win_h > sh - 60 * scale) at_y = sh - 60 * scale - win_h;
             if (at_x < 0) at_x = 0;
             if (at_y < 24 * scale) at_y = 24 * scale;
+        } else {                                /* started or made minimized: so is the picture */
+            iconic = 1;
+            at_x = (DisplayWidth(X, DefaultScreen(X)) - win_w) / 2;
+            at_y = (DisplayHeight(X, DefaultScreen(X)) - 60 * scale - win_h) / 2;
         }
     }
     XSetWindowAttributes a = {.background_pixel = BlackPixel(X, DefaultScreen(X)), .bit_gravity = NorthWestGravity,
@@ -1349,7 +1361,7 @@ static void open_window(void)
     Xutf8SetWMProperties(X, W, t, t, NULL, 0, NULL, NULL, NULL);
     XClassHint ch = {(char *)"ntvdm.exe", (char *)"ntvdm.exe"};
     XSetClassHint(X, W, &ch);
-    XWMHints hi = {.flags = InputHint | StateHint, .input = True, .initial_state = NormalState};
+    XWMHints hi = {.flags = InputHint | StateHint, .input = True, .initial_state = iconic ? IconicState : NormalState};
     XSetWMHints(X, W, &hi);
     long pid = getpid();
     XChangeProperty(X, W, XInternAtom(X, "_NET_WM_PID", False), XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&pid, 1);
@@ -1369,7 +1381,10 @@ static void open_window(void)
         XChangeProperty(X, W, a_state, XA_ATOM, 32, PropModeReplace, (unsigned char *)&a_full, 1);
     fix_size(win_w, win_h);
     hidden = -1;
-    XMapRaised(X, W);
+    if (iconic)
+        XMapWindow(X, W);
+    else
+        XMapRaised(X, W);
     place();
     drawn = 0;
     if (console && getn("ownconsole"))          /* the console window was opened for this program only: the picture takes its place */
@@ -1796,7 +1811,7 @@ static void *watch(void *u)
             if (!marked && *get("mark")) {              /* for ment2k-console: Alt, Esc and the mouse are the program's; X asks first */
                 int f = open(get("mark"), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
                 if (f >= 0) {
-                    dprintf(f, "%d %d\n", getpid(), getn("warn") ? 1 : 0);
+                    dprintf(f, "%d %d %d\n", getpid(), getn("warn") ? 1 : 0, getn("altenter") ? 1 : 0);
                     close(f);
                 }
                 marked = 1;
