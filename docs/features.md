@@ -31,7 +31,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | [Explorer, network and sharing](#shellnet) | 136 | 7 | 8 | 4 | 6 | 3 |
 | [Programs and accessories](#programs) | 317 | 20 | 8 | 1 | 3 | 3 |
 | [Command Prompt](#cmdline) | 120 | 9 | 0 | 0 | 0 | 1 |
-| **All** | **940** | **68** | **30** | **9** | **16** | **11** |
+| **All** | **957** | **70** | **31** | **10** | **16** | **11** |
 
 <a id="controlpanel"></a>
 
