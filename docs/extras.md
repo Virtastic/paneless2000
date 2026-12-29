@@ -14,7 +14,7 @@ The laptop saves everything that is open to the disk and turns itself off. **Not
 2. Save your work and close your programs. Choose **Start > Shut Down > Hibernate**.
 3. Press the power button. You see "Resuming Windows..." and then **Computer Locked**.
 
-If it starts normally instead, or something does not work after waking, untick the box. Hibernating asks for no password; waking up does. While a second user is logged on, Windows uses standby instead, and a lid that is set to Hibernate only locks. **Leave it off in a virtual machine:** with some virtual USB controllers it stops at "Hibernating..." and never turns off. Then only a restart helps, and unsaved work is lost. If a real laptop ever stops there, hold the power button for 10 seconds; the disk is not harmed. If the battery is taken out or runs empty while the laptop is waking up, what was open is lost, but the disk is not harmed.
+If it starts normally instead, or something does not work after waking, untick the box. Hibernating asks for no password; waking up does. While a second user is logged on, Windows uses standby instead, also when you close a lid that is set to Hibernate. **In a virtual machine** with some virtual USB controllers Windows says that it cannot hibernate and stays on. If a real laptop ever stops there, hold the power button for 10 seconds; the disk is not harmed. If the battery is taken out or runs empty while the laptop is waking up, what was open is lost, but the disk is not harmed.
 
 <a id="efs"></a>
 

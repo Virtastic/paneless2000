@@ -217,7 +217,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Service pack in Installation History |  |  | yes |
 | Service pack notice of Automatic Updates |  |  | yes |
 | Service pack name in winver, System Properties |  |  | yes |
-| Windows Update while the project is private |  |  | yes |
+| Windows Update when no service pack can be reached |  |  | yes |
 | control desk.cpl,,3 and rundll32 ... .cpl,applet,page (Start > Run, Command Prompt, rundll32) |  |  | yes |
 
 </details>

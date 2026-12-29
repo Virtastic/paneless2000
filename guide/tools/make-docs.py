@@ -61,7 +61,7 @@ def md(blocks, level=2):
     return "\n\n".join(out)
 
 # the file on the Releases page has another name than the owner's own copy, comes in two parts and has one list of checksums
-FILES = [("`%s.sha256` (its checksum)" % C.ISO, "`SHA256SUMS` (the checksums)"), ("`%s` (about 2.8 GB)" % C.ISO, "`paneless2000-amd64.iso` (about 2.8 GB), [joined from its two parts](../README.md#download)"),
+FILES = [("`%s.sha256` (its checksum)" % C.ISO, "`SHA256SUMS` (the checksums)"), ("`%s` (about 2.9 GB)" % C.ISO, "`paneless2000-amd64.iso` (about 2.9 GB), [joined from its two parts](../README.md#download)"),
          ("sha256sum -c %s.sha256" % C.ISO, "sha256sum -c --ignore-missing SHA256SUMS"), ("shasum -a 256 -c %s.sha256" % C.ISO, "shasum -a 256 -c --ignore-missing SHA256SUMS"),
          ("Get-Content .\\%s.sha256" % C.ISO, "Get-Content .\\SHA256SUMS"), (C.ISO, "paneless2000-amd64.iso"), ("~/Downloads/xubuntu-iso", "~/Downloads")]
 def names(t):

@@ -8,4 +8,4 @@ Service pack listed in Windows Update	works	window scanned a test server: Critic
 +controlpanel: Service pack in Installation History	works	Successful with time and source; canceled one not listed
 +controlpanel: Service pack notice of Automatic Updates	works	counted 1 when offered, 0 when turned off or private; asked once for two calls
 +controlpanel: Service pack name in winver, System Properties	works	Service Pack 5 at release 21, seen on the screen
-+controlpanel: Windows Update while the project is private	works	real address answered 404: no critical updates available, no message
++controlpanel: Windows Update when no service pack can be reached	works	real address answered 404: no critical updates available, no message

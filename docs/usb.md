@@ -9,7 +9,7 @@
 
 You need two files, kept in the same folder:
 
-- `paneless2000-amd64.iso` (about 2.8 GB), [joined from its two parts](../README.md#download)
+- `paneless2000-amd64.iso` (about 2.9 GB), [joined from its two parts](../README.md#download)
 - `SHA256SUMS` (the checksums)
 
 <a id="verify"></a>

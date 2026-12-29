@@ -7,7 +7,7 @@ Every update contains all earlier ones.
 Releases marked "not published" passed the same tests, but are not on the [Releases page](https://github.com/Virtastic/paneless2000/releases).
 All tests ran in virtual machines.
 
-## Release 22 (not finished)
+## Release 22 (28 December 2026, not published): Windows 2000 Service Pack 6
 
 - **Hibernate** in a virtual machine: where the virtual USB controller would stop the computer at "Hibernating..." for good, Windows now says that it cannot hibernate and stays on.
 - **Active Desktop** (Display > Web, off by default): web pages and pictures on the desktop, a page as wallpaper, updates by a schedule. A page is a picture with working links; nothing runs behind the icons.

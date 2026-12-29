@@ -469,11 +469,11 @@ def icons(t):
 
 @step("pointer", "The pointer has the size of the desktop's scale")
 def pointer(t):
-    """The arrow is 12x21 pixels, 24x42 at 2x: over the desktop (the window manager's) and over the taskbar (GTK's).
+    """The arrow is 12x21 pixels and its shadow (on for new users since release 22) reaches 4 further, all doubled at 2x: over the desktop (the window manager's) and over the taskbar (GTK's).
     Measured in the picture, by comparing the same place with and without it."""
     from PIL import ImageChops
     w, h = t.m.size
-    want = (12 * t.scale, 21 * t.scale)
+    want = (16 * t.scale, 25 * t.scale)
     for where, x, y in (("desktop", int(w * 0.9), int(h * 0.4)), ("taskbar", int(w * 0.62), h - 24 * t.scale)):
         box = (x - 8, y - 8, x + 40 * t.scale, min(h, y + 40 * t.scale))
         t.m.move(x, y); t.rest(1)

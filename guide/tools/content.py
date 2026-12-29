@@ -16,7 +16,7 @@
 #   CHECK(key, title, do, expect, fail, undo)   one hardware check
 
 ISO = "windows-2000-pixelbook-amd64.iso"
-BUILD = "8688fd42"           # first 8 characters of the checksum of the build described here
+BUILD = "211702e8"           # first 8 characters of the checksum of the build described here
 UPDATED = "27 December 2026"
 
 
@@ -173,7 +173,7 @@ section("2", "usb", "USB stick", "Make the USB stick", [
         P("Copy anything you want to keep off it first. Then unplug every other USB disk, so that you cannot pick the wrong one."),
     ]),
     P("You need two files, kept in the same folder:"),
-    UL(["`" + ISO + "` (about 2.8 GB)", "`" + ISO + ".sha256` (its checksum)"]),
+    UL(["`" + ISO + "` (about 2.9 GB)", "`" + ISO + ".sha256` (its checksum)"]),
 
     H3("First, check the download", "verify"),
     P("This proves that the file is complete and undamaged. Do it on the computer that will write the stick."),

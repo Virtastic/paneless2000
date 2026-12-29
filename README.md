@@ -142,38 +142,37 @@ tuning. These parts switch on only on that machine, so the same ISO runs on othe
 ## Download
 
 **The ISO is 2.8 GB.** GitHub takes files up to 2 GB only, so it comes in two parts. One line gets the newest version, joins the parts and checks
-the result. You need the [GitHub command line](https://cli.github.com), signed in once with `gh auth login`, and twice the space of the ISO until the
-parts are joined.
+the result. You need no account, only twice the space of the ISO until the parts are joined.
 
 **Linux**
-
-```bash
-gh release download -R Virtastic/paneless2000 -p '*.iso.part*' -p SHA256SUMS --clobber && cat paneless2000-amd64.iso.part* > paneless2000-amd64.iso && sha256sum -c --ignore-missing SHA256SUMS && rm paneless2000-amd64.iso.part*
-```
-
-**Windows** (PowerShell)
-
-```powershell
-gh release download -R Virtastic/paneless2000 -p '*.iso.part*' -p SHA256SUMS --clobber; cmd /c copy /y /b paneless2000-amd64.iso.part1+paneless2000-amd64.iso.part2 paneless2000-amd64.iso; if ((Get-FileHash paneless2000-amd64.iso).Hash -eq (Get-Content SHA256SUMS -TotalCount 1).Split(' ')[0]) {del paneless2000-amd64.iso.part*; 'OK'} else {'DAMAGED: download it again'}
-```
-
-`OK` at the end means that `paneless2000-amd64.iso` is complete and undamaged.
-
-<details>
-<summary><b>Without the GitHub command line</b></summary>
-
-These work for everybody as soon as the repository is public. While it is private, GitHub answers "404".
-
-Linux:
 
 ```bash
 curl -fL --remote-name-all "https://github.com/Virtastic/paneless2000/releases/latest/download/{paneless2000-amd64.iso.part1,paneless2000-amd64.iso.part2,SHA256SUMS}" && cat paneless2000-amd64.iso.part* > paneless2000-amd64.iso && sha256sum -c --ignore-missing SHA256SUMS && rm paneless2000-amd64.iso.part*
 ```
 
-Windows (PowerShell):
+**Windows** (PowerShell)
 
 ```powershell
 curl.exe -fL --remote-name-all "https://github.com/Virtastic/paneless2000/releases/latest/download/{paneless2000-amd64.iso.part1,paneless2000-amd64.iso.part2,SHA256SUMS}"; cmd /c copy /y /b paneless2000-amd64.iso.part1+paneless2000-amd64.iso.part2 paneless2000-amd64.iso; if ((Get-FileHash paneless2000-amd64.iso).Hash -eq (Get-Content SHA256SUMS -TotalCount 1).Split(' ')[0]) {del paneless2000-amd64.iso.part*; 'OK'} else {'DAMAGED: download it again'}
+```
+
+`OK` at the end means that `paneless2000-amd64.iso` is complete and undamaged.
+
+<details>
+<summary><b>With the GitHub command line</b></summary>
+
+The same with [`gh`](https://cli.github.com), signed in once with `gh auth login`.
+
+Linux:
+
+```bash
+gh release download -R Virtastic/paneless2000 -p '*.iso.part*' -p SHA256SUMS --clobber && cat paneless2000-amd64.iso.part* > paneless2000-amd64.iso && sha256sum -c --ignore-missing SHA256SUMS && rm paneless2000-amd64.iso.part*
+```
+
+Windows (PowerShell):
+
+```powershell
+gh release download -R Virtastic/paneless2000 -p '*.iso.part*' -p SHA256SUMS --clobber; cmd /c copy /y /b paneless2000-amd64.iso.part1+paneless2000-amd64.iso.part2 paneless2000-amd64.iso; if ((Get-FileHash paneless2000-amd64.iso).Hash -eq (Get-Content SHA256SUMS -TotalCount 1).Split(' ')[0]) {del paneless2000-amd64.iso.part*; 'OK'} else {'DAMAGED: download it again'}
 ```
 
 </details>
@@ -181,8 +180,7 @@ curl.exe -fL --remote-name-all "https://github.com/Virtastic/paneless2000/releas
 <details>
 <summary><b>By hand, or on a Mac</b></summary>
 
-1. Get both parts and `SHA256SUMS` from the **[Releases page](https://github.com/Virtastic/paneless2000/releases)**. While the repository is private, you have
-   to be signed in to GitHub with an account that has access.
+1. Get both parts and `SHA256SUMS` from the **[Releases page](https://github.com/Virtastic/paneless2000/releases)**.
 2. Join the parts. Linux and macOS: `cat paneless2000-amd64.iso.part1 paneless2000-amd64.iso.part2 > paneless2000-amd64.iso`. Windows (Command Prompt):
    `copy /b paneless2000-amd64.iso.part1 + paneless2000-amd64.iso.part2 paneless2000-amd64.iso`
 3. Check the result: the number has to be the same as in the first line of `SHA256SUMS`.
@@ -218,7 +216,7 @@ To read it without internet, download [`guide/GUIDE.html`](guide/GUIDE.html) and
 
 An installed machine does not have to be set up again. Each release has a file `Windows2000-Update-N.deb`:
 
-1. Download the newest one. It contains everything from the earlier updates.
+1. Download the newest one from the **[Releases page](https://github.com/Virtastic/paneless2000/releases/latest)**. It contains everything from the earlier updates.
 2. Double-click it and follow the wizard. It asks for your password and restarts at the end.
 3. It can be taken off again in Add/Remove Programs.
 
@@ -258,15 +256,13 @@ The parts of the project, the rules, the tests and how a release is made: **[Dev
 
 | | |
 |---|---|
-| Questions, ideas, screenshots | **[Virtastic on Discord](https://discord.gg/PzFfDkbSue)** |
+| Questions, ideas, screenshots | **[Virtastic on Discord](https://discord.gg/PzFfDkbSue)**. Everybody is welcome |
 | Faults | [Issues](https://github.com/Virtastic/paneless2000/issues). Say which release you use, what you did and what you saw |
 | Security holes | [Report them privately](.github/SECURITY.md), never in an issue |
 | Taking part | [Contributing](.github/CONTRIBUTING.md) |
 | Everything else from Virtastic | **[virtastic.app](https://virtastic.app)** |
 | News and videos | [YouTube](https://www.youtube.com/@Virtastic-Apps) · [Reddit](https://www.reddit.com/r/virtastic) |
 | Support the work | [Patreon](https://www.patreon.com/virtastic) · [Ko-fi](https://ko-fi.com/virtastic) |
-
-The Discord server is public. While this repository is private, do not post the ISO, update files or links to them there.
 
 ## Not affiliated with Microsoft
 

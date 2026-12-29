@@ -12,16 +12,16 @@
 - **Some programs are look-alikes or restyled.** Internet Explorer is Firefox and Outlook Express is Thunderbird. Explorer, WordPad and many tools were rebuilt to match the originals.
 - **Setup's advanced pages look modern.** The normal pages match Windows 2000; disk encryption and own partitions use Ubuntu's installer.
 - **Wi-Fi:** the windows for wireless networks follow those of Windows 2000 Service Pack 4. The list of networks to choose from and the Bluetooth windows are our own design, made from Windows 2000 parts: the original had none.
-- **Some items are only for show.** Directory Services Restore Mode in the F8 menu starts normally, and Active Desktop web content is not available. `chkdsk` only reads.
+- **Some items are only for show.** Directory Services Restore Mode in the F8 menu starts normally. `chkdsk` only reads.
 - **Linux programs you install later** appear in the Start menu too.
 
 <a id="faults"></a>
 
-## Known faults in build 8688fd42
+## Known faults in build 211702e8
 
-- **Office:** the menus inside an opened chart are LibreOffice's own, and the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. In Tools > Options, a grey setting is one that LibreOffice does not have.
+- **Office:** the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. A grey setting or command is one that LibreOffice does not have. A few windows are still LibreOffice's: Compare and Merge Documents, comments, and Accept or Reject Changes in Excel. Help > What's This? is grey.
 - **Outlook Express:** invitations to meetings are shown, but have no Accept and Decline buttons.
-- **Colour schemes:** all of Windows 2000's schemes are there and can be changed. Internet Explorer and Outlook Express follow after you start them again. In High Contrast Black, black strokes in Word's and Excel's button pictures cannot be seen.
+- **Colour schemes:** all of Windows 2000's schemes are there and can be changed. Internet Explorer, Outlook Express, Word, Excel and PowerPoint follow after you start them again.
 - **Sharing folders:** checked between test computers only, not with a real Windows PC. Nothing is shared until you share something.
 - **Log off and shut down:** Notepad and similar programs ask before unsaved text is lost. Not every program does, so save your work first.
 - **Try-out from the stick:** the first Windows program or `.bat` file needs about 1.3 GB of memory. Install first if you want to use those.
