@@ -38,7 +38,7 @@ um() {
 }
 cleanup() {
   set +e
-  for p in run dev/pts dev sys proc; do mountpoint -q "$ROOT/$p" && umount -l "$ROOT/$p"; done
+  for p in run dev/pts dev/shm dev sys proc; do mountpoint -q "$ROOT/$p" && umount -l "$ROOT/$p"; done
   mountpoint -q "$ROOT" && um "$ROOT"
   for p in a b std min; do mountpoint -q "$WORK/cmp/$p" && um "$WORK/cmp/$p"; done
   for p in std min iso; do mountpoint -q "$M/$p" && um "$M/$p"; done
@@ -88,6 +88,10 @@ mount -t overlay overlay \
 mount -t proc proc "$ROOT/proc"
 mount -t sysfs sysfs "$ROOT/sys"
 mount --bind /dev "$ROOT/dev"
+# read-only: device files still work, but a package that sets their owners (systemd's tmpfiles, with the image's group numbers) cannot
+# reach those of the computer that builds. It took /dev/kvm away from it once (2026-12-29).
+mount -o remount,bind,ro "$ROOT/dev"
+mount -t tmpfs tmpfs "$ROOT/dev/shm"
 mount --bind /dev/pts "$ROOT/dev/pts"
 mount -t tmpfs tmpfs "$ROOT/run"          # /run never lands in the layer
 mkdir -p "$ROOT/run/systemd/resolve"
@@ -195,7 +199,7 @@ printf '[Daemon]\nTheme=ment2k\nDeviceScale=1\n' > "$IRD/etc/plymouth/plymouthd.
 cat "$M/iso/casper/initrd" "$OUT/initrd-extra.cpio" > "$OUT/initrd"
 
 rm -rf "$STAGE"
-for p in run dev/pts dev sys proc; do umount -l "$ROOT/$p"; done
+for p in run dev/pts dev/shm dev sys proc; do umount -l "$ROOT/$p"; done
 um "$ROOT"
 
 # Things that must never ship in the layer
