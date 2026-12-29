@@ -56,7 +56,7 @@ def _find(roots, p):
         if os.path.lexists(r + p): return r + p
 
 
-def repack(pk, roots, outdir, divert, lenient=False, version=None, plain=False):
+def repack(pk, roots, outdir, divert, lenient=False, version=None, plain=False, folders={}):
     """Make the .deb of an installed package from its files. None if a file is not the package's own any more (lenient: such a file is left out;
     it stays on the disk as it is). divert: {path: where the package's own copy lies}."""
     canon = lambda p: re.sub(r'^/(bin|sbin|lib|lib64)/', r'/usr/\1/', p)
@@ -90,6 +90,7 @@ def repack(pk, roots, outdir, divert, lenient=False, version=None, plain=False):
             real = _find(roots, divert.get(canon(p), p))
             if not real:
                 if p in conf: continue                                             # a settings file that the image leaves out on purpose
+                if p in folders: i = tarfile.TarInfo('.' + p); i.type, i.mode, i.mtime = tarfile.DIRTYPE, folders[p], 0; t.addfile(i); continue
                 if p[1:] not in md5 and p in others(): continue                    # a folder of other packages too, in a layer that is not unpacked here
                 if lenient or p.startswith(('/usr/share/doc/', '/usr/share/man/', '/usr/share/locale/', '/usr/share/info/')): continue
                 return None

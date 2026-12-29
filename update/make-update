@@ -119,6 +119,20 @@ class Image:
             open(d + '/done2', 'w').close()
         return d
 
+    def folders(self, d):
+        """{folder: mode} of the layers below: a package's empty folder (/etc/credstore) lies there only, and nothing else tells what it is."""
+        f = d + '/folders.json'
+        if not os.path.exists(f) and self.work:
+            r = {}
+            for n in LOWER:
+                out = subprocess.run(['unsquashfs', '-lln', '-no-progress', self.layer(n)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True).stdout.decode(errors='surrogateescape')
+                for line in out.splitlines():
+                    m = LINE.match(line)
+                    if m and m[1][0] == 'd': r[m[4] or '/'] = mode_of(m[1])
+                os.unlink(self.layer(n))
+            with open(f, 'w') as h: json.dump(r, h)
+        return json.load(open(f)) if os.path.exists(f) else {}
+
 
 def read_release(img, number, low):
     """The list of everything of ours in an image: what releases/N.json.xz holds."""
@@ -260,7 +274,7 @@ def main():
         f = find_deb(pk, n[0], n[1], md5s, dirs)
         how = 'project'
         if not f:
-            f = debfile.repack(pk, [img.tree, low], o.work + '/repack', dict(new['divert']), plain=True); how = 'packed again from the image'
+            f = debfile.repack(pk, [img.tree, low], o.work + '/repack', dict(new['divert']), plain=True, folders=img.folders(low)); how = 'packed again from the image'
             if not f: die('%s %s: no .deb in the project and it cannot be packed from the image (a file was replaced). Give its folder with --debs' % (pk, n[0]))
         say('  package %s %s (%s), %d kB' % (pk, n[0], how, os.path.getsize(f) // 1024))
         h = sha(f); blobs[h] = f; debs.append({'package': pk, 'version': n[0], 'arch': n[1], 'auto': n[2], 'sum': n[3], 's': h, 'n': os.path.getsize(f), 'old': was})
