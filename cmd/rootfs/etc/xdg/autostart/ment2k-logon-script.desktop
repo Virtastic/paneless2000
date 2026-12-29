@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Logon Script
+Comment=Runs the logon script of a local user
+Exec=/usr/local/lib/ment2k/cmd/logonscript
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

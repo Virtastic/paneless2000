@@ -631,6 +631,13 @@ def write_file(path, pieces, tick=lambda n: None):
     """All of the new text or the old file: beside it first, then in its place. In place only where that cannot be done
     (a hard link, someone else's file, a folder that takes no new files), and then only when the disk has the room."""
     real = os.path.realpath(path)
+    sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    import etcfiles
+    sys.path.pop()
+    if etcfiles.name(real) and not (os.access(real, os.W_OK) if os.path.exists(real) else os.access(os.path.dirname(real), os.W_OK)):
+        if not etcfiles.save(real, b"".join(pieces())):         # hosts and its neighbours: an administrator's password saves them
+            raise OSError(errno.EACCES, "")
+        return
     old = None
     try:
         old = os.stat(real)

@@ -11,6 +11,7 @@ time). One request as JSON on standard input, so that no password is ever on a c
   {"do": "workgroup", "name"}
   {"do": "security", "key", "value"}   Local Security Policy: "sign-client" or "sign-server" with true (every message must be signed) or
                                   false (as shipped: signed when the other side asks for it), "idle" with 0 to 99999 minutes; "later": true: smb.conf only, the service starts afterwards
+                                  "comment" with the server comment (at most 48 characters), "hidden" with true (this computer does not announce its shares)
   {"do": "account", "password"}   the account that asks may connect from other computers. Samba keeps passwords in a form of its
                                   own, so it needs the logon password once; a wrong one is refused
   {"do": "close", "pid"}          disconnect one session
@@ -364,11 +365,15 @@ def do(d, act, r):
             line = '   %s = mandatory' % SIGN[key] if v else None
         elif key == 'idle' and type(v) is int and 0 <= v <= 99999:
             line = '   deadtime = %d' % v
+        elif key == 'comment' and len(clean(v, 'comment', 48)) < 49 and '%' not in v:
+            line = '   server string = ' + v
+        elif key == 'hidden' and type(v) is bool:
+            line = '   multicast dns register = no' if v else None
         else:
             die('Invalid request.', 2)
         with open(CONF) as f:
             head, mark_, rest = f.read().partition(MARK)
-        head = re.sub(r'(?m)^[ \t]*%s[ \t]*=.*\n' % SIGN.get(key, 'deadtime'), '', head)
+        head = re.sub(r'(?m)^[ \t]*%s[ \t]*=.*\n' % dict(SIGN, comment='server string', hidden='multicast dns register').get(key, 'deadtime'), '', head)
         if line:
             head, n = re.subn(r'(?m)^\[global\][ \t]*\n', lambda m: m.group(0) + line + '\n', head, count=1)
             if n != 1:

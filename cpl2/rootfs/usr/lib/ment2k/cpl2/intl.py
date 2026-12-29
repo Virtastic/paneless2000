@@ -1,14 +1,15 @@
 """Regional Options (intl.cpl): General, Numbers, Currency, Time, Date, Input Locales.
 Functional: General (per-user formats locale via AccountsService SetFormatsLocale + environment.d;
 system language via localectl/polkit) and Input Locales (the list with Windows 2000's names in inputs.py; its keyboards in xfconf
-keyboard-layout: XkbLayout, XkbVariant; the input methods and the key sequences work in the tray: langicon.py, ime.py). Numbers, Time and Date: what our own programs write (ment2k_region), at once as in Windows, and the
-taskbar clock. Greyed there and on Currency: values that no program here reads; they show the locale's own."""
+keyboard-layout: XkbLayout, XkbVariant; the input methods and the key sequences work in the tray: langicon.py, ime.py). Numbers, Currency, Time and Date: what our own programs write (ment2k_region), at once as in Windows, the
+taskbar clock, Windows programs and Office (formats.py)."""
 import os
 import re
 import subprocess
 import sys
 import time
 
+import formats
 import ment2k_region as region
 from cplbase import Gtk, Sheet, DRY, fill, act, xset, xfq, run, read, message, log, pick_tab
 from gi.repository import PangoCairo
@@ -152,14 +153,6 @@ def taskbar_clock():
             xset('xfce4-panel', m.group(1) + '/tooltip-format', 'string', region.strftime_of(r['ldate']))
 
 
-def currency(loc):
-    """The system's own sign for the locale's money: newer than the CD's (the euro)."""
-    try:
-        return subprocess.run(['locale', 'currency_symbol'], capture_output=True, text=True, timeout=5, env=dict(os.environ, LC_ALL=loc)).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        return ''
-
-
 POSITIVE = ('$1', '1$', '$ 1', '1 $')                                       # LOCALE_ICURRENCY, LOCALE_INEGCURR, LOCALE_INEGNUMBER
 NEGATIVE = ('($1)', '-$1', '$-1', '$1-', '(1$)', '-1$', '1-$', '1$-', '-1 $', '-$ 1', '1 $-', '$ 1-', '$ -1', '1- $', '($ 1)', '(1 $)')
 MINUS = ('(1)', '-1', '- 1', '1-', '1 -')
@@ -247,16 +240,18 @@ class RegionalOptions(Sheet):
         t.hide(1009)
         for cid in (1100, 1101, 1105, 1108, 1011, 1012, 1009, 1010):
             d.hide(cid)
-        for page, cids in ((n, (1072, 1076, 1078, 1080, 1079, 1081)), (m, (1071, 1077, 1078, 1070, 1072, 1073, 1074)), (d, (1102,))):
-            for cid in cids:                                            # nothing reads these
-                page.sensitive(cid, False)
+        d.sensitive(1102, False)                                        # the first year follows the last
         # key: (page, control, the field's name in the messages)
         self.fields = {'dec': (n, 1070, 13), 'tho': (n, 1073, 16), 'time': (t, 1090, 25), 'tsep': (t, 1079, 17), 'am': (t, 1091, 18),
-                       'pm': (t, 1092, 19), 'sdate': (d, 1106, 26), 'dsep': (d, 1079, 20), 'ldate': (d, 1107, 27)}
+                       'pm': (t, 1092, 19), 'sdate': (d, 1106, 26), 'dsep': (d, 1079, 20), 'ldate': (d, 1107, 27),
+                       'neg': (n, 1076, 15), 'list': (n, 1079, 14), 'cur': (m, 1071, 21), 'mdec': (m, 1070, 22), 'mtho': (m, 1073, 23)}
+        self.lists = {'digits': (n, 1072), 'negnum': (n, 1078), 'lzero': (n, 1080), 'measure': (n, 1081), 'grp': (n, 1074),
+                      'icur': (m, 1077), 'ineg': (m, 1078), 'cdig': (m, 1072), 'mgrp': (m, 1074)}
         self.filling = True
         for key, (page, cid, _n) in self.fields.items():
             page.w[cid].connect('changed', lambda w, k=key: self.edited(k))
-        n.w[1074].connect('changed', lambda *_: self.edited('grp'))
+        for key, (page, cid) in self.lists.items():
+            page.w[cid].connect('changed', lambda w, k=key: self.edited(k))
         d.updown(1104, 1103, 99, 9999)
         css = Gtk.CssProvider(); css.load_from_data(b'entry { padding-left: 1px; }')      # measured: the years stand 1 px further left than other texts
         for cid in (1102, 1103):
@@ -270,33 +265,37 @@ class RegionalOptions(Sheet):
     def show_formats(self, r):
         """Fill the four pages with the formats R."""
         self.r = r
+        r['cur'] = region.money(r)
         self.filling, self.gone = True, {}
         n, m, t, d = self.num, self.cur, self.tim, self.dat
         for key, more in (('dec', '.,'), ('tho', ',.'), ('time', r['times']), ('tsep', ':'), ('am', [r['am']]), ('pm', [r['pm']]),
-                          ('sdate', r['sdates']), ('dsep', '/-.'), ('ldate', r['ldates'])):
+                          ('sdate', r['sdates']), ('dsep', '/-.'), ('ldate', r['ldates']),
+                          ('neg', '-'), ('list', ',;'), ('cur', [r['cur']]), ('mdec', '.,'), ('mtho', ',.')):
             page, cid, _n = self.fields[key]
             page.combo(cid, list(dict.fromkeys([r[key], *more]) if len(key) < 5 and key != 'time' else dict.fromkeys([*more, r[key]])), r[key])
             page.w[cid].get_child().set_text(r[key])
-        self.groupings()
-        for cid, v in ((1072, r['digits']), (1076, r['neg']), (1080, S('intl', 8 if r['lzero'] == '1' else 7)), (1079, r['list']),
-                       (1078, MINUS[int(r['negnum'])].replace('-', r['neg']).replace('1', '1%s1' % r['dec'])),
-                       (1081, S('intl', 10 if r['measure'] == '1' else 9))):
-            n.combo(cid, [v], v)
-        money = currency(self.fmt()) or r['cur']
-        one = '1%s1' % r['mdec']
-        amount = region.group('123456789', dict(r, grp=r['mgrp'], tho=r['mtho'])) + (r['mdec'] + '0' * int(r['cdig']) if r['cdig'] != '0' else '')
-        pos, neg = POSITIVE[int(r['icur'])], NEGATIVE[int(r['ineg'])]
-        money_in = lambda how, what: how.replace('1', what).replace('$', money)
-        m.text(1004, money_in(pos, amount)); m.text(1005, money_in(neg, amount))
-        for cid, v in ((1071, money), (1077, money_in(pos, one)), (1078, money_in(neg, one)), (1070, r['mdec']), (1072, r['cdig']), (1073, r['mtho']),
-                       (1074, region.group('123456789', dict(r, grp=r['mgrp'], tho=r['mtho'])))):
-            m.combo(cid, [v], v)
+        for page, key in ((n, 'digits'), (m, 'cdig')):
+            page.combo(1072, [(c, c) for c in '0123456789'], r[key])
+        n.combo(1080, [('0', S('intl', 7)), ('1', S('intl', 8))], r['lzero'])
+        n.combo(1081, [('0', S('intl', 9)), ('1', S('intl', 10))], r['measure'])
+        self.examples()
         d.text(1103, r['year2'])
         self.filling = False
         self.samples()
 
-    def groupings(self):
-        self.num.combo(1074, [(g, region.group('123456789', dict(self.r, grp=g))) for g in dict.fromkeys([*GROUPS, self.r['grp']])], self.r['grp'])
+    def examples(self):
+        """The lists that show their choices with the symbols in use"""
+        r, n, m = self.r, self.num, self.cur
+        one, coin = '1%s1' % r['dec'], '1%s1' % r['mdec']
+        n.combo(1074, [(g, region.group('123456789', dict(r, grp=g))) for g in dict.fromkeys([*GROUPS, r['grp']])], r['grp'])
+        m.combo(1074, [(g, region.group('123456789', dict(r, grp=g, tho=r['mtho']))) for g in dict.fromkeys([*GROUPS, r['mgrp']])], r['mgrp'])
+        n.combo(1078, [(str(i), x.replace('-', r['neg']).replace('1', one)) for i, x in enumerate(MINUS)], r['negnum'])
+        m.combo(1077, [(str(i), self.money_in(x, coin)) for i, x in enumerate(POSITIVE)], r['icur'])
+        m.combo(1078, [(str(i), self.money_in(x, coin)) for i, x in enumerate(NEGATIVE)], r['ineg'])
+
+    def money_in(self, how, what):
+        marks = {'1': what, '$': self.r['cur'], '-': self.r['neg']}
+        return ''.join(marks.get(c, c) for c in how)
 
     def edited(self, key):
         """A field changed: the samples follow; a separator also changes the format that holds it, and the other way round."""
@@ -304,8 +303,9 @@ class RegionalOptions(Sheet):
             return
         self.filling = True
         r, old = self.r, dict(self.r)
-        if key == 'grp':
-            r['grp'] = self.num.w[1074].get_active_id() or r['grp']
+        if key in self.lists:
+            page, cid = self.lists[key]
+            r[key] = page.w[cid].get_active_id() or r[key]
         elif key == 'year2':
             r['year2'] = self.dat.w[1103].get_text().strip()
         else:
@@ -325,16 +325,18 @@ class RegionalOptions(Sheet):
                 if hit:
                     r[sep] = hit.group(1)
                     page.w[cid].get_child().set_text(r[sep])
-        if key == 'tho':
-            self.groupings()
+        if key in ('dec', 'tho', 'neg', 'cur', 'mdec', 'mtho'):
+            self.examples()
         self.filling = False
         self.samples()
         self.changed()
 
     def samples(self):
         r, n = self.r, self.num
-        whole = region.group('123456789', r) + r['dec'] + '0' * int(r['digits'])
+        whole = region.group('123456789', r) + (r['dec'] + '0' * int(r['digits']) if r['digits'] != '0' else '')
         n.text(1004, whole); n.text(1005, MINUS[int(r['negnum'])].replace('-', r['neg']).replace('1', whole))
+        amount = region.group('123456789', dict(r, grp=r['mgrp'], tho=r['mtho'])) + (r['mdec'] + '0' * int(r['cdig']) if r['cdig'] != '0' else '')
+        self.cur.text(1004, self.money_in(POSITIVE[int(r['icur'])], amount)); self.cur.text(1005, self.money_in(NEGATIVE[int(r['ineg'])], amount))
         self.tim.text(1004, region.picture(r['time'], None, r))
         self.dat.text(1004, region.picture(r['sdate'], None, r)); self.dat.text(1005, region.picture(r['ldate'], None, r))
         if r['year2'].isdigit():
@@ -343,12 +345,12 @@ class RegionalOptions(Sheet):
     def wrong(self):
         """The first field with something Windows does not take: (page, control, message)"""
         r = self.r
-        for key in ('dec', 'tho', 'tsep', 'am', 'pm', 'dsep'):
+        for key in ('dec', 'tho', 'neg', 'list', 'cur', 'mdec', 'mtho', 'tsep', 'am', 'pm', 'dsep'):
             page, cid, name = self.fields[key]
             v = r[key]
-            if re.search(r'\d', v) or (not v and key in ('dec', 'tsep', 'dsep')) or len(v) > (8 if key in ('am', 'pm') else 3) \
+            if re.search(r'\d', v) or (not v and key in ('dec', 'neg', 'list', 'cur', 'mdec', 'tsep', 'dsep')) or len(v) > (8 if key in ('am', 'pm') else 5 if key in ('neg', 'cur') else 3) \
                     or (key in ('tsep', 'dsep') and re.search(r"[a-zA-Z']", v)):
-                return page, cid, S('intl', 12) % S('intl', name)
+                return page, cid, S('intl', 12) % S('intl', name) if name != 14 else S('intl', 11)      # the original has no name for the list separator
         for key, letters, need, err in (('time', 'Hhmst', 'hH', 5), ('sdate', 'dMy', 'd', 6), ('ldate', 'dMy', 'dMy', 6)):
             page, cid, name = self.fields[key]
             bare = re.sub(r"'(?:[^']|'')*'", ' ', r[key])
@@ -650,6 +652,9 @@ class RegionalOptions(Sheet):
         region.save(self.r)
         if region.get() != before:
             taskbar_clock()
+            formats.wine()
+            if subprocess.run(['pgrep', '-u', str(os.getuid()), '-x', 'soffice.bin'], stdout=subprocess.DEVNULL).returncode:      # else at its next document
+                formats.office()
 
     def save_input(self):                                   # also Keyboard Properties' page
         caps = self.inp.check(1211)

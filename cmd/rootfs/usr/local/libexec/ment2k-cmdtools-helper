@@ -1,0 +1,88 @@
+#!/usr/bin/python3 -I
+"""Root part of the Command Prompt's tools. Run only through pkexec (org.ment2k.cmdtools.*: asks for the password every time):
+
+  sntp    {"servers": ["ntp.example.org", ...]}    net time /setsntp: chrony prefers these; [] = back to the ones it finds by itself
+  etc     {"file": "hosts", "text": "..."}         a file of C:\\WINNT\\system32\\drivers\\etc, saved in Notepad or the editor
+
+The word is on the command line (each has its own question), the request is JSON on standard input."""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
+SNTP = '/etc/chrony/sources.d/ment2k-sntp.sources'
+HOST = re.compile(r'(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.?|[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*')
+# the names in Windows -> the files this system reads.  Nothing else can be written
+ETC = {'hosts': '/etc/hosts', 'networks': '/etc/networks', 'protocol': '/etc/protocols', 'services': '/etc/services', 'lmhosts': '/etc/samba/lmhosts'}
+
+
+def die(msg, code=1):
+    sys.stderr.write(msg + '\n')
+    sys.exit(code)
+
+
+def write(path, data):
+    """After a power failure there is the old file or the new one"""
+    if os.path.islink(path):
+        die('Access is denied.')
+    d = os.path.dirname(path)
+    fd, tmp = tempfile.mkstemp(prefix='.ment2k-', dir=d)
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data)
+            f.flush()
+            os.fchmod(f.fileno(), 0o644)
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except OSError:
+        os.unlink(tmp)
+        raise
+    sync(d)
+
+
+def sync(d):
+    fd = os.open(d, os.O_RDONLY | os.O_DIRECTORY)
+    os.fsync(fd)
+    os.close(fd)
+
+
+def sntp(r):
+    L = r.get('servers')
+    if not isinstance(L, list) or len(L) > 8 or not all(isinstance(x, str) and HOST.fullmatch(x) for x in L):
+        die('Invalid request.', 2)
+    if L:
+        write(SNTP, ('# net time /setsntp\n' + ''.join('server %s iburst prefer\n' % x for x in L)).encode())
+    elif os.path.exists(SNTP):
+        os.unlink(SNTP)
+        sync(os.path.dirname(SNTP))
+    p = subprocess.run(['chronyc', 'reload', 'sources'], stdin=subprocess.DEVNULL, capture_output=True, text=True, env=ENV)
+    if p.returncode and subprocess.run(['systemctl', 'is-active', '--quiet', 'chrony.service'], env=ENV).returncode == 0:
+        die((p.stdout + p.stderr).strip()[-200:])
+
+
+def etc(r):
+    n, t = r.get('file'), r.get('text')
+    if n not in ETC or not isinstance(t, str) or len(t) > 4 << 20 or '\0' in t:
+        die('Invalid request.', 2)
+    write(ETC[n], t.replace('\r\n', '\n').replace('\r', '\n').encode('utf-8', 'surrogateescape'))
+    there = '/usr/bin/drivers/etc/' + n                  # lmhosts is not there before somebody writes one
+    if not os.path.lexists(there) and os.path.isdir(os.path.dirname(there)):
+        os.symlink(ETC[n], there)
+
+
+if __name__ == '__main__':
+    do = {'sntp': sntp, 'etc': etc}.get(' '.join(sys.argv[1:]))
+    if os.geteuid() or not do:
+        die(__doc__, 2)
+    try:
+        req = json.loads(sys.stdin.read(32 << 20))
+        if not isinstance(req, dict):
+            raise ValueError
+        do(req)
+    except (ValueError, UnicodeError):
+        die('Invalid request.', 2)
+    except OSError as e:
+        die(e.strerror or str(e))

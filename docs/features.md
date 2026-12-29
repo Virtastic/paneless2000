@@ -29,9 +29,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | [Control Panel](#controlpanel) | 154 | 15 | 4 | 3 | 1 | 0 |
 | [Administrative Tools](#consoles) | 177 | 13 | 10 | 0 | 6 | 4 |
 | [Explorer, network and sharing](#shellnet) | 130 | 7 | 9 | 4 | 6 | 3 |
-| [Programs and accessories](#programs) | 307 | 18 | 9 | 1 | 3 | 3 |
-| [Command Prompt](#cmdline) | 112 | 8 | 0 | 0 | 0 | 2 |
-| **All** | **894** | **61** | **32** | **8** | **16** | **12** |
+| [Programs and accessories](#programs) | 308 | 18 | 9 | 1 | 3 | 3 |
+| [Command Prompt](#cmdline) | 117 | 9 | 0 | 0 | 0 | 2 |
+| **All** | **901** | **62** | **32** | **8** | **16** | **12** |
 
 <a id="controlpanel"></a>
 
@@ -125,7 +125,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Hibernate | Control Panel > Power Options > Hibernate | needs swap as large as memory and a resume entry | yes |
 | UPS | Control Panel > Power Options > UPS | none (package nut) | yes |
 | Printers folder, Add Printer | Control Panel > Printers | CUPS | yes |
-| Your locale | Control Panel > Regional Options > General | LC\_\* variables, taskbar clock | yes |
+| Your locale | Control Panel > Regional Options > General | LC\_\* variables, taskbar clock | partly |
 | Changing single formats (Numbers, Currency, Time, Date) | Control Panel > Regional Options > | the locale's own formats, shown only | yes |
 | Input Locales | Control Panel > Regional Options > Input Locales | X keyboard layouts | yes |
 | Scanners and Cameras: list, Add | Control Panel | SANE | partly |
@@ -186,7 +186,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Audio profiles (HDMI, headset, off), balance per port |  | sounddev.py over PipeWire/WirePlumber | partly |
 | Network connections, Wi-Fi, VPN, proxy | Network and Dial-up Connections; Internet Options > Connections | NetworkManager | yes |
 | Printers | Control Panel > Printers | CUPS | yes |
-| Date and time, internet time | Control Panel > Date/Time | timedatectl | partly |
+| Date and time, internet time | Control Panel > Date/Time | timedatectl | yes |
 | Users and groups | Users and Passwords; Computer Management | accounts | yes |
 | Accessibility: assistive technologies, key help | Accessibility Options; Utility Manager | XKB, Orca | yes |
 | Settings editor | regedit | xfconf | partly |
@@ -620,7 +620,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Programs and accessories
 
 <details>
-<summary><b>341 functions</b></summary>
+<summary><b>342 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -965,6 +965,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Excel: Chart > Add Trendline (Type, Options) |  |  | yes |
 | Excel: Chart > 3-D View |  |  | yes |
 | Excel: X Error Bars page of a scatter or bubble chart |  |  | yes |
+| Outlook Express, daily security update |  |  | yes |
 
 </details>
 
@@ -973,7 +974,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Command Prompt
 
 <details>
-<summary><b>122 functions</b></summary>
+<summary><b>128 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -1052,7 +1053,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | cipher, compact | Command Prompt, console program | texts, "not supported" | partly |
 | chkdsk (read only) | Command Prompt, console program | file system | yes |
 | chkdsk /f | Command Prompt, console program | UDisks through diskops.guard() | yes |
-| chkntfs | Command Prompt, console program | disk state | yes |
+| chkntfs | Command Prompt, console program | disk state | partly |
 | format /fs:fat /fs:fat32 /fs:ntfs /q /v | Command Prompt, console program | UDisks through diskops.guard() | yes |
 | format c:, label c: refused | Command Prompt, console program | diskops.guard() | yes |
 | convert | Command Prompt, console program |  | not possible |
@@ -1099,6 +1100,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Pipes with grep, sed, awk; tar, zip | Command Prompt: findstr, makecab; by name | system tools | yes |
 | Jobs with calendar and conditions (timers) | AT, Scheduled Tasks | timers | partly |
 | Process tree | tlist -t, Task Manager | /proc | yes |
+| net time /setsntp /querysntp |  |  | yes |
+| net config server, workstation |  |  | yes |
+| reg |  |  | yes |
+| start priorities, /min /max /wait |  |  | yes |
+| grpconv and other names of Linux programs |  |  | yes |
+| drivers\etc and PATH |  |  | yes |
 
 </details>
 

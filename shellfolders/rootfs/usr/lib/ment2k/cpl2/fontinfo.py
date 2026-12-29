@@ -6,10 +6,11 @@ font_list()    every font file on the computer
 """
 import ctypes
 import os
-import shutil
 import subprocess
 
 USER_FONTS = os.path.expanduser('~/.local/share/fonts')
+ALL_FONTS = '/usr/local/share/fonts/installed'                        # installed for all users, as in Windows 2000 (ment2k-font-helper)
+HELPER = '/usr/local/libexec/ment2k-font-helper'
 WINE_FONTS = os.path.expanduser('~/.wine/drive_c/windows/Fonts')      # what Windows programs install
 
 # name shown by Windows 2000, family, style, file name on Windows 2000
@@ -104,24 +105,47 @@ def likeness(a, b):
     return sum((x - y) ** 2 for x, y in zip(a[1:], b[1:]) if x > 1 and y > 1)       # 0 any, 1 no fit: says nothing
 
 
-def install(path):
-    """copy one font file into the user's fonts folder -> '' or what is wrong with it. The caller runs fc-cache."""
-    name = os.path.basename(path)
-    dst = os.path.join(USER_FONTS, name)
-    if not os.path.isfile(path) or not name.lower().endswith(('.ttf', '.ttc', '.otf', '.pfb', '.pfa', '.pcf', '.pcf.gz', '.fon')) or \
-            subprocess.run(['fc-query', '--format=x', '--', path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout == b'':
-        return 'Cannot install the %s font file.\n\nThe font file may be damaged, or it is not a font file.' % name
-    if os.path.exists(dst):
-        return 'The %s font is already installed.\n\nTo install a new version, first remove the old version.' % name
-    os.makedirs(USER_FONTS, exist_ok=True)
-    tmp = os.path.join(USER_FONTS, '.%s.part' % name)
+REASONS = {'bad': 'Cannot install the %s font file.\n\nThe font file may be damaged, or it is not a font file.',
+           'there': 'The %s font is already installed.\n\nTo install a new version, first remove the old version.',
+           'big': 'Cannot install the %s font file.\n\nThe file is too large for a font.',
+           'gone': 'Cannot find the file %s.'}
+NO_RIGHT = 'You must be an administrator to install or remove fonts on this computer.'
+
+
+def _helper(word, args):
     try:
-        shutil.copyfile(path, tmp)
-        os.chmod(tmp, 0o644)
-        os.rename(tmp, dst)                      # fontconfig never sees half a file
+        r = subprocess.run(['pkexec', HELPER, word] + args, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors='replace')
     except OSError as e:
-        return 'Cannot install the %s font file.\n\n%s' % (name, e.strerror)
-    return ''
+        return [e.strerror]
+    if r.returncode == 126:                                 # the password question was closed: nothing was done, and the user knows it
+        return []
+    if r.returncode:
+        return [NO_RIGHT if r.returncode == 127 else r.stderr.strip() or NO_RIGHT]
+    out = []
+    for line in r.stdout.splitlines():
+        name, _, why = line.partition('\t')
+        out.append(REASONS[why] % name if why in REASONS else '%s\n\n%s' % (name, why))
+    return out
+
+
+def install(paths):
+    """copy font files into the computer's fonts folder, for all users, after the administrator's password -> [what went wrong]"""
+    errs, good = [], []
+    for path in paths:
+        name = os.path.basename(path)
+        if not os.path.isfile(path) or not name.lower().endswith(('.ttf', '.ttc', '.otf', '.pfb', '.pfa', '.pcf', '.pcf.gz', '.fon')) or \
+                subprocess.run(['fc-query', '--format=x', '--', path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout == b'':
+            errs.append(REASONS['bad'] % name)              # no password question for a file that is no font; the helper looks again
+        elif any(os.path.exists(os.path.join(d, name)) for d in (ALL_FONTS, USER_FONTS)):
+            errs.append(REASONS['there'] % name)
+        else:
+            good.append(os.path.abspath(path))
+    return errs + (_helper('install', good) if good else [])
+
+
+def remove(paths):
+    """take fonts away that were installed for all users -> [what went wrong]"""
+    return _helper('remove', [os.path.basename(p) for p in paths])
 
 
 class _FC:
@@ -200,8 +224,8 @@ def font_list():
 
 
 def installed(path):
-    """a font the user or one of his Windows programs installed (as opposed to those of the system)"""
-    return path.startswith((USER_FONTS + os.sep, WINE_FONTS + os.sep))
+    """a font that was installed for all users, by the user (up to release 25) or by one of his Windows programs (as opposed to those of the system)"""
+    return path.startswith((ALL_FONTS + os.sep, USER_FONTS + os.sep, WINE_FONTS + os.sep))
 
 
 def fonts(everything=False):

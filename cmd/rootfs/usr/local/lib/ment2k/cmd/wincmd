@@ -2957,14 +2957,25 @@ def cmd_chkdsk(args):
 # ---- date / time ---------------------------------------------------------------------------------
 def set_clock(when):
     """Date and time of the computer, as Date/Time in Control Panel sets them: with the administrator's password -> exit code"""
-    r = subprocess.run(["timedatectl", "show", "-p", "NTP", "--value"], capture_output=True, text=True)
-    auto = r.stdout.strip() == "yes"
-    for c in ([["timedatectl", "set-ntp", "false"]] if auto else []) + [["timedatectl", "set-time", when.strftime("%Y-%m-%d %H:%M:%S")]]:
-        if subprocess.run(c, capture_output=True).returncode:
-            if auto and "set-time" in c:                 # as it was
-                subprocess.run(["timedatectl", "set-ntp", "true"], capture_output=True)
-            err("A required privilege is not held by the client.")
-            return 1
+    import ment2k_clock
+    text, yes, no = ment2k_clock.question(when.timestamp())
+    if not text:
+        mode = yes
+    elif sys.stdin.isatty() and sys.stdout.isatty():
+        first, last = text.replace(" typed\n", " typed ").split("\n\n")[:2]
+        import textwrap
+        out("\n" + textwrap.fill(first, 78))
+        mode = yes if ask("%s (Y/N)? " % last.partition("?")[0].replace("Do you want to keep", "Keep"), "YN") == "Y" else no
+    else:                                                 # a batch file with nobody to ask: Internet time stays as it is, and that is said
+        mode = "same"
+        if yes == "hand":
+            err("The clock of this computer is set from the Internet. This time will be replaced.")
+    rc = subprocess.run(["pkexec"] + ment2k_clock.command(when, mode), capture_output=True).returncode
+    if rc:
+        err("A required privilege is not held by the client.")
+        return 1
+    if text and mode == "hand" and yes == "hand":
+        out("Windows no longer sets the clock from the Internet. To turn this on again, type w32tm -s")
     return 0
 
 

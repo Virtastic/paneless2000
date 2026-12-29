@@ -7,6 +7,7 @@ import datetime
 import json
 import os
 import re
+import subprocess
 import time
 
 DATA = '/usr/share/ment2k/regional.json'
@@ -21,7 +22,8 @@ US = {'lang': 'en', 'ctry': 'US', 'name': 'English', 'country': 'United States',
       'smonths': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
       'measure': '1', 'digits': '2', 'lzero': '1', 'negnum': '1', 'cdig': '2', 'icur': '0', 'ineg': '0'}
 YEAR2 = '2029'                          # "When a two-digit year is entered, interpret as a year between 1930 and 2029"
-OWNABLE = {'dec', 'tho', 'grp', 'neg', 'list', 'measure', 'digits', 'lzero', 'negnum', 'time', 'tsep', 'am', 'pm', 'sdate', 'dsep', 'ldate', 'year2'}
+OWNABLE = {'dec', 'tho', 'grp', 'neg', 'list', 'measure', 'digits', 'lzero', 'negnum', 'time', 'tsep', 'am', 'pm', 'sdate', 'dsep', 'ldate', 'year2',
+           'cur', 'mdec', 'mtho', 'mgrp', 'icur', 'ineg', 'cdig'}
 _seen, _now = None, None
 
 
@@ -83,15 +85,29 @@ def get():
                 own = json.load(f)
             if own.pop('locale', None) == loc:                  # another locale: its own formats count again, as in Windows
                 r.update({k: v for k, v in own.items() if k in OWNABLE and isinstance(v, str) and len(v) < 80})
+                r['own_cur'] = 'cur' in own
         except (OSError, ValueError, AttributeError):
             pass
         _seen, _now = s, r
     return _now
 
 
+def money(r=None):
+    """The currency sign: the user's own, else the system's for the locale, newer than the CD's (the euro)"""
+    r = r or get()
+    if r.get('own_cur'):
+        return r['cur']
+    try:
+        s = subprocess.run(['locale', 'currency_symbol'], capture_output=True, text=True, timeout=5, env=dict(os.environ, LC_ALL=r['locale'] + '.UTF-8')).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        s = ''
+    return s or r['cur']
+
+
 def save(own):
     """Keep what differs from the locale's own formats."""
     base = chosen(name())
+    base['cur'] = money(base)
     own = {k: v for k, v in own.items() if k in OWNABLE and base.get(k) != v}
     if not own:
         if os.path.exists(OWN):

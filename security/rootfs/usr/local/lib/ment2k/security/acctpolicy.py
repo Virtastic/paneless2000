@@ -50,6 +50,7 @@ NEEDS_MORE = ('Your password must be at least %d characters; cannot repeat any o
               'punctuation; and cannot contain your account or full name.  Please type a different password.')
 NO_CHANGE = 'You do not have permission to change your password.'
 EXPIRED = 'Your account has expired.  Please see your system administrator.'
+TIMES = 'Your account has time restrictions that prevent you from logging on at this time.  Please try again later.'       # logonhours.py
 LOCKED_OUT = 'Unable to log you on because your account has been locked out, please contact your administrator.'
 
 
@@ -138,6 +139,8 @@ def logon_refused(messages):
         return LOCKED_OUT
     if 'account has expired' in t:
         return EXPIRED
+    if 'time restrictions' in t:
+        return TIMES
     return NO_CHANGE if 'wait longer' in t else None
 
 

@@ -1,0 +1,88 @@
+#!/usr/bin/python3 -I
+"""ment2k-clock-helper [zone AREA/CITY] [time "YYYY-MM-DD HH:MM:SS" ASKED auto|hand|same]
+
+Date/Time in Control Panel and the commands TIME and DATE (started by pkexec, which asks for the administrator's password every time; one
+question for everything that is changed together). ASKED is the CLOCK_MONOTONIC second in which the user confirmed: the seconds that the
+password took are added. auto: the clock goes on being set from the Internet, or does so again. hand: no longer. same: as it was.
+
+timedated refuses to set the clock while the time service runs. The service is only stopped for that moment, not disabled: if anything goes
+wrong here, or the power goes, it is there again at the next start."""
+import datetime
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
+
+
+def run(*a):
+    return subprocess.run(a, env=ENV, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+
+
+def need(r):
+    if r.returncode:
+        raise OSError((r.stderr or r.stdout).strip() or 'error %d' % r.returncode)
+
+
+def shown(name):
+    return run('timedatectl', 'show', '-p', name, '--value').stdout.strip()
+
+
+def services():
+    """the units timedated counts as the time service, those of them that run"""
+    names = []
+    for d in ('/etc/systemd/ntp-units.d', '/run/systemd/ntp-units.d', '/usr/local/lib/systemd/ntp-units.d', '/usr/lib/systemd/ntp-units.d'):
+        try:
+            for f in sorted(os.listdir(d)):
+                with open(os.path.join(d, f), encoding='utf-8') as h:
+                    names += [x.strip() for x in h if re.fullmatch(r'[\w@.-]+\.service', x.strip())]
+        except OSError:
+            pass
+    return [n for n in dict.fromkeys(names + ['systemd-timesyncd.service']) if run('systemctl', 'is-active', '-q', n).returncode == 0]
+
+
+def main(a):
+    zone = when = None
+    if a[:1] == ['zone'] and len(a) > 1:
+        zone, a = a[1], a[2:]
+        if not re.fullmatch(r'[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}', zone) or not os.path.isfile('/usr/share/zoneinfo/' + zone):
+            sys.exit('no such time zone')
+    if a[:1] == ['time'] and len(a) == 4:
+        try:
+            when, asked, mode = datetime.datetime.strptime(a[1], '%Y-%m-%d %H:%M:%S'), float(a[2]), a[3]
+        except ValueError:
+            sys.exit(__doc__)
+        if not 1980 <= when.year <= 2099 or mode not in ('auto', 'hand', 'same'):
+            sys.exit('not a date of this century')
+        a = []
+    if a or not (zone or when) or os.geteuid():
+        sys.exit(__doc__)
+    for s in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM, signal.SIGPIPE):
+        signal.signal(s, signal.SIG_IGN)
+    if zone:
+        need(run('timedatectl', 'set-timezone', zone))
+    if not when:
+        return
+    was = shown('NTP') == 'yes'
+    stopped = services()
+    try:
+        for n in stopped:
+            need(run('systemctl', 'stop', n))
+        late = min(600.0, max(0.0, time.clock_gettime(time.CLOCK_MONOTONIC) - asked))
+        need(run('timedatectl', 'set-time', (when + datetime.timedelta(seconds=round(late))).strftime('%Y-%m-%d %H:%M:%S')))
+    except BaseException:
+        for n in stopped:
+            run('systemctl', 'start', n)
+        raise
+    on = was if mode == 'same' else mode == 'auto'
+    if on or was:                                       # off and stays off: nothing to change
+        need(run('timedatectl', 'set-ntp', 'true' if on else 'false'))
+
+
+try:
+    main(sys.argv[1:])
+except (OSError, subprocess.SubprocessError) as e:
+    sys.exit('ment2k-clock-helper: %s' % e)

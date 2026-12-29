@@ -774,7 +774,7 @@ class Fonts(Provider):
             os.makedirs(self.fi.USER_FONTS, exist_ok=True)
         except OSError:
             pass
-        self.watch_paths(self.fi.USER_FONTS, self.fi.WINE_FONTS, '/usr/share/fonts', '/usr/local/share/fonts')
+        self.watch_paths(self.fi.USER_FONTS, self.fi.ALL_FONTS, self.fi.WINE_FONTS, '/usr/share/fonts', '/usr/local/share/fonts')
 
     def stop(self):
         self.unwatch_paths()
@@ -911,7 +911,7 @@ class Fonts(Provider):
             PropertiesDialog(win, out, it.gfile.get_parent().get_uri())
 
     def drop(self, win, uris):
-        """font files dropped on the folder (or on its icon in Control Panel) are installed for this user"""
+        """font files dropped on the folder (or on its icon in Control Panel) are installed for all users"""
         paths = [p for p in (Gio.File.new_for_uri(u).get_path() for u in uris) if p]
         paths = [p for p in paths if not self.fi.installed(p) and not p.startswith(('/usr/share/fonts/', '/usr/local/share/fonts/'))]
         if not paths:
@@ -921,10 +921,7 @@ class Fonts(Provider):
             return
 
         def run():
-            errs = [e for e in map(self.fi.install, paths) if e]
-            if len(errs) < len(paths):
-                subprocess.run(['fc-cache', '-f', self.fi.USER_FONTS], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            return '\n\n'.join(errs[:3])
+            return '\n\n'.join(self.fi.install(paths)[:3])
         self.busy(win, run, error_title='Windows Fonts Folder')
 
     def can_delete(self, sel):
@@ -933,9 +930,13 @@ class Fonts(Provider):
     def delete(self, win, sel):
         if not self.can_delete(sel) or not ask(win, 'Windows Fonts Folder', 'Are you sure you want to delete these fonts?'):
             return
-        files = [it.gfile for it in sel]
+        ours = [it.extra['f'].path for it in sel if it.extra['f'].path.startswith(self.fi.ALL_FONTS + os.sep)]
+        files = [it.gfile for it in sel if it.extra['f'].path not in ours]
 
         def run():
+            errs = self.fi.remove(ours) if ours else []
+            if errs:
+                return '\n\n'.join(errs[:3])
             for f in files:
                 try:
                     f.trash(None)

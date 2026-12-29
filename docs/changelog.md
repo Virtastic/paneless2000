@@ -7,6 +7,19 @@ Every update contains all earlier ones.
 Releases marked "not published" passed the same tests, but are not on the [Releases page](https://github.com/Virtastic/paneless2000/releases).
 All tests ran in virtual machines.
 
+## Release 23 (in work)
+
+- **Backup:** the report of a backup could overwrite one of your own files that had been skipped (releases 6 to 22). Don't use Backup in those releases.
+- **Drives** show their real file system, EXT4.
+- **F8 menu:** Safe Mode and VGA Mode are readable with every graphics card.
+- **Date/Time:** setting the clock by hand no longer turns the internet time off without a word; Windows asks.
+- **Regional Options:** your own date, time and number formats reach Windows programs too.
+- **Fonts** are installed for everyone who uses the computer, with the administrator's password.
+- **Log on using VPN connection:** in the logon window while there is a VPN connection for all users; it is made before the logon.
+- **Outlook Express:** the daily security update tries again when there was no network.
+- **Command Prompt:** `assoc` and `ftype` change file types; `reg`, `net use /persistent`, `net user /times` and `/scriptpath`, `net time /setsntp`, `net config server`,
+  `sfc /scanonce`, `netsh interface` and the priorities of `start` do what they say. The files in `C:\WINNT\system32\drivers\etc` can be saved from Notepad and `edit` with the password.
+
 ## Release 22 (28 December 2026, not published): Windows 2000 Service Pack 6
 
 - **Hibernate** in a virtual machine: where the virtual USB controller would stop the computer at "Hibernating..." for good, Windows now says that it cannot hibernate and stays on.

@@ -1,12 +1,14 @@
 [Unit]
 Description=Complete an interrupted change of the account policies
-ConditionPathExists=/etc/ment2k/account-policy.pending
+ConditionPathExists=|/etc/ment2k/account-policy.pending
+ConditionPathExists=|/etc/ment2k/logon-hours.pending
 After=local-fs.target
 Before=display-manager.service
 
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/python3 -I /usr/local/lib/ment2k/security/acctpolicy.py finish
+ExecStart=/usr/bin/python3 -I /usr/local/lib/ment2k/security/logonhours.py finish
 TimeoutStartSec=30
 
 [Install]

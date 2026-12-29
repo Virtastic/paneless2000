@@ -397,11 +397,39 @@ class Notepad(Gtk.Window):
         if self.confirm_discard():
             self.open_path(path)
 
+    def write_etc(self, path, data):
+        """hosts and the other files of C:\\WINNT\\system32\\drivers\\etc: an administrator's password saves them"""
+        if '/usr/local/lib/ment2k/cmd' not in sys.path:
+            sys.path.append('/usr/local/lib/ment2k/cmd')
+        try:
+            import etcfiles
+        except ImportError:
+            return False
+        if not etcfiles.name(path):
+            return False
+        import threading
+        done, loop = [], GLib.MainLoop()
+
+        def work():
+            done.append(etcfiles.save(path, data))
+            GLib.idle_add(loop.quit)
+        self.set_sensitive(False)
+        threading.Thread(target=work, daemon=True).start()
+        loop.run()
+        self.set_sensitive(True)
+        return done[0]
+
     def write(self, path):
         data = filetools.encode_text(self.text(), self.encoding, self.eol)
         try:
             filetools.write_file(path, data)
         except PermissionError:
+            r = self.write_etc(path, data)
+            if r:
+                self.path = path
+                self.buf.set_modified(False)
+                self.update_title()
+                return True
             message(self, 'Cannot create the %s file.\n\nMake sure that the path and filename are correct.' % shown_path(path))
             return False
         except OSError as e:

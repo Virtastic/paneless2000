@@ -51,7 +51,7 @@ lightdm	Winlogon	Winlogon	Provides the logon screen and starts the desktop.
 lm-sensors	Hardware Sensors	HwSensors	Sets up temperature and fan sensors.
 logrotate	Event Log Maintenance	LogMaint	Archives and removes old log files.
 man-db	Help Index	HelpIdx	Updates the index of the command reference.
-ment2k-account-policy	Account Policies	AcctPolicy	Completes a change of the account policies that a power failure interrupted.
+ment2k-account-policy	Account Policies	AcctPolicy	Completes a change of the account policies or logon hours that a power failure interrupted.
 ment2k-allusers	All Users Start Menu	AllUsers	Shows the shared Start menu to everyone who uses this computer.
 ment2k-clear-pagefile	Virtual Memory Cleanup	ClearPage	Clears the paging file when the computer shuts down, if Local Security Policy asks for it.
 ment2k-fax	Fax Service	Fax	Helps you send and receive faxes
@@ -66,6 +66,7 @@ ment2k-oe-update	Outlook Express Updates	OEUpdate	Installs security updates for 
 ment2k-quiet-end	Shutdown Screen	ShutScreen	Shows the shutdown screen.
 ment2k-reapply	Windows File Protection	WFP	Checks that updates have not replaced protected Windows files.
 ment2k-ups	Uninterruptible Power Supply	UPS	Manages an uninterruptible power supply (UPS) connected to the computer.
+ment2k-sfc	Windows File Checker	Sfc	Checks the protected Windows files when the computer starts, if you asked for it with SFC.
 ment2k-security-set	Security Configuration	SecConfig	Completes a change of the security settings that a power failure interrupted.
 ModemManager	Telephony	TapiSrv	Provides support for modems and mobile broadband devices.
 motd-news	Message of the Day	Motd	Downloads the message of the day.

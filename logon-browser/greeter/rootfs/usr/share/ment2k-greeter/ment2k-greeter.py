@@ -21,7 +21,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("PangoCairo", "1.0")
-from gi.repository import GLib, Gdk, GdkPixbuf, Gtk, Pango, PangoCairo  # noqa: E402
+from gi.repository import Gio, GLib, Gdk, GdkPixbuf, Gtk, Pango, PangoCairo  # noqa: E402
 import cairo  # noqa: E402
 
 try:
@@ -257,6 +257,95 @@ class MockBackend:
     def power(self, action):
         print(f"[mock] power: {action}", flush=True)
         Gtk.main_quit()
+
+
+# ======================================================================= Log on using a VPN connection
+class Dialer:
+    """The VPN connections that can be made before anybody has logged on: those "for all users" whose password is saved with them.
+    Everything else needs its owner. NetworkManager makes them; this only asks for them."""
+    BUS, NMI = "org.freedesktop.NetworkManager", "org.freedesktop.NetworkManager"
+    PATH = "/org/freedesktop/NetworkManager"
+    DIALUP, PART = "org.ment2k.Dialup", "ment2k-vpn-part-"           # netconns.py: a modem; the second way of an "Automatic" VPN
+
+    def __init__(self, changed):
+        self.changed, self.found, self.active, self.timer = changed, [], None, 0
+        self.bus = None
+        Gio.bus_watch_name(Gio.BusType.SYSTEM, self.BUS, Gio.BusNameWatcherFlags.NONE, self._here, None)
+
+    def _here(self, bus, *_):
+        self.bus = bus
+        bus.signal_subscribe(self.BUS, self.NMI + ".Settings", None, self.PATH + "/Settings", None, Gio.DBusSignalFlags.NONE, lambda *_: self.look())
+        self.look()
+
+    def _call(self, path, iface, method, args, done, timeout=8000):
+        def back(bus, res):
+            try:
+                done(bus.call_finish(res).unpack(), "")
+            except GLib.Error as e:
+                done(None, e.message.split(": ", 1)[-1])
+        self.bus.call(self.BUS, path, iface, method, args, None, Gio.DBusCallFlags.NONE, timeout, None, back)
+
+    def look(self):
+        new = []
+
+        def ready():
+            self.found = sorted(new, key=lambda c: c[0].lower())
+            self.changed()
+
+        def listed(v, _err):
+            left = set(v[0]) if v else set()
+            if not left:
+                return ready()
+            for path in tuple(left):
+                def got(one, _e, path=path):
+                    left.discard(path)
+                    if one and self.usable(one[0]):
+                        new.append((one[0]["connection"]["id"], path))
+                    if not left:
+                        ready()
+                self._call(path, self.NMI + ".Settings.Connection", "GetSettings", None, got)
+        self._call(self.PATH + "/Settings", self.NMI + ".Settings", "ListConnections", None, listed)
+
+    def usable(self, c):
+        con = c.get("connection", {})
+        if con.get("permissions") or con.get("stable-id", "").startswith(self.PART):
+            return False
+        if con.get("type") == "wireguard":
+            return not c.get("wireguard", {}).get("private-key-flags", 0)
+        if con.get("type") != "vpn" or c.get("vpn", {}).get("service-type") == self.DIALUP:
+            return False
+        # 0: saved for all users, 4: not needed. 1 is with one user, 2 is asked for every time
+        return all(v in ("0", "4") for k, v in c["vpn"].get("data", {}).items() if k.endswith("-flags"))
+
+    def dial(self, path, done):
+        """done("") when it is connected, else done(what went wrong)"""
+        def started(v, err):
+            if not v:
+                return done(err or "The connection could not be made.")
+            self.active = v[0]
+            left = [180]                                        # half seconds
+
+            def state():
+                self._call(self.active, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (self.NMI + ".Connection.Active", "State")), told)
+
+            def told(v, _err):
+                if self.active is None:                         # cancelled
+                    return
+                left[0] -= 1
+                if v and v[0] == 2:
+                    done("")
+                elif not v or v[0] > 2 or left[0] < 0:
+                    self.hang_up()
+                    done("The server could not be reached, or it did not accept the user name or password that is saved with the connection.")
+                else:
+                    self.timer = GLib.timeout_add(500, lambda: state() or False)
+            state()
+        self._call(self.PATH, self.NMI, "ActivateConnection", GLib.Variant("(ooo)", (path, "/", "/")), started, 30000)
+
+    def hang_up(self):
+        path, self.active = self.active, None
+        if path:
+            self._call(self.PATH, self.NMI, "DeactivateConnection", GLib.Variant("(o)", (path,)), lambda *_: None)
 
 
 # ======================================================================= art
@@ -722,7 +811,7 @@ class Greeter:
             self.begin()
         else:
             self.show_dialog(self.logon, *self._logon_pos())
-            if screen == "collapsed":
+            if screen == "collapsed" and self.expanded:
                 self.toggle_options()
             elif screen == "error":
                 self.password.set_text("secret")
@@ -933,11 +1022,12 @@ class Greeter:
         self.password.set_input_purpose(Gtk.InputPurpose.PASSWORD)
         self.dialup = Gtk.CheckButton()
         lab = Gtk.Label()
-        lab.set_text_with_mnemonic("_Log on using dial-up connection")
+        lab.set_text_with_mnemonic("_Log on using VPN connection")
         lab.set_mnemonic_widget(self.dialup)
         lab.set_margin_top(2)          # caption baseline 199 with the 13x13 box at y=188
         self.dialup.add(lab)
-        self.dialup.set_sensitive(self.conf.getboolean("dialup-enabled", True))
+        self.dialup.set_no_show_all(True)
+        lab.show()
         d.put(self.dialup, 87, 187)
         d.focus_order.append(self.dialup)
         self._dialup_label = lab
@@ -948,7 +1038,12 @@ class Greeter:
         self.btn_options = d.button("_Options <<", 329, 219, self.toggle_options)
         if not self.conf.getboolean("show-shutdown", True):
             self.btn_shutdown.set_sensitive(False)
-        self.expanded = True
+        # the row is there only when a connection can be made before logon; without it Options has nothing to show
+        self.dialer, self.can_dial, self.expanded = None, False, True
+        self.toggle_options()
+        self.btn_options.set_sensitive(False)
+        if self.conf.getboolean("dialup-enabled", True) and not self.conf.getboolean("mock", False):
+            self.dialer = Dialer(self._dial_changed)
         d.cancel_cb = self.on_logon_cancel if self.ctrl_alt_del else None
         # last / hinted user
         user = ""
@@ -958,6 +1053,17 @@ class Greeter:
                 (users[0] if len(users) == 1 or self.conf.getboolean("mock", False) else "")
         self.username.set_text(user)
         d.initial_focus = self.password if user else self.username
+
+    def _dial_changed(self):
+        can = bool(self.dialer.found)
+        if can == self.can_dial:
+            return
+        self.can_dial = can
+        if not can:
+            self.dialup.set_active(False)
+        if self.expanded != can:
+            self.toggle_options()
+        self.btn_options.set_sensitive(can and self.btn_ok.get_sensitive())
 
     def toggle_options(self):
         d = self.logon
@@ -995,6 +1101,7 @@ class Greeter:
     def _set_logon_busy(self, busy):
         for w in (self.username, self.password, self.dialup, self.btn_ok, self.btn_shutdown, self.btn_options):
             w.set_sensitive(not busy)
+        self.btn_options.set_sensitive(self.can_dial and not busy)
         self.btn_cancel.set_sensitive(self.ctrl_alt_del and not busy)
         self.animate(self.logon, busy)
 
@@ -1003,8 +1110,60 @@ class Greeter:
         if not user:
             self.username.grab_focus()
             return
+        if self.can_dial and self.dialup.get_active() and not self.dialer.active:
+            return self.choose_connection(self.dialer.found)
+        self._log_on()
+
+    def _log_on(self):
         self._set_logon_busy(True)
-        self.backend.login(user, self.password.get_text(), self.on_login_result)
+        self.backend.login(self.username.get_text().strip(), self.password.get_text(), self.on_login_result)
+
+    # ---------------------------------------------------------------- the VPN connection first, then the logon
+    def choose_connection(self, found):
+        if len(found) == 1:
+            return self.connect_first(found[0])
+        d = Dialog(self, "Log On to Windows", 340, 118, closable=True)
+        combo = W2KCombo(self, [c[0] for c in found], w=306)
+        d.label("_Choose a network connection:", 15, 44, mnemonic_for=combo)
+        d.put(combo, 15, 53)
+        d.focus_order.append(combo)
+
+        def close(then=None):
+            combo.close_popup()
+            self.hide_dialog(d)
+            if then:
+                then()
+        d.button("OK", 165, 84, lambda: close(lambda: self.connect_first(found[combo.sel])), default=True)
+        d.button("Cancel", 246, 84, close)
+        d.cancel_cb = close
+        d.initial_focus = combo
+        self.show_dialog(d)
+
+    def connect_first(self, con):
+        name, path = con
+        d = Dialog(self, "Connecting " + name + "...", 340, 100, closable=True)
+        d.label("Connecting to %s..." % name, 15, 48, wrap=310)
+        gone = []
+
+        def cancel():
+            gone.append(1)
+            self.dialer.hang_up()
+            self.hide_dialog(d)
+
+        def done(wrong):
+            if gone:
+                self.dialer.hang_up()
+                return
+            self.hide_dialog(d)
+            if wrong:
+                self.message_box("Error Connecting to " + name, "Cannot connect to %s.\n\n%s" % (name, wrong), "error", None)
+            else:
+                self._log_on()
+        d.initial_focus = d.button("Cancel", 246, 66, cancel, default=True)
+        d.cancel_cb = cancel
+        self.show_dialog(d)
+        self.dialer.dial(path, done)
+
 
     def on_logon_cancel(self):
         if self.btn_ok.get_sensitive():          # not while the password is being checked
@@ -1019,6 +1178,8 @@ class Greeter:
             self.show_wait()
             GLib.timeout_add(350, self._start_session, user)
             return
+        if self.dialer and self.dialer.active:         # nobody logged on: nobody stays connected
+            self.dialer.hang_up()
         if messages is None:           # already told, or cancelled by the user
             self.password.set_text("")
             self.win.present()

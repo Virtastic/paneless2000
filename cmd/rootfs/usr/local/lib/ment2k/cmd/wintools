@@ -1903,6 +1903,34 @@ def rundll32(args):
         return away(["ment2k-cpl2", "mouse"])
     if d == "syncui" and f.startswith("briefcase_create"):
         return away(["/usr/bin/python3", "/usr/lib/ment2k-explorer/briefcase.py"])
+    if d == "printui" and f.startswith("printuientry"):
+        w = [x.strip('"') for x in rest]
+        low = [x.lower() for x in w]
+        q = w[low.index("/n") + 1] if "/n" in low[:-1] else ""
+        real_q = next((x for x in run(["lpstat", "-e"]).split() if x.lower() in (q.lower(), q.lower().replace(" ", "_"))), None) if q else None
+        if "/il" in low or "/ia" in low:
+            return away(["ment2k-add-printer"])
+        if "/s" in low:
+            return away(["ment2k-cpl2", "printserver"])
+        for s, c in (("/o", "printqueue"), ("/p", "printerprops"), ("/e", "printerprefs")):
+            if s in low and real_q:
+                return away(["ment2k-cpl2", c, real_q])
+        if q and not real_q:
+            message("Printers", "Printer name is invalid.")
+            return 1
+        return away(["ment2k-cpl2", "printers"])
+    if d == "shell32" and f.startswith("options_rundll"):
+        return away(["ment2k-taskbar-props"] if a.strip()[:1] == "1" else ["ment2k-folderoptions"])
+    if d == "shell32" and f == "shformatdrive":
+        return away(["ment2k-cpl2", "format", "A"])
+    if d == "cryptext" and f.startswith("cryptextopen") and a:
+        return away(["xdg-open", real(a)])
+    if d == "shscrap" and f.startswith("openscrap") and a:
+        return away(["ment2k-scrap", real(a)])
+    if d == "setupapi" and f.startswith("installhinfsection") and len(rest) > 2 and os.path.exists(WINE):
+        p = userpath(" ".join(rest[2:]).strip('"'))
+        if p and os.path.isfile(p):
+            return silent([WINE, "run", "rundll32", "setupapi.dll,InstallHinfSection", rest[0], rest[1], windows_name(p)])
     if d in ("rnaui", "netshell") or d == "netplwiz" and f == "usersrundll":
         return away(["ment2k-cpl2", "users"] if d == "netplwiz" else ["ment2k-ncpa"])
     if d == "mshtml" and f == "printhtml":
@@ -2168,12 +2196,28 @@ def expand(args):
     return rc
 
 
+EXTRACT = """EXTRACT [/Y] [/D | /E] [/L dir] cabinet [filename ...]
+EXTRACT [/Y] source [newname]
+EXTRACT [/Y] /C source destination
+
+  cabinet  - Cabinet file (contains two or more files).
+  filename - Name of the file to extract from the cabinet.
+  source   - Compressed file (a cabinet with only one file).
+  newname  - New filename to give the extracted file.
+  /C         Copy source file to destination (to copy from DMF disks).
+  /D         Display cabinet directory (use with filename to avoid extract).
+  /E         Extract (use instead of *.* to extract all files).
+  /L dir     Location to place extracted files (default is current directory).
+  /Y         Do not prompt before overwriting an existing file."""
+
+
 @tool("extrac32")
 def extrac32(args):
     o, rest = switches(args, ("l",))
     o = {k.lower(): v for k, v in o.items()}
-    if not rest:
-        return 1
+    if not rest or "?" in o:                                       # a program with windows: no text in the Command Prompt
+        message("Microsoft (R) Cabinet Extraction Tool", EXTRACT, "info")
+        return 0 if "?" in o else 1
     p = userpath(rest[0])
     if p is None or not os.path.isfile(p):
         message("Microsoft (R) Cabinet Extraction Tool", "Could not open cabinet file: %s" % rest[0])
@@ -2210,7 +2254,7 @@ def makecab(args):
         else:
             rest.append(a)
         i += 1
-    out("Microsoft (R) Cabinet Maker - Version (32) 1.00.0601 (03/18/97)\nCopyright (c) Microsoft Corp 1993-1997. All rights reserved.\n")
+    out("Microsoft (R) Cabinet Maker - Version 5.00.2134.1\nCopyright (C) Microsoft Corp. 1993-1999.\n")
     files, name, folder = [], None, userpath(o.get("l", ".")) or "."
     if "f" in o:                                                    # a directive file: the plain list of files, .Set CabinetName...
         p = userpath(o["f"])
@@ -3708,6 +3752,106 @@ def netsh_set(kind, words):
     return 0
 
 
+def netshow():
+    if "netshow" not in _NS:
+        import importlib.util
+        s = importlib.util.spec_from_file_location("netshow", os.path.join(LIB, "netshow.py"))
+        m = _NS["netshow"] = importlib.util.module_from_spec(s)
+        s.loader.exec_module(m)
+        m.W, m.out, m.err = W, out, err
+    return _NS["netshow"]
+
+
+_NS = {}
+MODE = {"offline": False, "todo": [], "alias": {}, "stack": []}
+SESSION = {"online": "Sets the current mode to online.", "offline": "Sets the current mode to offline.", "commit": "Commits changes made while in offline mode.",
+           "abort": "Discards changes made while in offline mode.", "alias": "Adds an alias.", "unalias": "Deletes an alias.",
+           "pushd": "Pushes current context on stack.", "popd": "Pops a context from the stack."}
+
+
+def netsh_commit():
+    """What offline mode has collected, in its order; the first command that fails stays with those behind it"""
+    while MODE["todo"]:
+        w, ctx = MODE["todo"][0]
+        MODE["offline"] = False
+        r, _c = netsh_do(w, ctx)
+        if r:
+            MODE["offline"] = True
+            return 1
+        MODE["todo"].pop(0)
+    return 0
+
+
+def netsh_session(w, ctx):
+    """The commands about the session itself -> (exit code, context) or None: it is another one"""
+    x = w[0].lower()
+    full = lambda y, l: next((n for n in l if y and n.startswith(y.lower())), None)
+    if x in SESSION and len(w) > 1 and w[1] in ("?", "/?", "-?"):
+        out("\n%s" % SESSION[x])
+        return 0, ctx
+    if x == "set" and not ctx and len(w) > 1 and full(w[1], ["mode"]):
+        m = (tags(w[2:], ["mode"]) or {}).get("mode", "").lower()
+        if m not in ("online", "offline"):
+            err("The syntax supplied for this command is not valid. Check help for the correct syntax.")
+            return 1, ctx
+        x = m
+    elif x == "set" and not ctx and len(w) > 1 and full(w[1], ["machine"]):
+        n = (tags(w[2:], ["name"]) or {}).get("name", "").lstrip("\\")
+        if n and n.upper() != host_name().upper():
+            err("Could not connect to %s." % n)
+            return 1, ctx
+        return 0, ctx
+    if x == "show" and not ctx:
+        k = full(w[1], ["mode", "alias"]) if len(w) > 1 else None
+        if k == "mode":
+            out("offline\n" if MODE["offline"] else "online\n")
+            return 0, ctx
+        if k == "alias":
+            for n, t in sorted(MODE["alias"].items()):
+                out("%s\t%s" % (n, " ".join(t)))
+            return 0, ctx
+        out("\nThe following commands are available:\n\nCommands in this context:\nshow alias     - Lists all defined aliases.\nshow mode      - Shows the current mode.")
+        return int(len(w) > 1 and w[1] not in ("?", "/?")), ctx
+    if x == "offline":
+        MODE["offline"] = True
+    elif x == "online":
+        r = netsh_commit()
+        MODE["offline"] = bool(r)
+        return r, ctx
+    elif x == "commit":
+        was = MODE["offline"]
+        r = netsh_commit()
+        MODE["offline"] = was
+        return r, ctx
+    elif x == "abort":
+        MODE["todo"] = []
+    elif x == "alias":
+        if len(w) == 1:
+            return netsh_session(["show", "alias"], [])[0], ctx
+        if len(w) == 2:
+            if w[1].lower() not in MODE["alias"]:
+                err("The following alias was not found: %s." % w[1])
+                return 1, ctx
+            out(" ".join(MODE["alias"][w[1].lower()]))
+        elif w[1].lower() in list(SESSION) + ["interface", "ip", "show", "set", "add", "delete", "dump", "exec", "help", "exit", "quit", "bye", "..", "?"]:
+            err("Cannot redefine a built-in command.")
+            return 1, ctx
+        else:
+            MODE["alias"][w[1].lower()] = w[2:]
+    elif x == "unalias":
+        if len(w) != 2 or MODE["alias"].pop(w[1].lower(), None) is None:
+            err("The following alias was not found: %s." % " ".join(w[1:]))
+            return 1, ctx
+    elif x == "pushd":
+        MODE["stack"].append(list(ctx))
+        return netsh_do(w[1:], ctx) if w[1:] else (0, ctx)
+    elif x == "popd":
+        return 0, MODE["stack"].pop() if MODE["stack"] else ctx
+    else:
+        return None
+    return 0, ctx
+
+
 NETSH = {(): ["..             - Goes up one context level.", "?              - Displays a list of commands.", "dump           - Displays a configuration script.", "exec           - Runs a script file.",
               "help           - Displays a list of commands.", "interface      - Changes to the `interface' context.", "show           - Displays information."],
          ("interface",): ["..             - Goes up one context level.", "?              - Displays a list of commands.", "dump           - Displays a configuration script.", "help           - Displays a list of commands.",
@@ -3722,6 +3866,8 @@ def netsh_do(words, ctx):
     w = [x for x in words]
     full = lambda x, l: next((n for n in l if x and n.startswith(x.lower())), None)
     ctx = list(ctx)
+    if w and w[0].lower() in MODE["alias"]:
+        w = list(MODE["alias"][w[0].lower()]) + w[1:]
     while w:
         x = w[0].lower()
         if x == "..":
@@ -3739,9 +3885,24 @@ def netsh_do(words, ctx):
         out("\nThe following commands are available:\n\nCommands in this context:")
         for l in NETSH[tuple(ctx)]:
             out(l)
+        out("\nGlobal commands:")
+        for k, t in SESSION.items():
+            out("%-14s - %s" % (k, t))
         out("\nTo view help for a command, type the command, followed by a space, and then\n type ?.")
         return 0, ctx
+    s = netsh_session(w, ctx)
+    if s:
+        return s
+    if MODE["offline"] and ctx and any(len(x) > 1 and n.startswith(x) for n in ("set", "add", "delete")) and w[-1] not in ("?", "/?"):
+        MODE["todo"].append((w, ctx))                           # done at COMMIT or ONLINE
+        return 0, ctx
     if x == "dump":
+        if not ctx:
+            out("#========================\n# Interface configuration\n#========================\npushd interface \n")
+            for n, a in W.pick(W.adapters()[0], None):
+                if nm("-g", "GENERAL.STATE", "device", "show", a["ifname"])[1].startswith("30"):          # taken down by hand
+                    out('set interface name = "%s" admin = disabled' % n)
+            out("popd\n# End of interface configuration\n")
         ads, gw = W.adapters()
         out("# ----------------------------------\n# Interface IP Configuration\n# ----------------------------------\npushd interface ip\n")
         for n, a in W.pick(ads, None):
@@ -3756,26 +3917,27 @@ def netsh_do(words, ctx):
                     out('set address name = "%s" gateway = %s gwmetric = 1' % (n, gw[a["ifname"]]))
             else:
                 out('set address name = "%s" source = dhcp' % n)
-            d = nm("-g", "ipv4.dns", "connection", "show", con)[1].split(",")[0]
-            out('set dns name = "%s" source = %s\n' % (n, "static addr = " + d if d else "dhcp"))
+            d = [y.strip() for y in nm("-g", "ipv4.dns", "connection", "show", con)[1].split(",") if y.strip()]
+            out('set dns name = "%s" source = %s' % (n, "static addr = " + d[0] if d else "dhcp"))
+            for y in d[1:]:
+                out('add dns name = "%s" addr = %s' % (n, y))
+            out()
         out("popd\n# End of interface IP configuration")
         return 0, ctx
     if ctx[-1:] == ["ip"]:
         t = w[1].lower() if len(w) > 1 else ""
         if full(x, ["show"]):
-            k = full(t, ["address", "config", "dns", "wins", "interface", "joins"]) if t else None
-            if k == "interface":
-                out("\nMIB-II Interface Information\n")
-                for i, (n, a) in enumerate(W.pick(W.adapters()[0], None)):
-                    out("Index:                            %d\nUser-friendly Name:               %s\nMTU:                              %d\nPhysical Address:                 %s\nAdmin Status:                     Up\nOperational Status:               %s\n" % (
-                        a.get("ifindex", i), n, a.get("mtu", 0), (a.get("address") or "").upper().replace(":", "-"), "Operational" if a.get("operstate") == "UP" else "Non Operational"))
+            S = netshow()
+            k = t if t in S.SHOW else full(t, S.SHOW) if t else None
+            if k and w[2:] and w[-1] in ("?", "/?", "-?"):
+                T = S.SHOW[k][1] or ["name"]
+                out("\nUsage: show %s%s\n\nRemarks: %s" % (k, "".join(" [[%s=]%s]" % (y, "string" if y == "name" else "IP address" if y == "addr" or k == "ipaddress" and y == "index" else "integer") for y in T), S.SHOW[k][0]))
                 return 0, ctx
-            if k in ("address", "config", "dns", "wins"):
-                v = tags(w[2:], ["name"])
-                return (1 if v is None else netsh_ip_show(k, v.get("name"))), ctx
-            out("\nThe following commands are available:\n\nCommands in this context:\nshow address   - Displays IP address configurations.\nshow config    - Displays IP address and additional information.\n"
-                "show dns       - Displays the DNS server addresses.\nshow interface - Displays interface statistics.\nshow wins      - Displays the WINS server addresses.")
-            return int(bool(t)), ctx
+            if k:
+                v = tags(w[2:], S.SHOW[k][1] or ["name"])
+                return 1 if v is None else S.show(k, v) if S.SHOW[k][1] else netsh_ip_show(k, v.get("name")), ctx
+            S.listing()
+            return int(bool(t) and t not in ("?", "/?")), ctx
         if full(x, ["set"]) and full(t, ["address", "dns"]):
             return netsh_set(full(t, ["address", "dns"]), w[2:]), ctx
         if full(x, ["add"]) and full(t, ["dns"]) or full(x, ["delete"]) and full(t, ["dns"]):
@@ -3816,6 +3978,21 @@ def netsh_do(words, ctx):
 
 @tool("netsh")
 def netsh(args):
+    if args and args[0].lower() == "-r" and len(args) > 1:
+        if args[1].lstrip("\\").upper() != host_name().upper():
+            err("Could not connect to %s." % args[1].lstrip("\\"))
+            return 1
+        args = args[2:]
+    if args and args[0].lower() == "-a" and len(args) > 1:
+        try:
+            for l in lines_of(userpath(args[1]) or ""):
+                w = l.replace('"', "").split()
+                if len(w) > 2 and w[0].lower() == "alias":
+                    netsh_session(w, [])
+        except OSError:
+            err("Windows cannot open the file named %s." % args[1])
+            return 1
+        args = args[2:]
     if args and args[0].lower() == "-f" and len(args) > 1 or args and args[0].lower() == "exec" and len(args) > 1:
         import shlex
         try:
@@ -3845,7 +4022,7 @@ def netsh(args):
         r, ctx = netsh_do(args, [])
         if len(args) > 2 or not ctx or args[-1].lower() not in ("interface", "ip"):
             return r
-        return netsh_do(["?"], ctx)[0]
+        return netsh_do(["?"], ctx)[0] if ctx else r
     ctx = []
     while True:
         sys.stdout.write("netsh%s>" % (" " + " ".join(ctx) if ctx else ""))
@@ -4415,6 +4592,47 @@ def sfc(args):
     def files(cmd):
         r = subprocess.run(cmd, capture_output=True, text=True, errors="surrogateescape", env=dict(os.environ, **C), stdin=subprocess.DEVNULL)
         return r.returncode, [p for p in r.stdout.splitlines() if p]
+
+    def root(*words):
+        """-> True, or False after Windows' text: the question for the password was closed"""
+        code = files(["pkexec", helper, *words])[0]
+        if code in (126, 127):
+            err("You must be an administrator running a console session in order to use the Windows File Checker utility.")
+        elif code:
+            err("Windows File Protection could not make the requested change.")
+        return not code
+    if k in ("/scanonce", "/scanboot", "/cancel") and len(args) == 1:
+        if not root({"/scanonce": "once", "/scanboot": "always", "/cancel": "cancel"}[k]):
+            return 1
+        out("\nWindows File Protection successfully made the requested change." if k == "/cancel" else
+            "\nWindows File Protection successfully made the requested change.\nThe protected files are checked %s." % ("the next time the computer starts" if k == "/scanonce" else "every time the computer starts"))
+        return 0
+    if k == "/enable" and len(args) == 1:
+        if not root("enable"):
+            return 1
+        out("\nWindows File Protection successfully made the requested change.")
+        return 0
+    m = re.fullmatch(r"/cachesize[=:](\d{1,6})", " ".join(args).lower())
+    if m and int(m.group(1)):
+        if not root("cache", str(int(m.group(1)))):
+            return 1
+        out("\nWindows File Protection successfully made the requested change.")
+        return 0
+    if k == "/quiet" and len(args) == 1:                      # replaces without a word; nothing to replace: no question either
+        _c, bad = files([helper, "--list"])
+        if not bad:
+            return 0
+        code, still = files(["pkexec", helper, "repair"])
+        return int(bool(code or still))
+    if k == "/purgecache" and len(args) == 1:
+        code, still = files(["pkexec", helper, "purge"])
+        if code:
+            err("You must be an administrator running a console session in order to use the Windows File Checker utility.")
+            return 1
+        for p in still:
+            out(winpath(p))
+        out("\nThese %d file(s) could not be replaced. Connect to the Internet and try again." % len(still) if still else "\nThe file cache is empty. All protected files are intact.")
+        return int(bool(still))
     if k == "/scannow":
         out("\nMicrosoft(R) Windows 2000 Windows File Checker Version 5.00\n(C) 1999 Microsoft Corp. All rights reserved\n")
         out("Please wait while Windows verifies that all protected Windows files are\nintact and in their original versions...")
@@ -4435,11 +4653,23 @@ def sfc(args):
             out(winpath(p))
         out("\nThese %d file(s) could not be replaced. Connect to the Internet and try again." % len(still) if still else "\nThe files were replaced with their original versions.")
         return int(bool(still))
-    if k in ("/scanonce", "/scanboot", "/cancel", "/enable", "/quiet", "/purgecache") or k.startswith("/cachesize"):
-        err("You must be an administrator running a console session in order to use the Windows File Checker utility.")
-        return 1
     usage("sfc")
     return 0
+
+
+@tool("reg")
+def reg(args):
+    """regtool, a process of its own: it uses the Registry Editor's functions"""
+    sys.stdout.flush()
+    return subprocess.run([sys.executable, "-I", os.path.join(LIB, "regtool")] + args).returncode if args else (usage("reg"), 1)[1]
+
+
+def reg_help(args, f=COMMANDS["reg"]):
+    q = [a for a in args if a in ("/?", "-?")]
+    return 0 if q and args[0] not in q and usage("reg_" + args[0]) else f(args)
+
+
+COMMANDS["reg"] = reg_help
 
 
 @tool("secedit")
@@ -4536,9 +4766,21 @@ def pentnt(args):
 
 @tool("diskperf")
 def diskperf(args):
-    if args:
-        err("Unable to modify Diskperf initialization value")
+    far = next((x for x in args if x.startswith("\\\\")), None)
+    if far and far[2:].upper() != host_name().upper():
+        err("\nUnable to connect to %s" % far)
         return 1
+    sw = [x.lower().replace("/", "-", 1) for x in args if x != far]
+    if len(sw) > 1 or sw and sw[0] not in ("-y", "-yd", "-yv", "-n", "-nd", "-nv"):
+        usage("diskperf")
+        return 1
+    if sw and sw[0][1] == "n":                              # the counters are a part of the kernel
+        err("\nUnable to modify Diskperf initialization value\nNo changes are made.")
+        return 1
+    if sw:
+        out({"-y": "\nBoth Logical and Physical Disk Performance counters on this system\n\t are now set to start at boot.", "-yd": "\nPhysical Disk Performance counters on this system are now set to start at boot.",
+             "-yv": "\nLogical Disk Performance counters on this system are now set to start at boot."}[sw[0]])
+        return 0
     out("\nBoth Logical and Physical Disk Performance counters on this system\n\t are currently set to start at boot.")
     return 0
 
@@ -4842,6 +5084,13 @@ def debug(args):
 def fixed(text, code=1, names=()):
     for n in names:
         COMMANDS[n] = lambda _a, t=text, c=code, n=n: (0 if any(x == "/?" for x in _a) and usage(n) else ((err if c else out)(t) if t else None, c)[1])
+
+
+@tool("grpconv")
+def grpconv(args):
+    """The Program Manager Group Converter ends without a word when there are no groups of Windows 3.1 to convert; the Start menu here reads
+    what is installed by itself.  Never /usr/sbin/grpconv, which is about the passwords of the groups"""
+    return 0
 
 
 @tool("loadfix")

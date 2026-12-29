@@ -62,6 +62,9 @@ if [ -z "$running" ]; then
   [ -e "$mark" ] || { mkdir -p "${mark%/*}" && : > "$mark"; } 2>/dev/null
   # every start begins in My Documents, as in Office 2000; LibreOffice goes on in the folder of the last time (up to release 21 that was C:\home\user)
   grep -q FilePickerLastDirectory "$reg" 2>/dev/null && sed -i '/FilePickerLastDirectory/d' "$reg"
+  # Regional Options: locale, typed dates, unit of measurement (writes only after a change)
+  { [ -e "$cfg/environment.d/90-ment2k-formats.conf" ] || [ -e "$cfg/ment2k/regional.json" ] || [ -e "$cfg/ment2k/office-formats" ]; } && \
+    [ -r /usr/lib/ment2k/cpl2/formats.py ] && python3 -I /usr/lib/ment2k/cpl2/formats.py office
   # LibreOffice keeps the pictures it has drawn once and never looks whether ours have changed (an update)
   cache="$cfg/libreoffice/4/cache"
   now=$(stat -Lc %s-%Y /usr/share/libreoffice/share/config/images_office2000*.zip 2>/dev/null)

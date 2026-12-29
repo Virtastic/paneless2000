@@ -1,0 +1,13 @@
+function	state	proof
+Safe Mode (3 kinds), VGA mode, boot log, debugging mode	works	20 starts through F8 (std VGA and ramfb, 1x and 2x, five modes), every picture readable; compare-f8.png; normal start on VGA 1x/2x and ramfb 2x. Logon in Command Prompt mode works, then sulogin's own lines. Debugging mode not started
+Date, time	works	small correction: no question, NTP=yes; +1 h: Cancel and cancelled password change nothing, Yes: NTP=no, time right; killed with the time service stopped: NTP=yes after the start; compare-clock.png
+Time zone, daylight saving	works	zone alone through the window: Bogota, NTP=yes
+Date and time, internet time	works	turned off only after a question, offered again at the next change; w32tm -s
+date and time: set the clock	works	time 15:10 asks Y/N, cancelled password: A required privilege is not held by the client., with it: set
+Changing single formats (Numbers, Currency, Time, Date)	works	Apply: registry of an existing prefix, cscript output, taskbar clock; again after logon; compare-regional.png
+Your locale	partial	German: Windows programs at once, Excel at its next start (0,25 and 24.12.26); Office takes no single signs; General page itself not clicked
++logon: Log on using VPN connection	works	WireGuard: up before the logon, down after a wrong password, still up in the session; unreachable PPTP: error box; no VPN: row gone, Options grey; 1x and 2x. No answering server tried
+ShowSounds	works	same film: caption with the tick, none without; the other ticks are read by tray/ accesskeys.py (code read, not each tried)
++programs: Outlook Express, daily security update	works	no network, timeout, wrong page: 75 and auto-restart, 4 tries, then done when the network was back; interrupted exchange repaired
+Fonts folder: install	works	cancelled password: nothing; with it: fc-list and Wine's Fonts key; damaged, link to a root file, pipe, hidden, wrong ending refused; compare-fonts.png
+Fonts folder: open, delete, List Fonts By Similarity	works	delete of an all-users font: question, password, gone; the rest unchanged

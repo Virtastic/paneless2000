@@ -3,9 +3,15 @@
 
   --list    as anybody: one line for each file that is changed or missing
   repair    as root, through polkit (org.ment2k.sfc.helper, the password every time): looks again by itself and puts the packages of those files back,
-            in the version that is installed, from Ubuntu's archive.  It takes no names; settings files stay as they are."""
+            in the version that is installed, from Ubuntu's archive.  It takes no names; settings files stay as they are.
+  once, always, cancel   as root in the same way: look at the next start, at every start, no more (ment2k-sfc.service, behind the logon screen)
+  boot      what that service runs; what it did is in the Event Log
+  enable    the check after updates (ment2k-reapply.timer) is on again
+  purge     the kept packages go, then repair
+  cache N   at most N megabytes of packages are kept"""
 import fnmatch
 import glob
+import json
 import os
 import re
 import subprocess
@@ -59,22 +65,103 @@ def packages(files):
     return out
 
 
+STATE, BUSY, UNIT = '/var/lib/ment2k/sfc.json', '/var/lib/ment2k/sfc.busy', 'ment2k-sfc.service'
+CACHE = '/etc/apt/apt.conf.d/52ment2k-sfc'
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd = os.open(path + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, 'w') as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(path + '.new', path)
+
+
+def drop(path):
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+
+
+def plan(scan):
+    """None, 'once' or 'always'"""
+    if not scan:
+        drop(STATE)
+        return run(['systemctl', '--quiet', 'disable', UNIT]).returncode
+    r = run(['systemctl', '--quiet', 'enable', UNIT])
+    if r.returncode:
+        print(r.stderr.strip()[-300:], file=sys.stderr)
+        return 1
+    write(STATE, json.dumps({'scan': scan}) + '\n')
+    return 0
+
+
+def tell(text):
+    """into the Event Log, under Windows' name of the source: a plain logger tag has no spaces"""
+    subprocess.run(['logger', '--journald'], input='SYSLOG_IDENTIFIER=Windows File Protection\nPRIORITY=6\nMESSAGE=%s\n' % text.replace('\n', ' '),
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True, errors='surrogateescape', env=ENV)
+
+
+def boot():
+    """At the start of the computer.  A scan that a power failure ended comes again: the plan goes only when it is through"""
+    try:
+        with open(STATE) as f:
+            scan = json.load(f).get('scan')
+    except (OSError, ValueError, AttributeError):
+        scan = None
+    if scan not in ('once', 'always'):
+        return plan(None)
+    if os.path.exists(BUSY):                                                   # the last one was cut off, perhaps in the middle of a package
+        run(['dpkg', '--force-confold', '--configure', '-a'])
+    write(BUSY, '')
+    tell('Windows File Protection file scan was started.')
+    was = changed()
+    still = repair(was) if was else []
+    for p in was:
+        tell('The protected system file %s could not be restored to its original, valid version.' % p if p in still else
+             'File replacement was attempted on the protected system file %s. This file was restored to the original version to maintain system stability.' % p)
+    tell('Windows File Protection file scan completed successfully.')
+    if scan == 'once':
+        plan(None)
+    drop(BUSY)
+    return 0
+
+
 def main(args):
     if args == ['--list']:
         print('\n'.join(changed()))
         return 0
-    if args != ['repair'] or os.geteuid():
+    size = int(args[1]) if len(args) == 2 and args[0] == 'cache' and re.fullmatch(r'[0-9]{1,6}', args[1]) else 0
+    if os.geteuid() or args not in (['repair'], ['once'], ['always'], ['cancel'], ['enable'], ['purge'], ['boot']) and not size:
         print(__doc__, file=sys.stderr)
         return 2
-    bad = changed()
+    if size:
+        write(CACHE, '// sfc /cachesize: the daily maintenance keeps no more megabytes of packages than this\nAPT::Periodic::MaxSize "%d";\n' % size)
+        return 0
+    if args[0] in ('once', 'always', 'cancel'):
+        return plan(None if args == ['cancel'] else args[0])
+    if args == ['enable']:
+        return run(['systemctl', '--quiet', 'enable', '--now', 'ment2k-reapply.timer']).returncode
+    if args == ['boot']:
+        return boot()
+    if args == ['purge']:
+        run(['apt-get', 'clean'])
+    print('\n'.join(repair(changed())))
+    return 0
+
+
+def repair(bad):
+    """the files that are still wrong afterwards"""
     left = dict(packages(bad))
     for n, v in sorted(left.items()):                                          # one after the other: a package that is no longer offered stops no other one
         r = run(['apt-get', '-y', '-q', '--reinstall', '--allow-downgrades', '--no-install-recommends', '--no-remove', '-o', 'DPkg::Lock::Timeout=60',
                  '-o', 'Dpkg::Options::=--force-confold', 'install', '%s=%s' % (n, v)])
         if r.returncode:
             print(r.stderr.strip()[-600:], file=sys.stderr)
-    print('\n'.join(changed()))
-    return 0
+    return changed()
 
 
 if __name__ == '__main__':

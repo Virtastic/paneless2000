@@ -1,0 +1,17 @@
+function	state	proof
+assoc, ftype	works	own type made, changed, deleted; written into the store of Folder Options > File Types (per user); exefile and .exe refused
+netsh interface ip show, dump, help	works	statistics tables, dump, online/offline, alias, -r run in the machine; every answer read
+net use, net view: lists and error texts	works	/persistent:no gives reconnect false, :yes true; after a restart X: is remembered and the logon asks for its password; /home answers 3917
+net user /comment /passwordchg /random /times ...	partial	/times: refused at the logon with Windows' message, administrators never restricted, Unlock, sudo, su, passwd stay open (PAM account phase asked per service), 3 power cuts during the change; /scriptpath ran at the logon. Open: password dates of other accounts show (unknown) without a password
+chkntfs	partial	/t:N is refused honestly: there is no countdown to set
+secedit, gpresult, sfc	works	sfc /scanonce cancelled and accepted, damaged hostname restored at the start, also after a power cut during the scan; /cachesize in apt.conf.d. Local policies in gpresult come with the policy part, not tested here
+regsvr32, rundll32, msiexec: messages	works	Options_RunDLL and PrintUIEntry opened from Run; SHFormatDrive, cryptext, shscrap and InstallHinfSection written, not opened
+makecab, expand, extrac32	works	version of the CD; extrac32 /? shows its window
+hostname, chcp, diskperf	works	diskperf -n says that nothing was changed
+Roaming, mandatory profile, logon script, home folder on a server	partial	logon script field live in Local Users and Groups, 1x and 2x, cancel and accept; roaming profiles stay grey
++cmdline: net time /setsntp /querysntp	works	chrony source file, chronyc sources, after a restart; cancel writes nothing; \\computer only tried where no server answers (3912)
++cmdline: net config server, workstation	works	comment, autodisconnect, hidden in smb.conf, after a restart; workstation COM switches answer error 50
++cmdline: reg	works	query add copy compare export import save restore delete; each write is read back; HARDWARE refused; load, unload and other computers refused
++cmdline: start priorities, /min /max /wait	works	nice -10 -5 19 10 0 by ps; /realtime has the effect of /high; a batch file's own window gets it, the programs that it starts do not
++cmdline: grpconv and other names of Linux programs	works	428 names of the CD resolved: none reaches a different Linux program
++cmdline: drivers\etc and PATH	works	hosts saved from Notepad, Explorer and edit with the password; cancel leaves the file

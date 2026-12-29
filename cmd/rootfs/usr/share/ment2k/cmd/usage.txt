@@ -520,3 +520,298 @@ DISKPERF [-Y[D|V] | -N[D|V]] [\\computername]
   -NV Disables the disk performance counters for logical drives.
   \\computername        Is the name of the computer you want to
                         see or set disk performance counter use.
+==REG
+Console Registry Tool for Windows - version 2.0
+
+REG Operation [Parameter List]
+
+  Operation  [ QUERY   | ADD    | DELETE  | COPY    |
+               SAVE    | LOAD   | UNLOAD  | RESTORE |
+               COMPARE | EXPORT | IMPORT ]
+
+Return Code: (Except of REG COMPARE)
+
+  0 - Succussful
+  1 - Failed
+
+For help on a specific operation type:
+
+  REG Operation /?
+
+Examples:
+
+  REG QUERY /?
+  REG ADD /?
+  REG DELETE /?
+  REG COPY /?
+  REG SAVE /?
+  REG RESTORE /?
+  REG LOAD /?
+  REG UNLOAD /?
+  REG COMPARE /?
+  REG EXPORT /?
+  REG IMPORT /?
+==REG_QUERY
+REG QUERY KeyName [/v ValueName | /ve] [/s]
+
+  KeyName    [\\Machine\]FullKey
+    Machine  Name of remote machine - omitting defaults to the current machine
+             Only HKLM and HKU are available on remote machines
+    FullKey  ROOTKEY\SubKey
+    ROOTKEY  [ HKLM | HKCU | HKCR | HKU | HKCC ]
+    SubKey   The full name of a registry key under the selected ROOTKEY
+  ValueName  The value name, under the selected Key, to query
+             When omitted, all values under the Key are queried
+  /ve        query the empty value name <no name>
+  /s         queries all subkeys and values
+
+Examples:
+
+  REG QUERY HKLM\Software\Microsoft\ResKit /v Version
+    Displays the value of the registry value Version
+
+  REG QUERY HKLM\Software\Microsoft\ResKit\Nt\Setup /s
+    Displays all subkeys and values under the registry key Setup
+==REG_ADD
+REG ADD KeyName [/v ValueName | /ve] [/t Type] [/s Separator] [/d Data] [/f]
+
+  KeyName    [\\Machine\]FullKey
+    Machine  Name of remote machine - omitting defaults to the current machine
+             Only HKLM and HKU are available on remote machines
+    FullKey  ROOTKEY\SubKey
+    ROOTKEY  [ HKLM | HKCU | HKCR | HKU | HKCC ]
+    SubKey   The full name of a registry key under the selected ROOTKEY
+  ValueName  The value name, under the selected Key, to add
+  /ve        add the empty value name <no name>
+  Type       [ REG_SZ    | REG_MULTI_SZ  | REG_DWORD_BIG_ENDIAN    |
+               REG_DWORD | REG_BINARY    | REG_DWORD_LITTLE_ENDIAN |
+               REG_NONE  | REG_EXPAND_SZ ]
+             If omitted, REG_SZ is assumed
+  Separator  Specify one charactor that you use as the separator in your data
+             string for REG_MULTI_SZ. If omitted, use "\0" as the separator
+  Data       The data to assign to the registry ValueName being added
+  /f         Force overwriting the existing registry entry without prompt
+
+Examples:
+
+  REG ADD \\ABC\HKLM\Software\MyCo
+    Adds a key HKLM\Software\MyCo on remote machine ABC
+
+  REG ADD HKLM\Software\MyCo /v Data /t REG_BINARY /d fe340ead
+    Adds a value (name: Data, type: REG_BINARY, data: fe340ead)
+
+  REG ADD HKLM\Software\MyCo /v MRU /t REG_MULTI_SZ /d fax\0mail
+    Adds a value (name: MRU, type: REG_MUTLI_SZ, data: fax\0mail\0\0)
+
+  REG ADD HKLM\Software\MyCo /v Path /t REG_EXPAND_SZ /d %"systemroot"%
+    Adds a value (name: Path, type: REG_EXPAND_SZ, data: %systemroot%)
+    Notice:  Put the double quote ( " ) inside the expand string
+==REG_DELETE
+REG DELETE KeyName [/v ValueName | /ve | /va] [/f]
+
+  KeyName    [\\Machine\]FullKey
+    Machine  Name of remote machine - omitting defaults to the current machine
+             Only HKLM and HKU are available on remote machines
+    FullKey  ROOTKEY\SubKey
+    ROOTKEY  [ HKLM | HKCU | HKCR | HKU | HKCC ]
+    SubKey   The full name of a registry key under the selected ROOTKEY
+  ValueName  The value name, under the selected Key, to delete
+             When omitted, all subkeys and values under the Key are deleted
+  /ve        delete the value of empty value name <no name>
+  /va        delete all values under this key
+  /f         Forces the deletion without propmt
+
+Examples:
+
+  REG DELETE HKLM\Software\MyCo\MyApp\Timeout
+    Deletes the registry key Timeout and its all subkeys and values
+
+  REG DELETE \\ZODIAC\HKLM\Software\MyCo /v MTU
+    Deletes the registry value MTU under MyCo on ZODIAC
+==REG_COPY
+REG COPY KeyName1 KeyName2 [/s] [/f]
+
+  KeyName    [\\Machine\]FullKey
+    Machine  Name of remote machine - omitting defaults to the current machine
+             Only HKLM and HKU are available on remote machines
+    FullKey  ROOTKEY\SubKey
+    ROOTKEY  [ HKLM | HKCU | HKCR | HKU | HKCC ]
+    SubKey   The full name of a registry key under the selected ROOTKEY
+  /s         Copies all subkeys and values
+  /f         Forces the copy without propmt
+
+Examples:
+
+  REG COPY HKLM\Software\MyCo\MyApp HKLM\Software\MyCo\SaveMyApp /s
+    Copies all subkeys and values under the key MyApp to the key SaveMyApp
+
+  REG COPY \\ZODIAC\HKLM\Software\MyCo HKLM\Software\MyCo1
+    Copies all values under the key MyCo on ZODIAC to the key MyCo1
+    on the current machine
+==REG_SAVE
+REG SAVE KeyName FileName
+
+  KeyName    [\\Machine\]FullKey
+    Machine  Name of remote machine - omitting defaults to the current machine
+             Only HKLM and HKU are available on remote machines
+    FullKey  ROOTKEY\SubKey
+    ROOTKEY  [ HKLM | HKCU | HKCR | HKU | HKCC ]
+    SubKey   The full name of a registry key under the selected ROOTKEY
+  FileName   The name of the disk file to save. If no path is specified,
+             the file is created in the current folder of the calling process
+             for a loacl key, or in the %systemroot%\system32 folder for a
+             remote key
+
+Examples:
+
+  REG SAVE HKLM\Software\MyCo\MyApp AppBkUp.hiv
+    Saves the hive MyApp to the file AppBkUp.hiv in current folder
+
+  REG SAVE \\ZODIAC\HKLM\Software\MyCo MyCoBkUp.hiv
+    Saves the hive MyCo on ZODIAC to the file MyCoBkUp.hiv in the
+    %systemroot%\system32 folder also on ZODIAC
+==REG_RESTORE
+REG RESTORE KeyName FileName
+
+  KeyName    [\\Machine\]FullKey
+    Machine  Name of remote machine - omitting defaults to the current machine
+             Only HKLM and HKU are available on remote machines
+    FullKey  ROOTKEY\SubKey
+    ROOTKEY  [ HKLM | HKCU | HKCR | HKU | HKCC ]
+    SubKey   The full name of a registry key to restore the hive file into.
+             Overwriting the existing key's values and subkeys
+  FileName   The name of the hive file to restore
+             You must use REG SAVE to create this file
+
+Examples:
+
+  REG RESTORE HKLM\Software\Microsoft\ResKit NTRKBkUp.hiv
+    Restores the file NTRKBkUp.hiv overwriting the key ResKit
+
+  REG RESTORE \\ZODIAC\HKLM\Sofware\Microsoft\ResKit NTRKBkUp.hiv
+    Restores the file NTRKBkUp.hiv on ZODIAC overwriting key ResKit on ZODIAC
+==REG_LOAD
+REG LOAD KeyName FileName
+
+  KeyName    [\\Machine\]FullKey
+    Machine  Name of remote machine - omitting defaults to the current machine
+             Only HKLM and HKU are available on remote machines
+    FullKey  ROOTKEY\SubKey
+    ROOTKEY  [ HKLM | HKU ]
+    SubKey   The key name to load the hive file into. Creating a new key
+  FileName   The name of the hive file to load
+             You must use REG SAVE to create this file
+
+Examples:
+
+  REG LOAD HKLM\TempHive TempHive.hiv
+    Loads the file TempHive.hiv to the Key HKLM\TempHive
+
+  REG LOAD \\ZODIAC\HKLM\TempHive Back.hiv
+    Loads the file Back.hiv on ZODIAC to the key HKLM\TempHive on ZODIAC
+==REG_UNLOAD
+REG UNLOAD KeyName
+
+  KeyName    [\\Machine\]FullKey
+    Machine  Name of remote machine - omitting defaults to the current machine
+             Only HKLM and HKU are available on remote machines
+    FullKey  ROOTKEY\SubKey
+    ROOTKEY  [ HKLM | HKU ]
+    SubKey   The key name of the hive to unload
+
+Examples:
+
+  REG UNLOAD HKLM\TempHive
+    Unloads the hive TempHive in HKLM
+
+  REG UNLOAD \\ZODIAC\HKLM\TempHive
+    Unloads the hive TempHive from the machine ZODIAC
+==REG_COMPARE
+REG COMPARE KeyName1 KeyName2 [/v ValueName | /ve] [Output] [/s]
+
+  KeyName    [\\Machine\]FullKey
+    Machine  Name of remote machine - omitting defaults to the current machine
+             Only HKLM and HKU are available on remote machines
+    FullKey  ROOTKEY\SubKey
+             If FullKey2 is not specified, FullKey2 is the same as FullKey1
+    ROOTKEY  [ HKLM | HKCU | HKCR | HKU | HKCC ]
+    SubKey   The full name of a registry key under the selected ROOTKEY
+  ValueName  The value name, under the selected Key, to compare
+             When omitted, all values under the Key are compared
+  /ve        compare the value of empty value name <no name>
+  /s         Compare all subkeys and values
+  Output     [/oa | /od | /os | /on]
+             When omitted, output only differences
+    /oa      Output all of differences and matches
+    /od      Output only differences
+    /os      Output only matches
+    /on      No output
+
+Return Code:
+
+  0 - Succussful, the result compared is identical
+  1 - Failed
+  2 - Successful, the result compared is different
+
+Examples:
+
+  REG COMPARE HKLM\Software\MyCo\MyApp HKLM\Software\MyCo\SaveMyApp
+    Compares all values under the key MyApp with SaveMyApp
+
+  REG COMPARE HKLM\Software\MyCo HKLM\Software\MyCo1 /v Version
+    Compares the value Version under the key MyCo and MyCo1
+
+  REG COMPARE \\ZODIAC\HKLM\Software\MyCo \\. /s
+    Compares all subkeys and values under HKLM\Software\MyCo on ZODIAC
+    with the same key on the current machine
+==REG_EXPORT
+REG EXPORT KeyName FileName [/nt4]
+
+  Keyname    ROOTKEY\SubKey (local machine only)
+    ROOTKEY  [ HKLM | HKCU | HKCR | HKU | HKCC ]
+    SubKey   The full name of a registry key under the selected ROOTKEY
+  FileName   The name of the disk file to export
+  /nt4       Output reg file as old NT4 format
+
+Examples:
+
+  REG EXPORT HKLM\Software\MyCo\MyApp AppBkUp.reg /nt4
+    Exports all subkeys and values of the key MyApp to the file AppBkUp.reg
+    in the nt4 reg format
+
+  REG EXPORT HKLM\Software\MyCo MyCoBkUp.reg
+    Exports the hive MyCo to the file MyCoBkUp.reg
+==REG_IMPORT
+REG IMPORT FileName
+
+  FileName  The name of the disk file to import (local machine only)
+
+Examples:
+
+  REG IMPORT AppBkUp.reg
+    Imports registry entrys from the file AppBkUp.reg
+==DEBUG
+Runs Debug, a program testing and editing tool.
+
+DEBUG [[drive:][path]filename [testfile-parameters]]
+
+  [drive:][path]filename  Specifies the file you want to test.
+  testfile-parameters     Specifies command-line information required by
+                          the file you want to test.
+
+After Debug starts, type ? to display a list of debugging commands.
+==MAKECAB DIANTZ
+Microsoft (R) Cabinet Maker - Version 5.00.2134.1
+Copyright (C) Microsoft Corp. 1993-1999.
+
+MAKECAB [/V[n]] [/D var=value ...] [/L dir] source [destination]
+MAKECAB [/V[n]] [/D var=value ...] /F directive_file [...]
+
+  source         File to compress.
+  destination    File name to give compressed file.  If omitted, the
+                 last character of the source file name is replaced
+                 with an underscore (_) and used as the destination.
+  /F directives  A file with MakeCAB directives (may be repeated).
+  /D var=value   Defines variable with specified value.
+  /L dir         Location to place destination (default is current directory).
+  /V[n]          Verbosity level (1..3).

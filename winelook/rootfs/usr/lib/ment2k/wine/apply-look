@@ -200,6 +200,8 @@ if [ "$print" = 0 ]; then
     # shell32 and resets some of the keys below, so the look is applied again then
     winever=$(wine --version 2>/dev/null | tr -c 'A-Za-z0-9.~+-' _)
     want="look=$LOOK_VERSION scale=$scale fonts=$fontstate${CJK:+c}${asian:+a} wine=$winever"
+    # Regional Options: a new drive C, or one from an earlier release, learns the formats (writes only what differs)
+    [ -f "$WINEPREFIX/system.reg" ] && [ "$WINEPREFIX" = "$HOME/.wine" ] && [ -r /usr/lib/ment2k/cpl2/formats.py ] && python3 -I /usr/lib/ment2k/cpl2/formats.py wine
     if [ "$force" = 0 ] && [ -f "$stamp" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$want" ]; then
         exit 0
     fi

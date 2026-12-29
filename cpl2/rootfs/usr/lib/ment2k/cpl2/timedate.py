@@ -1,5 +1,5 @@
 """Date/Time Properties (timedate.cpl): Date & Time + Time Zone, from the original templates.
-Backend: org.freedesktop.timedate1 through timedatectl (polkit asks for the password)."""
+Backend: ment2k-clock-helper (one password question for zone, date and time); ment2k_clock.py says when to ask about Internet time."""
 import calendar
 import datetime
 import math
@@ -11,6 +11,7 @@ import cairo
 
 from cplbase import (Gtk, Gdk, GLib, Pango, Sheet, SHARE, act, run, read, message, paint, logical_size,
                      edge, fill, rgb, no_aa, pick_tab, FACE, SELBG, SHADOW, WINDOW, SELTEXT, WINTEXT, log)
+import ment2k_clock
 import w2kdlg
 from w2kdlg import DlgPage, add_page, fit_sheet
 
@@ -458,23 +459,54 @@ class DateTimeProperties(Sheet):
             off = z['off']
             if off % 60 == 0:                    # no DST adjustment: the fixed-offset zone
                 tz = 'Etc/GMT%+d' % (-off // 60) if off else 'Etc/GMT'
-        self.zone_changed = False
-        if tz != self.tz0:
-            rc, out = act(['timedatectl', 'set-timezone', tz])
-            if rc:
-                message(self, 'Windows was unable to change the time zone.\n\n%s' % out.strip(), Gtk.MessageType.ERROR)
-            else:
-                self.tz0 = tz
-                time.tzset()                        # this window's clock too
+        zone, when, mode = tz if tz != self.tz0 else None, None, 'same'
         if self.date_changed or self.time_changed:
-            t = self.now()
-            act(['timedatectl', 'set-ntp', 'false'])
-            rc, out = act(['timedatectl', 'set-time', t.strftime('%Y-%m-%d %H:%M:%S')])
-            if rc:
+            when = self.now()                                       # what the window shows is what the clock shall show, in the new zone too
+            try:
+                epoch = when.replace(tzinfo=zoneinfo.ZoneInfo(tz)).timestamp()
+            except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+                epoch = when.timestamp()
+            text, yes, no = ment2k_clock.question(epoch)
+            mode = yes
+            if text:
+                answer = self.ask(text)
+                if answer is None:
+                    return False
+                mode = yes if answer else no
+        if not zone and not when:
+            self.zone_changed = False
+            return True
+        rc, out = act(ment2k_clock.command(when, mode, zone), root=True)
+        if rc:
+            if rc != 126:                                           # 126: the password question was closed. The window stays as it is
                 message(self, S_PRIV + ('\n\n' + out.strip() if out.strip() else ''), Gtk.MessageType.ERROR)
-            else:
-                self.delta = datetime.timedelta(0) if not os.environ.get('MENT2K_CPL_DRYRUN') else self.delta
-            self.date_changed = self.time_changed = False
+            return False
+        self.tz0 = tz
+        time.tzset()                                                # this window's clock too
+        if when and not os.environ.get('MENT2K_CPL_DRYRUN'):
+            self.delta = datetime.timedelta(0)
+            self.load_date(); self.tick()
+        self.zone_changed = self.date_changed = self.time_changed = False
+        return True
+
+    def ask(self, text):
+        """Yes, No or Cancel (None)"""
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE, text=text, title='Date/Time Properties')
+        d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_No', Gtk.ResponseType.NO, '_Yes', Gtk.ResponseType.YES)       # GTK begins at the right
+        d.set_default_response(Gtk.ResponseType.NO)                 # both boxes: No leaves Internet time as it is
+        r = d.run()
+        d.destroy()
+        while Gtk.events_pending():                                 # the window is painted before the password question stops it
+            Gtk.main_iteration()
+        return {Gtk.ResponseType.YES: True, Gtk.ResponseType.NO: False}.get(r)
+
+    def on_apply(self):
+        if self.save():
+            self.apply.set_sensitive(False)
+
+    def on_ok(self):                                                # a cancelled question keeps the window open
+        if not self.apply.get_sensitive() or self.save():
+            self.destroy()
 
 
 S_PRIV = w2kdlg.S('timedate', 305, 'You do not have the proper privilege level to change the System Time.')

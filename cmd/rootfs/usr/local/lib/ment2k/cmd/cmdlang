@@ -420,6 +420,18 @@ def words(s, delims=DELIM, quotes=False):
 
 
 # ---- the environment --------------------------------------------------------------------------------
+def quicker(pid, nice):
+    """A higher priority for a process of this user, from the service that also gives it to the sound programs (rtkit: for whoever sits at
+    the computer, no password, back to normal for what the program starts, and taken back when the computer no longer answers) -> done?"""
+    import subprocess
+    return subprocess.run(["busctl", "--system", "--timeout=5", "call", "org.freedesktop.RealtimeKit1", "/org/freedesktop/RealtimeKit1", "org.freedesktop.RealtimeKit1",
+                           "MakeThreadHighPriorityWithPID", "tti", "--", str(pid), str(pid), str(nice)], stdin=subprocess.DEVNULL, capture_output=True).returncode == 0
+
+
+STANDARD = ("/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin", "/usr/games", "/usr/local/games", "/snap/bin")
+WINNT = "/usr/share/ment2k/drive-c/WINNT"
+
+
 class Env:
     """What SET shows. Windows' own names are for this program only; what the user sets goes on to the programs as well, and
     what the session brought along is found by its name but not listed."""
@@ -469,6 +481,10 @@ class Env:
             os.makedirs(os.path.join(e.get("XDG_CACHE_HOME") or os.path.join(home, ".cache"), "Temp"), exist_ok=True)
         except OSError:
             pass
+        p = e.get("PATH", "").split(":")
+        if WINNT not in p and os.path.isdir(WINNT):
+            i = max([n for n, x in enumerate(p) if x in STANDARD] or [len(p) - 1])
+            e["PATH"] = ":".join(p[:i + 1] + [WINNT] + p[i + 1:])
         for k in e:
             if k not in names and k != "MENT2K_CMD_BASE":
                 self.v[k.upper()] = (k, e[k], True)
@@ -478,7 +494,14 @@ class Env:
         return k.startswith("MENT2K_") or k == "_"
 
     def path(self):
-        return ";".join(W.winpath(p) for p in os.environ.get("PATH", "").split(":") if p)
+        """The folders of the system are system32 and WINNT here, as Windows sets them up; the others stand where they are"""
+        res = []
+        for p in os.environ.get("PATH", "").split(":"):
+            if p:
+                w = "C:\\WINNT\\system32" if p in STANDARD else "C:\\WINNT" if p == WINNT else W.winpath(p)
+                if w not in res:
+                    res.append(w)
+        return ";".join(res)
 
     def get(self, name):
         u = name.upper()
@@ -494,7 +517,12 @@ class Env:
         u = name.upper()
         if u == "PATH":
             if value.strip(" ;"):                       # without any folder nothing would be found again
-                os.environ["PATH"] = ":".join(W.userpath(p.strip().strip('"')) or p for p in value.split(";") if p.strip())
+                res, had = [], [p for p in os.environ.get("PATH", "").split(":") if p in STANDARD] or list(STANDARD)
+                for p in (x.strip().strip('"') for x in value.split(";")):
+                    low = p.lower().rstrip("\\")
+                    if p:
+                        res += had if low == "c:\\winnt\\system32" else [WINNT] if low == "c:\\winnt" else [W.userpath(p) or p]
+                os.environ["PATH"] = ":".join(dict.fromkeys(res))
             return
         old = self.v.get(u)
         k = old[0] if old else next((x for x in os.environ if x.upper() == u), name)
@@ -716,7 +744,7 @@ class Cmd:
         if m:
             mods = mods.replace(m.group(), "")
             hit = None
-            for d in ([self.cwd] if m.group(1).upper() == "PATH" else []) + [W.userpath(x) or "" for x in (self.env.get(m.group(1)) or "").split(";") if x]:
+            for d in ([self.cwd] if m.group(1).upper() == "PATH" else []) + (os.environ.get("PATH", "").split(":") if m.group(1).upper() == "PATH" else [W.userpath(x) or "" for x in (self.env.get(m.group(1)) or "").split(";") if x]):
                 p = W.resolve_ci(os.path.join(d, v)) if v else ""
                 if p and os.path.exists(p):
                     hit = p
@@ -1600,8 +1628,9 @@ class Cmd:
             term_restore(tty)
             self.say_title()
 
-    def detached(self, argv, wait=False, cwd=None, nice=0):
-        """A program with a window: it goes on when the Command Prompt is closed."""
+    def detached(self, argv, wait=False, cwd=None, nice=0, size=""):
+        """A program with a window: it goes on when the Command Prompt is closed. nice below 0 and size ("min", "max"): it waits until
+        that is prepared, and does not start when the system refuses the priority."""
         flush()
         if not shutil.which(argv[0]):
             err("The system cannot find the file %s." % argv[0])
@@ -1609,11 +1638,21 @@ class Cmd:
         if os.environ.get("MENT2K_RUNAS"):                  # RUNAS: another user's programs cannot open windows on this desktop
             err("Access is denied.")
             return 5
+        hold = nice < 0 or size
+        if hold:
+            who, tell = os.pipe()
+            go, let = os.pipe()
         pid = os.fork()
         if pid == 0:
             try:
                 if not wait and os.fork():
                     os._exit(0)
+                if hold:
+                    os.close(let)
+                    os.write(tell, b"%d" % os.getpid())
+                    os.close(tell)
+                    if os.read(go, 1) != b"1":
+                        os._exit(5)
                 os.setsid()
                 for s in (signal.SIGINT, signal.SIGQUIT, signal.SIGPIPE, signal.SIGTSTP):
                     signal.signal(s, signal.SIG_DFL)
@@ -1623,7 +1662,7 @@ class Cmd:
                 if cwd:
                     os.chdir(cwd)
                     os.environ["PWD"] = cwd
-                if nice:
+                if nice > 0:
                     try:
                         os.nice(nice)
                     except OSError:
@@ -1634,6 +1673,24 @@ class Cmd:
                 os.execvp(argv[0], argv)
             finally:
                 os._exit(1)
+        if hold:
+            os.close(tell)
+            os.close(go)
+            p = int(os.read(who, 20) or 0)
+            os.close(who)
+            fits = p and (nice >= 0 or quicker(p, nice))
+            if fits and size and os.environ.get("DISPLAY"):
+                import subprocess
+                w = subprocess.Popen([sys.executable, "-I", os.path.join(LIB, "firstwindow.py"), size, str(p), os.path.basename(argv[0])],
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True)
+                w.stdout.readline()
+            if fits:
+                os.write(let, b"1")
+            os.close(let)
+            if not fits:
+                os.waitpid(pid, 0)
+                err("Access is denied.")
+                return 5
         return self.wait(pid)
 
     # ---- batch files ----
@@ -2421,9 +2478,11 @@ def c_start(c, rest):
             same = True
         elif o in ("low", "belownormal"):
             nice = 19 if o == "low" else 10
+        elif o in ("abovenormal", "high", "realtime"):         # Windows gives an ordinary user High instead of Realtime, and says nothing
+            nice = -5 if o == "abovenormal" else -10
         elif o in ("min", "max"):
             size = o
-        elif o not in ("i", "normal", "high", "realtime", "abovenormal", "separate", "shared"):
+        elif o not in ("i", "normal", "separate", "shared"):
             err("Invalid switch - \"%s\"." % m.group())
             return 1
         t = t[m.end():].lstrip()
@@ -2463,16 +2522,16 @@ def c_start(c, rest):
     if kind in ("folder",) or name in (".", ".."):
         return c.detached(["ment2k-explorer", what or folder])
     if kind == "document":
-        return c.detached(["xdg-open", what])
+        return c.detached(["xdg-open", what], False, None, 0, size)
     if kind == "app":
         r = c.windows_app(what, words(args, WHITE))
         if r:
             a = [c.real(x) for x in words(args, WHITE)[r[1]:]] if os.path.basename(r[0][0]) != "ment2k-explorer" else words(args, WHITE)[r[1]:]
-            return c.detached(r[0] + a, wait, folder, nice)
+            return c.detached(r[0] + a, wait, folder, nice, size)
     if kind == "windows":
-        return c.detached([WINE, "open", what] + words(args, WHITE), wait, folder, nice)
+        return c.detached([WINE, "open", what] + words(args, WHITE), wait, folder, nice, size)
     if kind == "elf" and c.has_window(what):
-        return c.detached([what] + c.unix_args(args), wait, folder, nice)
+        return c.detached([what] + c.unix_args(args), wait, folder, nice, size)
     if kind or base in INTERNAL or base in BUILTIN:
         if same:                                               # /B: in this window, without waiting for it
             flush()
@@ -2487,6 +2546,12 @@ def c_start(c, rest):
         run = me + (["/k" if keep else "/c", t] if kind != "cmd" else words(args, WHITE, quotes=True))
         if kind == "batch":
             run = me + ["/k", '"%s"%s' % (W.winpath(what), args)] if "%" not in what else me + ["--run", what] + words(args)
+        if nice < 0:                                           # what a program starts is at normal again: the interpreter in the window asks for itself
+            os.environ["MENT2K_START_NICE"] = str(nice)
+            try:
+                return c.detached(console[:2] + [title or name] + console[3:] + ["-x"] + run, wait, folder)
+            finally:
+                del os.environ["MENT2K_START_NICE"]
         return c.detached(console[:2] + [title or name] + console[3:] + ["-x"] + run, wait, folder, nice)
     err("The system cannot find the file %s." % name)
     return 1
@@ -3158,6 +3223,9 @@ def main():
         argv = argv[1:]
         if not (os.isatty(0) or os.isatty(1) or stat.S_ISFIFO(os.fstat(1).st_mode)):
             os.execvp("ment2k-console", ["ment2k-console", "--title", TITLE, "-x", os.path.join(LIB, "cmd-shell")] + argv)
+    n = os.environ.pop("MENT2K_START_NICE", "")         # START /HIGH with a batch file
+    if re.fullmatch(r"-\d{1,2}", n):
+        quicker(os.getpid(), int(n))
     c = Cmd()
     if switched_off(argv[:1] == ["--run"] or bool(re.search(r"(?i)(^|\s)/[cr]", " ".join(argv)))):
         return 1

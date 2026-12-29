@@ -17,6 +17,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 sys.path.append('/usr/local/lib/ment2k/security')
 import acctpolicy  # noqa: E402
+import logonhours  # noqa: E402
 sys.path.remove('/usr/local/lib/ment2k/security')       # its w2k.py would hide the accessories' package w2k (Import Template, Export Registry File)
 import mmc  # noqa: E402
 import tpl  # noqa: E402
@@ -419,9 +420,11 @@ class UserProperties(w2kui.PropertySheet):
         q = self.prof = tpl.page(self, 'localsec', 116)
         q.check(1013, True)
         q.text(1032, 'C:' + p.pw_dir.replace('/', '\\'))
-        for c in (1031, 1033, 1012, 1001, 1034):         # profiles on a server, logon scripts: nothing of this system reads them
+        for c in (1031, 1012, 1001, 1034):               # profiles on a server: nothing of this system reads them
             q.sensitive(c, False)
-        for c in (1013, 1032):
+        self.script = logonhours.script(p.pw_name)
+        q.text(1033, self.script)
+        for c in (1013, 1032, 1033):
             q.sensitive(c, own)
         q.watch(self.changed)
         self.tv, lst = members_list('group')
@@ -472,6 +475,9 @@ class UserProperties(w2kui.PropertySheet):
         home = re.sub(r'^[Cc]:', '', path).replace('\\', '/')
         if self.p.pw_uid and home != self.p.pw_dir:
             jobs.append({'do': 'user-home', 'name': n, 'home': home})
+        script = self.prof.text(1033).strip()
+        if self.p.pw_uid and script != self.script:
+            jobs.append({'do': 'user-script', 'name': n, 'script': script})
         if self.now != self.was:
             jobs.append({'do': 'members', 'add': [[n, g] for g in sorted(self.now - self.was)], 'remove': [[n, g] for g in sorted(self.was - self.now)]})
         if jobs:                                     # one request: the password is asked once
@@ -480,7 +486,7 @@ class UserProperties(w2kui.PropertySheet):
                 fail(self, err)
                 self.view.refresh()
                 return False
-        self.was = set(self.now)
+        self.was, self.script = set(self.now), script
         self.p, self.off, self.ages = pwd.getpwnam(n), new[3], new[2]
         self.locked = self.locked and self.c_lock.get_active()
         self.c_lock.set_sensitive(self.locked)

@@ -64,6 +64,22 @@ taskmgr	ment2k-taskmgr
 winhlp32	/usr/local/lib/ment2k/winprogs winhlp32
 winmsd	winmsd
 winver	winver
+winhelp	/usr/local/lib/ment2k/winprogs winhlp32
+drwatson	/usr/local/lib/ment2k/admintools/main.py drwtsn32
+grpconv	/usr/local/lib/ment2k/cmd/wintools grpconv
+sysocmgr	ment2k-cpl2 appwiz components
+shrpubw	/usr/local/lib/ment2k/admintools/console.py fsmgmt
+logon.scr	ment2k-ssaver logon
+scrnsave.scr	ment2k-ssaver blank
+ss3dfo.scr	ment2k-ssaver flyingobjects
+ssbezier.scr	ment2k-ssaver beziers
+ssflwbox.scr	ment2k-ssaver flowerbox
+ssmarque.scr	ment2k-ssaver marquee
+ssmaze.scr	ment2k-ssaver maze
+ssmyst.scr	ment2k-ssaver mystify
+sspipes.scr	ment2k-ssaver pipes
+ssstars.scr	ment2k-ssaver starfield
+sstext3d.scr	ment2k-ssaver text3d
 wscript	/usr/local/lib/ment2k/winprogs wscript
 cscript	/usr/local/lib/ment2k/winprogs cscript
 mshta	/usr/local/lib/ment2k/winprogs mshta
@@ -75,6 +91,7 @@ mnmsrvc	/usr/local/bin/mnmsrvc	/usr/local/bin/mnmsrvc
 hypertrm	/usr/local/bin/hypertrm	/usr/local/bin/hypertrm
 hypertrm	gtkterm
 icwconn1	ment2k-icw
+icwtutor	ment2k-icw
 iexplore	firefox
 iexpress	ment2k-cpl2 iexpress	/usr/lib/ment2k/cpl2/iexpress.py
 inetwiz	ment2k-icw
@@ -138,6 +155,11 @@ control fonts	ment2k-cpl2 fonts
 control international	ment2k-cpl2 intl
 control keyboard	ment2k-cpl keyboard
 control mouse	ment2k-cpl2 mouse
+control panel	ment2k-control-panel
+control ports	ment2k-cpl2 system 2
+control netware	ment2k-control-panel
+control infrared	ment2k-control-panel
+control system	ment2k-control-panel
 control netconnections	ment2k-ncpa
 control printers	ment2k-cpl2 printers
 control schedtasks	ment2k-cpl schedtasks
@@ -172,7 +194,7 @@ doskey	cmd /c doskey
 edit	cmd /c edit
 edlin	cmd /c edlin
 expand	cmd /c expand
-extrac32	cmd /c extrac32
+extrac32	/usr/local/lib/ment2k/cmd/wintools extrac32
 fc	cmd /c fc
 find	cmd /c find
 findstr	cmd /c findstr
@@ -220,6 +242,23 @@ xcopy	cmd /c xcopy
 mmc	/usr/local/bin/ment2k-mmc
 msiexec	/usr/local/lib/ment2k/cmd/wintools msiexec
 regsvr32	/usr/local/lib/ment2k/cmd/wintools regsvr32
+reg	cmd /c reg
+append	cmd /c append
+atmadm	cmd /c atmadm
+chcp	cmd /c chcp
+evntcmd	cmd /c evntcmd
+exe2bin	cmd /c exe2bin
+fastopen	cmd /c fastopen
+forcedos	cmd /c forcedos
+graftabl	cmd /c graftabl
+graphics	cmd /c graphics
+irftp	cmd /c irftp
+loadfix	cmd /c loadfix
+nlsfunc	cmd /c nlsfunc
+setver	cmd /c setver
+share	cmd /c share
+tcmsetup	cmd /c tcmsetup
+tlntadmn	cmd /c tlntadmn
 rundll32	/usr/local/lib/ment2k/cmd/wintools rundll32
 syskey	ment2k-cpl2 syskey
 dcomcnfg	ment2k-cpl2 dcomcnfg

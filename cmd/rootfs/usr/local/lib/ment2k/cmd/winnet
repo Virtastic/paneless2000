@@ -28,7 +28,7 @@ _l.exec_module(W)
 out, err, run = W.out, W.err, W.run
 SHARE = os.environ.get("MENT2K_CMD_SHARE", "/usr/share/ment2k/cmd")
 RULE = "-" * 79
-SYSERR = {2: "The system cannot find the file specified.", 5: "Access is denied.", 53: "The network path was not found.",
+SYSERR = {2: "The system cannot find the file specified.", 5: "Access is denied.", 50: "The network request is not supported.", 53: "The network path was not found.",
           67: "The network name cannot be found.", 85: "The local device name is already in use.", 86: "The specified network password is not correct.",
           87: "The parameter is incorrect.", 1219: "The credentials supplied conflict with an existing set of credentials.",
           1326: "Logon failure: unknown user name or bad password."}
@@ -527,8 +527,7 @@ def new_password(v):
 
 USER_OPTS = ("active", "add", "comment", "countrycode", "delete", "expires", "fullname", "homedir", "homedirreq", "passwordchg", "passwordreq",
              "profilepath", "random", "scriptpath", "times", "usercomment", "workstations")
-AS_IT_IS = {"countrycode": ("0", "00", "000"), "homedirreq": ("no", "yes"), "passwordreq": ("yes",), "profilepath": ("",), "scriptpath": ("",), "times": ("all",),
-            "usercomment": ("",), "workstations": ("", "*")}       # the only values these have on this computer
+AS_IT_IS = {"countrycode": ("0", "00", "000"), "homedirreq": ("no", "yes"), "passwordreq": ("yes",), "profilepath": ("",), "usercomment": ("",), "workstations": ("", "*")}       # the only values these have on this computer
 
 
 def user_options(opts):
@@ -552,6 +551,10 @@ def user_options(opts):
         if v is True and n not in ("add", "delete", "random", "profilepath", "workstations") or n in ("active", "passwordchg", "passwordreq", "homedirreq") and v not in ("yes", "no"):
             fail(3952, "/" + n.upper())
             return None
+        if n == "times":
+            v = logon_times(v)
+            if v is None:
+                return None
         if n in AS_IT_IS:
             if ("" if v is True else v.lower()) not in AS_IT_IS[n]:
                 err("The option /%s has only its standard value on this computer.\n" % n.upper())
@@ -559,6 +562,77 @@ def user_options(opts):
             continue
         o[n] = v
     return o
+
+
+def policy_part():
+    """security/logonhours.py: logon hours and logon scripts, or None where it is not installed"""
+    if "/usr/local/lib/ment2k/security" not in sys.path:
+        sys.path.append("/usr/local/lib/ment2k/security")
+    try:
+        import logonhours
+        return logonhours
+    except (ImportError, OSError):
+        return None
+
+
+DAY_WORDS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
+DAY_SHORT = {"su": 0, "m": 1, "t": 2, "w": 3, "th": 4, "f": 5, "s": 6, "sa": 6}
+
+
+def logon_times(text):
+    """M-F,8am-5pm;Sa,9-12 -> seven numbers with a bit for each hour, Sunday first; None after the message"""
+    if text.lower() == "all":
+        return [0xFFFFFF] * 7
+    res = [0] * 7
+
+    def day_of(w):
+        n = DAY_SHORT.get(w)
+        return n if n is not None else next((i for i, d in enumerate(DAY_WORDS) if len(w) > 1 and d.startswith(w)), None)
+
+    def hour_of(w):
+        """(hour, was it with am or pm), None after the message"""
+        m = re.match(r"(\d{1,2})(?::(\d\d))?\s*(\S*)$", w)
+        if not m:
+            return fail(3762, w) and None
+        h, half = int(m.group(1)), m.group(3).replace(".", "")
+        if m.group(2) and int(m.group(2)):
+            return fail(3764) and None
+        if half and half not in ("am", "pm", "a", "p"):
+            return fail(3766, m.group(3)) and None
+        if half and not 1 <= h <= 12 or h > 24:
+            return fail(3762, w) and None
+        return (h % 12 + (12 if half[0] == "p" else 0), True) if half else (h, False)
+    for part in text.lower().split(";") if text else ():
+        days, bits, kinds = set(), 0, set()
+        for w in (x.strip() for x in part.split(",")):
+            a, dash, b = (x.strip() for x in w.partition("-"))
+            if re.match(r"\d", a):
+                x, y = hour_of(a), None
+                if x is not None:
+                    y = hour_of(b) if dash else (x[0] + 1, x[1])
+                if x is None or y is None:
+                    return None
+                kinds |= {x[1], y[1]} if dash else {x[1]}
+                if len(kinds) > 1:
+                    return fail(3765) and None
+                end = y[0] or 24
+                if end <= x[0]:
+                    return fail(3761) and None
+                bits |= sum(1 << h for h in range(x[0], end))
+            else:
+                x, y = day_of(a), day_of(b) if dash else None
+                if x is None or dash and y is None:
+                    return fail(3760, a if x is None else b) and None
+                while True:
+                    days.add(x)
+                    if y is None or x == y:
+                        break
+                    x = (x + 1) % 7
+        if not days or not bits:
+            return fail(3769 if days else 3768) and None
+        for d in days:
+            res[d] |= bits
+    return res
 
 
 def user_change(names, opts):
@@ -585,8 +659,11 @@ def user_change(names, opts):
         if "homedir" in o:
             err("The home folder of a new user is C:\\home\\%s. It can be moved when the account has been created.\n" % n.lower())
             return 2
+        more = after(n.lower(), o)
         r = change({"do": "user-add", "name": n.lower(), "full": o.get("fullname", ""), "desc": o.get("comment", ""), "password": pw,
                     "fixed": o.get("passwordchg") == "no", "disabled": o.get("active") == "no", "expires": o.get("expires")})
+        if more and not r:                                      # the account has to be there first: a second question
+            r = change({"do": "several", "jobs": more})
     else:                                                       # everything in one go: the password question comes once
         f, jobs = u.pw_gecos.split(",") + [""] * 5, []
         if {"active", "fullname", "comment", "passwordchg", "expires"} & set(o):
@@ -603,10 +680,27 @@ def user_change(names, opts):
             jobs.append({"do": "user-password", "name": u.pw_name, "password": pw})
         if "homedir" in o and W.unixpath(o["homedir"]) != u.pw_dir:
             jobs.append({"do": "user-home", "name": u.pw_name, "home": (W.unixpath(o["homedir"]) or "").rstrip("/")})
+        jobs += after(u.pw_name, o)
         r = change({"do": "several", "jobs": jobs}) if jobs else done()
     if told and not r:                                          # told only when it was really set
         out(msg(3968, n, told) + "\n")
     return r
+
+
+def after(n, o):
+    jobs = [{"do": "user-script", "name": n, "script": o["scriptpath"].replace("/", "\\")}] if "scriptpath" in o else []
+    return jobs + ([{"do": "user-hours", "name": n, "hours": o["times"]}] if "times" in o else [])
+
+
+def show_hours(L, v):
+    """The lines of "Logon hours allowed" """
+    if v == L.ALWAYS:
+        return [msg(4433)]
+    clock = lambda h: "12:00 AM" if h in (0, 24) else "%d:00 %s" % (h % 12 or 12, "PM" if h >= 12 else "AM")
+    res = [(v[i], msg(4385 + i)) for i in range(7) if v[i]]
+    if len(res) == 7 and len({b for b, _n in res}) == 1:
+        res = [(res[0][0], None)]
+    return [msg(4435, clock(a), clock(b)) if n is None else "%s %s - %s" % (n, clock(a), clock(b)) for bits, n in res for a, b in L.ranges(bits)] or [msg(4434)]
 
 
 def locked(u):
@@ -659,12 +753,14 @@ def net_user(a):
     pair("User may change password", "No" if fixed else "Yes" if ch else "(unknown)")
     out()
     pair("Workstations allowed", "All")
-    pair("Logon script")
+    L = policy_part()
+    pair("Logon script", L.script(u.pw_name) if L else "")
     pair("User profile")
     pair("Home directory", W.winpath(u.pw_dir))
     pair("Last logon", last_logon(u) or "Never")
     out()
-    pair("Logon hours allowed", "All")
+    for i, t in enumerate(show_hours(L, L.hours(u.pw_name)) if L else ["All"]):
+        pair("" if i else "Logon hours allowed", t)
     out()
     g = [n for n, (_c, m) in groups().items() if u.pw_name in m]
     for i in range(0, max(1, len(g)), 2):
@@ -856,6 +952,44 @@ def mount_share(uri, user=None, dom="", pw=""):
     return W.net_problem(r.stderr)[0]
 
 
+KEPT = os.path.join(os.path.expanduser("~"), ".config", "ment2k", "net-use.json")      # {"persistent": false}: the setting used last
+
+
+def lasting(new=None):
+    """Are new connections remembered?  new: from now on"""
+    if new is not None:
+        os.makedirs(os.path.dirname(KEPT), exist_ok=True)
+        with open(KEPT + ".new", "w") as f:
+            json.dump({"persistent": new}, f)
+        os.replace(KEPT + ".new", KEPT)
+        return new
+    try:
+        with open(KEPT) as f:
+            return json.load(f).get("persistent") is not False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def home_share():
+    """The home folder of the account that is logged on -> its UNC name; None after the message"""
+    far = {}
+    if "\\" in W.ACCOUNT:
+        try:
+            with open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), "ment2k-domain.json")) as f:
+                far = json.load(f)
+        except (OSError, ValueError):
+            fail(3915)
+            return None
+    h = far.get("homeDirectory", "") if far or "\\" in W.ACCOUNT else W.winpath(W.HOME)
+    if not h:
+        fail(3916)
+    elif not re.match(r"^\\\\[^\\]+\\[^\\]+", h):
+        fail(3917, h)
+    else:
+        return h
+    return None
+
+
 def net_use(a):
     nd = drives_file()
     ds = nd.load()["drives"] if nd else []
@@ -863,8 +997,32 @@ def net_use(a):
     up = (lambda u: nd.norm(u) in {nd.norm(x) for x in live}) if nd else (lambda u: False)
     names = [x for x in a if not x.startswith("/")]
     opts = [x.lower() for x in a if x.startswith("/")]
+    for x in opts:                                              # shortened as net.exe allows it
+        if not any(n.startswith(x.partition(":")[0]) and len(x) > 1 for n in ("/delete", "/persistent", "/user", "/home", "/yes", "/no", "/savecred")):
+            return fail(3506, x.partition(":")[0].upper())
+    keep = next((x.partition(":")[2] for x in opts if x.startswith("/p")), None)
+    if keep is not None:
+        if keep not in ("yes", "no", "y", "n"):
+            return fail(3952, "/PERSISTENT")
+        lasting(keep[0] == "y")
+        if not names:
+            return done()
+    if a and not names:
+        return net_syntax(["USE"], to=err)
+    if any(x.startswith("/h") for x in opts):
+        if len(names) > 2 or not re.match(r"^([a-zA-Z]:|\*)$", names[0]):
+            return net_syntax(["USE"], to=err)
+        h = home_share()
+        if h is None:
+            return 2
+        parts = h.lstrip("\\").split("\\", 2)
+        share, below = "\\\\" + "\\".join(parts[:2]), parts[2] if len(parts) > 2 else ""
+        n = net_use([names[0], share] + names[1:])
+        if not n and names[0] != "*":
+            out(msg(3918, names[0].upper(), share, share, below) + "\n")
+        return n
     if not a:
-        out(msg(3676) + "\n")
+        out(msg(3676 if lasting() else 3677) + "\n")
         rows = [("OK" if up(d["uri"]) else "Unavailable", d["letter"] + ":", nd.unc(d["uri"])) for d in ds]
         rows += [("OK", "", nd.unc(u)) for u in live if nd and not nd.for_uri(u, ds)]
         if not rows:
@@ -880,7 +1038,7 @@ def net_use(a):
         return done()
     let = names[0].upper() if re.match(r"^[a-zA-Z]:$", names[0]) else None if names else None
     d = next((x for x in ds if let and x["letter"] + ":" == let), None)
-    if "/delete" in opts or "/d" in opts:
+    if any(x.startswith("/d") for x in opts):
         uri = d["uri"] if d else W.smb_uri(names[0]) if names and names[0].startswith("\\\\") else None
         if not uri or not d and not up(uri):
             return fail(2250)
@@ -939,7 +1097,7 @@ def net_use(a):
             return syserr(n)
     if let and nd:
         st = nd.load()
-        st["drives"].append({"letter": let[0], "uri": uri, "user": "", "reconnect": "/persistent:no" not in opts})
+        st["drives"].append({"letter": let[0], "uri": uri, "user": "", "reconnect": lasting()})
         nd.save(st)
     if names[0] == "*":
         out(msg(3919, let, share) + "\n")
@@ -1042,6 +1200,9 @@ def net_accounts(a):
     return done()
 
 
+COM = {"charcount": 65535, "chartime": 65535000, "charwait": 65535}
+
+
 def net_config(a):
     if not a:
         out(msg(4378) + "\n\n   Server\n   Workstation\n")
@@ -1050,6 +1211,16 @@ def net_config(a):
         return config_server(a)
     if a[0].lower() not in ("workstation", "redirector", "rdr", "work", "wksta"):
         return fail(3805)
+    for x in a[1:]:                                             # they are about LAN Manager's shared serial ports, which are not here
+        k, _, v = x[1:].lower().partition(":")
+        fit = [n for n in COM if k and n.startswith(k)] if x[:1] == "/" else []
+        if not fit:
+            return fail(3506, x.partition(":")[0].upper())
+        if len(fit) > 1:
+            return fail(3507, x.partition(":")[0].upper())
+        if not v.isdigit() or int(v) > COM[fit[0]]:
+            return fail(3952, "/" + fit[0].upper())
+        return syserr(50)
     ads, _ = W.adapters()
     fqdn = socket.getfqdn()
     pair("Computer name", "\\\\" + me(), 37)
@@ -1261,21 +1432,39 @@ def config_server(a):
     L = shares()
     if L is None:
         return fail(3805)
-    if len(a) > 1:
-        return syserr(5)
+    jobs = []
+    for x in a[1:]:
+        k, c, v = x[1:].partition(":")
+        fit = [n for n in ("autodisconnect", "srvcomment", "hidden") if k and n.startswith(k.lower())] if x[:1] == "/" else []
+        if not fit:
+            return fail(3506, x.partition(":")[0].upper())
+        k, v = fit[0], v.strip('"')
+        if k == "autodisconnect" and re.fullmatch(r"-1|\d{1,5}", v) and int(v) < 65536:
+            jobs.append({"do": "security", "key": "idle", "value": max(0, int(v))})
+        elif k == "srvcomment" and c and len(v) < 49 and "%" not in v and not re.search(r"[\x00-\x1f]", v) and v == v.strip() and not v.endswith("\\"):
+            jobs.append({"do": "security", "key": "comment", "value": v})
+        elif k == "hidden" and v.lower() in ("yes", "no", "y", "n"):
+            jobs.append({"do": "security", "key": "hidden", "value": v[0].lower() == "y"})
+        else:
+            return fail(3952, "/" + k.upper())
+    if jobs:
+        ok, t = sharing({"do": "many", "jobs": jobs})
+        return done() if ok else refused(t)
+    now = lambda k: ((run(["testparm", "-s", "--parameter-name=" + k], 10) or "").strip().splitlines() or [""])[-1].strip()
     pair(msg(4481), "\\\\" + me(), 37)
-    pair(msg(4482), "", 37)
+    pair(msg(4482), now("server string"), 37)
     out()
     pair(msg(4484), "Windows 2000", 37)
     pair(msg(4489), "", 37)
     for x in W.adapters()[0]:
         out("\tNetBT_Tcpip_%s (%s)" % (x["ifname"].upper(), x.get("address", "").replace(":", "").upper()))
     out()
-    pair(msg(4492), msg(4301), 37)
+    pair(msg(4492), msg(4300 if now("multicast dns register").lower() == "no" else 4301), 37)
     pair(msg(4506), msg(4306), 37)
     pair(msg(4510), "16384", 37)                                    # smb.conf(5): max open files
     out()
-    pair(msg(4520), "Unlimited", 37)                                # deadtime 0
+    idle = now("deadtime")
+    pair(msg(4520), idle if idle.isdigit() and int(idle) else "Unlimited", 37)
     return done()
 
 
@@ -1354,22 +1543,89 @@ def workgroup():
     return (r or "").strip().splitlines()[-1] if (r or "").strip() else "WORKGROUP"
 
 
+SNTP = "/etc/chrony/sources.d/ment2k-sntp.sources"
+TOOLS_HELPER = "/usr/local/libexec/ment2k-cmdtools-helper"
+
+
+def helper(word, req):
+    """One request to ment2k-cmdtools-helper, which asks for the password -> (exit code, what it says)"""
+    p = subprocess.run(["pkexec", "--disable-internal-agent", TOOLS_HELPER, word], input=json.dumps(req), capture_output=True, text=True, env=dict(os.environ, LC_ALL="C.UTF-8"))
+    return p.returncode, (p.stderr or p.stdout).strip()
+
+
+def sntp_servers():
+    """What NET TIME /SETSNTP has set"""
+    try:
+        with open(SNTP) as f:
+            return re.findall(r"(?m)^server (\S+)", f.read())
+    except OSError:
+        return []
+
+
+def far_clock(host):
+    """The time of another computer with File and Printer Sharing (Samba's own NET), or None"""
+    p = subprocess.run(["/usr/bin/net", "time", "-S", W.real_name(host)], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=40, env=dict(os.environ, LC_ALL="C"))
+    for l in p.stdout.splitlines():
+        try:
+            return time.mktime(time.strptime(l.strip()))        # Tue Dec 29 11:34:49 2026
+        except ValueError:
+            continue
+    return None
+
+
 def net_time(a):
-    low = [x.lower() for x in a]
-    if "/querysntp" in low:
+    opts = [x for x in a if x.startswith("/")]
+    srv = next((x for x in a if x.startswith("\\\\")), None)
+    kinds, value = [], ""
+    for x in opts:
+        k, c, v = x[1:].partition(":")
+        fit = [n for n in ("domain", "rtsdomain", "set", "querysntp", "setsntp") if n == k.lower()] or [n for n in ("domain", "rtsdomain", "querysntp", "setsntp", "set") if k and n.startswith(k.lower())]
+        if len(fit) != 1:
+            return fail(3507 if fit else 3506, x.partition(":")[0].upper())
+        kinds.append(fit[0])
+        value = v.strip('"') if fit[0] == "setsntp" else value
+    if [x for x in a if not x.startswith("/") and x != srv]:
+        return net_syntax(["TIME"], to=err)
+    here = srv is None or srv[2:].upper() in (me(), "LOCALHOST")
+    if "querysntp" in kinds or "setsntp" in kinds:
+        if not here:
+            return syserr(5 if there(srv[2:]) else 53)
+        if "setsntp" in kinds:
+            L = re.split(r"[\s,]+", value.strip()) if value.strip() else []
+            if len(L) > 8 or not all(re.fullmatch(r"[A-Za-z0-9.:-]{1,253}", x) and x[0] not in ".-" for x in L):
+                return fail(3952, "/SETSNTP")
+            rc, t = helper("sntp", {"servers": L})
+            if rc:
+                return syserr(5) if rc in (126, 127) or not t else err(t + "\n") or 2
+            return done()
+        L = sntp_servers()
+        if L:
+            out(msg(3935, " ".join(L)) + "\n")
+            return done()
         r = subprocess.run(["chronyc", "-n", "-c", "sources"], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout
         ips = [l.split(",")[2] for l in r.splitlines() if l.count(",") > 3 and l[0] == "^"]
         out(msg(3937, ",".join(ips)) + "\n" if ips else msg(3936) + "\n")
         return done()
-    if any(x.startswith("/setsntp") for x in low):
-        return syserr(5)
-    srv = next((x for x in a if x.startswith("\\\\")), None)
     if srv is None:
         return fail(3912)
-    if srv[2:].upper() != me():
-        return syserr(53 if W.resolve4(srv[2:]) is None else 5)
-    n = time.localtime()
-    out(msg(3910, srv.upper(), region.stamp(n)) + "\n")
+    if here:
+        out(msg(3910, srv.upper(), region.stamp(time.localtime())) + "\n")
+        return done()
+    if srv[2:].startswith("-") or not there(srv[2:]):
+        return syserr(53)
+    t = far_clock(srv[2:])
+    if t is None:
+        return syserr(53)
+    out(msg(3910, srv.upper(), region.stamp(time.localtime(t))) + "\n")
+    if "set" in kinds:
+        if "/yes" not in [x.lower() for x in a] and not yes_no(msg(3911, region.stamp(time.localtime()), srv.upper(), "").rstrip(" :")):
+            return 2
+        if "NTP=yes" in run(["timedatectl", "show", "-p", "NTP"]):
+            err("The Windows Time service sets the clock of this computer from its time servers.\nUse NET TIME /SETSNTP to choose another one.\n")
+            return 2
+        p = subprocess.run(["timedatectl", "set-time", time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t))], stdin=subprocess.DEVNULL, capture_output=True)
+        if p.returncode:
+            return syserr(5)
     return done()
 
 
@@ -1516,14 +1772,14 @@ def registered():
                 SELF[w[1]] = w[2]
 
 
-def opener(ext):
+def opener(ext, ct=None):
     try:
         import gi
         gi.require_version("Gio", "2.0")
         from gi.repository import Gio
     except (ImportError, ValueError):
         return None
-    ct, _ = Gio.content_type_guess("x" + ext, None)
+    ct = ct or Gio.content_type_guess("x" + ext, None)[0]
     a = Gio.AppInfo.get_default_for_type(ct, False)
     if not a:
         return None
@@ -1538,45 +1794,21 @@ def opener(ext):
     return '"%s" "%%1"' % ("C:\\WINNT\\system32\\%s.exe" % base if not path or path.startswith("/usr") else W.winpath(path)) if base else None
 
 
+def store(word, args):
+    """typestore.py: the store of Folder Options > File Types, in a process of its own"""
+    sys.stdout.flush()
+    return subprocess.run([sys.executable, "-I", os.path.join(HERE, "typestore.py"), word, " ".join(args).strip()], stdin=subprocess.DEVNULL).returncode
+
+
 def cmd_assoc(args):
-    s = " ".join(args).strip()
-    if "=" in s:
-        err("Access is denied.\nTo change which program opens a file, use Folder Options in Control Panel.")
-        return 1
-    registered()
-    if s:
-        t = TYPES.get(s.lower())
-        if not t:
-            err("File association not found for extension " + s)
-            return 1
-        out("%s=%s" % (s, t))
-        return 0
-    for e in sorted(TYPES):
-        out("%s=%s" % (e, TYPES[e]))
-    return 0
+    return store("assoc", args)
 
 
 def cmd_ftype(args):
-    s = " ".join(args).strip()
-    if "=" in s:
-        err("Access is denied.\nTo change which program opens a file, use Folder Options in Control Panel.")
-        return 1
-    registered()
-    first = {}
-    for e, t in TYPES.items():
-        first.setdefault(t.lower(), (t, e))
-    want = [first.get(s.lower())] if s else [first[k] for k in sorted(first)]
-    for w in want:
-        c = w and (SELF.get(w[0]) or opener(w[1]))
-        if c:
-            out("%s=%s" % (w[0], c))
-        elif s:
-            err("File type '%s' not found or no open command associated with it." % s)
-            return 1
-    return 0
+    return store("ftype", args)
 
 
-COMMANDS = {"netstat": cmd_netstat, "net": cmd_net, "assoc": cmd_assoc, "ftype": cmd_ftype}
+COMMANDS = {"netstat": cmd_netstat, "net": cmd_net, "net1": cmd_net, "assoc": cmd_assoc, "ftype": cmd_ftype}
 
 
 def main():

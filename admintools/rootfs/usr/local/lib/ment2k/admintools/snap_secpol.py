@@ -191,7 +191,7 @@ def rights():
         ('Add workstations to domain', none),
         ('Back up files and directories', admin),
         ('Bypass traverse checking', admin),
-        ('Change the system time', polkit('org.freedesktop.timedate1.set-time')),
+        ('Change the system time', polkit('org.ment2k.clock.helper')),
         ('Create a pagefile', admin),
         ('Create a token object', none),
         ('Create global objects', both if os.access('/dev/shm', os.W_OK) else admin),

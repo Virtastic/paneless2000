@@ -1,0 +1,123 @@
+#!/usr/bin/python3 -I
+"""ment2k-font-helper install FILE... | remove NAME...
+
+The Fonts folder is the computer's: fonts are installed for all users (started by pkexec, which asks for the administrator's password every
+time). A file is opened with the rights of the user who asked, copied, and only then looked at: it must be a font by its first bytes and for
+fontconfig, which reads it without any rights. Nothing is overwritten, and only what was installed this way can be removed.
+What is wrong with a file comes on standard output, one line "NAME<tab>REASON" each: bad, there, big, gone, or a message of the system."""
+import os
+import pwd
+import re
+import signal
+import stat
+import subprocess
+import sys
+
+DIR = '/usr/local/share/fonts/installed'
+TYPES = ('.ttf', '.ttc', '.otf', '.pfb', '.pfa', '.pcf', '.pcf.gz', '.fon')
+STARTS = (b'\0\1\0\0', b'true', b'ttcf', b'OTTO', b'\x80\x01', b'%!', b'\1fcp', b'\x1f\x8b', b'MZ')
+MOST = 200 << 20
+ENV = {'PATH': '/usr/bin:/bin', 'LC_ALL': 'C.UTF-8', 'HOME': '/nonexistent'}
+
+
+def opened(path):
+    """with the rights of the user, never with root's: the copy is readable for everybody afterwards"""
+    try:
+        who = pwd.getpwuid(int(os.environ.get('PKEXEC_UID') or 0))
+    except (ValueError, KeyError):
+        sys.exit('unknown user')
+    groups = os.getgroups()
+    try:
+        if who.pw_uid:
+            os.initgroups(who.pw_name, who.pw_gid)
+            os.setegid(who.pw_gid)
+            os.seteuid(who.pw_uid)
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+    finally:
+        os.seteuid(0)
+        os.setegid(0)
+        os.setgroups(groups)
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        return None
+    return os.fdopen(fd, 'rb')
+
+
+def is_font(path):
+    with open(path, 'rb') as f:
+        if not f.read(4).startswith(STARTS):
+            return False
+    r = subprocess.run(['fc-query', '--format=%{family[0]}', '--', path], env=ENV, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                       stderr=subprocess.DEVNULL, user=65534, group=65534, extra_groups=[], cwd='/', timeout=60)
+    return r.returncode == 0 and bool(r.stdout.strip())
+
+
+def install(path):
+    name = os.path.basename(path)
+    if not re.fullmatch(r'[^./\x00-\x1f\x7f][^/\x00-\x1f\x7f]{0,199}', name) or not name.lower().endswith(TYPES):
+        return 'bad'
+    dst, tmp = os.path.join(DIR, name), os.path.join(DIR, '.%d.part' % os.getpid())
+    if os.path.lexists(dst):
+        return 'there'
+    src = opened(path)
+    if src is None:
+        return 'bad'
+    try:
+        with src, open(tmp, 'xb') as out:
+            n = 0
+            for b in iter(lambda: src.read(1 << 20), b''):
+                n += len(b)
+                if n > MOST:
+                    return 'big'
+                out.write(b)
+            out.flush()
+            os.fchmod(out.fileno(), 0o644)
+            os.fsync(out.fileno())
+        if not is_font(tmp):
+            return 'bad'
+        os.link(tmp, dst)                       # refuses a name that is there; nobody ever sees half a file
+    finally:
+        if os.path.lexists(tmp):
+            os.unlink(tmp)
+    return ''
+
+
+def remove(name):
+    if '/' in name or name.startswith('.') or not name.lower().endswith(TYPES):
+        return 'bad'
+    os.unlink(os.path.join(DIR, name))
+    return ''
+
+
+def main(a):
+    if os.geteuid() or len(a) < 2 or len(a) > 300 or a[0] not in ('install', 'remove'):
+        sys.exit(__doc__)
+    os.umask(0o022)
+    for s in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM, signal.SIGPIPE):
+        signal.signal(s, signal.SIG_IGN)
+    os.makedirs(DIR, exist_ok=True)
+    for n in os.listdir(DIR):
+        if re.fullmatch(r'\.\d+\.part', n):     # the power was cut
+            os.unlink(os.path.join(DIR, n))
+    done = 0
+    for x in a[1:]:
+        try:
+            wrong = (install if a[0] == 'install' else remove)(x)
+        except FileNotFoundError:
+            wrong = 'gone'
+        except FileExistsError:
+            wrong = 'there'
+        except (OSError, subprocess.SubprocessError) as e:
+            wrong = getattr(e, 'strerror', None) or 'bad'
+        if wrong:
+            print('%s\t%s' % (re.sub(r'[\x00-\x1f]', '?', os.path.basename(x)), wrong), flush=True)
+        else:
+            done += 1
+    if done:
+        fd = os.open(DIR, os.O_RDONLY)
+        os.fsync(fd)
+        os.close(fd)
+        subprocess.run(['fc-cache', DIR], env=dict(ENV, HOME='/root'), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+main(sys.argv[1:])

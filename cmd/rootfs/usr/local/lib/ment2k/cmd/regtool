@@ -1,0 +1,448 @@
+#!/usr/bin/python3 -I
+"""REG.EXE of the Windows 2000 Support Tools (version 2.0) over the registry that the Registry Editor shows: regedit.py's own functions
+read and write, so that both see the same keys and refuse the same ones (those of the system itself).
+
+  regtool QUERY|ADD|DELETE|COPY|SAVE|RESTORE|COMPARE|EXPORT|IMPORT ...       (started by wintools)
+
+A process of its own, because regedit.py needs GTK."""
+import importlib.machinery
+import importlib.util
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True
+sys.path[:0] = ['/usr/local/lib/ment2k/admintools', '/usr/local/lib/ment2k']
+_l = importlib.machinery.SourceFileLoader('wincmd', os.path.join(HERE, 'wincmd'))
+W = importlib.util.module_from_spec(importlib.util.spec_from_loader('wincmd', _l))
+_l.exec_module(W)
+out, err = W.out, W.err
+import policy  # noqa: E402
+
+ROOTS = {'HKLM': 'HKEY_LOCAL_MACHINE', 'HKCU': 'HKEY_CURRENT_USER', 'HKCR': 'HKEY_CLASSES_ROOT', 'HKU': 'HKEY_USERS', 'HKCC': 'HKEY_CURRENT_CONFIG'}
+TYPES = ('REG_SZ', 'REG_MULTI_SZ', 'REG_DWORD_BIG_ENDIAN', 'REG_DWORD', 'REG_BINARY', 'REG_DWORD_LITTLE_ENDIAN', 'REG_NONE', 'REG_EXPAND_SZ')
+TEXT = {40: 'Bad operation.  Use /? for help', 41: 'To many command-line parameters', 42: 'To few command-line parameters', 43: 'Invalid command-line parameters',
+        44: 'A remote machine was specified, the root key must be HKLM or HKU.', 45: 'The root key must be HKLM or HKU for LOAD/UNLOAD.',
+        46: 'The registry entry cannot be copied onto itself', 47: 'The registry entry is being compared with itself', 48: 'Invalid key name', 49: 'Invalid file format',
+        50: 'Local only, it is not remotable', 51: 'The system was unable to find the specified registry key or value'}
+
+
+class Wrong(Exception):
+    """what goes behind "Error:  " """
+
+
+def no(n):
+    return Wrong(TEXT[n])
+
+
+def denied(path):
+    return Wrong('Access is denied in the key ' + path)
+
+
+def read(args, flags='', valued='', most=2):
+    """/v name /ve /f ... -> ({letter: value}, [the names of keys and files])"""
+    o, rest, i = {}, [], 0
+    while i < len(args):
+        a = args[i]
+        k = a[1:].lower()
+        if a[:1] in '/-' and len(a) > 1:
+            if k in valued.split():
+                i += 1
+                if i >= len(args):
+                    raise no(42)
+                o[k] = args[i]
+            elif k in flags.split():
+                o[k] = True
+            else:
+                raise no(43)
+        else:
+            rest.append(a)
+        i += 1
+    if 'v' in o and ('ve' in o or 'va' in o) or 've' in o and 'va' in o:
+        raise no(43)
+    if len(rest) > most:
+        raise no(41)
+    return o, rest
+
+
+def key_path(s, load=False):
+    m = re.match(r'\\\\([^\\]+)(?:\\(.*))?$', s)
+    if m:
+        if m.group(1).lower() not in ('.', 'localhost', os.uname().nodename.split('.')[0].lower()):
+            if not re.match(r'(?i)(HKLM|HKU|HKEY_LOCAL_MACHINE|HKEY_USERS)(\\|$)', m.group(2) or 'HKLM'):
+                raise no(44)
+            raise Wrong('The network path was not found.')      # no computer lets others into its registry from here
+        s = m.group(2) or ''
+    root, _b, rest = s.partition('\\')
+    root = ROOTS.get(root.upper()) or next((r for r in ROOTS.values() if r == root.upper()), None)
+    if not root or re.search(r'[\0-\x1f]|\\\\', rest) or len(rest) > 2000:
+        raise no(48)
+    return root + ('\\' + rest.rstrip('\\') if rest.strip('\\') else '')
+
+
+def look(path, must=True):
+    global TREE
+    TREE = TREE or E.build_root()
+    k = TREE
+    for part in path.split('\\'):
+        k = next((x for x in k.subkeys() if x.name.lower() == part.lower()), None)
+        if k is None:
+            if must:
+                raise no(51)
+            return None
+    return k
+
+
+def value_of(k, name):
+    return next((v for v in k.values() if v.name.lower() == name.lower() and (v.data is not None or v.type == 'REG_DWORD')), None)
+
+
+def shown(v):
+    if v.type == 'REG_DWORD':
+        return '0x%x' % (v.data & 0xFFFFFFFF) if v.data is not None else ''
+    if v.type == 'REG_QWORD':
+        return '0x%x' % v.data
+    if v.type == 'REG_MULTI_SZ':
+        return ''.join(x + '\\0' for x in v.data) + '\\0'
+    if isinstance(v.data, (bytes, bytearray)):
+        return '0x%x' % int.from_bytes(v.data, 'big') if v.type == 'REG_DWORD_BIG_ENDIAN' else v.data.hex().upper()
+    return v.data or ''
+
+
+def line(v, mark=''):
+    return '%s    %s\t%s\t%s' % (mark, v.name or '<NO NAME>', v.type, shown(v))
+
+
+def name_in(o):
+    return '' if 've' in o else o.get('v')
+
+
+def path_of(k):
+    return k.path().split('\\', 1)[1]
+
+
+def written(ops):
+    """Writes, then reads all of it again -> did everything arrive?  A value can get lost below a key of the system itself (HARDWARE is
+    made anew at each start): nothing here says that it is done when it is not"""
+    global TREE
+
+    def now(path, name):
+        k = look(path, False)
+        v = k and value_of(k, name)
+        return (v.type, v.data) if v else None
+    old = {(p, n): now(p, n) for p, w, vals in ops if w for n, _k, _d in vals}
+    failed = E.enter(ops, TREE or E.build_root())
+    TREE = None
+    for p, wanted, vals in ops:
+        if (look(p, False) is not None) != bool(wanted):
+            failed += 1
+            continue
+        for n, kind, data in vals if wanted else []:
+            new = now(p, n)
+            failed += new is not None if kind is None else new is None or new == old[(p, n)] and new[1] != data
+    return not failed
+
+
+def enter(ops, path):
+    if not written(ops):
+        raise denied(path)
+
+
+def ask(text, letters='YN'):
+    return W.ask(text, letters) or 'N'
+
+
+# ------------------------------------------------------------------ the operations
+def query(a):
+    o, k = read(a, 've s', 'v', 1)
+    if not k:
+        raise no(42)
+    top, name = look(key_path(k[0])), name_in(o)
+    hits = 0
+    out('\n! REG.EXE VERSION 2.0')
+
+    def show(key, first):
+        nonlocal hits
+        L = [v for v in key.values() if (v.data is not None or v.type == 'REG_DWORD') and (name is None or v.name.lower() == name.lower())]
+        hits += len(L)
+        if L or name is None:
+            out('\n' + path_of(key))
+            for v in L:
+                out(line(v))
+        for sub in key.subkeys():
+            if 's' in o:
+                show(sub, False)
+            elif name is None:
+                out('\n' + path_of(sub))
+    show(top, True)
+    if name is not None and not hits:
+        raise no(51)
+    out()
+
+
+def data_of(kind, text, sep):
+    try:
+        if kind in ('REG_SZ', 'REG_EXPAND_SZ'):
+            return kind, text or ''
+        if kind == 'REG_MULTI_SZ':
+            L = (text or '').split(sep)
+            while L and not L[-1]:
+                L.pop()
+            if '' in L:
+                raise ValueError
+            return kind, L
+        if kind.startswith('REG_DWORD'):
+            n = int(text or '0', 16 if (text or '').lower().startswith('0x') else 10)
+            if not 0 <= n < 1 << 32:
+                raise ValueError
+            return (kind, n.to_bytes(4, 'big')) if kind == 'REG_DWORD_BIG_ENDIAN' else ('REG_DWORD', n)
+        t = text or ''
+        return kind, bytes.fromhex(t if len(t) % 2 == 0 else '0' + t)
+    except ValueError:
+        raise no(43) from None
+
+
+def add(a):
+    o, k = read(a, 've f', 'v t s d', 1)
+    if not k:
+        raise no(42)
+    path, name = key_path(k[0]), name_in(o)
+    if '\\' not in path:
+        raise no(48)
+    kind = o.get('t', 'REG_SZ').upper()
+    if kind not in TYPES or 's' in o and len(o['s']) != 1 or name is None and ('t' in o or 'd' in o):
+        raise no(43)
+    vals = []
+    if name is not None:
+        vals = [(name,) + data_of(kind, o.get('d'), o.get('s', '\\0'))]
+        k = look(path, False)
+        if k and value_of(k, name) and 'f' not in o and ask('Value %s exists, overwrite(Y/N)? ' % (name or '<NO NAME>')) != 'Y':
+            return 1
+    enter([(path, True, vals)], path)
+    return done()
+
+
+def delete(a):
+    o, k = read(a, 've va f', 'v', 1)
+    if not k:
+        raise no(42)
+    path = key_path(k[0])
+    key, name = look(path), name_in(o)
+    if name is not None:
+        v = value_of(key, name)
+        if not v:
+            raise no(51)
+        L, text = [v], 'Delete the registry value %s (Y/N)? ' % (v.name or '<NO NAME>')
+    elif 'va' in o:
+        L, text = [v for v in key.values() if v.data is not None], 'Delete all values under the registry key %s (Y/N)? ' % path_of(key)
+    else:
+        L, text = None, 'Permanently delete the registry key %s (Y/N)? ' % path_of(key)
+    if 'f' not in o and ask(text) != 'Y':
+        return 1
+    try:
+        if L is None:
+            key.remove()
+        else:
+            for v in L:
+                key.reset_value(v)
+    except (PermissionError, OSError):
+        raise denied(path_of(key)) from None
+    return done()
+
+
+def tree(key, deep):
+    """[(path below the key, {name in small letters: value})]"""
+    r = [('', key)]
+    for p, k in r:
+        if deep and p.count('\\') < 60:
+            r += [(p + '\\' + x.name, x) for x in k.subkeys()]
+    return [(p, {v.name.lower(): v for v in k.values() if v.data is not None or v.type == 'REG_DWORD'}) for p, k in r]
+
+
+def copy(a):
+    o, k = read(a, 's f')
+    if len(k) < 2:
+        raise no(42)
+    old, new = key_path(k[0]), key_path(k[1])
+    src = look(old)
+    if old.lower() == new.lower():
+        raise no(46)
+    if 's' in o and new.lower().startswith(old.lower() + '\\'):
+        raise no(43)
+    ops, everything = [], 'f' in o
+    for p, vals in tree(src, 's' in o):
+        there, put = look(new + p, False), []
+        for v in vals.values():
+            if there and value_of(there, v.name) and not everything:
+                r = ask('Value %s exists.  Overwrite (Yes/No/All)? ' % (new + p + '\\' + v.name), 'YNA')
+                everything = r == 'A'
+                if r == 'N':
+                    continue
+            put.append((v.name, v.type, v.data))
+        ops.append((new + p, True, put))
+    enter(ops, new)
+    return done()
+
+
+def file_name(s):
+    p = W.userpath(s)
+    if p is None or os.path.isdir(p):
+        raise Wrong('The filename, directory name, or volume label syntax is incorrect.')
+    return p
+
+
+def save(a, narrow=False, fresh=True):
+    o, k = read(a, '' if fresh else 'nt4')
+    if len(k) < 2:
+        raise no(42)
+    if not fresh and k[0].startswith('\\\\'):
+        raise no(50)
+    key, fn = look(key_path(k[0])), file_name(k[1])
+    if fresh and os.path.lexists(fn):
+        raise Wrong('Cannot create a file when that file already exists.')
+    E.save_file(fn, [key], 'nt4' in o)
+    return done()
+
+
+def ops_of(fn):
+    with open(fn, 'rb') as f:
+        try:
+            ops = E.hives.parse(f.read())
+        except ValueError:
+            raise no(49) from None
+    if not ops:
+        raise no(49)
+    return ops
+
+
+def import_(a):
+    _o, k = read(a, '', '', 1)
+    if not k:
+        raise no(42)
+    ops = ops_of(file_name(k[0]))
+    if not written(ops):
+        raise Wrong('Not all data was successfully written to the registry.  Some keys are open by the system or other processes.')
+    return done()
+
+
+def restore(a):
+    """as the Registry Editor's Restore: the key becomes what the file says, under its own name"""
+    _o, k = read(a)
+    if len(k) < 2:
+        raise no(42)
+    path = key_path(k[0])
+    key, ops = look(path), ops_of(file_name(k[1]))
+    top = ops[0][0]
+    if any(not w or p.lower() != top.lower() and not p.lower().startswith(top.lower() + '\\') for p, w, _v in ops):
+        raise no(49)
+    if not isinstance(key, E.Both) or key.own is not None or '\\' not in path:
+        raise denied(path_of(key))                              # a part of it belongs to the system
+    old = [(p, False, []) for p, _n in key.nodes()]
+    E.write(old + [(E.shown_path(path + p[len(top):]), True, v) for p, _w, v in ops])
+    return done()
+
+
+def compare(a):
+    o, k = read(a, 've oa od os on s', 'v')
+    if not k:
+        raise no(42)
+    if len([x for x in ('oa', 'od', 'os', 'on') if x in o]) > 1:
+        raise no(43)
+    one = key_path(k[0])
+    two = key_path(k[1] + (one if re.fullmatch(r'\\\\[^\\]+\\?', k[1]) and k[1].endswith('\\') else '\\' + one if re.fullmatch(r'\\\\[^\\]+', k[1]) else '')) if len(k) > 1 else one
+    if one.lower() == two.lower():
+        raise no(47)
+    A, B, name = dict(tree(look(one), 's' in o)), dict(tree(look(two), 's' in o)), name_in(o)
+    low = {p.lower(): p for p in B}
+    same = True
+    diff, match = not ({'os', 'on'} & set(o)), bool({'oa', 'os'} & set(o))
+    if name is not None and not any(name.lower() in v for v in list(A.values()) + list(B.values())):
+        raise no(51)
+    out()
+
+    def tell(mark, p, v):
+        out('%s Value:  %s\t%s\t%s\t%s' % (mark, p, v.name or '<NO NAME>', v.type, shown(v)))
+    for p, x in A.items():
+        q = low.pop(p.lower(), None)
+        if q is None:
+            same = False
+            if diff:
+                out('< Key:  ' + one + p)
+            continue
+        y = B[q]
+        for n in x if name is None else [name.lower()] if name.lower() in x or name.lower() in y else []:
+            v, w = x.get(n), y.get(n)
+            if v and w and (v.type, v.data) == (w.type, w.data):
+                if match:
+                    tell('=', one + p, v)
+                continue
+            same = False
+            if diff:
+                if v:
+                    tell('<', one + p, v)
+                if w:
+                    tell('>', two + q, w)
+        for n in y if name is None else []:
+            if n not in x:
+                same = False
+                if diff:
+                    tell('>', two + q, y[n])
+    for q in low.values():
+        same = False
+        if diff:
+            out('> Key:  ' + two + q)
+    out('\nResult Compared:  ' + ('Identical' if same else 'Different'))
+    out('\nThe operation completed successfully')
+    return 0 if same else 2
+
+
+def load(a):
+    _o, k = read(a)
+    if not k:
+        raise no(42)
+    p = key_path(k[0])
+    if p.split('\\')[0] not in ('HKEY_LOCAL_MACHINE', 'HKEY_USERS'):
+        raise no(45)
+    raise Wrong('A required privilege is not held by the client.')   # one more hive cannot be hung into this registry
+
+
+def done():
+    out('\nThe operation completed successfully')
+    return 0
+
+
+DO = {'query': query, 'add': add, 'delete': delete, 'copy': copy, 'save': save, 'restore': restore, 'compare': compare,
+      'export': lambda a: save(a, fresh=False), 'import': import_, 'load': load, 'unload': load}
+TREE = None
+
+
+def main(args):
+    global E
+    f = DO.get(args[0].lower()) if args else None
+    if not f:
+        err('\nError:  ' + TEXT[40])
+        return 1
+    if policy.on('DisableRegistryTools'):
+        err('\n' + policy.TEXT['DisableRegistryTools'][1])
+        return 1
+    import regedit
+    E = regedit
+    try:
+        return f(args[1:]) or 0
+    except Wrong as e:
+        err('\nError:  %s' % e)
+    except OSError as e:
+        err('\nError:  %s' % (W.win_error(e) if e.errno else 'The registry could not be written.'))
+    return 1
+
+
+if __name__ == '__main__':
+    try:
+        code = main(sys.argv[1:])
+        sys.stdout.flush()
+    except KeyboardInterrupt:
+        code = 1
+    except BrokenPipeError:
+        code = 0
+    os._exit(code)

@@ -18,13 +18,15 @@ every time). One request as JSON on standard input, so that no password is ever 
   {"do": "user-password", "name", "password"}
   {"do": "user-rename", "name", "new"}                                  the home folder keeps its name; not while logged on
   {"do": "user-home", "name", "home"}                                   move the home folder: /home/<new folder>; not while logged on
+  {"do": "user-hours", "name", "hours": [7 numbers]}                    net user /times: never for an administrator (logonhours.py)
+  {"do": "user-script", "name", "script"}                               the logon script, "" = none
   {"do": "user-delete", "name"}                                         the home folder stays
   {"do": "profile-delete", "name"}                                      everything in the home folder goes, a new empty one is
                                                                         made; not while logged on, never one's own
   {"do": "group-add", "name", "members": [user, ...]}   {"do": "group-delete", "name"}
   {"do": "members", "add": [[user, group], ...], "remove": [[user, group], ...]}
   {"do": "several", "jobs": [...]}                                      what one Apply of a user's Properties or one "net user" changes: user-set,
-                                                                       user-password, user-home, user-unlock and members, one after the other, the password asked once
+                                                                       user-password, user-home, user-unlock, user-hours, user-script and members, one after the other, the password asked once
 
 It never touches root, system accounts or system groups, never the account that asks (delete, disable), and always
 leaves one administrator who can log on.
@@ -43,6 +45,9 @@ import sys
 _spec = importlib.util.spec_from_file_location('acctpolicy', '/usr/local/lib/ment2k/security/acctpolicy.py')
 acctpolicy = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(acctpolicy)
+_spec = importlib.util.spec_from_file_location('logonhours', '/usr/local/lib/ment2k/security/logonhours.py')
+logonhours = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(logonhours)
 
 NAME = re.compile(r'[a-z_][a-z0-9_-]{0,31}')
 HOME = re.compile(r'/home/[A-Za-z0-9_][A-Za-z0-9._-]{0,63}')
@@ -347,7 +352,7 @@ def main():
     try:
         r = json.loads(sys.stdin.read(65536))
         jobs = r['jobs'] if r['do'] == 'several' else [r]
-        if r['do'] == 'several' and not (isinstance(jobs, list) and 0 < len(jobs) <= 5 and all(j['do'] in ('user-set', 'user-password', 'user-home', 'user-unlock', 'members') for j in jobs)):
+        if r['do'] == 'several' and not (isinstance(jobs, list) and 0 < len(jobs) <= 7 and all(j['do'] in ('user-set', 'user-password', 'user-home', 'user-unlock', 'user-hours', 'user-script', 'members') for j in jobs)):
             raise ValueError
     except (ValueError, KeyError, TypeError):
         die('Invalid request.', 2)
@@ -438,6 +443,12 @@ def change(r):
             run(['usermod', '-L', p.pw_name])
     elif act == 'user-unlock':
         run(['faillock', '--user', user(r.get('name')).pw_name, '--reset'])
+    elif act in ('user-hours', 'user-script'):
+        n = user(r.get('name')).pw_name
+        try:
+            (logonhours.set_hours(n, r.get('hours')) if act == 'user-hours' else logonhours.set_script(n, r.get('script')))
+        except logonhours.A.Refused as e:
+            die(str(e))
     elif act == 'policy':
         if not isinstance(r.get('values'), dict) or not r['values']:
             die('Invalid request.')
@@ -450,6 +461,7 @@ def change(r):
         not_me(p.pw_name, 'rename')
         idle(p)
         rename(p, new)
+        logonhours.follow(p.pw_name, new)
     elif act == 'user-home':
         p, home = user(r.get('name')), r.get('home')
         if not isinstance(home, str) or not HOME.fullmatch(home):
@@ -474,6 +486,7 @@ def change(r):
         idle(p)
         network(p.pw_name)                           # first: Samba looks the name up in /etc/passwd
         run(['userdel', p.pw_name])
+        logonhours.follow(p.pw_name, None)
         left_home(p)
         efs('forget', str(p.pw_uid))
     elif act == 'group-add':

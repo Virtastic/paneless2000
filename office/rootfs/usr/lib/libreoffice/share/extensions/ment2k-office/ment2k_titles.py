@@ -111,6 +111,13 @@ class Titles(unohelper.Base, XJob):
                 if a.Name == "Environment":
                     env = {x.Name: x.Value for x in a.Value}
             model = env.get("Model")
+            try:                                    # Regional Options, changed while Office runs
+                if "/usr/lib/ment2k/cpl2" not in sys.path:
+                    sys.path.append("/usr/lib/ment2k/cpl2")
+                import formats
+                formats.live(self.ctx)
+            except Exception:
+                pass
             if model is not None:
                 _apply(model)
                 self.catch(model)

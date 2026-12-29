@@ -1,15 +1,16 @@
-"""Fonts folder (large fontext "TT"/"O"/"A" icons; File > Install New Font copies into
-~/.local/share/fonts) and the Win2K font viewer (fontview.exe: Done / Print, typeface name, file
+"""Fonts folder (large fontext "TT"/"O"/"A" icons; File > Install New Font installs for
+all users, ment2k-font-helper) and the Win2K font viewer (fontview.exe: Done / Print, typeface name, file
 size, version, character set and the 12..72 point "The quick brown fox" samples)."""
 import ctypes
 import os
 import shutil
 import subprocess
 
-from cplbase import Gtk, Gdk, GLib, Pango, DRY, act, run, log, message, pixbuf
+from cplbase import Gtk, Gdk, GLib, Pango, DRY, run, log, message, pixbuf
 from gi.repository import PangoCairo
 from printers import FolderWindow
-from fontinfo import USER_FONTS, font_list, icon_for
+import fontinfo
+from fontinfo import font_list, icon_for
 
 SIZES = (12, 18, 24, 36, 48, 60, 72)
 
@@ -53,25 +54,18 @@ def add_fonts(parent=None):
     d.add_buttons('Close', Gtk.ResponseType.CANCEL, 'OK', Gtk.ResponseType.ACCEPT)
     d.set_select_multiple(True)
     flt = Gtk.FileFilter(); flt.set_name('Font files')
-    for pat in ('*.ttf', '*.TTF', '*.otf', '*.OTF', '*.ttc', '*.pfb', '*.fon'):
+    for pat in ('*.ttf', '*.TTF', '*.otf', '*.OTF', '*.ttc', '*.TTC', '*.pfb', '*.PFB', '*.fon', '*.FON'):
         flt.add_pattern(pat)
     d.add_filter(flt)
     files = d.get_filenames() if d.run() == Gtk.ResponseType.ACCEPT else []
     d.destroy()
     if not files:
         return
-    for f in files:
-        dst = os.path.join(USER_FONTS, os.path.basename(f))
-        if os.path.exists(dst):
-            message(parent, 'The %s font is already installed.\n\nTo install a new version, first remove the old version.'
-                    % os.path.basename(f), title='Windows Fonts Folder')
-            continue
-        if DRY:
-            log('would copy', f, '->', dst)
-        else:
-            os.makedirs(USER_FONTS, exist_ok=True)
-            shutil.copy2(f, dst)
-    act(['fc-cache', '-f', USER_FONTS])
+    if DRY:
+        return log('would install for all users', files)
+    errs = fontinfo.install(files)
+    if errs:
+        message(parent, '\n\n'.join(errs[:3]), title='Windows Fonts Folder')
 
 
 def add_fonts_cmd(*_):
