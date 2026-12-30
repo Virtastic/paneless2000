@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """Mock system services for the popups harness, on the sandbox's private system bus: UPower, login1, UDisks2, hostname.
-Controlled over D-Bus: org.ment2k.Mock /org/ment2k/Mock  Set(path, iface, name, variant) / Add(kind) / Remove(kind)
+Controlled over D-Bus: org.paneless.Mock /org/paneless/Mock  Set(path, iface, name, variant) / Add(kind) / Remove(kind)
 usage: mock_system.py [upower] [login1] [udisks]   (ctl.py talks to it)"""
 import sys, dbus, dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
@@ -135,20 +135,20 @@ def remove(kind):
         if o: o.remove_from_connection(); mgr.InterfacesRemoved(dbus.ObjectPath(p), list(o.ifaces))
 
 class Mock(dbus.service.Object):
-    @dbus.service.method('org.ment2k.Mock', in_signature='sssv')
+    @dbus.service.method('org.paneless.Mock', in_signature='sssv')
     def Set(self, path, i, n, v): objs[path].put(i, n, v)
-    @dbus.service.method('org.ment2k.Mock', in_signature='sb')
+    @dbus.service.method('org.paneless.Mock', in_signature='sb')
     def Add(self, kind, mounted): add(kind, mounted)
-    @dbus.service.method('org.ment2k.Mock', in_signature='s')
+    @dbus.service.method('org.paneless.Mock', in_signature='s')
     def Remove(self, kind): remove(kind)
-    @dbus.service.method('org.ment2k.Mock', in_signature='b')
+    @dbus.service.method('org.paneless.Mock', in_signature='b')
     def Veto(self, v): global veto; veto = bool(v)
-    @dbus.service.method('org.ment2k.Mock', in_signature='b')
+    @dbus.service.method('org.paneless.Mock', in_signature='b')
     def Sleep(self, v): objs['/org/freedesktop/login1'].PrepareForSleep(v)
 
 want = sys.argv[1:] or ['upower', 'login1', 'udisks']
-names = [dbus.service.BusName('org.ment2k.Mock', bus)]
-Mock(bus, '/org/ment2k/Mock')
+names = [dbus.service.BusName('org.paneless.Mock', bus)]
+Mock(bus, '/org/paneless/Mock')
 if 'upower' in want:
     names.append(dbus.service.BusName(U, bus))
     UPower('/org/freedesktop/UPower', {U: dict(DaemonVersion='1.91.1', OnBattery=False, LidIsClosed=False, LidIsPresent=True)})

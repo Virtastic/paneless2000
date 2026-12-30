@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Windows program support
-Exec=/usr/lib/ment2k/wine/ment2k-wine prefix --background
-NoDisplay=true
-OnlyShowIn=XFCE;
-X-XFCE-Autostart-Override=true

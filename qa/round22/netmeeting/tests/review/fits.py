@@ -2,7 +2,7 @@
 """fits.py [folder of nm]: which keys may go to ONE shared program: everything that the desktop of this system listens to (its shortcuts file, marco, the language
 switch, the input methods) must be refused, what a program needs must pass. Needs an X library, no display."""
 import importlib.util, os, re, sys, xml.etree.ElementTree as E
-base = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("NM", "/usr/lib/ment2k-accessories/w2k/nm")
+base = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("NM", "/usr/lib/paneless-accessories/w2k/nm")
 xmls = [p for p in ("/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml", os.environ.get("KEYSXML", "")) if os.path.isfile(p)]
 sp = importlib.util.spec_from_file_location("xcap", base + "/xcap.py"); x = importlib.util.module_from_spec(sp); sp.loader.exec_module(x)
 import gi; gi.require_version("Gdk", "3.0"); from gi.repository import Gdk

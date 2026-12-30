@@ -1,0 +1,48 @@
+#!/usr/bin/python3 -I
+"""PANELESS shell2 per-user setup (idempotent, runs from XDG autostart at every login, ~10 ms).
+Adds the Thunar custom action "Properties" for the My Computer desktop icon, which opens
+System Properties (Win2K: right-click My Computer > Properties).  xfdesktop shows Thunar's
+custom actions on desktop icons."""
+import os
+
+CFG = os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config')
+dst = os.path.join(CFG, 'Thunar', 'uca.xml')
+ACTIONS = [
+    # unique-id, name, command, patterns, icon, description, element
+    ('paneless-mycomputer-properties', 'Properties', 'paneless-cpl system', 'My Computer.desktop',
+     'computer', 'Displays system properties (Windows 2000: My Computer > Properties)', 'other-files'),
+]
+try:                                       # every login but the first: done before XML is loaded
+    with open(dst, encoding='utf-8') as f:
+        text = f.read()
+    if all('<unique-id>%s</unique-id>' % a[0] in text for a in ACTIONS):
+        raise SystemExit(0)
+except (OSError, UnicodeDecodeError):
+    pass
+import xml.etree.ElementTree as ET         # noqa: E402
+src = dst
+if not os.path.exists(src):
+    dirs = os.environ.get('XDG_CONFIG_DIRS', '/etc/xdg/xdg-xubuntu:/etc/xdg').split(':')
+    src = next((os.path.join(d, 'Thunar/uca.xml') for d in dirs
+                if os.path.exists(os.path.join(d, 'Thunar/uca.xml'))), None)
+try:
+    root = ET.parse(src).getroot() if src else ET.Element('actions')
+except ET.ParseError:
+    raise SystemExit(0)                    # never clobber a file we cannot read
+have = {a.findtext('unique-id') or '' for a in root.findall('action')}
+added = False
+for uid, name, cmd, pat, icon, desc, elem in ACTIONS:
+    if uid in have:
+        continue
+    a = ET.SubElement(root, 'action')
+    for tag, text in (('icon', icon), ('name', name), ('submenu', ''), ('unique-id', uid),
+                      ('command', cmd), ('description', desc), ('range', ''), ('patterns', pat)):
+        ET.SubElement(a, tag).text = text
+    ET.SubElement(a, elem)
+    added = True
+if added:
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    ET.indent(root)
+    tmp = dst + '.paneless-tmp'
+    ET.ElementTree(root).write(tmp, encoding='UTF-8', xml_declaration=True)
+    os.replace(tmp, dst)

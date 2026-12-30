@@ -11,7 +11,7 @@ OUT = 'rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/smath/menubar
 M = '{http://openoffice.org/2001/menu}'
 ET.register_namespace('menu', M[1:-1])
 OFF = ('.uno:Sidebar', '.uno:ElementsDockingWindow', '.uno:ToolbarMode', '.uno:OpenXMLFilterSettings', '.uno:ExtensionManager', '.uno:MacrosMenu')
-HELP = (('.uno:HelpIndex', 'Microsoft Office ~Help'), None, ('ment2k.office:WhatsThis', "What's ~This?"), None, ('.uno:About', '~About Microsoft Office'))
+HELP = (('.uno:HelpIndex', 'Microsoft Office ~Help'), None, ('paneless.office:WhatsThis', "What's ~This?"), None, ('.uno:About', '~About Microsoft Office'))
 
 
 def main(src):

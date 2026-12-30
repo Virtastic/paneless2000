@@ -1,13 +1,13 @@
---- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2	
-+++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2	
+--- a/cpl2/rootfs/usr/local/bin/paneless-cpl2	
++++ b/cpl2/rootfs/usr/local/bin/paneless-cpl2	
 @@ -7,6 +7,7 @@
-   ment2k-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
-   ment2k-cpl2 access [TAB]    Accessibility Options (XKB AccessX / xfconf accessibility)
-   ment2k-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
-+  ment2k-cpl2 wuaucpl         Automatic Updates (apt timers, unattended-upgrades; winupdate/)
-   ment2k-cpl2 intl [TAB]      Regional Options (locale, keyboard layouts)
-   ment2k-cpl2 users [TAB]     Users and Passwords (AccountsService, LightDM autologin)
-   ment2k-cpl2 appwiz [PANE]   Add/Remove Programs (PackageKit)   PANE: change | add | components
+   paneless-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
+   paneless-cpl2 access [TAB]    Accessibility Options (XKB AccessX / xfconf accessibility)
+   paneless-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
++  paneless-cpl2 wuaucpl         Automatic Updates (apt timers, unattended-upgrades; winupdate/)
+   paneless-cpl2 intl [TAB]      Regional Options (locale, keyboard layouts)
+   paneless-cpl2 users [TAB]     Users and Passwords (AccountsService, LightDM autologin)
+   paneless-cpl2 appwiz [PANE]   Add/Remove Programs (PackageKit)   PANE: change | add | components
 @@ -66,6 +67,7 @@
      'powercfg': ('power', 'PowerProperties'),
      'access': ('access', 'AccessibilityOptions'),

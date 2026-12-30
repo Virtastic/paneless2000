@@ -1,10 +1,10 @@
 #!/bin/bash
 # appsnew harness (from accessories2/tools/run.sh): Xvfb on a free display + the real Ubuntu 26.04 userland + MERGED (mkmerged.sh:
-# every workstream's rootfs in build order) + appsnew/rootfs on top, in bwrap overlays (nothing is written back), marco + MENT2K.
+# every workstream's rootfs in build order) + appsnew/rootfs on top, in bwrap overlays (nothing is written back), marco + PANELESS.
 # Sound: a PRIVATE pipewire/wireplumber/pipewire-pulse inside the sandbox with null devices (test.conf). There is no /dev/snd and
 # no host socket in there, so nothing can be heard on the host.
 # usage: NAME=x [RES=WxH] [NOAUDIO=1] run.sh start [scale] | cmd 'shell' | in CMD.. | shot out.png | win TITLE out.png | x CMD.. | log | stop
-S=/tmp/ment2k-scratch; TF=$S/tf; FULL=$TF/full
+S=/tmp/paneless-scratch; TF=$S/tf; FULL=$TF/full
 NAME=${NAME:-an}; T=$S/appsnew/run-$NAME; M=${MERGED:-$S/appsnew/merged}
 A="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; P="$(dirname "$A")"
 case "$1" in
@@ -16,7 +16,7 @@ start)
   D=:$(cat $T/dispno); echo $D > $T/display
   mkfifo $T/cmdfifo; : > $T/cmd.log
   mkdir -p "$T/home/.config/gtk-3.0" "$T/home/.config/pipewire/pipewire.conf.d" "$T/home/Desktop" "$T/home/My Documents"
-  printf '[Settings]\ngtk-menu-images=false\ngtk-button-images=false\ngtk-font-name=Tahoma 8\ngtk-icon-theme-name=Win2K\ngtk-theme-name=MENT2K\n' > $T/home/.config/gtk-3.0/settings.ini
+  printf '[Settings]\ngtk-menu-images=false\ngtk-button-images=false\ngtk-font-name=Tahoma 8\ngtk-icon-theme-name=Win2K\ngtk-theme-name=PANELESS\n' > $T/home/.config/gtk-3.0/settings.ini
   printf 'XDG_DESKTOP_DIR="$HOME/Desktop"\nXDG_DOCUMENTS_DIR="$HOME/My Documents"\n' > $T/home/.config/user-dirs.dirs
   cp $A/tools/test-pipewire.conf $T/home/.config/pipewire/pipewire.conf.d/test.conf
   cp $TF/fonts.conf $T/fonts.conf
@@ -28,7 +28,7 @@ start)
     --ro-bind $TF/schemas /usr/share/glib-2.0/schemas --ro-bind $S/sysroot/usr/lib/x86_64-linux-gnu /srv \
     --ro-bind $TF/fonts /tmp/x/fonts --ro-bind $TF/fontconf /tmp/x/fontconf --ro-bind $TF/bin /tmp/x/bin \
     --ro-bind $T/fonts.conf /tmp/x/fonts.conf --bind $T /tmp/t --bind $T/run /tmp/run --ro-bind $A /tmp/an $EXTRA_BINDS \
-    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME MENT2K \
+    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME PANELESS \
     --setenv NO_AT_BRIDGE 1 --setenv GTK_OVERLAY_SCROLLING 0 --setenv FONTCONFIG_FILE /tmp/x/fonts.conf --setenv LANG C.UTF-8 \
     --setenv GSETTINGS_BACKEND keyfile --setenv XDG_RUNTIME_DIR /tmp/run --setenv XDG_CURRENT_DESKTOP XFCE \
     --setenv PATH /usr/local/bin:/usr/bin:/usr/sbin:/bin --setenv GDK_SCALE $SC --setenv GDK_BACKEND x11 \

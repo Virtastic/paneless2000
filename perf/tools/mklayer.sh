@@ -1,8 +1,8 @@
 #!/bin/bash
-# Compose the MENT2K layer as chroot-setup.sh installs it (same order, no apt), for the perf harness.
+# Compose the PANELESS layer as chroot-setup.sh installs it (same order, no apt), for the perf harness.
 # usage: mklayer.sh OUT [TREE]     TREE = build tree to read (default: this one; use a patched copy for "after")
 set -e
-S=/tmp/ment2k-scratch
+S=/tmp/paneless-scratch
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT=$1; P=${2:-$SELF}
 rm -rf "$OUT"; mkdir -p "$OUT"
@@ -19,10 +19,10 @@ for d in explorer/rootfs shell2/rootfs combos/rootfs deskmenu/rootfs filedlg/roo
 # theme: composed by combos/tools/mktheme.sh, then the same two post-passes chroot-setup.sh runs
 bash "$SELF/combos/tools/mktheme.sh" "$OUT/usr/share/themes.new" >/dev/null
 rm -rf "$OUT/usr/share/themes"; mv "$OUT/usr/share/themes.new" "$OUT/usr/share/themes"
-python3 "$P/theme-fixes/gtk3-css-clean.py" "$OUT/usr/share/themes/MENT2K/gtk-3.0" >/dev/null || echo "css-clean failed"
+python3 "$P/theme-fixes/gtk3-css-clean.py" "$OUT/usr/share/themes/PANELESS/gtk-3.0" >/dev/null || echo "css-clean failed"
 rm -rf "$OUT/usr/share/icons/Win2K"; mkdir -p "$OUT/usr/share/icons"; cp -a "$P/icons/theme/Win2K" "$OUT/usr/share/icons/Win2K"
 gtk-update-icon-cache -f -t -q "$OUT/usr/share/icons/Win2K" 2>/dev/null || true
-ln -sfn /home "$OUT/Documents and Settings"; ln -sfn /opt "$OUT/Program Files"; ln -sfn /usr/share/ment2k/drive-c/WINNT "$OUT/WINNT"
+ln -sfn /home "$OUT/Documents and Settings"; ln -sfn /opt "$OUT/Program Files"; ln -sfn /usr/share/paneless/drive-c/WINNT "$OUT/WINNT"
 rm -rf "$OUT/usr/share/glib-2.0/schemas"   # harness binds the compiled set
 rm -f "$OUT/etc/passwd" "$OUT/etc/group"
 # bytecode exactly where chroot-setup.sh compiles it (stamp = file mtime, so valid in the sandbox)

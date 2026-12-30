@@ -1808,7 +1808,7 @@ static void *watch(void *u)
                 o(mouse_on ? "\033[?1002h\033[?1006h" : "\033[?1006l\033[?1002l");
                 flush_out();
             }
-            if (!marked && *get("mark")) {              /* for ment2k-console: Alt, Esc and the mouse are the program's; X asks first */
+            if (!marked && *get("mark")) {              /* for paneless-console: Alt, Esc and the mouse are the program's; X asks first */
                 int f = open(get("mark"), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
                 if (f >= 0) {
                     dprintf(f, "%d %d %d\n", getpid(), getn("warn") ? 1 : 0, getn("altenter") ? 1 : 0);

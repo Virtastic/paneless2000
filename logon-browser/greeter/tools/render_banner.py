@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Render the Windows 2000 msgina banner ("Log On to Windows" dialog header) at native
-resolution for the MENT2K greeter.
+resolution for the PANELESS greeter.
 
 The banner is 411x88 logical px + a 411x5 stripe, placed at (3,22) inside the 417 px wide
 Win2K logon dialog. Geometry is measured from a lossless 800x600 capture of Windows 2000

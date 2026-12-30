@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Excel's Format Cells, Page Setup, Style, AutoFormat, Row Height, Column Width and Standard Width, worked by the keyboard (XTEST), every result asked
 from the workbook, also after saving as .xls and opening again.  In a throw-away machine, as the user, with a new Excel and nothing else on the screen:
-  ment2k-office excel --calc --norestore --accept='pipe,name=probe;urp'
+  paneless-office excel --calc --norestore --accept='pipe,name=probe;urp'
   excelcells.py [STEP ...]     one line for each check; exit code 1 if one failed; all of it takes about three minutes, a step 5 to 20 seconds
 Steps: cancel number custom align font border patterns protect many page header sheet sizes standard styles auto locked
 """
@@ -515,7 +515,7 @@ def standard():
     sheet.Columns.getByIndex(1).Width = 5000
     um.clear()
     choose('A1')
-    run('ment2k.office:StandardWidth')
+    run('paneless.office:StandardWidth')
     write('12')
     ok(1)
     got = [round(sheet.Columns.getByIndex(i).Width * 96 / 2540) for i in (0, 1, 2, 100, 1000)]
@@ -622,7 +622,7 @@ def enabled(cmd):
 def locked():
     """a protected sheet: nothing here may change it, greyed in the menu and refused when asked for by other ways"""
     new_table()
-    all_ = ('.uno:FormatCellDialog', '.uno:RowHeight', '.uno:ColumnWidth', '.uno:AutoFormat', '.uno:DesignerDialog', 'ment2k.office:StandardWidth')
+    all_ = ('.uno:FormatCellDialog', '.uno:RowHeight', '.uno:ColumnWidth', '.uno:AutoFormat', '.uno:DesignerDialog', 'paneless.office:StandardWidth')
     choose('B2')
     check('not protected: all commands enabled', all(enabled(c) for c in all_), [c for c in all_ if not enabled(c)])
     sheet.protect('')

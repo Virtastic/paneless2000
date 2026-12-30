@@ -1,16 +1,16 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/appwiz.py	2026-12-22 09:14:56.837939323 -0500
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/appwiz.py	2026-12-22 09:15:31.876511351 -0500
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/appwiz.py	2026-12-22 09:14:56.837939323 -0500
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/appwiz.py	2026-12-22 09:15:31.876511351 -0500
 @@ -1,13 +1,18 @@
  """Add/Remove Programs (appwiz.cpl), laid out after the original Win2K HTA (default.hta / places.htc /
  arp.css): grey places bar (Change or Remove Programs, Add New Programs, Add/Remove Windows
  Components), expanding program list with Size / Used / Last Used On, Sort by, Close.
 -Backend: dpkg-query for the list, PackageKit (pkcon, polkit) to remove/install; the Windows
 -Components Wizard installs/removes a curated optional-package list (components.json)."""
-+Backend: the program list comes from the Add/Remove Programs providers in /usr/lib/ment2k/arp.d/
++Backend: the program list comes from the Add/Remove Programs providers in /usr/lib/paneless/arp.d/
 +(pkginstall/: deb, flatpak, snap, appimage; wine/: Windows programs), each printing one JSON object per
 +line {id, name, publisher, version, size_bytes, icon, install_date, uninstall, change[, last_used,
 +confirm]}; without providers it falls back to dpkg-query. Change/Remove run the provider's argv
-+(pkginstall's ment2k-pkgsetup shows the Windows Installer progress). The Windows Components Wizard
++(pkginstall's paneless-pkgsetup shows the Windows Installer progress). The Windows Components Wizard
 +installs/removes a curated optional-package list (components.json) through PackageKit."""
  import glob
  import json
@@ -34,7 +34,7 @@
      return out
  
  
-+ARP_DIR = os.environ.get('MENT2K_ARP_DIR', '/usr/lib/ment2k/arp.d')
++ARP_DIR = os.environ.get('PANELESS_ARP_DIR', '/usr/lib/paneless/arp.d')
 +
 +
 +def provider_programs():
@@ -98,7 +98,7 @@
  def programs():
 -    """[{name, pkg, icon, kb, last}] - one entry per package that owns a visible application."""
 +    """[{name, pkg, icon, kb, last, ...}] - one entry per installed program."""
-     mock = os.environ.get('MENT2K_APPWIZ_MOCK')
+     mock = os.environ.get('PANELESS_APPWIZ_MOCK')
      if mock:
          with open(mock, encoding='utf-8') as f:
              return json.load(f)
@@ -116,7 +116,7 @@
 +def shown_path(p):
 +    """Real path -> the Win2K path Explorer shows for it (D:\\SETUP.EXE, C:\\Documents and Settings\\...)."""
 +    try:
-+        sys.path.insert(0, '/usr/lib/ment2k-explorer')
++        sys.path.insert(0, '/usr/lib/paneless-explorer')
 +        import shellns
 +        return shellns.to_win(p) or p
 +    except Exception:
@@ -128,7 +128,7 @@
 +    if not t or t.startswith('/'):
 +        return t
 +    try:
-+        sys.path.insert(0, '/usr/lib/ment2k-explorer')
++        sys.path.insert(0, '/usr/lib/paneless-explorer')
 +        import shellns
 +        return shellns.from_win(t) or t
 +    except Exception:
@@ -143,7 +143,7 @@
  # ----------------------------------------------------------------------------- program list (listbox.htc)
 +def row_icon(name, scale=1):
 +    """16-px program icon: icon-theme name or absolute png/svg path (providers may give either).
-+    Like the rest of the list (hidpi2), the 16-px bitmap is pixel-doubled at 2x when ment2k_crisp exists."""
++    Like the rest of the list (hidpi2), the 16-px bitmap is pixel-doubled at 2x when paneless_crisp exists."""
 +    from gi.repository import GdkPixbuf
 +    try:
 +        if name and name.startswith('/'):
@@ -154,8 +154,8 @@
 +    except (GLib.Error, TypeError, AttributeError):
 +        return Gtk.Image.new_from_icon_name('application-x-executable', Gtk.IconSize.MENU)
 +    try:
-+        import ment2k_crisp
-+        return ment2k_crisp.image(pb)
++        import paneless_crisp
++        return paneless_crisp.image(pb)
 +    except ImportError:
 +        return Gtk.Image.new_from_pixbuf(pb)
 +
@@ -170,8 +170,8 @@
 -        try:
 -            pb = Gtk.IconTheme.get_default().load_icon(app['icon'], 16, Gtk.IconLookupFlags.FORCE_SIZE)
 -            try:                           # hidpi2: 16 px icon pixel-doubled at 2x
--                import ment2k_crisp
--                ic = ment2k_crisp.image(pb)
+-                import paneless_crisp
+-                ic = paneless_crisp.image(pb)
 -            except ImportError:
 -                ic = Gtk.Image.new_from_pixbuf(pb)
 -        except (GLib.Error, TypeError):
@@ -206,7 +206,7 @@
          desc.set_margin_start(26); desc.set_margin_top(5); desc.set_margin_bottom(7)
          self.desc = desc
 -        btn = Gtk.Button.new_with_mnemonic('_Change/Remove')
--        btn.get_style_context().add_class('ment2k-button'); btn.get_style_context().add_class('ment2k-cpl2-sized')
+-        btn.get_style_context().add_class('paneless-button'); btn.get_style_context().add_class('paneless-cpl2-sized')
 -        btn.set_size_request(120, 23)
 -        btn.set_valign(Gtk.Align.CENTER); btn.set_margin_end(5); btn.set_margin_start(5)
 -        btn.connect('clicked', lambda *_: owner.remove(self.app))
@@ -215,7 +215,7 @@
 +        for text, cb, w in (([('_Change', lambda *_: owner.change(self.app), 72), ('_Remove', lambda *_: owner.remove(self.app), 72)])
 +                            if two else [('_Change/Remove', lambda *_: owner.remove(self.app), 120)]):
 +            btn = Gtk.Button.new_with_mnemonic(text)
-+            btn.get_style_context().add_class('ment2k-button'); btn.get_style_context().add_class('ment2k-cpl2-sized')
++            btn.get_style_context().add_class('paneless-button'); btn.get_style_context().add_class('paneless-cpl2-sized')
 +            btn.set_size_request(w, 23)
 +            btn.set_valign(Gtk.Align.CENTER); btn.set_margin_end(5); btn.set_margin_start(0 if two and text == '_Remove' else 5)
 +            btn.connect('clicked', cb)
@@ -286,7 +286,7 @@
 +            g.attach(v, 1, i, 1, 1)
 +        box.pack_start(g, False, False, 0)
 +        b = d.add_button('Close', Gtk.ResponseType.CLOSE)
-+        b.get_style_context().add_class('ment2k-button'); b.set_size_request(75, 23)
++        b.get_style_context().add_class('paneless-button'); b.set_size_request(75, 23)
 +        d.show_all(); d.run(); d.destroy()
 +
      def remove(self, app):
@@ -298,7 +298,7 @@
 +        argv = list(app.get('uninstall') or [])
 +        ask = app.get('confirm')
 +        if ask is None:
-+            ask = not argv or os.path.basename(argv[0]) == 'ment2k-pkgsetup'
++            ask = not argv or os.path.basename(argv[0]) == 'paneless-pkgsetup'
 +        if ask:
 +            d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
 +                                  buttons=Gtk.ButtonsType.YES_NO, title='Add/Remove Programs',
@@ -357,8 +357,8 @@
 -                            title='Add/Remove Programs')
 +                d.hide()
 +                low = path.lower()
-+                if low.endswith(tuple(p[1:] for p in SETUP_PATTERNS)) and shutil.which('ment2k-pkgsetup'):
-+                    self.run_argv(['ment2k-pkgsetup', path])          # pkginstall/ Setup Wizard
++                if low.endswith(tuple(p[1:] for p in SETUP_PATTERNS)) and shutil.which('paneless-pkgsetup'):
++                    self.run_argv(['paneless-pkgsetup', path])          # pkginstall/ Setup Wizard
 +                else:                                                 # .exe/.msi/... -> wine/ handler
 +                    self.run_argv(['xdg-open', path])
                  d.response(Gtk.ResponseType.OK)

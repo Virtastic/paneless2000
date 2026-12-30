@@ -1,9 +1,9 @@
---- a/everyday/rootfs/usr/local/bin/ment2k-everyday-setup	2026-12-22 09:13:55.780706640 -0500
-+++ b/everyday/rootfs/usr/local/bin/ment2k-everyday-setup	2026-12-22 09:13:55.793664786 -0500
+--- a/everyday/rootfs/usr/local/bin/paneless-everyday-setup	2026-12-22 09:13:55.780706640 -0500
++++ b/everyday/rootfs/usr/local/bin/paneless-everyday-setup	2026-12-22 09:13:55.793664786 -0500
 @@ -9,7 +9,9 @@
- ks "<Super>f"  "ment2k-search"                 # Search for Files or Folders (shell2/)
+ ks "<Super>f"  "paneless-search"                 # Search for Files or Folders (shell2/)
  ks "<Super>m"  "wmctrl -k on"                  # Minimize all windows
- ks "<Super>F1" "ment2k-help"                   # Windows Help (Search+Shift+Back on eve: F1 is keyd's)
+ ks "<Super>F1" "paneless-help"                   # Windows Help (Search+Shift+Back on eve: F1 is keyd's)
 -# Show Desktop (Win+D) is marco's own toggle
 +# Show Desktop (Win+D), a toggle. marco's own '<Mod4>d' binding never fires: xfsettingsd's passive grab of
 +# Super_L (Start menu tap, set by startmenu/) takes the keyboard while Search/Win is held, so bind it here.

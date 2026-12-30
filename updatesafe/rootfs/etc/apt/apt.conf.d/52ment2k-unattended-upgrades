@@ -1,3 +1,0 @@
-// MENT2K: Firefox (Internet Explorer) comes from Mozilla's own apt repository, which Ubuntu's
-// unattended-upgrades ignores by default; without this it never gets automatic security updates.
-Unattended-Upgrade::Origins-Pattern { "site=packages.mozilla.org"; };

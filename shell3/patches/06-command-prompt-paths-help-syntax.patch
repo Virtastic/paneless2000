@@ -1,5 +1,5 @@
---- a/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
-+++ b/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+--- a/cmd/rootfs/usr/share/paneless/cmd/cmdrc
++++ b/cmd/rootfs/usr/share/paneless/cmd/cmdrc
 @@ -43,6 +43,7 @@
  # ---- readline / history ------------------------------------------------------------------------
  bind 'set completion-ignore-case on' 2>/dev/null
@@ -7,12 +7,12 @@
 +bind 'set enable-active-region off' 2>/dev/null       # pasted text is not shown inverted
  bind '"\e[2~": overwrite-mode' 2>/dev/null          # Insert toggles insert/overwrite, like conhost
  bind '"\eOR": previous-history' 2>/dev/null         # F3 recalls the last command
- [ "${MENT2K_CMD_INSERT:-1}" = 0 ] && bind 'set editing-mode emacs' 2>/dev/null
+ [ "${PANELESS_CMD_INSERT:-1}" = 0 ] && bind 'set editing-mode emacs' 2>/dev/null
 @@ -172,6 +173,10 @@
  #   * DEL gets its wildcards unexpanded, so that it can ask before "del *.*";
  #   * \$NAME stays literal unless NAME is a variable (D:\$AVG is a folder; an empty expansion
  #     would turn "rd /s D:\$AVG" into "rd /s D:\").
-+#   * COMMAND /? shows Win2K's help text (/usr/share/ment2k/cmd/help.txt);
++#   * COMMAND /? shows Win2K's help text (/usr/share/paneless/cmd/help.txt);
 +#   * > C:\x.txt, >nul and < "%TEMP%\y" reach the real file, with cmd's messages when they cannot;
 +#   * a & b runs a, then b; a & at the very end still starts a job in the background;
 +#   * ^ escapes & | < > ^ ( ), REM ignores its line, ECHO prints the rest of the line as it stands.
@@ -76,7 +76,7 @@
 +  # COMMAND /? : Win2K's help text (a pipe or redirection after it stays)
 +  if [[ $s =~ ^[[:space:]]*([A-Za-z]+)(\.[Ee][Xx][Ee]|\.[Cc][Oo][Mm])?([[:space:]/][^\|\&\<\>]*)?/\?(.*)$ ]]; then
 +    name=${BASH_REMATCH[1]} rest=${BASH_REMATCH[4]}
-+    if command grep -qiE "^==(.* )?$name( |\$)" "${MENT2K_CMD_HELP:-/usr/share/ment2k/cmd/help.txt}" 2>/dev/null; then
++    if command grep -qiE "^==(.* )?$name( |\$)" "${PANELESS_CMD_HELP:-/usr/share/paneless/cmd/help.txt}" 2>/dev/null; then
 +      if [[ $rest =~ [\|\&\<\>].*$ ]]; then rest=" ${BASH_REMATCH[0]}"; else rest=; fi
 +      s="help $name$rest"
 +    fi
@@ -219,8 +219,8 @@
    if [[ $1 == \"*\" ]]; then t=${1//\"/}; shift; fi
    while [[ $1 == /* && ! -e $1 ]]; do shift; done     # /min /max /wait /b ... accepted
    if (($# == 0)); then
--    ( setsid ment2k-console --title "${t:-${_m2k_title:-$MENT2K_CMD_TITLE}}" --working-directory "$PWD" >/dev/null 2>&1 & )
-+    ( trap '' HUP; setsid ment2k-console --title "${t:-${_m2k_title:-$MENT2K_CMD_TITLE}}" --working-directory "$PWD" >/dev/null 2>&1 & )
+-    ( setsid paneless-console --title "${t:-${_m2k_title:-$PANELESS_CMD_TITLE}}" --working-directory "$PWD" >/dev/null 2>&1 & )
++    ( trap '' HUP; setsid paneless-console --title "${t:-${_m2k_title:-$PANELESS_CMD_TITLE}}" --working-directory "$PWD" >/dev/null 2>&1 & )
      return 0
    fi
 -  local w; w=$(_m2k_winapp "$1")
@@ -228,7 +228,7 @@
 -  if _m2k_winfile "$1"; then ( setsid "$_M2K_WINE" open "$REPLY" "${@:2}" >/dev/null 2>&1 & ); return 0; fi
 -  if [[ -e $1 || $1 == *://* ]] && ! [[ -x $1 && -f $1 ]]; then ( setsid xdg-open "$1" >/dev/null 2>&1 & ); return 0; fi
 -  if command -v "$1" >/dev/null; then
--    ( setsid ment2k-console --title "$1" --working-directory "$PWD" -x "$@" >/dev/null 2>&1 & )
+-    ( setsid paneless-console --title "$1" --working-directory "$PWD" -x "$@" >/dev/null 2>&1 & )
 +  if _m2k_winapp "$1" "$2"; then
 +    _m2k_realargs "${@:_M2K_SHIFT+1}"
 +    ( trap '' HUP; setsid "${_M2K_APP[@]}" "${_M2K_ARGS[@]}" >/dev/null 2>&1 & ); return 0
@@ -237,7 +237,7 @@
 +  if [[ -e $1 || $1 == *://* ]] && ! [[ -x $1 && -f $1 ]]; then ( trap '' HUP; setsid xdg-open "$1" >/dev/null 2>&1 & ); return 0; fi
 +  local n=${1,,}; n=${n%.exe}
 +  if [[ -z ${_m2k_apps[$n]} ]] && command -v "$1" >/dev/null; then
-+    ( trap '' HUP; setsid ment2k-console --title "$1" --working-directory "$PWD" -x "$@" >/dev/null 2>&1 & )
++    ( trap '' HUP; setsid paneless-console --title "$1" --working-directory "$PWD" -x "$@" >/dev/null 2>&1 & )
      return 0
    fi
 -  builtin echo "The system cannot find the file $1."
@@ -247,17 +247,17 @@
  
  # ---- Win2K programs launched by name (GUI: cmd doesn't wait for them) ------------------------------
 -declare -A _m2k_apps=(
--  [notepad]="ment2k-notepad mousepad"   [edit]="ment2k-notepad mousepad"
--  [calc]="ment2k-calc mate-calc"        [mspaint]="ment2k-mspaint"   [pbrush]="ment2k-mspaint"
--  [winmine]="ment2k-winmine"            [sol]="ment2k-sol"           [freecell]="ment2k-freecell"
--  [charmap]="ment2k-charmap"            [sndrec32]="ment2k-sndrec32" [mplayer2]="ment2k-mplayer2"
--  [control]="ment2k-control-panel"      [explorer]="ment2k-explorer ment2k-explore thunar"
--  [winver]="winver"                     [taskmgr]="ment2k-taskmgr xfce4-taskmanager"
--  [regedit]="ment2k-regedit xfce4-settings-editor" [write]="ment2k-wordpad" [wordpad]="ment2k-wordpad"
+-  [notepad]="paneless-notepad mousepad"   [edit]="paneless-notepad mousepad"
+-  [calc]="paneless-calc mate-calc"        [mspaint]="paneless-mspaint"   [pbrush]="paneless-mspaint"
+-  [winmine]="paneless-winmine"            [sol]="paneless-sol"           [freecell]="paneless-freecell"
+-  [charmap]="paneless-charmap"            [sndrec32]="paneless-sndrec32" [mplayer2]="paneless-mplayer2"
+-  [control]="paneless-control-panel"      [explorer]="paneless-explorer paneless-explore thunar"
+-  [winver]="winver"                     [taskmgr]="paneless-taskmgr xfce4-taskmanager"
+-  [regedit]="paneless-regedit xfce4-settings-editor" [write]="paneless-wordpad" [wordpad]="paneless-wordpad"
 -  [iexplore]="firefox"                  [msimn]="thunderbird"
 -)
 +# The table is the one of Start > Run: name <TAB> program and arguments [<TAB> file that must exist].
-+_M2K_PROGRAMS=/usr/share/ment2k/startmenu/programs.txt
++_M2K_PROGRAMS=/usr/share/paneless/startmenu/programs.txt
 +declare -A _m2k_apps=() _m2k_needs=()
 +if [[ -r $_M2K_PROGRAMS ]]; then
 +  while IFS=$'\t' read -r _a _c _n; do
@@ -290,7 +290,7 @@
 +_m2k_realargs() {   # C:\x\a.txt, ..\a.txt -> real paths, in _M2K_ARGS (Explorer reads Windows paths itself)
 +  local a p; _M2K_ARGS=()
 +  for a; do
-+    if [[ $a == [A-Za-z]:* || $a == *\\* ]] && [[ ${_M2K_APP[0]} != ment2k-explorer ]]; then
++    if [[ $a == [A-Za-z]:* || $a == *\\* ]] && [[ ${_M2K_APP[0]} != paneless-explorer ]]; then
 +      p=$("$_M2K_W" unixpath "$a" 2>/dev/null) && [[ -n $p ]] && a=$p
 +    fi
 +    _M2K_ARGS+=("$a")
@@ -310,7 +310,7 @@
 +unset _a _c _n
  
  # ---- Windows programs (wine/): setup.exe, install.bat, x.msi, "C:\Program Files\X\x.exe", .\tool ----
- _M2K_WINE=/usr/lib/ment2k/wine/ment2k-wine
+ _M2K_WINE=/usr/lib/paneless/wine/paneless-wine
 @@ -549,7 +678,7 @@
  
  # ---- unknown commands ----------------------------------------------------------------------------
@@ -323,15 +323,15 @@
 @@ -571,7 +700,8 @@
  
  # ---- go ------------------------------------------------------------------------------------------
- if [[ -n ${MENT2K_CMD_RUN:-} ]]; then          # cmd /c ... and cmd /k ...
--  eval "$MENT2K_CMD_RUN"
-+  READLINE_LINE=$MENT2K_CMD_RUN; _m2k_rewrite        # same rules as for a typed line: C:\WINNT, nul, ^, ...
+ if [[ -n ${PANELESS_CMD_RUN:-} ]]; then          # cmd /c ... and cmd /k ...
+-  eval "$PANELESS_CMD_RUN"
++  READLINE_LINE=$PANELESS_CMD_RUN; _m2k_rewrite        # same rules as for a typed line: C:\WINNT, nul, ^, ...
 +  eval "$READLINE_LINE"
    _m2k_rc=$?
-   if [[ ${MENT2K_CMD_KEEP:-0} != 1 ]]; then builtin exit $_m2k_rc; fi
+   if [[ ${PANELESS_CMD_KEEP:-0} != 1 ]]; then builtin exit $_m2k_rc; fi
    _m2k_ran=1
---- a/cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
-+++ b/cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
+--- a/cmd/rootfs/usr/local/lib/paneless/cmd/wincmd
++++ b/cmd/rootfs/usr/local/lib/paneless/cmd/wincmd
 @@ -30,8 +30,12 @@
  
  
@@ -525,7 +525,7 @@
 -         correctly to a disk.
 -VOL      Displays a disk volume label and serial number.
 -XCOPY    Copies files and directories."""
-+HELP_TEXTS = os.environ.get("MENT2K_CMD_HELP", "/usr/share/ment2k/cmd/help.txt")   # Win2K's own texts, by command
++HELP_TEXTS = os.environ.get("PANELESS_CMD_HELP", "/usr/share/paneless/cmd/help.txt")   # Win2K's own texts, by command
 +# cmd.exe's built-in commands stop at each full screen, like dir /p; the .exe and .com ones scroll past
 +HELP_BUILTIN = set("""ASSOC BREAK CALL CD CHDIR CLS CMD COLOR COPY DATE DEL DIR ECHO ENDLOCAL ERASE EXIT FOR FTYPE GOTO IF MD
 +    MKDIR MOVE PATH PAUSE POPD PROMPT PUSHD RD REM REN RENAME RMDIR SET SETLOCAL SHIFT START TIME TITLE TYPE VER VERIFY
@@ -603,10 +603,10 @@
      if p is None:
          return 1
      out(p)
---- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/shellns.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/shellns.py
 @@ -71,8 +71,19 @@
- DRIVE_C = os.environ.get('MENT2K_DRIVE_C', '/usr/share/ment2k/drive-c')   # override for tests only
+ DRIVE_C = os.environ.get('PANELESS_DRIVE_C', '/usr/share/paneless/drive-c')   # override for tests only
  
  
 +# "Local Settings" (Win2K's hidden per-user cache folder) is ~/.cache; %TEMP% is its Temp folder, in the
@@ -649,8 +649,8 @@
              # special folders under the profile
              for sp, (name, icon, rel) in SPECIAL.items():
                  r = prof + '/' + rel.replace('\\', '/')
---- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/explorer.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/explorer.py
 @@ -2205,7 +2205,7 @@
          k = a.lower()
          if k in alias:

@@ -32,13 +32,13 @@ def patch(name, edits):
     print(name, 'OK' if r.returncode == 0 else 'FAIL ' + r.stdout + r.stderr)
 
 
-SM = 'startmenu/rootfs/usr/local/bin/ment2k-startmenu'
+SM = 'startmenu/rootfs/usr/local/bin/paneless-startmenu'
 patch('startmenu.diff', {
     SM: [
         ('''        "authentic_icons": "true",
     },
 }''', '''        "authentic_icons": "true",
-        # shell2/ Taskbar and Start Menu Properties (ment2k-taskbar-props)
+        # shell2/ Taskbar and Start Menu Properties (paneless-taskbar-props)
         "small_icons": "false",
         "personalized_menus": "false",
         "show_favorites": "false",
@@ -50,11 +50,11 @@ patch('startmenu.diff', {
     },
 }'''),
         ('''PREFER = {
-    "update": [["ment2k-windowsupdate"]],''', '''PREFER = {
-    "update": [["ment2k-windowsupdate"]],
+    "update": [["paneless-windowsupdate"]],''', '''PREFER = {
+    "update": [["paneless-windowsupdate"]],
     # shell2/: Search Assistant + Taskbar and Start Menu Properties
-    "search": [["ment2k-search"]],
-    "taskbar": [["ment2k-taskbar-props"]],'''),
+    "search": [["paneless-search"]],
+    "taskbar": [["paneless-taskbar-props"]],'''),
         ('''def documents_children():
     docs = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or HOME
     kids = [Item("_My Documents", ["folder-documents", "user-home"],
@@ -117,7 +117,7 @@ def documents_children():
 
 
 def search_children():''', '''        it = w2k_item(key, label, icons, mnemonic=True)
-        expand = {"control": ("expand_control_panel", "/usr/share/ment2k/Control Panel"),
+        expand = {"control": ("expand_control_panel", "/usr/share/paneless/Control Panel"),
                   "printers": ("expand_printers", None), "network": ("expand_network", None)}.get(key)
         if it and expand and CONF.getboolean(expand[0], False):
             if expand[1]:
@@ -139,10 +139,10 @@ def search_children():'''),
                           builder=favorites_children))
     top.append(Folder("_Documents",'''),
         ('''        if main:
-            ctx.add_class("ment2k-main")''', '''        if main:
-            ctx.add_class("ment2k-main")
+            ctx.add_class("paneless-main")''', '''        if main:
+            ctx.add_class("paneless-main")
             if CONF.getboolean("small_icons", False):
-                ctx.add_class("ment2k-small")     # Win2K "Show small icons in Start menu"'''),
+                ctx.add_class("paneless-small")     # Win2K "Show small icons in Start menu"'''),
         ('''                str(e.icons[0]).startswith("bundled:") and \\''',
          '''                large and str(e.icons[0]).startswith("bundled:") and \\'''),
         ('''        self.fill(self.menu, build_start(self.programs), large=True)''',
@@ -161,20 +161,20 @@ def search_children():'''),
 
     def __init__(self):'''),
     ],
-    'startmenu/rootfs/usr/share/ment2k/startmenu/startmenu.css': [
-        ('''menu.ment2k-main > menuitem {
-  min-height: 32px; }            /* large-icon Start menu: 32px rows */''', '''menu.ment2k-main > menuitem {
+    'startmenu/rootfs/usr/share/paneless/startmenu/startmenu.css': [
+        ('''menu.paneless-main > menuitem {
+  min-height: 32px; }            /* large-icon Start menu: 32px rows */''', '''menu.paneless-main > menuitem {
   min-height: 32px; }            /* large-icon Start menu: 32px rows */
 /* "Show small icons in Start menu": no banner, 20px rows like the cascading menus */
-menu.ment2k-main.ment2k-small {
+menu.paneless-main.paneless-small {
   padding-left: 3px;
   background-image: none; }
-menu.ment2k-main.ment2k-small > menuitem {
+menu.paneless-main.paneless-small > menuitem {
   min-height: 20px; }'''),
     ],
-    'startmenu/rootfs/etc/ment2k/startmenu.conf': [
+    'startmenu/rootfs/etc/paneless/startmenu.conf': [
         ('''show_admin_tools = false''', '''show_admin_tools = false
-# --- Taskbar and Start Menu Properties (ment2k-taskbar-props writes these per user) ---
+# --- Taskbar and Start Menu Properties (paneless-taskbar-props writes these per user) ---
 # General tab
 small_icons = false
 personalized_menus = false
@@ -189,39 +189,39 @@ scroll_programs = false'''),
 })
 
 patch('everyday.diff', {
-    'everyday/rootfs/usr/local/bin/ment2k-everyday-setup': [
+    'everyday/rootfs/usr/local/bin/paneless-everyday-setup': [
         ('ks "<Super>f"  "catfish"                       # Search for Files or Folders',
-         'ks "<Super>f"  "ment2k-search"                 # Search for Files or Folders (shell2/)'),
+         'ks "<Super>f"  "paneless-search"                 # Search for Files or Folders (shell2/)'),
     ],
 })
 
-CP = 'apps/rootfs/usr/share/ment2k/Control Panel/'
+CP = 'apps/rootfs/usr/share/paneless/Control Panel/'
 patch('apps.diff', {
-    CP + 'folders.desktop': [('Exec=thunar-settings', 'Exec=ment2k-folderoptions')],
-    CP + '.ment2k-folder.json': [('''      "icon": "ment2k-folder-options",
-      "exec": "thunar-settings"''', '''      "icon": "ment2k-folder-options",
-      "exec": "ment2k-folderoptions"''')],
-    'apps/tools/gen_control_panel.py': [("'ment2k-folder-options', 'thunar-settings'),",
-                                         "'ment2k-folder-options', 'ment2k-folderoptions'),")],
+    CP + 'folders.desktop': [('Exec=thunar-settings', 'Exec=paneless-folderoptions')],
+    CP + '.paneless-folder.json': [('''      "icon": "paneless-folder-options",
+      "exec": "thunar-settings"''', '''      "icon": "paneless-folder-options",
+      "exec": "paneless-folderoptions"''')],
+    'apps/tools/gen_control_panel.py': [("'paneless-folder-options', 'thunar-settings'),",
+                                         "'paneless-folder-options', 'paneless-folderoptions'),")],
 })
 
-EX = 'explorer/rootfs/usr/lib/ment2k-explorer/explorer.py'
+EX = 'explorer/rootfs/usr/lib/paneless-explorer/explorer.py'
 patch('explorer.diff', {
     EX: [
         ('''    def _folder_options(self):
         dlg = Gtk.Dialog(title='Folder Options', transient_for=self, modal=True)''', '''    def _folder_options(self):
         # shell2/: the full Win2K Folder Options (General/View/File Types/Offline Files)
         import shutil, subprocess
-        if shutil.which('ment2k-folderoptions'):
-            subprocess.Popen(['ment2k-folderoptions'], start_new_session=True)
+        if shutil.which('paneless-folderoptions'):
+            subprocess.Popen(['paneless-folderoptions'], start_new_session=True)
             return
         dlg = Gtk.Dialog(title='Folder Options', transient_for=self, modal=True)'''),
         ('''    def open_with_file(self, gf, ct, parent):
         """Win2K 'Open With' dialog (Choose the program you want to use to open this file)."""''', '''    def open_with_file(self, gf, ct, parent):
         """Win2K 'Open With' dialog (Choose the program you want to use to open this file)."""
         import shutil, subprocess
-        if gf.get_path() and shutil.which('ment2k-openwith'):    # shell2/
-            subprocess.Popen(['ment2k-openwith', gf.get_path()], start_new_session=True)
+        if gf.get_path() and shutil.which('paneless-openwith'):    # shell2/
+            subprocess.Popen(['paneless-openwith', gf.get_path()], start_new_session=True)
             return'''),
     ],
 })

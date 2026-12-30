@@ -17,7 +17,7 @@ a=win(5); b=win(3000)
 print(t1-t0,a,b)
 '''
 mods = os.environ['PF_MODS'].split(':')
-sets = [('none', '')] + [(os.path.basename(m).replace('libment2k-', '')[:12], m) for m in mods] + [('all', ':'.join(mods))]
+sets = [('none', '')] + [(os.path.basename(m).replace('libpaneless-', '')[:12], m) for m in mods] + [('all', ':'.join(mods))]
 res = {k: [] for k, _ in sets}
 for r in range(int(sys.argv[1])):
     for k, m in sets:

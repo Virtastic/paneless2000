@@ -10,11 +10,11 @@ SKIP = re.compile(r'hibernate|suspend|logon-cover|greeter|setup-backdrop|session
 
 def commands():
     """(name, command) of Start > Run, of every applet of our two Control Panel programs, and of every shortcut that starts a program"""
-    for line in open('/usr/share/ment2k/startmenu/programs.txt', encoding='utf-8'):
+    for line in open('/usr/share/paneless/startmenu/programs.txt', encoding='utf-8'):
         f = line.rstrip('\n').split('\t')
         if not line.startswith('#') and len(f) > 1 and (len(f) < 3 or not f[2] or os.path.exists(f[2])):
             yield f[0], f[1]
-    for prog in ('/usr/local/bin/ment2k-cpl2', '/usr/local/bin/ment2k-cpl'):
+    for prog in ('/usr/local/bin/paneless-cpl2', '/usr/local/bin/paneless-cpl'):
         try:
             for node in ast.walk(ast.parse(open(prog, encoding='utf-8').read())):
                 if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') == 'APPLETS' and isinstance(node.value, ast.Dict):
@@ -22,7 +22,7 @@ def commands():
                         yield 'applet ' + k.value, '%s %s' % (prog, k.value)
         except (OSError, SyntaxError):
             pass
-    for top in ('/usr/share/applications', '/usr/local/share/applications', '/usr/share/ment2k'):
+    for top in ('/usr/share/applications', '/usr/local/share/applications', '/usr/share/paneless'):
         for folder, _dirs, files in os.walk(top):
             for n in sorted(files):
                 if n.endswith('.desktop'):

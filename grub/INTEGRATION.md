@@ -49,9 +49,9 @@ grep -q "layerfs-path=$LAYER.live.squashfs" "$OUT/grub.cfg" || { echo "NTLDR rew
 ```
 
 The script reads the files that `sed` produced and copies every `linux`/`initrd` line
-verbatim. It only adds `$ment2k_args` before `---` and makes the tail after `---`
+verbatim. It only adds `$paneless_args` before `---` and makes the tail after `---`
 (`quiet splash`) switchable. Run it once per build, on freshly sed-ed files; it is not
-idempotent. The old `Try or Install Xubuntu MENT2K` rename becomes irrelevant but is
+idempotent. The old `Try or Install Xubuntu PANELESS` rename becomes irrelevant but is
 harmless.
 
 **c) Map the theme into the ISO.** Add one line to the `xorriso` command, next to the
@@ -74,17 +74,17 @@ Add this after the "rootfs overlay" block:
 ```bash
 log "GRUB: Windows 2000 NTLDR boot menu"
 cp -a "$S/grub/rootfs/." /
-chmod 755 /etc/grub.d/00_0ment2k_toplevel /etc/grub.d/09_ment2k /etc/grub.d/25_ment2k_end /etc/grub.d/42_ment2k_f8
-chmod 644 /etc/default/grub.d/90-ment2k.cfg
-install -d /usr/share/ment2k/grub/themes
-rm -rf /usr/share/ment2k/grub/themes/ntldr
-cp -a "$S/grub/theme/ntldr" /usr/share/ment2k/grub/themes/
-install -m644 "$S/grub/SOURCES.md" /usr/share/doc/ment2k/grub-SOURCES.md
+chmod 755 /etc/grub.d/00_0paneless_toplevel /etc/grub.d/09_paneless /etc/grub.d/25_paneless_end /etc/grub.d/42_paneless_f8
+chmod 644 /etc/default/grub.d/90-paneless.cfg
+install -d /usr/share/paneless/grub/themes
+rm -rf /usr/share/paneless/grub/themes/ntldr
+cp -a "$S/grub/theme/ntldr" /usr/share/paneless/grub/themes/
+install -m644 "$S/grub/SOURCES.md" /usr/share/doc/paneless/grub-SOURCES.md
 ```
 
 Don't run `update-grub` in the chroot. The layer has no target disk, and curtin runs
 `grub-install` and `update-grub` inside the target after copying the layer. At that
-point `09_ment2k` copies the theme from `/usr/share/ment2k/grub/themes/ntldr` to
+point `09_paneless` copies the theme from `/usr/share/paneless/grub/themes/ntldr` to
 `/boot/grub/themes/ntldr` and generates the entries. It does this again on every
 later `update-grub`, so kernel upgrades and a separate `/boot` partition are handled.
 
@@ -92,18 +92,18 @@ Installed files:
 
 | file | role |
 |---|---|
-| `/etc/default/grub.d/90-ment2k.cfg` | `GRUB_TIMEOUT_STYLE=hidden`, `GRUB_TIMEOUT=0` (one OS: no menu, like Win2K; Esc/Shift shows it), `GRUB_RECORDFAIL_TIMEOUT=30`, `GRUB_GFXMODE=640x480`, `GRUB_GFXPAYLOAD_LINUX=keep`, plus the `MENT2K_*` switches (title, hide stock entries, F8 row title, forced resolution). |
-| `/etc/grub.d/09_ment2k` | Theme setup, "Microsoft Windows 2000 Professional" (newest kernel), the helpers `ment2k_linux`/`ment2k_boot`/`ment2k_select`, and an `if` that hides Ubuntu's entries. Uses Ubuntu's own `grub-mkconfig_lib` with the same root/UUID/btrfs-subvol rules as `10_linux`. |
-| `/etc/grub.d/25_ment2k_end` | Closes that `if`. This hides `10_linux` ("Ubuntu", "Advanced options for Ubuntu"), `10_linux_zfs`, `20_linux_xen` and memtest. The entries are still generated, so `MENT2K_HIDE_STOCK_LINUX=false` plus `update-grub` brings them back. |
-| `/etc/grub.d/00_0ment2k_toplevel` | First in grub.cfg (sorts before 00_header). Re-reads grub.cfg with `normal`, so the menu runs at GRUB's top nesting level where Esc is ignored (Ubuntu's ESP stub loads grub.cfg with `configfile`, and Esc used to fall through to `grub>`). Guard not exported, so every F8 `configfile` re-entry is re-entered too. See grubinst/INTEGRATION.md. |
-| `/etc/grub.d/42_ment2k_f8` | The F8 submenu. It is the last row, after os-prober, "UEFI Firmware Settings" and fwupd. When os-prober finds another OS, it raises Ubuntu's 10 s dual-boot timeout to NTLDR's 30 s. |
-| `/usr/share/ment2k/grub/themes/ntldr/` | Pristine theme copy, synced to `/boot/grub/themes/ntldr`. |
+| `/etc/default/grub.d/90-paneless.cfg` | `GRUB_TIMEOUT_STYLE=hidden`, `GRUB_TIMEOUT=0` (one OS: no menu, like Win2K; Esc/Shift shows it), `GRUB_RECORDFAIL_TIMEOUT=30`, `GRUB_GFXMODE=640x480`, `GRUB_GFXPAYLOAD_LINUX=keep`, plus the `PANELESS_*` switches (title, hide stock entries, F8 row title, forced resolution). |
+| `/etc/grub.d/09_paneless` | Theme setup, "Microsoft Windows 2000 Professional" (newest kernel), the helpers `paneless_linux`/`paneless_boot`/`paneless_select`, and an `if` that hides Ubuntu's entries. Uses Ubuntu's own `grub-mkconfig_lib` with the same root/UUID/btrfs-subvol rules as `10_linux`. |
+| `/etc/grub.d/25_paneless_end` | Closes that `if`. This hides `10_linux` ("Ubuntu", "Advanced options for Ubuntu"), `10_linux_zfs`, `20_linux_xen` and memtest. The entries are still generated, so `PANELESS_HIDE_STOCK_LINUX=false` plus `update-grub` brings them back. |
+| `/etc/grub.d/00_0paneless_toplevel` | First in grub.cfg (sorts before 00_header). Re-reads grub.cfg with `normal`, so the menu runs at GRUB's top nesting level where Esc is ignored (Ubuntu's ESP stub loads grub.cfg with `configfile`, and Esc used to fall through to `grub>`). Guard not exported, so every F8 `configfile` re-entry is re-entered too. See grubinst/INTEGRATION.md. |
+| `/etc/grub.d/42_paneless_f8` | The F8 submenu. It is the last row, after os-prober, "UEFI Firmware Settings" and fwupd. When os-prober finds another OS, it raises Ubuntu's 10 s dual-boot timeout to NTLDR's 30 s. |
+| `/usr/share/paneless/grub/themes/ntldr/` | Pristine theme copy, synced to `/boot/grub/themes/ntldr`. |
 
 **Why `GRUB_DISTRIBUTOR` isn't changed:** Ubuntu's `grub-install` names the EFI
 directory after the first word of `GRUB_DISTRIBUTOR`. "Microsoft ..." would become
 `EFI/microsoft/`, which collides with a real Windows install. `10_linux` would also
-append "GNU/Linux" to the title. `09_ment2k` writes its own entry titled
-`$MENT2K_TITLE` instead.
+append "GNU/Linux" to the title. `09_paneless` writes its own entry titled
+`$PANELESS_TITLE` instead.
 
 When the menu appears on the installed system: after Esc/Shift during boot (with no
 countdown, since the hidden timeout was interrupted); always with a 30 s countdown
@@ -113,31 +113,31 @@ menu after a crash).
 
 ## 3. Advanced Options: how each item is implemented
 
-Every item calls `ment2k_select <mode> '<extra args>' <verbose>`. That function
-exports `ment2k_mode`, `ment2k_args`, `ment2k_verbose` and `ment2k_back`, then
+Every item calls `paneless_select <mode> '<extra args>' <verbose>`. That function
+exports `paneless_mode`, `paneless_args`, `paneless_verbose` and `paneless_back`, then
 re-enters the menu with `configfile`. The OS list then uses `boot-<mode>.txt`
 (the red footer) with `timeout=-1`. "Verbose" removes only the words `quiet` and
 `splash` from the default args, so any Pixelbook args you put in
 `GRUB_CMDLINE_LINUX_DEFAULT` stay. Extra args go before `---` on the ISO, so they
 are not copied into the installed system's command line.
 
-| Win2K item | live ISO (`apply-iso.py`) | installed (`42_ment2k_f8` + `09_ment2k`) |
+| Win2K item | live ISO (`apply-iso.py`) | installed (`42_paneless_f8` + `09_paneless`) |
 |---|---|---|
 | Safe Mode | `systemd.unit=multi-user.target nomodeset systemd.mask=NetworkManager.service`, verbose (text login as the live user, no network) | `recovery nomodeset dis_ucode_ldr`, verbose: Ubuntu's recovery menu, networking off until you enable it |
 | Safe Mode with Networking | `systemd.unit=multi-user.target nomodeset`, verbose | same |
 | Safe Mode with Command Prompt | `systemd.unit=rescue.target nomodeset systemd.setenv=SYSTEMD_SULOGIN_FORCE=1`, verbose (root shell even though root is locked) | same |
 | Enable Boot Logging | `systemd.log_target=kmsg systemd.show_status=true printk.devkmsg=on`, quiet/splash removed | same (read back with `journalctl -b -k`) |
 | Enable VGA Mode | `nomodeset`, splash kept | same |
-| Last Known Good Configuration | default entry, unchanged args (footer only) | **previous kernel**: `09_ment2k` sorts `/boot/vmlinuz-*` with Ubuntu's `version_sort`, and `ment2k_boot` boots the second newest with its initrd (the newest if there is only one) |
+| Last Known Good Configuration | default entry, unchanged args (footer only) | **previous kernel**: `09_paneless` sorts `/boot/vmlinuz-*` with Ubuntu's `version_sort`, and `paneless_boot` boots the second newest with its initrd (the newest if there is only one) |
 | Directory Services Restore Mode (Windows 2000 domain controllers only) | **shown, boots normally** (footer only; chosen to keep the screen 1:1) | same |
 | Debugging Mode | `debug systemd.log_level=debug`, verbose | same |
-| Boot Normally | clears the mode and boots the default entry **immediately** | same (`ment2k_boot`) |
+| Boot Normally | clears the mode and boots the default entry **immediately** | same (`paneless_boot`) |
 | Return to OS Choices Menu | clears the mode and returns to the list without a footer or countdown | same |
-| (Esc) | back to the list, mode unchanged | ignored (`MENT2K_LOCK=true`: the F8 menu runs at top level, like the OS list; use Return to OS Choices Menu) |
+| (Esc) | back to the list, mode unchanged | ignored (`PANELESS_LOCK=true`: the F8 menu runs at top level, like the OS list; use Return to OS Choices Menu) |
 
 Verified in QEMU: picking Safe Mode with Networking on the ISO, then Enter, gives the
 kernel command line
-`BOOT_IMAGE=/casper/vmlinuz layerfs-path=minimal.standard.ment2k.live.squashfs systemd.unit=multi-user.target nomodeset ---`.
+`BOOT_IMAGE=/casper/vmlinuz layerfs-path=minimal.standard.paneless.live.squashfs systemd.unit=multi-user.target nomodeset ---`.
 On the installed system, Last Known Good boots `/boot/vmlinuz-7.0.0-14-generic`
 instead of `-15`. Both are in `screenshots/kernel-cmdlines.txt`; the test added
 `console=ttyS0` only to read the log.
@@ -153,7 +153,7 @@ quietly falls back to `auto`). So `ntldr.cfg` chooses the mode:
   screen. The kernel keeps the mode through `gfxpayload=keep`.
 - Any other machine gets **640x480** (8x16 cells; every GOP/VBE has this mode), and
   the panel scales it like real text mode.
-- To override, set `MENT2K_NTLDR_RES=1920x1080` (installed) or `set ntldr_res=...`.
+- To override, set `PANELESS_NTLDR_RES=1920x1080` (installed) or `set ntldr_res=...`.
   Generated dirs: 640x480, 800x600, 1024x768, 1280x800, 1920x1080, 1920x1200,
   1800x1200, 2400x1600, 2560x1600, 3840x2160.
 
@@ -166,7 +166,7 @@ switches to 640x480, and the kernel inherits it until KMS takes over.
    `menuentry --hidden` is silently taken as a positional argument (checked in
    QEMU). The submenu is therefore the last row with a blank title. You only see it
    as an empty highlight bar if you arrow down onto it. F8 works from anywhere.
-   `MENT2K_F8_TITLE=...` (installed) or `MENT2K_F8_TITLE=... apply-iso.sh`
+   `PANELESS_F8_TITLE=...` (installed) or `PANELESS_F8_TITLE=... apply-iso.sh`
    (ISO) gives it a visible title.
 2. The blank separator rows in the F8 menu can also be selected. Enter on one does
    nothing.
@@ -175,7 +175,7 @@ switches to 640x480, and the kernel inherits it until KMS takes over.
 4. The footer is red, following the TechNet wording; XP used blue. It is one
    constant, `RED`, in `tools/ntldr_gen.py`.
 5. Each footer round-trip nests one more `configfile` level. On the ISO, Esc walks
-   back through the earlier lists; on the installed system (`MENT2K_LOCK=true`)
+   back through the earlier lists; on the installed system (`PANELESS_LOCK=true`)
    every level runs at GRUB's top nesting level, so Esc is ignored. Harmless.
 6. Not tested: legacy BIOS boot (the `i386-pc` modules gfxterm, gfxmenu, jpeg,
    smbios and vbe all exist on the ISO), and Secure Boot enabled. All modules the

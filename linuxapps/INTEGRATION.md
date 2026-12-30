@@ -8,13 +8,13 @@
 `tools/make-patches.py` regenerates the patches if `chroot-setup.sh` or `build.sh` has moved on. The block must stay after branding/ (it replaces two of its `.desktop` files) and before the final icon and theme steps.
 
 ## How it works
-`/usr/local/bin/<program>` is a symlink to `/usr/local/lib/ment2k/linuxapps/launch`. That script starts the untouched `/usr/bin/<program>` with:
+`/usr/local/bin/<program>` is a symlink to `/usr/local/lib/paneless/linuxapps/launch`. That script starts the untouched `/usr/bin/<program>` with:
 - replacement UI templates (GLib `G_RESOURCE_OVERLAYS`), so menus and toolbars change without patching the program
 - a CSS file per program, loaded only in that program
 - first-run settings, copied only when the user has none
-- `libment2k-gtk3app.so` (GTK 3 module) or `libment2k-gtk4app.so` (GTK 4 preload: no headerbar, so marco draws the title bar)
+- `libpaneless-gtk3app.so` (GTK 3 module) or `libpaneless-gtk4app.so` (GTK 4 preload: no headerbar, so marco draws the title bar)
 
-No packaged file is changed, so apt updates keep working. If an update renames a template, the program shows its stock look for that part. `MENT2K_REAL_APPS=1 atril` runs the stock program.
+No packaged file is changed, so apt updates keep working. If an update renames a template, the program shows its stock look for that part. `PANELESS_REAL_APPS=1 atril` runs the stock program.
 
 ## Decisions
 | Program | Decision |
@@ -28,8 +28,8 @@ No packaged file is changed, so apt updates keep working. If an update renames a
 | Ristretto | Becomes Imaging: name, icon, menus (File Edit View Page Zoom Help), toolbar order, white page, status bar |
 | Engrampa | Restyled as a plain Windows 2000 program with a small toolbar (round 27). Named "Archive Manager" |
 | Parole | Only for playlists and DVDs now; the Media Player replica plays the rest. Play-sign logo removed, solid control bar |
-| Font viewer (libadwaita) | Replaced as default by the Win2K font viewer replica (`ment2k-cpl2 fontview`) |
-| pavucontrol | Start > Entertainment > Volume Control now opens the Win2K mixer replica (`ment2k-tray --mixer`). `pavucontrol` still runs by name |
+| Font viewer (libadwaita) | Replaced as default by the Win2K font viewer replica (`paneless-cpl2 fontview`) |
+| pavucontrol | Start > Entertainment > Volume Control now opens the Win2K mixer replica (`paneless-tray --mixer`). `pavucontrol` still runs by name |
 | Xfburn | Restyled in round 27 as "CD Writing": see `qa/round27/apps/INTEGRATION.md` |
 | GtkTerm (HyperTerminal), Gigolo (Synchronize) | Left: they already have a menu bar, toolbar and marco title bar. GtkTerm and Gigolo still show their own names in the title |
 | Onboard (On-Screen Keyboard), Utility Manager | Left: not opened in this round; Utility Manager belongs to shell3/ |
@@ -55,7 +55,7 @@ File types are in `/etc/xdg/xfce-mimeapps.list`. It is read before `/etc/xdg/mim
 - After a GIMP version upgrade its Welcome window can appear once.
 
 ## Tested
-Everything below ran only in the Xvfb + bwrap sandbox (`tools/run.sh`: Ubuntu 26.04 userland, MENT2K theme, marco). Nothing has run in a VM, on a built ISO or on a Pixelbook.
+Everything below ran only in the Xvfb + bwrap sandbox (`tools/run.sh`: Ubuntu 26.04 userland, PANELESS theme, marco). Nothing has run in a VM, on a built ISO or on a Pixelbook.
 
 | Check | Result |
 |---|---|

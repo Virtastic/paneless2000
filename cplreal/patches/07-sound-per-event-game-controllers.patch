@@ -1,7 +1,7 @@
---- a/apps/rootfs/usr/local/bin/ment2k-cpl
-+++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+--- a/apps/rootfs/usr/local/bin/paneless-cpl
++++ b/apps/rootfs/usr/local/bin/paneless-cpl
 @@ -751,6 +751,14 @@
-         sys.path.append('/usr/local/lib/ment2k/tray')
+         sys.path.append('/usr/local/lib/paneless/tray')
      import trayconf as t
      return t
 +
@@ -31,22 +31,22 @@
          cmd_display(args)
      elif what == 'system':
          SystemProperties(int(args[0]) if args and args[0].isdigit() else 0)
-+    elif what in ('sounds', 'joy') and os.path.exists('/usr/lib/ment2k/cpl2/mmsys.py'):
-+        os.execvp('ment2k-cpl2', ['ment2k-cpl2', what] + list(args))         # cpl2: the original pages
++    elif what in ('sounds', 'joy') and os.path.exists('/usr/lib/paneless/cpl2/mmsys.py'):
++        os.execvp('paneless-cpl2', ['paneless-cpl2', what] + list(args))         # cpl2: the original pages
      elif what == 'sounds':
          SoundsProperties()
-     elif what == 'hdwwiz' and os.path.exists('/usr/lib/ment2k/cpl2/hdwwiz.py'):
---- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
-+++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+     elif what == 'hdwwiz' and os.path.exists('/usr/lib/paneless/cpl2/hdwwiz.py'):
+--- a/cpl2/rootfs/usr/local/bin/paneless-cpl2
++++ b/cpl2/rootfs/usr/local/bin/paneless-cpl2
 @@ -9,6 +9,8 @@
-   ment2k-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
-   ment2k-cpl2 wuaucpl         Automatic Updates (apt timers, unattended-upgrades; winupdate/)
-   ment2k-cpl2 intl [TAB]      Regional Options (locale, keyboard layouts)
-+  ment2k-cpl2 sounds [TAB]    Sounds and Multimedia (a sound per event, schemes; Audio and Hardware from apps/)
-+  ment2k-cpl2 joy [TAB]       Game Controllers, with the live Test page
-   ment2k-cpl2 users [TAB]     Users and Passwords (AccountsService, LightDM autologin)
-   ment2k-cpl2 appwiz [PANE]   Add/Remove Programs (PackageKit)   PANE: change | add | components
-   ment2k-cpl2 hdwwiz          Add/Remove Hardware Wizard (ends in Device Manager)
+   paneless-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
+   paneless-cpl2 wuaucpl         Automatic Updates (apt timers, unattended-upgrades; winupdate/)
+   paneless-cpl2 intl [TAB]      Regional Options (locale, keyboard layouts)
++  paneless-cpl2 sounds [TAB]    Sounds and Multimedia (a sound per event, schemes; Audio and Hardware from apps/)
++  paneless-cpl2 joy [TAB]       Game Controllers, with the live Test page
+   paneless-cpl2 users [TAB]     Users and Passwords (AccountsService, LightDM autologin)
+   paneless-cpl2 appwiz [PANE]   Add/Remove Programs (PackageKit)   PANE: change | add | components
+   paneless-cpl2 hdwwiz          Add/Remove Hardware Wizard (ends in Device Manager)
 @@ -77,6 +79,8 @@
      'timedate': ('timedate', 'DateTimeProperties'),
      'wuaucpl': ('wuaucpl', 'AutomaticUpdates'),
@@ -56,15 +56,15 @@
      'users': ('users', 'UsersAndPasswords'),
      'appwiz': ('appwiz', 'AddRemovePrograms'),
      'fonts': ('fonts', 'FontsFolder'),
---- a/sounds/rootfs/usr/local/lib/ment2k/sound-lib.sh
-+++ b/sounds/rootfs/usr/local/lib/ment2k/sound-lib.sh
+--- a/sounds/rootfs/usr/local/lib/paneless/sound-lib.sh
++++ b/sounds/rootfs/usr/local/lib/paneless/sound-lib.sh
 @@ -4,6 +4,14 @@
  # event sounds -> return quickly and let the caller carry on.
  
- MENT2K_SOUND_THEME_DIR=/usr/share/sounds/Windows2000/stereo
+ PANELESS_SOUND_THEME_DIR=/usr/share/sounds/Windows2000/stereo
 +
 +# The sound scheme chosen in Sounds and Multimedia Properties ("Windows2000" or one of the user's own).
-+ment2k_sound_theme() {
++paneless_sound_theme() {
 +  local t=""
 +  command -v xfconf-query >/dev/null 2>&1 && t=$(timeout 2 xfconf-query -c xsettings -p /Net/SoundThemeName 2>/dev/null)
 +  case "$t" in ''|.*|*[!A-Za-z0-9._-]*) t=Windows2000 ;; esac
@@ -75,20 +75,20 @@
  LOGOFF_SOUND=1
 @@ -43,13 +51,17 @@
  
- # ment2k_play <event-id> <max-seconds>
+ # paneless_play <event-id> <max-seconds>
  # Plays synchronously (returns when the sound has finished or max-seconds passed).
 -# Order: libcanberra (Windows2000 theme, honours .disabled) -> pw-play -> paplay -> aplay.
 +# Order: libcanberra (the chosen scheme, honours .disabled) -> pw-play -> paplay -> aplay.
- ment2k_play() {
+ paneless_play() {
 -  local id="$1" max="${2:-6}" f err
 +  local id="$1" max="${2:-6}" f err theme own
-+  theme=$(ment2k_sound_theme)
++  theme=$(paneless_sound_theme)
 +  own="${XDG_DATA_HOME:-$HOME/.local/share}/sounds/$theme/stereo/$id"
 +  [ -e "$own.disabled" ] && return 0              # "(None)" for this event
-   f="$MENT2K_SOUND_THEME_DIR/$id.wav"
+   f="$PANELESS_SOUND_THEME_DIR/$id.wav"
 +  [ -r "$own.wav" ] && f="$own.wav"
    if command -v canberra-gtk-play >/dev/null 2>&1; then
--    err=$(timeout -k 1 "$max" canberra-gtk-play -i "$id" -d "MENT2K session" \
+-    err=$(timeout -k 1 "$max" canberra-gtk-play -i "$id" -d "PANELESS session" \
 -          --property=canberra.xdg-theme.name=Windows2000 2>&1) && return 0
 +    err=$(timeout -k 1 "$max" canberra-gtk-play -i "$id" -d "Windows sounds" \
 +          --property=canberra.xdg-theme.name="$theme" 2>&1) && return 0

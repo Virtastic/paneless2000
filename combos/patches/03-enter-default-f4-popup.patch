@@ -1,5 +1,5 @@
---- /tmp/ment2k-scratch/combos-module.orig.c	2026-12-22 06:36:12.552321641 -0500
-+++ combos/rootfs/usr/local/lib/ment2k/combos/ment2k-combos-module.c	2026-12-22 06:37:50.691689529 -0500
+--- /tmp/paneless-scratch/combos-module.orig.c	2026-12-22 06:36:12.552321641 -0500
++++ combos/rootfs/usr/local/lib/paneless/combos/paneless-combos-module.c	2026-12-22 06:37:50.691689529 -0500
 @@ -136,6 +136,49 @@
    return TRUE;
  }
@@ -38,9 +38,9 @@
 +static void
 +combo_key_connect (GtkWidget *child, gpointer combo)
 +{
-+  if (GTK_IS_BUTTON (child) && !g_object_get_data (G_OBJECT (child), "ment2k-combo-key"))
++  if (GTK_IS_BUTTON (child) && !g_object_get_data (G_OBJECT (child), "paneless-combo-key"))
 +    {
-+      g_object_set_data (G_OBJECT (child), "ment2k-combo-key", GINT_TO_POINTER (1));
++      g_object_set_data (G_OBJECT (child), "paneless-combo-key", GINT_TO_POINTER (1));
 +      g_signal_connect (child, "key-press-event", G_CALLBACK (combo_key), combo);
 +    }
 +  else if (GTK_IS_CONTAINER (child) && !GTK_IS_BUTTON (child))

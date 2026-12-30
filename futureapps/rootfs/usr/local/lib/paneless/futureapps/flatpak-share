@@ -1,0 +1,29 @@
+#!/bin/sh
+# flatpak-share [ROOT]: what Flatpak programs may read of the PANELESS look, in /var/lib/paneless/themes (build time).
+# Flatpak never shows /usr/share/themes or /etc/fonts to a program, so the GTK theme (hard links, no extra space) and the
+# Win2K font rules are repeated here. The overrides in /var/lib/flatpak/overrides/global and ~/.local/share/flatpak/overrides/global
+# open this folder read-only; icons, cursors and font files are always visible (/run/host).
+set -e
+R=${1:-}; D=$R/var/lib/paneless/themes
+rm -rf "$D"; mkdir -p "$D/fonts/conf.d"
+cp -al "$R/usr/share/themes/PANELESS" "$D/" 2>/dev/null || cp -a "$R/usr/share/themes/PANELESS" "$D/"
+for f in "$R"/etc/fonts/conf.avail/*-paneless-*.conf "$R"/etc/fonts/conf.d/*-paneless-*.conf; do
+  n=${f##*/}; [ -e "$R/etc/fonts/conf.d/$n" ] || [ -h "$R/etc/fonts/conf.d/$n" ] || continue
+  [ -f "$f" ] && cp -L "$f" "$D/fonts/conf.d/$n"
+done
+# Wine's free Tahoma lives outside /usr/share/fonts, which is all that Flatpak shows
+mkdir -p "$D/fonts/files"
+for f in "$R"/usr/share/wine/fonts/tahoma.ttf "$R"/usr/share/fonts/truetype/paneless-win2k/tahomabd.ttf; do
+  [ -f "$f" ] && { cp -lL "$f" "$D/fonts/files/" 2>/dev/null || cp -L "$f" "$D/fonts/files/"; }
+done
+cat > "$D/fonts/fonts.conf" <<'X'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<!-- FONTCONFIG_FILE of Flatpak programs: the Win2K font names first, then the program's own configuration -->
+<fontconfig>
+  <dir>/var/lib/paneless/themes/fonts/files</dir>
+  <include ignore_missing="yes">/var/lib/paneless/themes/fonts/conf.d</include>
+  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+</fontconfig>
+X
+chmod -R a+rX "$D"

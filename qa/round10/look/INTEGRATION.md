@@ -32,11 +32,11 @@ Clashes that are not mine (the four areas among themselves): `shell/01` with exp
 ## 2. Files a patch cannot carry
 `patches/BINARIES.txt` lists them. Copy each from `rootfs/<path>` to `<path>`, **with `cp -a`**: the pointers include symbolic links.
 Every path begins with its module: accessories2, animations, apps2, appsnew, branding, cpl2, iefonts, theme-fixes. New files among them:
-- theme-fixes: `ment2k-btn*`, `ment2k-sunken*`, `ment2k-tab*`, `radio-*`, `scrollbar_button*`; cpl2: `dlg-check-*`, `dlg-radio-*`, `powercfg-20x-32*`
+- theme-fixes: `paneless-btn*`, `paneless-sunken*`, `paneless-tab*`, `radio-*`, `scrollbar_button*`; cpl2: `dlg-check-*`, `dlg-radio-*`, `powercfg-20x-32*`
 - apps2: `ruler-*.png`; accessories2: `opentype*.png`
 - animations: `left_ptr`, `help` and their links. They must be copied after `fonts/`'s `xcursor-add-2x.py`; build.sh's order does that today.
 
-After copying `lucon.ttf` (iefonts) and `MENT2K-MSShellDlg8.ttf` (appsnew) the build's `fc-cache` must run (it does, in chroot-setup.sh).
+After copying `lucon.ttf` (iefonts) and `PANELESS-MSShellDlg8.ttf` (appsnew) the build's `fc-cache` must run (it does, in chroot-setup.sh).
 
 ## 3. After the merge
 1. `programs`' `build_accwiz.py` makes large pointers from the theme's arrow: run it again, or they keep the old arrow of Windows 95.

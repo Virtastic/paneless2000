@@ -1,0 +1,11 @@
+# Taskbar: what Windows 2000's taskbar does with the mouse (several buttons with Ctrl, dragging over buttons and Start,
+# moving and sizing the taskbar, the menu of a toolbar). libpaneless-taskbar.so returns at once in every program except
+# xfce4-panel and its notification area. Its place matters: before 69paneless-panelmenus, because a right click on the handle of
+# Quick Launch is for the toolbar and not for the button next to it. libpaneless-apps3.so stays first. PANELESS_NO_TASKBAR=1 = off.
+if [ -r /usr/local/lib/paneless/taskbar/libpaneless-taskbar.so ]; then
+  case ":${GTK3_MODULES:-}:" in
+    *:/usr/local/lib/paneless/taskbar/libpaneless-taskbar.so:*) ;;
+    *) GTK3_MODULES=${GTK3_MODULES:+$GTK3_MODULES:}/usr/local/lib/paneless/taskbar/libpaneless-taskbar.so
+       export GTK3_MODULES ;;
+  esac
+fi

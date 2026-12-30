@@ -1,0 +1,17 @@
+# Turned on by choosing a UPS in Control Panel > Power Options > UPS, off by choosing none
+[Unit]
+Description=Uninterruptible Power Supply
+ConditionPathExists=/etc/paneless/ups.json
+After=local-fs.target
+
+[Service]
+ExecStart=/usr/local/libexec/paneless-ups
+SyslogIdentifier=UPS
+RuntimeDirectory=paneless-ups
+RuntimeDirectoryPreserve=yes
+Restart=on-failure
+RestartSec=20
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

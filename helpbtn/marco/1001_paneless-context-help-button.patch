@@ -1,0 +1,236 @@
+Description: PANELESS: Windows-style context help ("?") caption button
+ Windows 2000 draws a "?" left of Close on dialogs with WS_EX_CONTEXTHELP.
+ This shows marco's (otherwise never shown) "appmenu" button for windows that
+ list _NET_WM_CONTEXT_HELP in WM_PROTOCOLS (the KWin/xfwm4/Qt convention) and
+ have neither minimize nor maximize, on normal/dialog/modal-dialog windows.
+ Clicking it sends the WM_PROTOCOLS _NET_WM_CONTEXT_HELP ClientMessage (Qt
+ enters What's This? mode) and sets _PANELESS_CONTEXT_HELP (CARDINAL timestamp)
+ on the client window (GTK3 drops unknown WM_PROTOCOLS messages, so GTK
+ clients watch the property). Tooltip "Help". The theme draws the button as
+ function="appmenu" (needs a metacity-theme-3.xml, version=">= 3.5" element).
+ Without the protocol nothing changes; themes without appmenu draw nothing.
+Author: PANELESS helpbtn
+Forwarded: not-needed
+Last-Update: 2026-12-22
+ Also fixes upstream's pressed-state test for the appmenu button (CLICKING_MENU).
+---
+diff --git a/src/core/atomnames.h b/src/core/atomnames.h
+index cea869d..64d1304 100644
+--- a/src/core/atomnames.h
++++ b/src/core/atomnames.h
+@@ -162,6 +162,9 @@ item(_NET_WM_ACTION_BELOW)
+ item(_NET_WM_STATE_STICKY)
+ item(_NET_WM_FULLSCREEN_MONITORS)
+ item(_NET_WM_STATE_FOCUSED)
++/* PANELESS: Windows-style context help ("?") caption button */
++item(_NET_WM_CONTEXT_HELP)
++item(_PANELESS_CONTEXT_HELP)
+ 
+ #if 0
+ /* We apparently never use: */
+diff --git a/src/core/core.c b/src/core/core.c
+index 37459d8..5054d66 100644
+--- a/src/core/core.c
++++ b/src/core/core.c
+@@ -441,6 +441,16 @@ meta_core_delete (Display *xdisplay,
+   meta_window_delete (window, timestamp);
+ }
+ 
++void
++meta_core_context_help (Display *xdisplay,
++                        Window   frame_xwindow,
++                        guint32  timestamp)
++{
++  MetaWindow *window = get_window (xdisplay, frame_xwindow);
++
++  meta_window_context_help (window, timestamp);
++}
++
+ void
+ meta_core_unshade (Display *xdisplay,
+                    Window   frame_xwindow,
+diff --git a/src/core/frame.c b/src/core/frame.c
+index e1eec2a..598e87f 100644
+--- a/src/core/frame.c
++++ b/src/core/frame.c
+@@ -258,6 +258,19 @@ meta_frame_get_flags (MetaFrame *frame)
+ 
+       if (frame->window->has_shade_func)
+         flags |= META_FRAME_ALLOWS_SHADE;
++
++      /* PANELESS: Windows' WS_EX_CONTEXTHELP rule. The "?" button (drawn by
++       * the theme as the otherwise unused "appmenu" button) is shown only
++       * for windows that ask for it via WM_PROTOCOLS _NET_WM_CONTEXT_HELP
++       * and have neither a minimize nor a maximize button.
++       */
++      if (frame->window->net_wm_context_help &&
++          !frame->window->has_minimize_func &&
++          !frame->window->has_maximize_func &&
++          (frame->window->type == META_WINDOW_NORMAL ||
++           frame->window->type == META_WINDOW_DIALOG ||
++           frame->window->type == META_WINDOW_MODAL_DIALOG))
++        flags |= META_FRAME_ALLOWS_APPMENU;
+     }
+ 
+   if (META_WINDOW_ALLOWS_MOVE (frame->window))
+diff --git a/src/core/window-private.h b/src/core/window-private.h
+index 02b7df4..a3f59d0 100644
+--- a/src/core/window-private.h
++++ b/src/core/window-private.h
+@@ -233,6 +233,8 @@ struct _MetaWindow
+   guint take_focus : 1;
+   guint delete_window : 1;
+   guint net_wm_ping : 1;
++  /* PANELESS: client lists _NET_WM_CONTEXT_HELP in WM_PROTOCOLS */
++  guint net_wm_context_help : 1;
+   /* Globally active / No input */
+   guint input : 1;
+ 
+@@ -582,6 +584,9 @@ void        meta_window_lower              (MetaWindow  *window);
+ void        meta_window_update_unfocused_button_grabs (MetaWindow *window);
+ 
+ /* Sends a client message */
++void meta_window_context_help (MetaWindow *window,
++                               guint32     timestamp);
++
+ void meta_window_send_icccm_message (MetaWindow *window,
+                                      Atom        atom,
+                                      guint32     timestamp);
+diff --git a/src/core/window-props.c b/src/core/window-props.c
+index 3a01f6f..7e30130 100644
+--- a/src/core/window-props.c
++++ b/src/core/window-props.c
+@@ -1445,13 +1445,15 @@ reload_wm_protocols (MetaWindow    *window,
+                      gboolean       initial)
+ {
+   int i;
++  gboolean old_context_help = window->net_wm_context_help;
+ 
+   window->take_focus = FALSE;
+   window->delete_window = FALSE;
+   window->net_wm_ping = FALSE;
++  window->net_wm_context_help = FALSE;
+ 
+   if (value->type == META_PROP_VALUE_INVALID)
+-    return;
++    goto out;
+ 
+   i = 0;
+   while (i < value->v.atom_list.n_atoms)
+@@ -1465,9 +1467,18 @@ reload_wm_protocols (MetaWindow    *window,
+       else if (value->v.atom_list.atoms[i] ==
+                window->display->atom__NET_WM_PING)
+         window->net_wm_ping = TRUE;
++      else if (value->v.atom_list.atoms[i] ==
++               window->display->atom__NET_WM_CONTEXT_HELP)
++        window->net_wm_context_help = TRUE;
+       ++i;
+     }
+ 
++out:
++  /* PANELESS: the "?" button appears/disappears with the protocol */
++  if (!initial && window->frame &&
++      old_context_help != window->net_wm_context_help)
++    meta_frame_queue_draw (window->frame);
++
+   meta_verbose ("New _NET_STARTUP_ID \"%s\" for %s\n",
+                 window->startup_id ? window->startup_id : "unset",
+                 window->desc);
+diff --git a/src/core/window.c b/src/core/window.c
+index 51bb870..e32ed47 100644
+--- a/src/core/window.c
++++ b/src/core/window.c
+@@ -4795,6 +4795,33 @@ meta_window_send_icccm_message (MetaWindow *window,
+     meta_error_trap_pop (window->display, FALSE);
+ }
+ 
++/* PANELESS: the "?" caption button was clicked. Tell the client the way
++ * KWin/xfwm4 do (WM_PROTOCOLS ClientMessage, understood by Qt), and also
++ * bump a property on the client window, which GTK clients can watch with
++ * a plain property-notify-event (GTK3 drops unknown WM_PROTOCOLS messages).
++ */
++void
++meta_window_context_help (MetaWindow *window,
++                          guint32     timestamp)
++{
++  gulong data[1];
++
++  if (!window->net_wm_context_help)
++    return;
++
++  meta_window_send_icccm_message (window,
++                                  window->display->atom__NET_WM_CONTEXT_HELP,
++                                  timestamp);
++
++  data[0] = timestamp;
++  meta_error_trap_push (window->display);
++  XChangeProperty (window->display->xdisplay, window->xwindow,
++                   window->display->atom__PANELESS_CONTEXT_HELP,
++                   XA_CARDINAL, 32, PropModeReplace,
++                   (guchar *) data, 1);
++  meta_error_trap_pop (window->display, FALSE);
++}
++
+ void
+ meta_window_move_resize_request (MetaWindow *window,
+                                  guint       value_mask,
+diff --git a/src/include/core.h b/src/include/core.h
+index 94ec708..5a7a75d 100644
+--- a/src/include/core.h
++++ b/src/include/core.h
+@@ -133,6 +133,9 @@ void meta_core_unmaximize       (Display *xdisplay,
+                                  Window   frame_xwindow);
+ void meta_core_maximize         (Display *xdisplay,
+                                  Window   frame_xwindow);
++void meta_core_context_help     (Display *xdisplay,
++                                 Window   frame_xwindow,
++                                 guint32  timestamp);
+ void meta_core_delete           (Display *xdisplay,
+                                  Window   frame_xwindow,
+                                  guint32  timestamp);
+diff --git a/src/ui/frames.c b/src/ui/frames.c
+index ad7e10c..58d1f78 100644
+--- a/src/ui/frames.c
++++ b/src/ui/frames.c
+@@ -1348,7 +1348,7 @@ show_tip_now (MetaFrames *frames)
+       tiptext = _("Window Menu");
+       break;
+     case META_FRAME_CONTROL_APPMENU:
+-      tiptext = _("Window App Menu");
++      tiptext = _("Help");
+       break;
+     case META_FRAME_CONTROL_MINIMIZE:
+       tiptext = _("Minimize Window");
+@@ -1674,6 +1674,7 @@ meta_frames_button_press_event (GtkWidget      *widget,
+        control == META_FRAME_CONTROL_UNABOVE ||
+        control == META_FRAME_CONTROL_STICK ||
+        control == META_FRAME_CONTROL_UNSTICK ||
++       control == META_FRAME_CONTROL_APPMENU ||
+        control == META_FRAME_CONTROL_MENU)) ||
+       (control == META_FRAME_CONTROL_MAXIMIZE ||
+        control == META_FRAME_CONTROL_UNMAXIMIZE))
+@@ -1965,8 +1966,14 @@ meta_frames_button_release_event    (GtkWidget           *widget,
+           break;
+ 
+         case META_GRAB_OP_CLICKING_MENU:
++          meta_core_end_grab_op (GDK_DISPLAY_XDISPLAY (gdk_display_get_default ()), event->time);
++          break;
++
+         case META_GRAB_OP_CLICKING_APPMENU:
++          /* PANELESS: "appmenu" is the context help ("?") button */
+           meta_core_end_grab_op (GDK_DISPLAY_XDISPLAY (gdk_display_get_default ()), event->time);
++          if (control == META_FRAME_CONTROL_APPMENU)
++            meta_core_context_help (GDK_DISPLAY_XDISPLAY (gdk_display_get_default ()), frame->xwindow, event->time);
+           break;
+ 
+         case META_GRAB_OP_CLICKING_SHADE:
+@@ -2594,7 +2601,8 @@ meta_frames_paint_to_drawable (MetaFrames   *frames,
+         button_states[META_BUTTON_TYPE_MENU] = META_BUTTON_STATE_PRELIGHT;
+       break;
+     case META_FRAME_CONTROL_APPMENU:
+-      if (grab_op == META_GRAB_OP_CLICKING_MENU)
++      /* PANELESS: upstream tested CLICKING_MENU here, so "?" never looked pressed */
++      if (grab_op == META_GRAB_OP_CLICKING_APPMENU)
+         button_states[META_BUTTON_TYPE_APPMENU] = META_BUTTON_STATE_PRESSED;
+       else
+         button_states[META_BUTTON_TYPE_APPMENU] = META_BUTTON_STATE_PRELIGHT;

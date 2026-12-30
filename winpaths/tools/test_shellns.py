@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 # Round-trip test of explorer's shellns path mapping (real path -> Win2K text -> real path).
-# usage: MENT2K_DRIVE_C=<branding drive-c> python3 test_shellns.py <dir containing shellns.py>
+# usage: PANELESS_DRIVE_C=<branding drive-c> python3 test_shellns.py <dir containing shellns.py>
 import os, sys
 sys.path.insert(0, sys.argv[1])
 import shellns as ns
@@ -25,7 +25,7 @@ PF = os.path.join(H, '.wine/drive_c/Program Files')      # once Wine has its fol
 PF = PF if os.path.isdir(PF) else '/opt'
 print('aliases:', [(r, w) for r, w in ns.ALIASES])
 for p in [H, ns.DOCS, os.path.join(ns.DOCS, 'Projects'), '/usr/bin', '/usr/share/fonts', PF, '/var/tmp',
-          '/usr/share/ment2k', '/etc/fstab', '/home', os.path.join(H, '.config'), '/']:
+          '/usr/share/paneless', '/etc/fstab', '/home', os.path.join(H, '.config'), '/']:
     if not os.path.exists(p):
         continue
     w = show(p)

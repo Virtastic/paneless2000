@@ -1,7 +1,7 @@
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu
 @@ -20,6 +20,7 @@
- ~/.config/ment2k/startmenu.conf.  See the shipped /etc file for the keys.
+ ~/.config/paneless/startmenu.conf.  See the shipped /etc file for the keys.
  """
  import configparser
 +import json
@@ -19,22 +19,22 @@
      for f, s in ((name + "@2.png", 2), (name + ".png", 1)) if sf >= 2 else \
              ((name + ".png", 1),):
 @@ -308,6 +310,8 @@
-     "search": [["ment2k-search"]],
-     "taskbar": [["ment2k-taskbar-props"]],
-     "control": [["ment2k-control-panel"]],
-+    "printers": [["ment2k-cpl2", "printers"]],
-+    "utilman": [["ment2k-utilman"], ["ment2k-cpl2", "access"]],
-     "help": [["ment2k-help"]],
-     "calc": [["ment2k-calc"]],
-     "charmap": [["ment2k-charmap"]],
+     "search": [["paneless-search"]],
+     "taskbar": [["paneless-taskbar-props"]],
+     "control": [["paneless-control-panel"]],
++    "printers": [["paneless-cpl2", "printers"]],
++    "utilman": [["paneless-utilman"], ["paneless-cpl2", "access"]],
+     "help": [["paneless-help"]],
+     "calc": [["paneless-calc"]],
+     "charmap": [["paneless-charmap"]],
 @@ -317,6 +321,7 @@
-     "minesweeper": [["ment2k-winmine"]],
-     "mediaplayer": [["ment2k-mplayer2"]],
-     "sndrec": [["ment2k-sndrec32"]],
-+    "volume": [["ment2k-tray", "--mixer"]],
-     "welcome": [["ment2k-welcome"]],
-     "schedtasks": [["ment2k-cpl", "schedtasks"]],
-     "printers": [["ment2k-cpl2", "printers"]],
+     "minesweeper": [["paneless-winmine"]],
+     "mediaplayer": [["paneless-mplayer2"]],
+     "sndrec": [["paneless-sndrec32"]],
++    "volume": [["paneless-tray", "--mixer"]],
+     "welcome": [["paneless-welcome"]],
+     "schedtasks": [["paneless-cpl", "schedtasks"]],
+     "printers": [["paneless-cpl2", "printers"]],
 @@ -412,7 +417,7 @@
  
  # roles whose backend may still show under its own name (WordPad = LibreOffice
@@ -56,7 +56,7 @@
 +    while leaves the short menu; every item starts out as "used", so nothing disappears during
 +    the first KEEP sessions or right after a program was installed.  A session is a logon, or
 +    the first use of the Start menu on another day (laptops sleep more than they log off).
-+    Kept in ~/.config/ment2k/startmenu-usage.json; Taskbar Properties > Clear removes it."""
++    Kept in ~/.config/paneless/startmenu-usage.json; Taskbar Properties > Clear removes it."""
 +    KEEP = 6
 +    PATH = os.path.join(CONF_DIR, "startmenu-usage.json")
 +
@@ -165,8 +165,8 @@
 +        p.communicate_utf8_async(None, None, done)
 +
 +
-+CONNECTIONS_TOOL = "/usr/local/lib/ment2k/startmenu-connections"
-+CPL2_ICO = "/usr/share/ment2k/cpl2/ico/"
++CONNECTIONS_TOOL = "/usr/local/lib/paneless/startmenu-connections"
++CPL2_ICO = "/usr/share/paneless/cpl2/ico/"
 +LIVE = {"printers": LiveList(["lpstat", "-e"]),
 +        "network": LiveList([CONNECTIONS_TOOL, "--list"])}
 +
@@ -188,12 +188,12 @@
 +        # one name only: with a list GTK prefers the fallback of the user's theme to an exact
 +        # name that only hicolor has
 +        return [name if Gtk.IconTheme.get_default().has_icon(name) else "network-workgroup"]
-+    kids = [Item("Make New Connection", icon_names("ment2k-conn-new"),
++    kids = [Item("Make New Connection", icon_names("paneless-conn-new"),
 +                 Target(argv=["nm-connection-editor", "--create"]))]
 +    for row in LIVE["network"].rows:
 +        key, name, icon = (row.split("\t") + ["", ""])[:3]
 +        if name:
-+            kids.append(Item(name.replace("_", "__"), icon_names(icon or "ment2k-conn-lan"),
++            kids.append(Item(name.replace("_", "__"), icon_names(icon or "paneless-conn-lan"),
 +                             Target(argv=[CONNECTIONS_TOOL, "--open", key])))
 +    return kids
 +
@@ -211,7 +211,7 @@
  
 @@ -886,13 +1042,13 @@
          it = w2k_item(key, label, icons, mnemonic=True)
-         expand = {"control": ("expand_control_panel", "/usr/share/ment2k/Control Panel"),
+         expand = {"control": ("expand_control_panel", "/usr/share/paneless/Control Panel"),
                    "printers": ("expand_printers", None), "network": ("expand_network", None)}.get(key)
 +        build = {"printers": printers_children, "network": network_children}.get(key)
          if it and expand and CONF.getboolean(expand[0], False):
@@ -228,7 +228,7 @@
      return kids
 @@ -933,7 +1089,7 @@
      top.append(Item("_Run...", ["bundled:run", "system-run"], run_target(), mnemonic=True))
-     top.append(Sep("ment2k-sep-bottom"))
+     top.append(Sep("paneless-sep-bottom"))
      if CONF.getboolean("show_logoff", False):
 -        top.append(Item("_Log Off %s..." % user.replace("_", "__"), ["system-log-out"],
 +        top.append(Item("_Log Off %s..." % user.replace("_", "__"), ["bundled:logoff", "system-log-out"],
@@ -374,7 +374,7 @@
 +    used items raised.  "Scroll the Programs menu" off (the default): a menu that is taller than
 +    the screen goes on in a second column, as in Win2K; on: one column that scrolls."""
 +
-+    CLASSES = ("ment2k-rare", "ment2k-used", "ment2k-first", "ment2k-last")
++    CLASSES = ("paneless-rare", "paneless-used", "paneless-first", "paneless-last")
 +
 +    def __init__(self, sm, menu, folder):
 +        self.sm, self.menu, self.folder = sm, menu, folder
@@ -385,7 +385,7 @@
 +
 +    def make_chevron(self):
 +        it = Gtk.MenuItem()
-+        it.get_style_context().add_class("ment2k-chevron")
++        it.get_style_context().add_class("paneless-chevron")
 +        da = Gtk.DrawingArea()
 +        da.set_size_request(5, 8)
 +        da.set_halign(Gtk.Align.CENTER)
@@ -447,7 +447,7 @@
 +            self.chevron.set_visible(short)
 +        full = any(rare) and not short               # expanded look
 +        ctx = self.menu.get_style_context()
-+        (ctx.add_class if full else ctx.remove_class)("ment2k-expanded")
++        (ctx.add_class if full else ctx.remove_class)("paneless-expanded")
 +        n = len(shown) + short
 +        rows = self.rows_per_column()
 +        columns = not CONF.getboolean("scroll_programs", False) and n > rows
@@ -462,12 +462,12 @@
 +            for k in self.CLASSES:
 +                sc.remove_class(k)
 +            if full:
-+                sc.add_class("ment2k-rare" if r else "ment2k-used")
++                sc.add_class("paneless-rare" if r else "paneless-used")
 +                y = i % rows if columns else i
 +                if not r and (y == 0 or shown[i - 1][1]):
-+                    sc.add_class("ment2k-first")
++                    sc.add_class("paneless-first")
 +                if not r and (i + 1 == len(shown) or (columns and y + 1 == rows) or shown[i + 1][1]):
-+                    sc.add_class("ment2k-last")
++                    sc.add_class("paneless-last")
 +        if columns and short:
 +            self._attach(self.chevron, *divmod(n - 1, rows))
 +        refit(self.menu)
@@ -494,16 +494,16 @@
 -WIN_COMMANDS = {
 -    "taskmgr": ["xfce4-taskmanager"], "regedit": ["regedit", "xfce4-settings-editor"],
 -    "regedt32": ["regedit", "xfce4-settings-editor"], "devmgmt.msc": ["devmgmt"], "services.msc": ["services"], "eventvwr.msc": ["eventvwr"], "eventvwr": ["eventvwr"], "msinfo32": ["msinfo32"], "winmsd": ["msinfo32"], "msconfig": ["xfce4-session-settings"],
--    "winver": ["xfce4-about"], "sndvol32": ["pavucontrol"], "cleanmgr": ["ment2k-cleanmgr"],
+-    "winver": ["xfce4-about"], "sndvol32": ["pavucontrol"], "cleanmgr": ["paneless-cleanmgr"],
 -    "compmgmt.msc": ["compmgmt", "gnome-disks"], "diskmgmt.msc": ["diskmgmt", "gnome-disks"],
--    "printers": ["system-config-printer"], "ncpa.cpl": ["ment2k-ncpa", "nm-connection-editor"],
+-    "printers": ["system-config-printer"], "ncpa.cpl": ["paneless-ncpa", "nm-connection-editor"],
 -    "desk.cpl": ["xfce4-display-settings"], "main.cpl": ["xfce4-mouse-settings"],
--    "timedate.cpl": ["time-admin"], "osk": ["onboard"], "magnify": ["ment2k-magnify"],
--    "dfrg.msc": ["ment2k-dfrg"], "ntbackup": ["ment2k-ntbackup"], "msinfo32": ["msinfo32"],
+-    "timedate.cpl": ["time-admin"], "osk": ["onboard"], "magnify": ["paneless-magnify"],
+-    "dfrg.msc": ["paneless-dfrg"], "ntbackup": ["paneless-ntbackup"], "msinfo32": ["msinfo32"],
 -}
 +# Windows 2000 program names -> what runs here ("calc", "control mouse", "main.cpl", ...).  The same table serves
 +# cmd (cmdrc), so both always start the same program.
-+PROGRAMS = "/usr/share/ment2k/startmenu/programs.txt"
++PROGRAMS = "/usr/share/paneless/startmenu/programs.txt"
 +_PROGRAMS = {}
 +
 +
@@ -516,7 +516,7 @@
 +                    if len(col) > 1 and not line.startswith("#"):
 +                        _PROGRAMS.setdefault(col[0], []).append((shlex.split(col[1]), col[2] if len(col) > 2 else None))
 +        except OSError as e:
-+            print("ment2k-startmenu: %s" % e, file=sys.stderr)
++            print("paneless-startmenu: %s" % e, file=sys.stderr)
 +    return _PROGRAMS
 +
 +
@@ -568,7 +568,7 @@
 +    argv = next((a for a, needs in table[name] if have(a[0]) and (not needs or os.path.exists(needs))), None)
 +    if not argv:
 +        return []
-+    if argv[0] not in ("ment2k-explorer", "cmd"):                  # these read "/e,C:\\WINNT" themselves
++    if argv[0] not in ("paneless-explorer", "cmd"):                  # these read "/e,C:\\WINNT" themselves
 +        args = [real_arg(a) for a in args]
 +    return argv + args
  
@@ -579,11 +579,11 @@
  
  
 -# "printers", "control fonts", ... open the Explorer folder (shellfolders/)
--WIN_COMMANDS.update({"printers": ["ment2k-cpl2", "printers"], "fonts": ["ment2k-cpl2", "fonts"], "ncpa.cpl": ["ment2k-ncpa"],
--                     "hdwwiz.cpl": ["ment2k-cpl", "hdwwiz"], "hdwwiz": ["ment2k-cpl", "hdwwiz"]})
--CONTROL_FOLDERS = {"printers": WIN_COMMANDS["printers"], "fonts": WIN_COMMANDS["fonts"], "netconnections": ["ment2k-ncpa"],
--                   "schedtasks": ["ment2k-cpl", "schedtasks"], "hdwwiz.cpl": ["ment2k-cpl", "hdwwiz"],
--                   "ncpa.cpl": ["ment2k-ncpa"], "admintools": ["ment2k-control-panel", "/usr/share/ment2k/Administrative Tools"]}
+-WIN_COMMANDS.update({"printers": ["paneless-cpl2", "printers"], "fonts": ["paneless-cpl2", "fonts"], "ncpa.cpl": ["paneless-ncpa"],
+-                     "hdwwiz.cpl": ["paneless-cpl", "hdwwiz"], "hdwwiz": ["paneless-cpl", "hdwwiz"]})
+-CONTROL_FOLDERS = {"printers": WIN_COMMANDS["printers"], "fonts": WIN_COMMANDS["fonts"], "netconnections": ["paneless-ncpa"],
+-                   "schedtasks": ["paneless-cpl", "schedtasks"], "hdwwiz.cpl": ["paneless-cpl", "hdwwiz"],
+-                   "ncpa.cpl": ["paneless-ncpa"], "admintools": ["paneless-control-panel", "/usr/share/paneless/Administrative Tools"]}
 -
 -
  def execute(text):
@@ -643,10 +643,10 @@
              self.sm.dirty = True
  
      def __init__(self):
---- a/startmenu/rootfs/usr/share/ment2k/startmenu/startmenu.css
-+++ b/startmenu/rootfs/usr/share/ment2k/startmenu/startmenu.css
+--- a/startmenu/rootfs/usr/share/paneless/startmenu/startmenu.css
++++ b/startmenu/rootfs/usr/share/paneless/startmenu/startmenu.css
 @@ -118,6 +118,29 @@
- menu.ment2k-menu menuitem.separator.ment2k-sep-bottom {
+ menu.paneless-menu menuitem.separator.paneless-sep-bottom {
    min-height: 7px; background-position: 0 2px, 0 3px; }
  
 +/* ---- Personalized Menus (measured on winhistory.de's win2000start.png) ----
@@ -654,35 +654,35 @@
 + * from the row's edges.  Expanded menu: the rows start right inside the frame; items not used
 + * recently lie on a light ground (half-way between face and white, over the frame's dark inner
 + * line too), used ones look raised: white line above, #808080 below and at the right. */
-+menu.ment2k-menu > menuitem.ment2k-chevron {
++menu.paneless-menu > menuitem.paneless-chevron {
 +  min-height: 18px;
 +  padding: 0;
 +  border: 1px solid transparent;
 +  background-clip: padding-box; }
-+menu.ment2k-menu > menuitem.ment2k-chevron:hover { background-color: #e9e7e3; }
-+menu.ment2k-menu.ment2k-expanded { padding: 1px 1px 1px 2px; }
-+menu.ment2k-menu.ment2k-expanded > menuitem { padding-left: 1px; }
-+menu.ment2k-menu.ment2k-expanded > menuitem.ment2k-rare { background-color: #e9e7e3; }
-+menu.ment2k-menu.ment2k-expanded > menuitem.ment2k-used { box-shadow: inset -1px 0 #808080; }
-+menu.ment2k-menu.ment2k-expanded > menuitem.ment2k-used.ment2k-first {
++menu.paneless-menu > menuitem.paneless-chevron:hover { background-color: #e9e7e3; }
++menu.paneless-menu.paneless-expanded { padding: 1px 1px 1px 2px; }
++menu.paneless-menu.paneless-expanded > menuitem { padding-left: 1px; }
++menu.paneless-menu.paneless-expanded > menuitem.paneless-rare { background-color: #e9e7e3; }
++menu.paneless-menu.paneless-expanded > menuitem.paneless-used { box-shadow: inset -1px 0 #808080; }
++menu.paneless-menu.paneless-expanded > menuitem.paneless-used.paneless-first {
 +  box-shadow: inset 0 1px #ffffff, inset -1px 0 #808080; }
-+menu.ment2k-menu.ment2k-expanded > menuitem.ment2k-used.ment2k-last {
++menu.paneless-menu.paneless-expanded > menuitem.paneless-used.paneless-last {
 +  box-shadow: inset -1px -1px #808080; }
-+menu.ment2k-menu.ment2k-expanded > menuitem.ment2k-used.ment2k-first.ment2k-last {
++menu.paneless-menu.paneless-expanded > menuitem.paneless-used.paneless-first.paneless-last {
 +  box-shadow: inset 0 1px #ffffff, inset -1px -1px #808080; }
-+menu.ment2k-menu.ment2k-expanded > menuitem.ment2k-rare:hover { background-color: #0a246a; }
++menu.paneless-menu.paneless-expanded > menuitem.paneless-rare:hover { background-color: #0a246a; }
 +
  /* Win2K infotips */
- tooltip.ment2k-tooltip, .ment2k-popup tooltip {
+ tooltip.paneless-tooltip, .paneless-popup tooltip {
    font-family: Tahoma; font-size: 11px; }
---- a/startmenu/rootfs/etc/ment2k/startmenu.conf
-+++ b/startmenu/rootfs/etc/ment2k/startmenu.conf
+--- a/startmenu/rootfs/etc/paneless/startmenu.conf
++++ b/startmenu/rootfs/etc/paneless/startmenu.conf
 @@ -27,6 +27,8 @@
- # --- Taskbar and Start Menu Properties (ment2k-taskbar-props writes these per user) ---
+ # --- Taskbar and Start Menu Properties (paneless-taskbar-props writes these per user) ---
  # General tab
  small_icons = false
 +# Programs hides what was not used in the last 6 sessions behind a double arrow
-+# (records: ~/.config/ment2k/startmenu-usage.json, removed by Taskbar Properties > Clear)
++# (records: ~/.config/paneless/startmenu-usage.json, removed by Taskbar Properties > Clear)
  personalized_menus = false
  # Advanced tab > Start Menu Settings
  show_favorites = false
@@ -692,8 +692,8 @@
  expand_printers = false
 +# false (Win2K default): a Programs menu taller than the screen continues in a second column
  scroll_programs = false
---- a/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
-+++ b/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
+--- a/shell2/rootfs/usr/lib/paneless-shell2/taskbar.py
++++ b/shell2/rootfs/usr/lib/paneless-shell2/taskbar.py
 @@ -273,7 +273,7 @@
                  R(cr, x0 + 2, y + 4, mw - x0 - 4, 1, (1, 1, 1))
                  y += 8

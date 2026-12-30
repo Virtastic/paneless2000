@@ -1,5 +1,5 @@
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_misc.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_misc.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/snap_misc.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/snap_misc.py
 @@ -1,10 +1,7 @@
  """Smaller Computer Management snap-ins: Local Users and Groups, Shared Folders, Logical
  Drives, Disk Defragmenter, and the stubs (Performance Logs and Alerts, Removable Storage,

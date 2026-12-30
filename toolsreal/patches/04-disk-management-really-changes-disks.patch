@@ -1,5 +1,5 @@
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/volumes.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/volumes.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/volumes.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/volumes.py
 @@ -114,7 +114,11 @@
          for c in children or [b]:
              st = _start(c['name']) if children else 0
@@ -74,7 +74,7 @@
 -                 'Check _Now...', None),
 +                 'Check _Now...', lambda: diskops.check_now(self, v)),
                  ('Backup', 'This option will back up files on the volume.', '_Backup Now...',
-                  ['ment2k-ntbackup', '--tab', 'backup']),
+                  ['paneless-ntbackup', '--tab', 'backup']),
                  ('Defragmentation', 'This option will defragment files on the volume.',
 @@ -311,8 +332,11 @@
              bx.pack_start(w2kui.label(text), False, False, 0)
@@ -90,8 +90,8 @@
                  b.connect('clicked', lambda _b, cmd=cmd: subprocess.Popen(cmd))
              bx.pack_start(b, False, False, 0)
              t.pack_start(w2kui.groupbox(title, bx), False, False, 2)
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_disk.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_disk.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/snap_disk.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/snap_disk.py
 @@ -1,4 +1,4 @@
 -"""Disk Management snap-in (diskmgmt.msc), read-only, from `lsblk -J -b`.
 +"""Disk Management snap-in (diskmgmt.msc): shows `lsblk -J -b`, changes disks through diskops.py (UDisks).

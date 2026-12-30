@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<!-- MENT2K: osk.exe "Standard Keyboard", written by popups/tools/build_osk.py -->
+<!-- PANELESS: osk.exe "Standard Keyboard", written by popups/tools/build_osk.py -->
 <keyboard id="Windows 2000" format="3.2" section="system" summary="Windows 2000 On-Screen Keyboard">
     <include file='key_defs.xml'/>
     <keysym_rule keysym='0xffaf' label='/'/>

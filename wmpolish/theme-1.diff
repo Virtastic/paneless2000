@@ -1,12 +1,12 @@
---- "/tmp/ment2k-scratch/hb/themes/Redmond97 Millennium/metacity-1/metacity-theme-1.xml"	2026-12-22 01:00:08.484139837 -0500
-+++ "/tmp/ment2k-scratch/wm/themes/Redmond97 Millennium/metacity-1/metacity-theme-1.xml"	2026-12-22 05:56:20.477256964 -0500
+--- "/tmp/paneless-scratch/hb/themes/Redmond97 Millennium/metacity-1/metacity-theme-1.xml"	2026-12-22 01:00:08.484139837 -0500
++++ "/tmp/paneless-scratch/wm/themes/Redmond97 Millennium/metacity-1/metacity-theme-1.xml"	2026-12-22 05:56:20.477256964 -0500
 @@ -16,6 +16,7 @@
  // MA 02110-1301, USA.
  
  -->
-+<!-- MENT2K wmpolish/fix-frames.py: Win2K 3 px fixed frames, 18 px caption -->
++<!-- PANELESS wmpolish/fix-frames.py: Win2K 3 px fixed frames, 18 px caption -->
  <metacity_theme>
- <!-- ment2k-theme-fixes -->
+ <!-- paneless-theme-fixes -->
  	<info>
 @@ -32,13 +33,27 @@
  		<distance name="bottom_height" value="4"/>
@@ -20,7 +20,7 @@
  		<border name="button_border" left="0" right="0" top="3" bottom="0"/>
  	</frame_geometry>
  
-+	<!-- MENT2K wmpolish: Win2K fixed (non-resizable) frame, SM_CXFIXEDFRAME = 3 -->
++	<!-- PANELESS wmpolish: Win2K fixed (non-resizable) frame, SM_CXFIXEDFRAME = 3 -->
 +	<frame_geometry name="fixed_geometry" has_title="true" rounded_top_left="false" rounded_top_right="false" title_scale="medium" rounded_bottom_left="false" rounded_bottom_right="false">
 +		<distance name="left_width" value="3"/>
 +		<distance name="right_width" value="3"/>
@@ -41,7 +41,7 @@
  		<draw_ops/>
  	</menu_icon>
  
-+	<!-- MENT2K wmpolish: normal fixed-frame (non-resizable) styles -->
++	<!-- PANELESS wmpolish: normal fixed-frame (non-resizable) styles -->
 +	<frame_style name="normal_fixed_focused_style" geometry="fixed_geometry" parent="normal_focused_style">
 +		<piece position="titlebar">
 +			<draw_ops>
@@ -87,7 +87,7 @@
  		<button function="menu" state="normal"><draw_ops/></button>
  		<button function="menu" state="pressed"><draw_ops/></button>
  	</frame_style>
-+	<!-- MENT2K wmpolish: dialog fixed-frame (non-resizable) styles -->
++	<!-- PANELESS wmpolish: dialog fixed-frame (non-resizable) styles -->
 +	<frame_style name="dialog_fixed_focused_style" geometry="fixed_geometry" parent="dialog_focused_style">
 +		<piece position="titlebar">
 +			<draw_ops>

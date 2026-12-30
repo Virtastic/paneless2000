@@ -3,13 +3,13 @@
 No new packages. No polkit action or helper changed (EFS keeps its own). `patches/*.patch` are against the project of 29 December, 12:25.
 
 ## Files
-- `explorer`: shellns, explorer, fileops, efsui, exts, fileprops, docprops, model; new: scf, summary, summarypage; `usr/lib/ment2k/efs.py`;
-  new: `usr/share/mime/packages/ment2k-win2k-types.xml`, `usr/share/applications/ment2k-type-*.desktop` (8),
-  `usr/share/ment2k/cpl2/dlg/docprop2/{DIALOG_201,strings}.txt`, `dlg/shell32/DIALOG_1043.txt` (layout and texts of the CD).
+- `explorer`: shellns, explorer, fileops, efsui, exts, fileprops, docprops, model; new: scf, summary, summarypage; `usr/lib/paneless/efs.py`;
+  new: `usr/share/mime/packages/paneless-win2k-types.xml`, `usr/share/applications/paneless-type-*.desktop` (8),
+  `usr/share/paneless/cpl2/dlg/docprop2/{DIALOG_201,strings}.txt`, `dlg/shell32/DIALOG_1043.txt` (layout and texts of the CD).
 - `shell2`: search, searchengine, folderoptions; new: searchtext. `cpl2`: themes. `cmd`: wincmd (`copy_file` keeps the Summary).
 - `admintools`: snap_events (`eventvwr FILE.evt`), systemd (BOOT_STEPS), services.tsv. `linuxapps`: xfce-mimeapps.list. `shell3`: help topic search.htm.
-- `deskmenu/ment2k-exts.h`, `taskbar3/ment2k-exts.h`: same table as exts.py. **Build the three libraries that include them again**
-  (libment2k-deskmenu.so, libment2k-taskbar.so, libment2k-toolbar.so); I built none.
+- `deskmenu/paneless-exts.h`, `taskbar3/paneless-exts.h`: same table as exts.py. **Build the three libraries that include them again**
+  (libpaneless-deskmenu.so, libpaneless-taskbar.so, libpaneless-toolbar.so); I built none.
 
 ## Order, other parts
 Any order. Shared files, three-way merge tried on 29 December: wincmd (boot, dosbox), explorer.py (access, policy), model.py and shellns.py (policy),

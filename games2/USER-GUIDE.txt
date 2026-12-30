@@ -1,7 +1,7 @@
-MENT2K GAMES - WHAT TO IMPORT FOR EACH GAME
+PANELESS GAMES - WHAT TO IMPORT FOR EACH GAME
 ===========================================
 
-Install the game engines once:  sudo ment2k-games-install
+Install the game engines once:  sudo paneless-games-install
 Then open a game from Start > Programs > Games, or from the Games folder on the desktop.
 The first time, a Setup window asks for your own copy of the game. You can give it:
   - a GOG.com installer (setup_*.exe with its .bin parts, or the Linux gog_*.sh)
@@ -61,5 +61,5 @@ TIPS
   - Steam library: select the library folder (the one with "steamapps"); the Windows version of the game
     must be installed in it.
   - A CD that only has a SETUP.EXE (Wine games): choose "Run Setup from the game CD".
-  - Re-import at any time:  ment2k-game <id> --import      List of games and their state:  ment2k-game --list
-  - Logs: ~/.local/share/ment2k-games/logs/
+  - Re-import at any time:  paneless-game <id> --import      List of games and their state:  paneless-game --list
+  - Logs: ~/.local/share/paneless-games/logs/

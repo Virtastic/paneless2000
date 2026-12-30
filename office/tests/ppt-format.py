@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """The boxes of PowerPoint's Format menu and Insert > Symbol, worked by the keyboard (XTEST), every result asked from the presentation.
 In a throw-away machine, as the user, with a new PowerPoint and nothing else on the screen:
-  ment2k-office powerpnt --impress --norestore --accept='pipe,name=probe;urp'
+  paneless-office powerpnt --impress --norestore --accept='pipe,name=probe;urp'
   ppt-format.py [STEP ...]     one line for each check; exit code 1 if one failed
 """
 import ctypes
@@ -38,7 +38,7 @@ X.XStringToKeysym.restype = ctypes.c_ulong
 T.XTestFakeKeyEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_int, ctypes.c_ulong]
 D = X.XOpenDisplay(None)
 LAYOUT, BULLETS, FONT, SPACING = '.uno:AssignLayout?WhatLayout:long=1', '.uno:OutlineBullet', '.uno:FontDialog', '.uno:ParagraphDialog'
-OWN = 'ment2k.office:PptFormat?'
+OWN = 'paneless.office:PptFormat?'
 
 
 def key(name, down=None):
@@ -680,7 +680,7 @@ def rest():
     check('Borders: the button for the upper side', look()[0] != was[0] and look()[1:] == was[1:], (was, look()))
     um.undo()
     check('Borders: Undo', look() == was, look())
-    p = __import__('os').path.expanduser('~/.config/ment2k/ppt-schemes.json')
+    p = __import__('os').path.expanduser('~/.config/paneless/ppt-schemes.json')
     had = open(p).read() if __import__('os').path.exists(p) else None
     schemes = lambda: len(__import__('json').load(open(p))) if __import__('os').path.exists(p) else 0
     try:

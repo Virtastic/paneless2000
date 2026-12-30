@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+# PANELESS: Windows 2000 progman replica (GTK3). Code lives in /usr/lib/paneless-accessories/w2k/.
+import os, sys
+sys.path.insert(0, os.environ.get("PANELESS_ACC_LIB", "/usr/lib/paneless-accessories"))
+from w2k.progman import main
+main(sys.argv)

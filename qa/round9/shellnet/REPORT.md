@@ -64,5 +64,5 @@ sharing. No place yet: WireGuard, a hotspot of one's own, the firewall (ufw, off
 - **controlpanel**: Down arrow did not move the choice in the radio buttons of the Sharing page (one try). `w2kdlg.dialog` boxes: Enter in a text
   field does not press OK unless the field gets `set_activates_default`.
 - **rootfs / setup**: on the live medium an encrypted USB stick says "password is incorrect" after the right password: casper hides the opened part
-  (`UDISKS_IGNORE` on dm-*); `61-ment2k-live-usb.rules` lifts this for the stick only. Installed machines are fine.
+  (`UDISKS_IGNORE` on dm-*); `61-paneless-live-usb.rules` lifts this for the stick only. Installed machines are fine.
 - **consoles**: `snap_shares.py` is replaced here; Close Open File is missing.

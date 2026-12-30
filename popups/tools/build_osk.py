@@ -54,7 +54,7 @@ W, H = K + 3 * P + W1 + 6, Y[5] + H1 + 6
 open(OUT + '/layouts/Windows 2000-Alpha.svg', 'w').write(
     '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="%g" height="%g" version="1.0">\n%s\n</svg>\n' % (W, H, '\n'.join(rects)))
 open(OUT + '/layouts/Windows 2000.onboard', 'w').write("""<?xml version='1.0' encoding='UTF-8'?>
-<!-- MENT2K: osk.exe "Standard Keyboard", written by popups/tools/build_osk.py -->
+<!-- PANELESS: osk.exe "Standard Keyboard", written by popups/tools/build_osk.py -->
 <keyboard id="Windows 2000" format="3.2" section="system" summary="Windows 2000 On-Screen Keyboard">
     <include file='key_defs.xml'/>
     <keysym_rule keysym='0xffaf' label='/'/>
@@ -94,7 +94,7 @@ MENU = ['kkkkkkkkkkkkkk', '..............', 'kkkkkkkkkkkkkk', 'kkkkkkkkkkkkkk', 
 open(OUT + '/layouts/images/w2k-flag.svg', 'w').write(pixels(FLAG, dict(k=1, r=.55, g=.2, b=.75, y=.05)))
 open(OUT + '/layouts/images/w2k-menu.svg', 'w').write(pixels(MENU, dict(k=1)))
 open(OUT + '/themes/Windows 2000.theme', 'w').write("""<?xml version="1.0"?>
-<!-- MENT2K: Windows 2000 On-Screen Keyboard, written by popups/tools/build_osk.py -->
+<!-- PANELESS: Windows 2000 On-Screen Keyboard, written by popups/tools/build_osk.py -->
 <theme name="Windows 2000" format="1.3">
     <color_scheme>Windows 2000</color_scheme>
     <background_gradient>0</background_gradient>
@@ -125,7 +125,7 @@ def group(fill, label, ids=''):
 PICS = ['LWIN', 'RWIN', 'MENU']
 BACK = '    <layer><color element="background" rgb="#0a246a" opacity="1.0"/></layer>\n' * 3
 open(OUT + '/themes/Windows 2000.colors', 'w').write("""<?xml version="1.0"?>
-<!-- MENT2K: osk.exe key colours, written by popups/tools/build_osk.py -->
+<!-- PANELESS: osk.exe key colours, written by popups/tools/build_osk.py -->
 <color_scheme name="Windows 2000" format="2.1">
     <window type="key-popup"><color element="border" rgb="#000000" opacity="1.0"/></window>
 %s    <key_group>

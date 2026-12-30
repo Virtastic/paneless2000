@@ -50,7 +50,7 @@ def render(app, sc):
         dr.text((22 * sc, y), line, font=small, fill=(0, 0, 0)); y += 13 * sc
     return im
 
-d = f"{R}/usr/share/ment2k/office"; os.makedirs(d, exist_ok=True)
+d = f"{R}/usr/share/paneless/office"; os.makedirs(d, exist_ok=True)
 for app in APPS:
     render(app, 1).save(f"{d}/splash-{app}.png", optimize=True)
     render(app, 2).save(f"{d}/splash-{app}@2.png", optimize=True)

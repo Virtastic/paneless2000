@@ -7,6 +7,6 @@ O=$(pactl list short sinks | awk '/other/{print $1}'); echo "second device: sink
 head -c 40000000 /dev/zero | pacat -p -d other --stream-name=asks-for-other & sleep 2
 parec -d other.monitor --stream-name=meter >/dev/null & sleep 1
 echo "off:"; where
-wpctl settings --save ment2k.preferred-only true; sleep 2; echo "on:"; where; pactl list source-outputs | grep -E "Source:|media.name"
-wpctl settings --save ment2k.preferred-only false; sleep 2; echo "off again:"; where
+wpctl settings --save paneless.preferred-only true; sleep 2; echo "on:"; where; pactl list source-outputs | grep -E "Source:|media.name"
+wpctl settings --save paneless.preferred-only false; sleep 2; echo "off again:"; where
 kill %1 %2; pactl list short modules | awk '/sink_name=other/{print $1}' | xargs -r -n1 pactl unload-module

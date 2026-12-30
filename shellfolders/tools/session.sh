@@ -13,9 +13,9 @@ xfsettingsd --disable-wm-check >/tmp/t/xfsettingsd.log 2>&1 &
 marco --no-composite >/tmp/t/marco.log 2>&1 &
 sleep 1; xfce4-panel >/tmp/t/panel.log 2>&1 &
 xfdesktop >/tmp/t/xfdesktop.log 2>&1 &
-ment2k-startmenu >/tmp/t/startmenu.log 2>&1 &
-sleep 2; ment2k-session-setup --force >/tmp/t/setup.out 2>&1
-[ -x /usr/lib/ment2k-shell2/session-setup ] && /usr/lib/ment2k-shell2/session-setup >/tmp/t/shell2.out 2>&1
+paneless-startmenu >/tmp/t/startmenu.log 2>&1 &
+sleep 2; paneless-session-setup --force >/tmp/t/setup.out 2>&1
+[ -x /usr/lib/paneless-shell2/session-setup ] && /usr/lib/paneless-shell2/session-setup >/tmp/t/shell2.out 2>&1
 touch /tmp/t/ready
 while true; do
   read -r n < /tmp/t/fifo || { [ -p /tmp/t/fifo ] || exit 0; sleep 0.2; continue; }

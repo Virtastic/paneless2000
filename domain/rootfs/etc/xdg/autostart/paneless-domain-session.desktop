@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Logon
+Comment=Home folder and logon script of a user of the domain
+Exec=sh -c '[ "$(id -u)" -lt 1000000 ] || exec /usr/local/lib/paneless/domain/domainsession.py --desktop'
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

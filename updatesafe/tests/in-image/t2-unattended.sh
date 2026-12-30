@@ -12,4 +12,4 @@ echo "-- apt full-upgrade (plugin that needs a newer panel library is pending)";
 dpkg --audit
 echo "-- files"; ls -la /etc/libreoffice/ | awk '{print $1,$5,$9,$10,$11}' | grep soffice; grep -c '^Logo=0' /etc/libreoffice/sofficerc
 for f in menubar/menubar.xml toolbar/standardbar.xml; do ls -l $M/scalc/$f* | awk '{print $5,$9,$10,$11}' | sed "s#$M/##g"; done
-cat /var/log/ment2k-reapply.log 2>/dev/null; command -v ment2k-reapply >/dev/null && ment2k-reapply --check
+cat /var/log/paneless-reapply.log 2>/dev/null; command -v paneless-reapply >/dev/null && paneless-reapply --check

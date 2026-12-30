@@ -107,7 +107,7 @@ controlpanel	CSNW	Control Panel	nwc.cpl	none	n/a	help nwdoc	only with Client Ser
 controlpanel	Desktop Themes	Control Panel	themes.exe	none	missing	r9: no item	schemes, pointers and sounds behind it now exist
 controlpanel	Letters choose in open drop-down lists, chosen line in sight	every dialog	comctl32	our GTK module	works	r9: "h", "h", Return in the scheme list; Font list	letters did nothing
 xubuntu	Appearance: style, icons, fonts, font smoothing	Control Panel > Display > Appearance, Effects	desk.cpl	xsettings	works	r9; proven in cplreal/REALITY.md	schemes instead of styles; icon themes have no place on purpose
-xubuntu	Appearance: window scaling (HiDPI)	Control Panel > Display > Appearance (Large) and set-up		ment2k-hidpi	partial	round 8 ran at 2x; r9: Appearance and Mouse pages in the sandbox at 2x	no switch for the user in Display Properties
+xubuntu	Appearance: window scaling (HiDPI)	Control Panel > Display > Appearance (Large) and set-up		paneless-hidpi	partial	round 8 ran at 2x; r9: Appearance and Mouse pages in the sandbox at 2x	no switch for the user in Display Properties
 xubuntu	Display: resolution, refresh rate	Control Panel > Display > Settings, Advanced	desk.cpl	xrandr	works	proven in cplreal/REALITY.md	
 xubuntu	Display: second monitor, arrange, primary	Control Panel > Display > Settings	desk.cpl 156	xrandr	partial	r9: virtual card with two screens	
 xubuntu	Display: mirror the picture		not in Windows 2000	xrandr --same-as	missing	r9: nothing offers it	by the Fn key only; needed for projectors

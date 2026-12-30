@@ -1,5 +1,5 @@
 // Rules and blocked senders on mail that really arrives. "set": makes them; then deliver.py; "check": fetches and looks.
-const o = [], ok = (c, t) => o.push((c ? "pass " : "FAIL ") + t), R = ChromeUtils.importESModule("chrome://ment2k-oe/content/dialogs/rules.sys.mjs"), MF = Ci.nsMsgFolderFlags;
+const o = [], ok = (c, t) => o.push((c ? "pass " : "FAIL ") + t), R = ChromeUtils.importESModule("chrome://paneless-oe/content/dialogs/rules.sys.mjs"), MF = Ci.nsMsgFolderFlags;
 const srv = R.servers("mail")[0], root = srv.rootFolder, inbox = root.getFolderWithFlags(MF.Inbox), local = MailServices.accounts.localFoldersServer.rootFolder, tm = win.document.getElementById("tabmail"), subj = f => [...f.messages].map(h => h.mime2DecodedSubject);
 if (args[0] == "set") {
   if (!local.containsChildNamed("Bills")) local.QueryInterface(Ci.nsIMsgLocalMailFolder).createLocalSubfolder("Bills"); await closeAll(); tm.currentAbout3Pane.displayFolder(inbox.URI); await sleep(1500);

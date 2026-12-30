@@ -12,8 +12,8 @@ Microsoft Excel", accelerators, VCL DefaultFonts, sidebar/UI mode, splash, launc
    - `/usr/lib/libreoffice/share/config/soffice.cfg/modules/scalc/toolbar/standardbar.xml`
    - `/usr/lib/libreoffice/share/config/soffice.cfg/modules/scalc/toolbar/formatobjectbar.xml`
    - `/usr/lib/libreoffice/share/config/soffice.cfg/modules/scalc/statusbar/statusbar.xml`
-   - `/usr/lib/libreoffice/share/registry/ment2k-excel.xcd`
-   - `/usr/share/ment2k/excel/Book.ots` (default new-workbook template)
+   - `/usr/lib/libreoffice/share/registry/paneless-excel.xcd`
+   - `/usr/share/paneless/excel/Book.ots` (default new-workbook template)
    These replace files owned by the `libreoffice-calc` deb, so an apt upgrade of LibreOffice
    overwrites the four XML files: updatesafe/ should divert them (`dpkg-divert --rename`) or
    re-copy them from a post-invoke hook. The .xcd and Book.ots are new files and survive.
@@ -32,7 +32,7 @@ Microsoft Excel", accelerators, VCL DefaultFonts, sidebar/UI mode, splash, launc
    - 0003 status bar mode text "Ready" / "Enter" / "Edit" instead of "Sheet 1 of 3".
    - 0004 no "+" insert-sheet button next to the sheet tabs.
 
-## What ment2k-excel.xcd sets (Calc-only)
+## What paneless-excel.xcd sets (Calc-only)
 - New workbook: 3 sheets "Sheet1 Sheet2 Sheet3" (Calc/Defaults/Sheet/SheetCount=3, prefix "Sheet").
 - Gridlines #C0C0C0 (Excel's automatic grid colour), cell cursor black (ColorScheme
   COLOR_SCHEME_LIBREOFFICE_AUTOMATIC: CalcCellFocus=0, CalcGrid=#C0C0C0 — Calc-only entries).
@@ -41,7 +41,7 @@ Microsoft Excel", accelerators, VCL DefaultFonts, sidebar/UI mode, splash, launc
   LibreOffice shows its >> overflow chevron like Excel); Drawing toolbar (View > Toolbars or the
   Drawing button) docks at the bottom like Excel; Find toolbar hidden.
 - Calc factory default template (see below). Only the `ooSetupFactoryTemplateFile` key of the SpreadsheetDocument factory is set (UI name / default
-  filter stay office/'s): `file:///usr/share/ment2k/excel/Book.ots`.
+  filter stay office/'s): `file:///usr/share/paneless/excel/Book.ots`.
 
 ## Book.ots (the "Book.xlt" of this install)
 Default cell style Arial 10, 3 sheets, column width 8.43 (64 px = 0.6665"), row height 12.75 pt
@@ -52,7 +52,7 @@ Calc only takes the first *installed* font from that list.
 
 ## Requests for office/ (shared things I did not touch)
 1. **Fonts — make "Arial" a real family name.** Proposed file (tested in the VM):
-   `proposed-for-office/etc/fonts/conf.d/09-ment2k-ms-family-names.conf` (fontconfig scan-time
+   `proposed-for-office/etc/fonts/conf.d/09-paneless-ms-family-names.conf` (fontconfig scan-time
    rule: Liberation Sans/Serif/Mono get "Arial"/"Times New Roman"/"Courier New" as primary family,
    Liberation name kept as second family; needs `fc-cache -f` in the chroot). Without it the font
    box shows *Arial* in italics with a yellow "font not installed" warning triangle. With it it
@@ -125,7 +125,7 @@ Assistant, Lotus 1-2-3 Help, Detect and Repair...
 - Font / Font Size box widths are computed by LibreOffice (the `toolbar:width` hint is ignored),
   so the Formatting toolbar is wider than Excel's and overflows into the >> chevron sooner.
 - Sheet tabs: Excel 2000's own since release 19 (`compare-sheettabs.png`). The four buttons beside them: `svt/ui/tabbuttons.ui`, arrows (`tools/make-tabbuttons.py
-  STOCK_FILE`) and the rules at the end of `ment2k-fixes.css`; the "+" sits in a box that is never shown. The slanted shapes: `officedlg/.../sheet-tabs.h`, a pass right after LibreOffice's
+  STOCK_FILE`) and the rules at the end of `paneless-fixes.css`; the "+" sits in a box that is never shown. The slanted shapes: `officedlg/.../sheet-tabs.h`, a pass right after LibreOffice's
   own painting of the row (it reads the boundaries from LibreOffice's picture; LibreOffice paints on the event box *around* the canvas, and in a window not laid out yet there is nothing to
   read: it asks again, GTK then notes `alloc_needed` once). A double click lets the name be typed in the tab (LibreOffice's Alt+click), no "Rename Sheet" box.
   Its height is the original's since release 21. Left: the row lies below the scroll bar, tabs are 62 px wide instead of 58; coloured tabs (not in Excel 2000) keep their colour.
@@ -141,7 +141,7 @@ Assistant, Lotus 1-2-3 Help, Detect and Repair...
   every run. `testcore/` is a TEST-ONLY stand-in for office/'s global defaults (small icons, no
   first-run dialog, sidebar closed, the fontconfig proposal) because office/rootfs was still empty;
   do not merge it.
-- Compare images (real Excel 2000 left, MENT2K right): compare-book1-1x.png,
+- Compare images (real Excel 2000 left, PANELESS right): compare-book1-1x.png,
   compare-book1-full-1x.png, compare-toolbars-1x.png, compare-menus-1x.png (all nine menus),
   compare-statusbar-sum-1x.png, compare-book1-2x.png, compare-menu-file-2x.png,
   compare-menu-view-2x.png. References in refs/ (CSUN Excel 2000 training guide, versionmuseum).

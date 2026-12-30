@@ -17,10 +17,10 @@ office/rootfs, using a fresh LibreOffice profile, at 1x (1024x768) and 2x (2400x
 | .../swriter/toolbar/standardbar.xml | Word 2000 Standard toolbar. The buttons Word 2000 hides on first run are present but hidden; the toolbar's drop-down arrow > Visible Buttons shows them, like Word's "Add or Remove Buttons" |
 | .../swriter/toolbar/textobjectbar.xml | Word 2000 Formatting toolbar: Style, Font, Size \| B I U \| 4 alignments \| Numbering, Bullets, Decrease Indent, Increase Indent \| Outside Border, Highlight (hidden), Font Color |
 | .../swriter/statusbar/statusbar.xml | Page box, object position box, EXT (selection mode), OVR (insert mode), language. All are fixed width and left aligned, as in Word |
-| /usr/lib/libreoffice/share/registry/ment2k-word.xcd | Writer-only registry settings (see below) |
-| /usr/lib/libreoffice/share/template/common/ment2k-word/Normal.ott | Equivalent of Word's Normal.dot. Built by LibreOffice itself with tools/make-normal-ott.py |
+| /usr/lib/libreoffice/share/registry/paneless-word.xcd | Writer-only registry settings (see below) |
+| /usr/lib/libreoffice/share/template/common/paneless-word/Normal.ott | Equivalent of Word's Normal.dot. Built by LibreOffice itself with tools/make-normal-ott.py |
 
-ment2k-word.xcd (`<dependency file="main"/><dependency file="writer"/>`) contains:
+paneless-word.xcd (`<dependency file="main"/><dependency file="writer"/>`) contains:
 - **WriterWindowState:**
   - Standard is at DockPos 0,0 and Formatting at DockPos 1,0, so both share one row: Office 2000's default.
   - Word toolbar names: Standard, Formatting, Drawing (off), Tables and Borders, Picture, Reviewing,
@@ -41,7 +41,7 @@ ment2k-word.xcd (`<dependency file="main"/><dependency file="writer"/>`) contain
     combining paragraphs, the French non-breaking space, DOI links, angle-quote conversion and RTL
     transliteration.
 - **Setup:** `Office/Factories/com.sun.star.text.TextDocument/ooSetupFactoryTemplateFile` =
-  file:///usr/lib/libreoffice/share/template/common/ment2k-word/Normal.ott. This is a different
+  file:///usr/lib/libreoffice/share/template/common/paneless-word/Normal.ott. This is a different
   property from the UI name and default filter that office/ sets on the same node.
 
 Normal.ott: US Letter, 1" top/bottom and 1.25" left/right margins, Times New Roman 12 with no spacing.
@@ -167,10 +167,10 @@ the Columns dialog, not Word's drop-down grid. Zoom is a button that opens the Z
 - **shots/:** raw VM captures (w1x-*, w2x-*), including w2x-menus-File-Table.png.
 
 ## Tools (office-word/tools/)
-- launch.sh: QA VM, 2 vCPU / 3 GB, VNC :26, files under /var/tmp/ment2k-office-word.
+- launch.sh: QA VM, 2 vCPU / 3 GB, VNC :26, files under /var/tmp/paneless-office-word.
 - q, g, s: QMP, guest exec and screendump helpers.
 - agent.sh: guest side of g, over 9p.
 - install-in-guest.sh and relaunch.sh: install the rootfs, reset the LibreOffice profile and start
-  `ment2k-office word`, at GDK scale 1 or 2.
+  `paneless-office word`, at GDK scale 1 or 2.
 - make-normal-ott.py: run with `soffice --headless "--accept=pipe,name=mk;urp;"` to rebuild Normal.ott.
 - compare.sh: rebuilds every compare-*.png from refs/ and shots/.

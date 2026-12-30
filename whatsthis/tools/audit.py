@@ -1,4 +1,4 @@
-"""audit.py OUT.json SCRIPT [ARGS...] -- run a MENT2K GTK app in-process (inside the test harness), and after
+"""audit.py OUT.json SCRIPT [ARGS...] -- run a PANELESS GTK app in-process (inside the test harness), and after
 it has opened its window, list every control of every "?" window and what What's This? shows for it:
 src = whatsthis (original Win2K text) | nohelp (Win2K NO_HELP: no popup) | sethelp/tooltip | none ("No Help topic")."""
 import json
@@ -15,7 +15,7 @@ sys.argv = sys.argv[2:]
 
 
 def controls(top):
-    import ment2k_whatsthis as wt
+    import paneless_whatsthis as wt
     res = []
 
     def visible(w):
@@ -54,11 +54,11 @@ def controls(top):
 
 
 def dump():
-    import ment2k_helpbtn as hb
-    import ment2k_whatsthis as wt
+    import paneless_helpbtn as hb
+    import paneless_whatsthis as wt
     out = []
     for top in Gtk.Window.list_toplevels():
-        if not getattr(top, '_ment2k_helpbtn', None) or not top.get_visible():
+        if not getattr(top, '_paneless_helpbtn', None) or not top.get_visible():
             continue
         for w, tid in controls(top):
             r = wt.lookup(w)

@@ -6,24 +6,24 @@ index 808494a..339156d 100644
  ```bash
  log "office/: LibreOffice as Office 2000 (shared layer)"
  cp -a "$S/office/rootfs/." /          # keeps the relative symlinks (icons, images zips)
--chmod 755 /usr/local/bin/ment2k-office /usr/local/lib/ment2k/office-splash
-+chmod 755 /usr/local/bin/ment2k-office /usr/local/lib/ment2k/office-splash \
+-chmod 755 /usr/local/bin/paneless-office /usr/local/lib/paneless/office-splash
++chmod 755 /usr/local/bin/paneless-office /usr/local/lib/paneless/office-splash \
 +          /usr/local/bin/soffice /usr/local/bin/libreoffice
  # Start menu: LibreOffice's own launchers are hidden by /usr/local/share/applications overrides;
  # .rtf now opens in Word (was WordPad), all Word/Excel/PowerPoint types -> msoffice-*.desktop
  sed -i '/^application\/rtf=/d' /etc/xdg/mimeapps.list
 @@ -34,14 +35,85 @@ No packages needed (python3-uno, gir1.2-wnck-3.0, libreoffice-gtk3 are already i
- | /usr/local/lib/ment2k/office-splash, /usr/share/ment2k/office/splash-{word,excel,powerpoint}{,@2}.png | Office 2000-style per-app splash (redrawn, native 2x); closes when the LibreOffice window maps (Wnck) |
- | /usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css | MENT2K + LibreOffice-only CSS (welded toolbar combo boxes as Win2K sunken field + arrow) |
- | /etc/profile.d/ment2k-office.sh | SAL_USE_VCLPLUGIN=gtk3 for any other soffice start |
-+| /usr/local/bin/soffice, /usr/local/bin/libreoffice | round 2: thin wrappers (exec /usr/bin/soffice, /usr/bin/libreoffice) that swap the session's GTK_THEME=MENT2K for MENT2K-Office, so LibreOffice started without ment2k-office (plain command, another program's "Open with") still gets the Office combo boxes and menu icons |
-+| /usr/share/themes/MENT2K-Office/gtk-3.0/assets/office-combo-button{,-pressed}{,@2}.png | round 2: the 13x17 Win2K combo button (tools/make-combo-assets.py) |
+ | /usr/local/lib/paneless/office-splash, /usr/share/paneless/office/splash-{word,excel,powerpoint}{,@2}.png | Office 2000-style per-app splash (redrawn, native 2x); closes when the LibreOffice window maps (Wnck) |
+ | /usr/share/themes/PANELESS-Office/gtk-3.0/gtk.css | PANELESS + LibreOffice-only CSS (welded toolbar combo boxes as Win2K sunken field + arrow) |
+ | /etc/profile.d/paneless-office.sh | SAL_USE_VCLPLUGIN=gtk3 for any other soffice start |
++| /usr/local/bin/soffice, /usr/local/bin/libreoffice | round 2: thin wrappers (exec /usr/bin/soffice, /usr/bin/libreoffice) that swap the session's GTK_THEME=PANELESS for PANELESS-Office, so LibreOffice started without paneless-office (plain command, another program's "Open with") still gets the Office combo boxes and menu icons |
++| /usr/share/themes/PANELESS-Office/gtk-3.0/assets/office-combo-button{,-pressed}{,@2}.png | round 2: the 13x17 Win2K combo button (tools/make-combo-assets.py) |
 +| /usr/lib/libreoffice/program/resource/en_US/LC_MESSAGES/sfx.mo | round 2: one string, File > "Exit" instead of "Exit Microsoft Office" (tools/sfx-en_US.po, tools/make-mo.sh) |
- | /usr/share/applications/msoffice-{winword,excel,powerpnt}.desktop | Programs > Microsoft Word / Excel / PowerPoint (Start menu places them in the Programs root automatically: id not ment2k-*, Categories=Office) |
+ | /usr/share/applications/msoffice-{winword,excel,powerpnt}.desktop | Programs > Microsoft Word / Excel / PowerPoint (Start menu places them in the Programs root automatically: id not paneless-*, Categories=Office) |
  | /usr/local/share/applications/libreoffice-*.desktop | NoDisplay copies; Writer/Calc/Impress/Start Center without MimeType |
- | /usr/share/ment2k/office/mimeapps-office.list | 101 MIME defaults (doc/docx/rtf/dot..., xls/xlsx/csv..., ppt/pptx/pps...) |
+ | /usr/share/paneless/office/mimeapps-office.list | 101 MIME defaults (doc/docx/rtf/dot..., xls/xlsx/csv..., ppt/pptx/pps...) |
  | /usr/share/icons/Win2K/*/apps/msoffice-*.png (+ libreoffice-writer/calc/impress links), */mimetypes/msoffice-*-doc.png (+ application-msword etc. links) | redrawn Office 2000-style app and document icons, 16/22/24/32/48 + @2 |
- | /usr/share/fonts/truetype/ment2k-win2k/*.ttf | Arial, Times New Roman, Courier New (4 styles each) from the owner's Win2K SP4 CD (I386/*.TT_). **Cross-cutting**: they replace the Liberation clones system-wide (also Firefox/IE5); needed because LibreOffice flags aliased fonts as missing (warning icon in the font box). Drop the folder if fonts/ objects; then Office shows "Times New Roman" with a substitution warning. |
+ | /usr/share/fonts/truetype/paneless-win2k/*.ttf | Arial, Times New Roman, Courier New (4 styles each) from the owner's Win2K SP4 CD (I386/*.TT_). **Cross-cutting**: they replace the Liberation clones system-wide (also Firefox/IE5); needed because LibreOffice flags aliased fonts as missing (warning icon in the font box). Drop the folder if fonts/ objects; then Office shows "Times New Roman" with a substitution warning. |
  
 +## 3. Round 2 (2026-12-22): what changed, how it was checked
 +
@@ -40,7 +40,7 @@ index 808494a..339156d 100644
 +  Shadow = black).
 +- **Combo boxes**: 13x17 Win2K button (`office-combo-button*.png`), pressed state, field widths
 +  unchanged; Word, Excel (font, size, Name box) and PowerPoint checked at 1x and 2x.
-+- **Menu icons on** (ShowIconsInMenues, not the system setting), MENT2K's "hide menu images" CSS
++- **Menu icons on** (ShowIconsInMenues, not the system setting), PANELESS's "hide menu images" CSS
 +  is undone for LibreOffice only, icons sit in the check column like Office 2000, no empty check
 +  box on unchecked items (Print Preview).
 +- **Menu shortcuts like Office 2000**: one key per command shown in a menu; the extra keys still
@@ -49,7 +49,7 @@ index 808494a..339156d 100644
 +  Ctrl+Shift+V (paste special). Not shown any more: Save As, Print Preview, Page Setup, Exit,
 +  Ruler, Full Screen, Style, Paste Special, Excel Delete... File > "Exit" (sfx.mo).
 +- **New/Open/Save toolbar buttons without drop-down arrows** (Controller registrations removed).
-+- **Toolbar separators** drawn as Office 2000's etched 2 px line (MENT2K-Office CSS; before they
++- **Toolbar separators** drawn as Office 2000's etched 2 px line (PANELESS-Office CSS; before they
 +  were invisible gaps).
 +- **Icons**: Word's E-mail button (.uno:SendMail) is now an envelope over a page; new hand-drawn
 +  PowerPoint view buttons (.uno:NormalMultiPaneGUI, OutlineMode, DiaMode) and Grayscale Preview
@@ -62,7 +62,7 @@ index 808494a..339156d 100644
 +  splash closes when the dialog maps (at least 2 s), and again while LibreOffice loads.
 +- **Start menu**: Programs > Microsoft Excel / PowerPoint / Word start all three together
 +  (`office-r2-start-menu-programs.png`). In a session that was already running when the layers
-+  were installed, ment2k-startmenu kept its old list until restarted; on the ISO this cannot happen.
++  were installed, paneless-startmenu kept its old list until restarted; on the ISO this cannot happen.
 +- **Data safety**: .docx/.xlsx/.pptx/.odt/.ods opened from the file associations, edited, Ctrl+S:
 +  each file stays in its own format with the edit inside (`file` + unzip). New documents still save
 +  as .doc/.xls/.ppt (unchanged). Macros: MacroSecurityLevel stays 2 (LibreOffice default; no office
@@ -74,7 +74,7 @@ index 808494a..339156d 100644
 +Compare images: `screenshots/compare-r2-*.png` (real Office 2000 above or left).
 +
  ## 3. Known gaps / notes
--- Toolbar grips: Office 2000's etched handle at the left of each toolbar is not drawn by LibreOffice's gtk3 backend with the MENT2K theme (no grip at all). Needs a VCL patch or theme work; not done.
+-- Toolbar grips: Office 2000's etched handle at the left of each toolbar is not drawn by LibreOffice's gtk3 backend with the PANELESS theme (no grip at all). Needs a VCL patch or theme work; not done.
 +- Toolbar grips: with the toolbars unlocked LibreOffice draws its own grip (a column of dots);
 +  Office 2000's is a 2 px raised bar. The gtk3 backend has no native toolbar grip, so the drawing is
 +  vcl/source/window/toolbox.cxx (ImplDrawGrip): needs a LibreOffice source patch.
@@ -111,7 +111,7 @@ index d58218c..e132483 100644
 +- **Menu shortcuts**: a menu shows the module's key for its command, else the global one; with two
 +  keys on one command it picks either. office/'s xcd keeps exactly one key per command shown in an
 +  Office 2000 menu and moves extra keys to `slot:NNNN` (5501 Open, 5502 Save As, 5505 Save, 5311
-+  Paste Special, 5961 Find & Replace) or to `.uno:X?Ment2kKey:bool=true` (an ignored argument).
++  Paste Special, 5961 Find & Replace) or to `.uno:X?PanelessKey:bool=true` (an ignored argument).
 +- **Replace... must use `slot:5961`** as its menu command (not .uno:SearchDialog) to show Ctrl+H;
 +  Find... keeps .uno:SearchDialog (Ctrl+F). Tested in Word.
 +- **Never use `private:factory/...` as a menu or toolbar command.** It loads the new document into
@@ -124,14 +124,14 @@ index d58218c..e132483 100644
 +- Toolbar combo widths: set them in your toolbar XML (`toolbar:width`); the 13 px button is fixed.
 +
  ## Files owned by office/ — per-app agents must NOT edit or replace these
- - /usr/lib/libreoffice/share/registry/ment2k-office.xcd   (all shared/global registry defaults:
+ - /usr/lib/libreoffice/share/registry/paneless-office.xcd   (all shared/global registry defaults:
    Common/Misc, Setup/Product, Setup/Office/Factories (UI names, default filters), VCL fonts,
 @@ -46,7 +62,8 @@ Courier New from the owner's Win2K CD (office/ ships them; Liberation stays as f
- - /usr/share/ment2k/office/splash-*.png + /usr/local/lib/ment2k/office-splash (per-app Office 2000 splash; LibreOffice's own splash is off: Logo=0)
+ - /usr/share/paneless/office/splash-*.png + /usr/local/lib/paneless/office-splash (per-app Office 2000 splash; LibreOffice's own splash is off: Logo=0)
  - /etc/libreoffice/sofficerc (splash progress bar off, crash dump off)
- - /usr/lib/libreoffice/share/extensions/ment2k-office/ (title hook; bundled extension)
--- /usr/local/bin/ment2k-office, /etc/profile.d/ment2k-office.sh
-+- /usr/local/bin/ment2k-office, /usr/local/bin/soffice, /usr/local/bin/libreoffice, /etc/profile.d/ment2k-office.sh
+ - /usr/lib/libreoffice/share/extensions/paneless-office/ (title hook; bundled extension)
+-- /usr/local/bin/paneless-office, /etc/profile.d/paneless-office.sh
++- /usr/local/bin/paneless-office, /usr/local/bin/soffice, /usr/local/bin/libreoffice, /etc/profile.d/paneless-office.sh
 +- /usr/lib/libreoffice/program/resource/en_US/LC_MESSAGES/sfx.mo (File > Exit label)
  - /usr/share/applications/msoffice-*.desktop, /usr/local/share/applications/libreoffice-*.desktop
    (NoDisplay overrides), /usr/share/applications/mimeapps.list additions (via INTEGRATION.md)

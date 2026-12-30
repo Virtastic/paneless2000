@@ -14,7 +14,7 @@ and the session does not start it again (restart style "normal").
 - Result: 20 of 20 first logons in the live machine and 1 of 1 on the installed one with exactly one taskbar process. The old script had three in
   2 of 2. 20 good logons alone would not prove a 2 in 80 fault gone; that the restart no longer happens does.
 - `shellkeep.py` should stay: Taskbar Properties, the toolbars and "Show clock" still use `xfce4-panel -r`.
-- `proposals/2010_ment2k-restart-releases-name.patch` would repair the panel itself. Not built, not tested.
+- `proposals/2010_paneless-restart-releases-name.patch` would repair the panel itself. Not built, not tested.
 
 ## Repaired or new
 - **Add/Remove Programs and Windows Components never worked**: they called `pkcon`, which is not in the image. They use PackageKit directly now, with
@@ -52,5 +52,5 @@ would let that user's programs read this desktop's screen and keys. Administrato
 - **look**: `look/rootfs` has a whole `w2kdlg.py`; copied after the patches it undoes patch 03.
 - **programs**: one hunk of 03-address-book lands with an offset of -382 lines after shell.
 - **build**: `chroot-setup.sh:435` hides that `packagekit-tools` could not be installed.
-- **Not changed yet to the regional formats**: ment2k-cpl's old pages, Media Player, Imaging, WordPad, dxdiag, setup wizard, Windows Update.
+- **Not changed yet to the regional formats**: paneless-cpl's old pages, Media Player, Imaging, WordPad, dxdiag, setup wizard, Windows Update.
 - A task that starts the Address Book opens Outlook Express and the Internet Connection Wizard as well.

@@ -7,7 +7,7 @@ S = "/tmp/nmt-%s.sock" % name
 if len(sys.argv) > 3 and sys.argv[2] == "-c":
     s = socket.socket(socket.AF_UNIX); s.connect(S); s.sendall(sys.argv[3].encode()); s.shutdown(1)
     print(b"".join(iter(lambda: s.recv(65536), b"")).decode()); sys.exit()
-sys.path.insert(0, "/usr/lib/ment2k-accessories")
+sys.path.insert(0, "/usr/lib/paneless-accessories")
 from w2k.nm import main as M
 from gi.repository import GLib
 box = {}

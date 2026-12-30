@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- MENT2K (theme-fixes): Windows 2000 desktop. xfdesktop keys backdrops by connector name;
+<!-- PANELESS (theme-fixes): Windows 2000 desktop. xfdesktop keys backdrops by connector name;
      common ones are listed, any other monitor falls back to /usr/share/xfce4/backdrops/xubuntu-wallpaper.png,
      which theme-fixes/apply.sh points at the same solid #3A6EA5 Background.png. -->
 <channel name="xfce4-desktop" version="1.0">
@@ -11,7 +11,7 @@
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -22,7 +22,7 @@
         <property name="workspace1" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -33,7 +33,7 @@
         <property name="workspace2" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -44,7 +44,7 @@
         <property name="workspace3" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -57,7 +57,7 @@
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -68,7 +68,7 @@
         <property name="workspace1" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -79,7 +79,7 @@
         <property name="workspace2" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -90,7 +90,7 @@
         <property name="workspace3" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -103,7 +103,7 @@
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -114,7 +114,7 @@
         <property name="workspace1" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -125,7 +125,7 @@
         <property name="workspace2" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -136,7 +136,7 @@
         <property name="workspace3" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -149,7 +149,7 @@
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -160,7 +160,7 @@
         <property name="workspace1" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -171,7 +171,7 @@
         <property name="workspace2" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -182,7 +182,7 @@
         <property name="workspace3" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -195,7 +195,7 @@
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -206,7 +206,7 @@
         <property name="workspace1" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -217,7 +217,7 @@
         <property name="workspace2" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -228,7 +228,7 @@
         <property name="workspace3" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -241,7 +241,7 @@
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -252,7 +252,7 @@
         <property name="workspace1" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -263,7 +263,7 @@
         <property name="workspace2" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -274,7 +274,7 @@
         <property name="workspace3" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -287,7 +287,7 @@
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -298,7 +298,7 @@
         <property name="workspace1" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -309,7 +309,7 @@
         <property name="workspace2" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -320,7 +320,7 @@
         <property name="workspace3" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -333,7 +333,7 @@
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -344,7 +344,7 @@
         <property name="workspace1" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -355,7 +355,7 @@
         <property name="workspace2" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -366,7 +366,7 @@
         <property name="workspace3" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -379,7 +379,7 @@
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -390,7 +390,7 @@
         <property name="workspace1" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -401,7 +401,7 @@
         <property name="workspace2" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -412,7 +412,7 @@
         <property name="workspace3" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -425,7 +425,7 @@
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -436,7 +436,7 @@
         <property name="workspace1" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -447,7 +447,7 @@
         <property name="workspace2" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -458,7 +458,7 @@
         <property name="workspace3" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -471,7 +471,7 @@
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -482,7 +482,7 @@
         <property name="workspace1" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -493,7 +493,7 @@
         <property name="workspace2" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -504,7 +504,7 @@
         <property name="workspace3" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -517,7 +517,7 @@
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -528,7 +528,7 @@
         <property name="workspace1" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -539,7 +539,7 @@
         <property name="workspace2" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>
@@ -550,7 +550,7 @@
         <property name="workspace3" type="empty">
           <property name="color-style" type="int" value="0"/>
           <property name="image-style" type="int" value="2"/>
-          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="last-image" type="string" value="/usr/share/paneless/Background.png"/>
           <property name="rgba1" type="array">
             <value type="double" value="0.227451"/>
             <value type="double" value="0.431373"/>

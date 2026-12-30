@@ -1,4 +1,4 @@
-# MENT2K: Pixelbook (EVE) only. Let the logged-in user's pixelbook-tablet daemon read the
+# PANELESS: Pixelbook (EVE) only. Let the logged-in user's pixelbook-tablet daemon read the
 # 360-degree hinge "Tablet Mode Switch" (chromeos_tbmc, ACPI GOOG0006). This device only
 # carries SW_TABLET_MODE; no keyboard or pointer device is opened up.
 ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Tablet Mode Switch", ATTR{[dmi/id]product_name}=="Eve|EVE|eve", TAG+="uaccess"

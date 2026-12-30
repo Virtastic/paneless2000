@@ -1,3 +1,0 @@
-#!/bin/sh
-# Fax Service Management (faxserv.msc)
-exec /usr/local/lib/ment2k/admintools/console.py faxserv

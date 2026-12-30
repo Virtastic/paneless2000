@@ -1,0 +1,5 @@
+#!/bin/sh
+# Ctrl+Alt+Del: Windows 2000 "Windows Security" dialog (single instance).
+L=${PANELESS_SECURITY_LIB:-/usr/local/lib/paneless/security}
+LOCK="${XDG_RUNTIME_DIR:-/tmp}/paneless-security.lock"
+exec flock -n "$LOCK" python3 "$L/security_dialog.py" "$@"

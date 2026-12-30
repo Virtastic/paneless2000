@@ -1,5 +1,5 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/cplbase.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/cplbase.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/cplbase.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/cplbase.py
 @@ -92,36 +92,53 @@
  
  # ----------------------------------------------------------------------------- Win2K bitmaps
@@ -75,8 +75,8 @@
  
  
  # ----------------------------------------------------------------------------- 3D edges (Win2K)
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/display.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/display.py
 @@ -746,7 +746,7 @@
          fill(cr, x, y, w, h, self.bgcolor)
          s = getattr(self, '_mini', None)
@@ -95,50 +95,50 @@
              self._mini_col = self.bgcolor
          cr.set_source_surface(s, x - SCREEN[0], y - SCREEN[1])
          cr.paint()
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/users.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/users.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/users.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/users.py
 @@ -96,7 +96,12 @@
          col = Gtk.TreeViewColumn(S('netplwiz', 12169, 'User Name'))
          pr = Gtk.CellRendererPixbuf(); tr = Gtk.CellRendererText()
          col.pack_start(pr, False); col.pack_start(tr, True)
 -        col.add_attribute(pr, 'pixbuf', 0); col.add_attribute(tr, 'text', 1)
 +        try:                                   # hidpi2: 16 px icon pixel-doubled at 2x
-+            import ment2k_crisp
-+            ment2k_crisp.pixbuf_cells(col, pr, 0)
++            import paneless_crisp
++            paneless_crisp.pixbuf_cells(col, pr, 0)
 +        except ImportError:
 +            col.add_attribute(pr, 'pixbuf', 0)
 +        col.add_attribute(tr, 'text', 1)
          col.set_min_width(180); col.set_resizable(True)
          tv.append_column(col)
          col2 = Gtk.TreeViewColumn(S('netplwiz', 12171, 'Group'), Gtk.CellRendererText(), text=2)
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/printers.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/printers.py
 @@ -40,7 +40,14 @@
          v.pack_start(mb, False, False, 0)
          self.store = Gtk.ListStore(GdkPixbuf.Pixbuf, str, object)
          iv = self.iv = Gtk.IconView(model=self.store)
 -        iv.set_pixbuf_column(0); iv.set_text_column(1)
 +        try:                                   # hidpi2: 32 px icons pixel-doubled at 2x
-+            import ment2k_crisp
++            import paneless_crisp
 +            pr = Gtk.CellRendererPixbuf()
 +            iv.pack_start(pr, False)
-+            ment2k_crisp.pixbuf_cells(iv, pr, 0)
++            paneless_crisp.pixbuf_cells(iv, pr, 0)
 +        except ImportError:
 +            iv.set_pixbuf_column(0)
 +        iv.set_text_column(1)
          iv.set_item_width(75); iv.set_spacing(2); iv.set_row_spacing(8); iv.set_column_spacing(8); iv.set_margin(8)
-         iv.get_style_context().add_class('ment2k-white')
+         iv.get_style_context().add_class('paneless-white')
          iv.connect('item-activated', lambda w, path: self.activate(self.store[path][2]))
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/appwiz.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/appwiz.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/appwiz.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/appwiz.py
 @@ -175,7 +175,11 @@
          top.set_border_width(0)
          try:
              pb = Gtk.IconTheme.get_default().load_icon(app['icon'], 16, Gtk.IconLookupFlags.FORCE_SIZE)
 -            ic = Gtk.Image.new_from_pixbuf(pb)
 +            try:                           # hidpi2: 16 px icon pixel-doubled at 2x
-+                import ment2k_crisp
-+                ic = ment2k_crisp.image(pb)
++                import paneless_crisp
++                ic = paneless_crisp.image(pb)
 +            except ImportError:
 +                ic = Gtk.Image.new_from_pixbuf(pb)
          except (GLib.Error, TypeError):

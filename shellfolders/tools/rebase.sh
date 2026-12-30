@@ -2,8 +2,8 @@
 # private copies for shellfolders/: base = current tree + QA round 4 patches; work = base + our change.
 # usage: rebase.sh        make a fresh base from the tree and re-apply our diff (old base -> work) on it
 #        rebase.sh diff   write patches/*.patch (one per top-level folder) from base -> work
-S=/tmp/ment2k-scratch/sf; P="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; FD=$P/shellfolders
-LIST="explorer/rootfs/usr/lib/ment2k-explorer explorer/rootfs/usr/local/bin startmenu/rootfs/usr/local/bin network/rootfs/usr/lib/ment2k/network network/rootfs/usr/local/bin apps/rootfs/usr/local/bin apps/rootfs/usr/share/ment2k cpl2/rootfs/usr/lib/ment2k/cpl2 cpl2/rootfs/usr/local/bin cpl2/rootfs/usr/share/ment2k/Control#Panel everyday/rootfs/usr/local/bin theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css rootfs/usr/local/bin rootfs/usr/share/ment2k/desktop chroot-setup.sh"
+S=/tmp/paneless-scratch/sf; P="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; FD=$P/shellfolders
+LIST="explorer/rootfs/usr/lib/paneless-explorer explorer/rootfs/usr/local/bin startmenu/rootfs/usr/local/bin network/rootfs/usr/lib/paneless/network network/rootfs/usr/local/bin apps/rootfs/usr/local/bin apps/rootfs/usr/share/paneless cpl2/rootfs/usr/lib/paneless/cpl2 cpl2/rootfs/usr/local/bin cpl2/rootfs/usr/share/paneless/Control#Panel everyday/rootfs/usr/local/bin theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css rootfs/usr/local/bin rootfs/usr/share/paneless/desktop chroot-setup.sh"
 mkbase() { local B=$1; rm -rf "$B"; mkdir -p "$B"; local f n
   for f in $LIST; do f=${f/\#/ }; [ -e "$P/$f" ] || { echo "no $f"; continue; }; mkdir -p "$B/$(dirname "$f")"; cp -a "$P/$f" "$B/$f"; done
   find "$B" -name __pycache__ -prune -exec rm -rf {} +

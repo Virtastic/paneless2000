@@ -1,5 +1,5 @@
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sol.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sol.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/sol.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/sol.py
 @@ -166,6 +166,8 @@
              return
          (self.tab, self.stock, self.waste, self.waste_fan, self.found, self.passes, self.score) = self.undo_state
@@ -18,8 +18,8 @@
          if self.scoring == "standard" and self.timed and self.seconds >= 30:
              self.bonus = 700000 // self.seconds
              self.add(self.bonus)
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/freecell.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/freecell.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/freecell.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/freecell.py
 @@ -53,6 +53,7 @@
          # "Cards Left" sits in the menu bar in black text, like freecell.exe
          install_css(b"#cards-left, #cards-left label, #cards-left:disabled label { color: #000000; }")
@@ -37,8 +37,8 @@
              ("_Help", [("_Contents", "F1", lambda: help_topics(self.win, "freecell")),
                         ("_Search for Help on...", None, lambda: help_topics(self.win, "freecell", "FreeCell")),
                         ("_How to Use Help", None, lambda: help_topics(self.win, "start")), "-",
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/winmine.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/winmine.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/winmine.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/winmine.py
 @@ -9,6 +9,7 @@
  
  from .common import (Gtk, Gdk, GLib, MenuBuilder, about, help_topics, load_ini, save_ini,

@@ -3,7 +3,7 @@
 import csv, os, subprocess, sys, tempfile, time
 import gi
 gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
-sys.path.insert(0, '/usr/local/lib/ment2k/admintools')
+sys.path.insert(0, '/usr/local/lib/paneless/admintools')
 import evtfile, snap_events as s
 d = tempfile.mkdtemp()
 for log in ('sys', 'sec', 'app'):

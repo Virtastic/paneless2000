@@ -1,5 +1,5 @@
---- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/addprinter.py
-+++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/addprinter.py
+--- a/shellfolders/rootfs/usr/lib/paneless/cpl2/addprinter.py
++++ b/shellfolders/rootfs/usr/lib/paneless/cpl2/addprinter.py
 @@ -299,8 +299,8 @@
  
      def pages(self):
@@ -11,15 +11,15 @@
  
          p = self.interior('where', 'Local or Network Printer', 'Is the printer attached to your computer?')
          p.at(text('If the printer is directly attached to your computer, click Local printer.  If it is attached to another computer, or '
---- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/wizard97.py
-+++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/wizard97.py
+--- a/shellfolders/rootfs/usr/lib/paneless/cpl2/wizard97.py
++++ b/shellfolders/rootfs/usr/lib/paneless/cpl2/wizard97.py
 @@ -11,7 +11,9 @@
  W, H = 497, 313
  
  css = Gtk.CssProvider()
 -css.load_from_data(b'treeview.w2k-list { -GtkTreeView-vertical-separator: 0; -GtkTreeView-expander-size: 14; } '
 +# the templates of these wizards say "MS Shell Dlg": Microsoft Sans Serif in Windows 2000
-+css.load_from_data(b'.w97-face, .w97-face * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; } '
++css.load_from_data(b'.w97-face, .w97-face * { font-family: "PANELESS MS Shell Dlg", Tahoma; font-size: 8pt; } '
 +                   b'treeview.w2k-list { -GtkTreeView-vertical-separator: 0; -GtkTreeView-expander-size: 14; } '
                     b'textview.w2k-grey text { background-color: #d4d0c8; }')
  Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)

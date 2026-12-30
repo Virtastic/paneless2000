@@ -1,5 +1,5 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/access.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/access.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/access.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/access.py
 @@ -10,6 +10,14 @@
  from w2kdlg import DlgPage, add_page, fit_sheet, S
  
@@ -31,7 +31,7 @@
 +            'mousemax': xint(AX, '/MouseKeys/MaxSpeed', 0), 'mousetime': xint(AX, '/MouseKeys/TimeToMax', 0),
 +
              'bell': gs_get('visual-bell', 'false') == 'true', 'belltype': gs_get('visual-bell-type', 'fullscreen'),
-             'hc': xfq('xsettings', '/Net/ThemeName', 'MENT2K').startswith('HighContrast'),
+             'hc': xfq('xsettings', '/Net/ThemeName', 'PANELESS').startswith('HighContrast'),
              'hctheme': 'HighContrastInverse' if 'Inverse' in xfq('xsettings', '/Net/ThemeName', '') else 'HighContrastInverse',
          }
          self.v = dict(self.v0)

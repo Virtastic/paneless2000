@@ -1,5 +1,5 @@
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/calc.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/calc.py
 @@ -3,7 +3,7 @@
  import sys
  from decimal import Decimal, InvalidOperation
@@ -91,8 +91,8 @@
          return True
  
      # ------------------------------------------------------------ state
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/common.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/common.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/common.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/common.py
 @@ -80,6 +80,18 @@
      edge(cr, x + 1, y + 1, w - 2, h - 2, LIGHT, SHADOW)
  
@@ -117,7 +117,7 @@
  
  
 +# "MS Shell Dlg" of programs whose dialog templates do not ask for the shell font: Microsoft Sans Serif, not Tahoma
-+DLG_FONT = Pango.FontDescription.from_string("MENT2K MS Shell Dlg, Tahoma 8")
++DLG_FONT = Pango.FontDescription.from_string("PANELESS MS Shell Dlg, Tahoma 8")
 +
 +
  def draw_text(cr, widget, text, x, y, color=TEXT, font=None, bold=False, align=None, w=None, h=None,
@@ -149,8 +149,8 @@
  /* GDI never kerns or forms ligatures */
  * { font-feature-settings: "liga=0, clig=0, dlig=0, rlig=0, kern=0"; }
  """
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/mplayer2.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/mplayer2.py
 @@ -14,7 +14,7 @@
  import sys
  from urllib.parse import unquote, urlparse
@@ -196,8 +196,8 @@
                            align="right", w=W - 6)
          return True
  
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/mspaint.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/mspaint.py
 @@ -188,6 +188,7 @@
              mb.items[top].connect("select", lambda w: self.update_menus())
          vb.pack_start(bar, False, False, 0)
@@ -302,8 +302,8 @@
                  fill(cr, x, y - 1, 1, 1, SHADOW)
                  fill(cr, x + 1, y - 1, 1, 1, SHADOW)
                  fill(cr, x - 1, y - 1, 1, 1, HILIGHT)
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/sndrec32.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/sndrec32.py
 @@ -12,7 +12,7 @@
  import tempfile
  
@@ -416,20 +416,20 @@
              self.drag_thumb = True
              self.seek_to_x(x)
          return True
---- a/apps/rootfs/usr/local/bin/ment2k-notepad
-+++ b/apps/rootfs/usr/local/bin/ment2k-notepad
+--- a/apps/rootfs/usr/local/bin/paneless-notepad
++++ b/apps/rootfs/usr/local/bin/paneless-notepad
 @@ -26,9 +26,9 @@
  APP = 'Notepad'
- CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'notepad.ini')
+ CONF = os.path.join(GLib.get_user_config_dir(), 'paneless', 'notepad.ini')
  CSS = b"""
 -menubar > menuitem { min-height: 17px; padding-top: 1px; padding-bottom: 1px; }   /* SM_CYMENU = 19 */
 +menubar > menuitem { min-height: 16px; padding-top: 1px; padding-bottom: 1px; }   /* 18 + the line shared with the client area */
- .ment2k-notepad-edge { border-style: solid; border-width: 1px; border-color: #808080 #ffffff #ffffff #808080;
+ .paneless-notepad-edge { border-style: solid; border-width: 1px; border-color: #808080 #ffffff #ffffff #808080;
 -  box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8; padding: 2px; background: #ffffff; }
 +  box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8; padding: 1px; margin-top: 1px; background: #ffffff; }
- .ment2k-notepad-edge textview, .ment2k-notepad-edge textview text { background-color: #ffffff; color: #000000; }
- .ment2k-notepad-edge textview text selection { background-color: #0a246a; color: #ffffff; }
- .ment2k-notepad-edge scrollbar { border: none; }
+ .paneless-notepad-edge textview, .paneless-notepad-edge textview text { background-color: #ffffff; color: #000000; }
+ .paneless-notepad-edge textview text selection { background-color: #0a246a; color: #ffffff; }
+ .paneless-notepad-edge scrollbar { border: none; }
 @@ -109,11 +109,12 @@
          self.buf = Gtk.TextBuffer()
          self.view = Gtk.TextView(buffer=self.buf)
@@ -442,7 +442,7 @@
          self.sw.add(self.view)
 +        self.sw.connect_after('draw', self.draw_grip)
          edge = Gtk.Box()
-         edge.get_style_context().add_class('ment2k-notepad-edge')
+         edge.get_style_context().add_class('paneless-notepad-edge')
          edge.pack_start(self.sw, True, True, 0)
 @@ -211,6 +212,21 @@
          prov.load_from_data(css.encode())
@@ -466,8 +466,8 @@
      def set_wrap(self, on):
          self.view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR if on else Gtk.WrapMode.NONE)
          # Notepad drops the horizontal scroll bar when Word Wrap is on
---- a/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/wordpad.py
-+++ b/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/wordpad.py
+--- a/apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/wordpad.py
++++ b/apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/wordpad.py
 @@ -171,13 +171,13 @@
          down = self.pressed and self.inside
          if self.checked and not down:
@@ -491,7 +491,7 @@
          self.box = strip_pixbuf("ruler-box.png")
          self.connect("draw", self._draw)
 -        self.digit_font = Pango.FontDescription.from_string("Tahoma 8")
-+        self.digit_font = Pango.FontDescription.from_string("MENT2K MS Shell Dlg 8")
++        self.digit_font = Pango.FontDescription.from_string("PANELESS MS Shell Dlg 8")
          self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.BUTTON1_MOTION_MASK)
          self.connect("button-press-event", self._press)
          self.connect("motion-notify-event", self._motion)
@@ -571,7 +571,7 @@
             raised 16x17 arrow button; the theme's own rule styles the non-editable "Western" combo */
 +        combobox.w2k-fmtcombo > box > button cellview { margin: 0 1px 2px 0; }
          button.w2k-dlu { min-width: 0; padding: 0 2px; }
-+        combobox.w2k-fmtcombo * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
++        combobox.w2k-fmtcombo * { font-family: "PANELESS MS Shell Dlg", Tahoma; font-size: 8pt; }
          combobox.w2k-fmtcombo > box > entry {
 -            border: 2px solid; border-right-width: 0; border-radius: 0;
 +            border: 1px solid; border-right-width: 0; border-radius: 0;

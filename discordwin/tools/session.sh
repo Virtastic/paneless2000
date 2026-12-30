@@ -14,7 +14,7 @@ printf '#!/bin/bash\nwhile [ $# -gt 0 ]; do case "$1" in /usr/libexec/glycin*) e
 glib-compile-schemas /usr/share/glib-2.0/schemas 2>/tmp/t/schemas.log
 printf '#!/bin/sh\necho "canberra $*" >> /tmp/t/sound.log\n' > /usr/local/bin/canberra-gtk-play; chmod +x /usr/local/bin/canberra-gtk-play
 cd ~
-printf 'gtk-icon-theme-name=Win2K\ngtk-theme-name=MENT2K\ngtk-font-name=Tahoma 8\n' >> ~/.config/gtk-3.0/settings.ini
+printf 'gtk-icon-theme-name=Win2K\ngtk-theme-name=PANELESS\ngtk-font-name=Tahoma 8\n' >> ~/.config/gtk-3.0/settings.ini
 gsettings set org.mate.interface window-scaling-factor $SC 2>/dev/null
 xsetroot -solid '#3a6ea5' 2>/dev/null
 # test display only: Xvfb lists a single 1280x1024 mode and xfsettingsd would switch to it

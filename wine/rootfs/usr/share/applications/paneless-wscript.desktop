@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Microsoft (R) Windows Based Script Host
+Comment=Runs scripts
+Exec=/usr/local/lib/paneless/winprogs script %f
+Icon=paneless-wscript
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+MimeType=text/javascript;text/vbscript;text/vbscript.encode;text/jscript.encode;application/x-ms-wsf;

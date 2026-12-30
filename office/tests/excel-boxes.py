@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Excel's own boxes over a workbook, worked by the keyboard and the mouse (XTEST), every result asked from the document.  In a throw-away machine, as the user,
 with a new Excel and nothing else on the screen:
-  ment2k-office excel --calc --norestore --accept='pipe,name=probe;urp'
+  paneless-office excel --calc --norestore --accept='pipe,name=probe;urp'
   excel-boxes.py [STEP ...]          one line for each check; exit code 1 if one failed
 Steps: see STEPS at the end; without one all of them, about seven minutes (each step begins with a table of its own, so they can be shared out to several machines).  "cancel": Esc leaves the workbook alone in every box
 """
@@ -880,7 +880,7 @@ def chart():
     time.sleep(1)
     f = new('com.sun.star.frame.Desktop').getCurrentFrame()
     m = f.Controller.Model
-    go = lambda c: (new('com.sun.star.frame.DispatchHelper').executeDispatch(f, 'ment2k.office:Chart?' + c, '', 0, ()), time.sleep(2))
+    go = lambda c: (new('com.sun.star.frame.DispatchHelper').executeDispatch(f, 'paneless.office:Chart?' + c, '', 0, ()), time.sleep(2))
     go('Type')
     press('alt+c', 'Down', 'Return')
     time.sleep(1.5)
@@ -927,7 +927,7 @@ def form():
     def do(what, part, keys, get, want):
         c.select(part)
         was = get()
-        new('com.sun.star.frame.DispatchHelper').executeDispatch(f, 'ment2k.office:Chart?Format', '', 0, ())
+        new('com.sun.star.frame.DispatchHelper').executeDispatch(f, 'paneless.office:Chart?Format', '', 0, ())
         time.sleep(1.6)
         press(*keys)
         press('Return')

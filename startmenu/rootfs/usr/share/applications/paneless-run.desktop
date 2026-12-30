@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Run...
+Comment=Opens a program, folder, document, or Web site.
+Exec=paneless-run
+Icon=system-run
+NoDisplay=true
+StartupNotify=false
+Terminal=false

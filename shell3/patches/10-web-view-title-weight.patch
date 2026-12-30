@@ -1,5 +1,5 @@
---- a/explorer/rootfs/usr/lib/ment2k-explorer/w2kdraw.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/w2kdraw.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/w2kdraw.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/w2kdraw.py
 @@ -275,6 +275,34 @@
      cr.restore()
  
@@ -35,8 +35,8 @@
  def win_ellipsize(widget, text, fd, width):
      """Win32 DT_END_ELLIPSIS: 'Dokumente und Ei...' (three dots)."""
      lo = layout(widget, text, fd)
---- a/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/chrome.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/chrome.py
 @@ -553,15 +553,13 @@
          D.paint_surface(cr, D.res_surface('webview-banner.png', scale), 0, 0)
          if self.gicon is not None:

@@ -1,0 +1,15 @@
+[Unit]
+Description=Complete an interrupted change of the account policies
+ConditionPathExists=|/etc/paneless/account-policy.pending
+ConditionPathExists=|/etc/paneless/logon-hours.pending
+After=local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/lib/paneless/security/acctpolicy.py finish
+ExecStart=/usr/bin/python3 -I /usr/local/lib/paneless/security/logonhours.py finish
+TimeoutStartSec=30
+
+[Install]
+WantedBy=multi-user.target

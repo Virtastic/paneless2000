@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static smoke test of a MENT2K ISO (no mount, no root, no boot). Run through static.sh.
+"""Static smoke test of a PANELESS ISO (no mount, no root, no boot). Run through static.sh.
 
 Levels: FAIL = would break something or must not ship; WARN = look at it; INFO = context.
 Exit code: 0 no FAIL, 1 at least one FAIL, 2 the test itself could not run.
@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import imagelib, payload  # noqa: E402
 
-LAYER = "minimal.standard.ment2k"
+LAYER = "minimal.standard.paneless"
 PATH_DIRS = ["/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin", "/usr/games", "/snap/bin"]
 LIBDIRS = ["/usr/local/lib", "/usr/local/lib/x86_64-linux-gnu", "/usr/lib/x86_64-linux-gnu", "/usr/lib", "/usr/lib64"]
 
@@ -218,7 +218,7 @@ class Checks:
         R.note("%d files in our layer, %d of them ours, %d text" % (len(self.ours), len(self.regular), len(self.texts)))
 
     def initrd(self):
-        R.start("initrd", "initrd carries the MENT2K boot splash; kernel matches the modules")
+        R.start("initrd", "initrd carries the PANELESS boot splash; kernel matches the modules")
         if "/casper/initrd" not in self.iso.files:
             return R.fail("no /casper/initrd")
         off, size = self.iso.files["/casper/initrd"]
@@ -226,15 +226,15 @@ class Checks:
             back = min(size, 60_000_000)
             f.seek(off + size - back)
             tail = f.read(back)
-        i = tail.rfind(b"usr/share/plymouth/themes/ment2k/ment2k.script\0")
+        i = tail.rfind(b"usr/share/plymouth/themes/paneless/paneless.script\0")
         if i < 0:
-            R.fail("ment2k Plymouth theme is not in the initrd", "build.sh 'live boot splash'")
+            R.fail("paneless Plymouth theme is not in the initrd", "build.sh 'live boot splash'")
         elif b"etc/plymouth/plymouthd.conf\0" not in tail:
             R.fail("plymouthd.conf is not in the initrd: boot would use the default splash", "build.sh")
         else:
             m = re.search(rb"\[Daemon\]\nTheme=(\S+)\n(DeviceScale=1\n)?", tail)
-            if not m or m[1] != b"ment2k":
-                R.fail("plymouthd.conf in the initrd does not select ment2k")
+            if not m or m[1] != b"paneless":
+                R.fail("plymouthd.conf in the initrd does not select paneless")
             elif not m[2]:
                 R.warn("DeviceScale=1 missing in the initrd: blurry splash at 2x")
         k = self.iso.read("/casper/vmlinuz", 400_000)
@@ -313,7 +313,7 @@ class Checks:
                         R.fail("%s names %s, which is not on the ISO" % (n, m[1]))
                 elif p not in self.iso.files:
                     R.fail("%s names %s, which is not on the ISO" % (n, m[1]), "grub/theme/ntldr")
-        modes = set(re.findall(r"ment2k_select (\w+)", cfgs.get("/boot/grub/grub.cfg", "")))
+        modes = set(re.findall(r"paneless_select (\w+)", cfgs.get("/boot/grub/grub.cfg", "")))
         dirs = {os.path.dirname(f) for f in self.iso.files if f.startswith("/boot/grub/themes/ntldr/") and f.endswith("/boot.txt")}
         for d in sorted(dirs):
             for m in sorted(modes):
@@ -460,7 +460,7 @@ class Checks:
                     out += a[i:i + n]
                 i += n
             return out == b
-        run = b"/usr/lib/ment2k/pyrun"
+        run = b"/usr/lib/paneless/pyrun"
         return a[:2] == b[:2] == b"#!" and run in b and \
             re.sub(rb"(/usr/bin/(env )?)?python3\b", b"@", a) == re.sub(rb"(/usr/bin/(env )?)?python3\b", b"@", b.replace(run, b"@"))
 
@@ -975,7 +975,7 @@ class Checks:
         mods = set()
         for p, t in self.texts.items():
             for m in re.finditer(r"(/[\w./@+-]+\.so)\b", t):
-                if re.match(r"/(etc/(X11|profile|environment)|usr/local/bin|usr/bin|usr/local/lib/ment2k)", p) and "MODULES" in t:
+                if re.match(r"/(etc/(X11|profile|environment)|usr/local/bin|usr/bin|usr/local/lib/paneless)", p) and "MODULES" in t:
                     mods.add((m[1], p))
             if re.match(r"/etc/(X11/Xsession\.d|environment|profile\.d)", p):
                 for m in re.finditer(r"GTK\d?_MODULES=[\"']?([^\"'\n]*)", t):
@@ -1009,7 +1009,7 @@ class Checks:
             if lacking:
                 R.fail("%s needs %s from %s, newer than the image has" % (p, ", ".join(sorted(lacking)), so), "build it in the chroot, not on the host: " + self.src(p))
         # undefined symbols of our own modules: they are loaded lazily, so a missing function only crashes when used
-        own = [p for p in elfs if p in self.mine and p.endswith(".so") and re.match(r"/usr/(local/)?lib/(x86_64-linux-gnu/)?(ment2k|gtk-)", p)]
+        own = [p for p in elfs if p in self.mine and p.endswith(".so") and re.match(r"/usr/(local/)?lib/(x86_64-linux-gnu/)?(paneless|gtk-)", p)]
         if own:
             host = {}
             for so in ("libgtk-3.so.0", "libgdk-3.so.0", "libglib-2.0.so.0", "libgobject-2.0.so.0", "libgio-2.0.so.0", "libgmodule-2.0.so.0", "libcairo.so.2",
@@ -1125,8 +1125,8 @@ class Checks:
 
     def references(self):
         R.start("references", "Programs and files our own scripts name exist")
-        pat = re.compile(r"""(?<![\w.$}/~-])(/usr/local/(?:s?bin|lib|libexec|share)/[\w@.+-]+(?:/[\w@.+-]+)*|/usr/lib(?:exec)?/ment2k[\w-]*(?:/[\w@.+-]+)*|/usr/share/ment2k[\w-]*(?:/[\w@.+-]+)*|/usr/share/pixelbook-kit(?:/[\w@.+-]+)*)""")
-        word = re.compile(r"(?<![\w./$@:-])((?:ment2k|pixelbook)-[a-z0-9][a-z0-9-]*)(?![\w./*-])")
+        pat = re.compile(r"""(?<![\w.$}/~-])(/usr/local/(?:s?bin|lib|libexec|share)/[\w@.+-]+(?:/[\w@.+-]+)*|/usr/lib(?:exec)?/paneless[\w-]*(?:/[\w@.+-]+)*|/usr/share/paneless[\w-]*(?:/[\w@.+-]+)*|/usr/share/pixelbook-kit(?:/[\w@.+-]+)*)""")
+        word = re.compile(r"(?<![\w./$@:-])((?:paneless|pixelbook)-[a-z0-9][a-z0-9-]*)(?![\w./*-])")
         bins = {os.path.basename(p) for p in self.im.files if re.match(r"/usr/(local/)?(s?bin|libexec)/", p)}
         missing, seen = defaultdict(set), 0
         for p, t in self.texts.items():
@@ -1146,7 +1146,7 @@ class Checks:
                 if not self.liveim.exists(f):
                     missing[f].add(p)
             if i or p.endswith((".desktop", ".service")):
-                for m in re.finditer(r"""(?:["'\[(]|^\s*|Exec=|exec |&& |; |\| )((?:ment2k|pixelbook)-[a-z0-9-]+)["'\s,)\]]""", code, re.M):
+                for m in re.finditer(r"""(?:["'\[(]|^\s*|Exec=|exec |&& |; |\| )((?:paneless|pixelbook)-[a-z0-9-]+)["'\s,)\]]""", code, re.M):
                     if m[1] in bins or self.which(m[1]):
                         continue
                     ctx = code[max(0, m.start() - 60):m.end() + 5]
@@ -1215,7 +1215,7 @@ class Checks:
         me = pwd.getpwuid(os.getuid())
         user, host = me.pw_name, socket.gethostname().split(".")[0]
         pats = {"user name": user.encode(), "home folder": me.pw_dir.encode(), "build path": b"scratch-workspaces", "temp path": b"/tmp/claude-",
-                "build folder": b"/var/tmp/ment2k-build/", "stage path": b"/tmp/ment2k-stage"}
+                "build folder": b"/var/tmp/paneless-build/", "stage path": b"/tmp/paneless-stage"}
         if len(host) >= 4 and host not in ("localhost", "linux", "ubuntu", "arch", "archlinux", "cachyos", "debian", "fedora"):
             pats["host name"] = host.encode()
         for g in (me.pw_gecos.split(",")[0].strip(),):
@@ -1298,7 +1298,7 @@ ORDER = ["checksum", "layers", "load_image", "initrd", "md5sums", "grub", "owner
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="static.sh", description="Static smoke test of a MENT2K ISO.")
+    ap = argparse.ArgumentParser(prog="static.sh", description="Static smoke test of a PANELESS ISO.")
     ap.add_argument("iso")
     ap.add_argument("--tree", default=os.path.dirname(os.path.dirname(HERE)), help="project tree to compare with")
     ap.add_argument("--work", required=True, help=argparse.SUPPRESS)

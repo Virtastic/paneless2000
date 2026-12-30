@@ -1,0 +1,48 @@
+#!/usr/bin/python3 -I
+"""The logon script of a local account (net user /scriptpath, Local Users and Groups > Profile), at logon, without a window.
+
+A name alone is looked for where Windows has these scripts, C:\\WINNT\\system32\\Repl\\Import\\Scripts; C:\\... is taken as it is. Our Command
+Prompt runs it with the rights of the user, nothing more, and only a file that no other user can change; what goes wrong is in the event log."""
+import importlib.machinery
+import importlib.util
+import os
+import pwd
+import stat
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True
+_l = importlib.machinery.SourceFileLoader('wincmd', os.path.join(HERE, 'wincmd'))
+W = importlib.util.module_from_spec(importlib.util.spec_from_loader('wincmd', _l))
+_l.exec_module(W)
+SCRIPTS, LIMIT = '/usr/bin/Repl/Import/Scripts', 600
+
+
+def log(text):
+    subprocess.run(['logger', '-t', 'UserInit', '--', text], stdin=subprocess.DEVNULL)
+
+
+def main():
+    sys.path.append('/usr/local/lib/paneless/security')
+    import logonhours
+    name = logonhours.script(pwd.getpwuid(os.getuid()).pw_name)
+    if not name:
+        return
+    p = W.userpath(name) if name[1:2] == ':' else W.resolve_ci(os.path.join(SCRIPTS, name.replace('\\', '/').lstrip('/')))
+    try:
+        p = os.path.realpath(p or '')
+        st = os.stat(p)
+        if not stat.S_ISREG(st.st_mode):
+            raise FileNotFoundError
+    except OSError:
+        return log('Could not execute the following script %s. The system cannot find the file specified.' % name)
+    if st.st_uid not in (0, os.getuid()) or st.st_mode & 0o022 and not (st.st_mode & 0o002 == 0 and st.st_gid == os.getgid()):
+        return log('Could not execute the following script %s. Access is denied.' % name)
+    try:
+        subprocess.run([os.path.join(HERE, 'cmdlang'), '--run', p], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=LIMIT, cwd=os.path.expanduser('~'))
+    except subprocess.TimeoutExpired:
+        log('The logon script %s was ended: it ran for more than %d seconds.' % (name, LIMIT))
+
+
+main()

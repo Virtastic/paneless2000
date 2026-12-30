@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Registry Editor
+Comment=Views and changes settings in the system registry.
+Icon=paneless-admin-regedit
+Exec=regedit
+TryExec=/usr/local/bin/regedit
+Terminal=false
+StartupNotify=true
+StartupWMClass=paneless-regedit
+Categories=System;X-PANELESS-AdministrativeTools;
+Keywords=regedit;regedt32;dconf;gsettings;

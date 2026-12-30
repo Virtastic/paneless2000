@@ -104,7 +104,7 @@ if os.path.isdir(d):
 
 # ---- nothing may be left
 left = [os.path.join(d, n)[len(root):] for base in ('/etc/systemd', '/etc/udev/rules.d', '/snap', '/var/snap', S, '/var/cache/apparmor')
-        for d, ds, fs in os.walk(root + base) for n in ds + fs if re.search(r'(^|[._-])(%s|%s)([._-]|$)' % (N, U), n) and 'desktop-bootstrap' not in n and not n.startswith('ment2k-')
+        for d, ds, fs in os.walk(root + base) for n in ds + fs if re.search(r'(^|[._-])(%s|%s)([._-]|$)' % (N, U), n) and 'desktop-bootstrap' not in n and not n.startswith('paneless-')
         and not (base == '/var/cache/apparmor' and not n.startswith('snap'))]       # Firefox and Thunderbird as ordinary programs have a profile too
 if left: print('  !! left over:', *left[:8])
 print('drop-snaps: %d snaps, %d files and folders' % (len(drop), gone))

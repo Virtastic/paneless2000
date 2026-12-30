@@ -1,5 +1,5 @@
 control	what is behind it	state	proof (tests/customize.py = real mouse and keyboard, every answer asked from Office over UNO; Word, Excel, PowerPoint, 1x and 2x)
-Tools > Customize..., View > Toolbars > Customize..., right click on a toolbar or on the menu bar > Customize...	ment2k.office:Customize; the rows LibreOffice makes itself (.uno:ConfigureDialog) are caught by a dispatch interceptor of each window	works	step ways, all three programs; window without a document opened from Tools in all three
+Tools > Customize..., View > Toolbars > Customize..., right click on a toolbar or on the menu bar > Customize...	paneless.office:Customize; the rows LibreOffice makes itself (.uno:ConfigureDialog) are caught by a dispatch interceptor of each window	works	step ways, all three programs; window without a document opened from Tools in all three
 Toolbars: list with check boxes	LayoutManager showElement/hideElement; without a document the window state service, used by the next document	works	step toolbars: every listed toolbar on and off; PowerPoint without a document: Drawing off and two rows, seen in the next presentation
 Toolbars: New...	a toolbar of its own in the module configuration (custom_toolbar_*), on a row of its own; the same name twice is refused	works	steps toolbars, keep, kept: there, filled and on the screen after a restart, listed in View > Toolbars (seen)
 Toolbars: Rename...	UIName of the settings	works	step toolbars; greyed for the built-in ones
@@ -25,8 +25,8 @@ Options: Menus show recently used commands first, Show full menus after a short 
 Options: Large icons	Common/Misc/SymbolSet	works	step options
 Options: List font names in their font	Common/Font/View/ShowFontBoxWYSIWYG	works	step options
 Options: Show ScreenTips on toolbars	Common/Help/Tip	works	step options
-Options: Show shortcut keys in ScreenTips (Word, PowerPoint)	~/.config/ment2k/office.ini [tips], read by libment2k-officedlg.so	works, not on Save	step options; "Open (Ctrl+O)" seen
-Options: Menu animations	~/.config/ment2k/office.ini [menus], read by libment2k-effects.so in Office only	works	step options; tests/animation.py measures the Tools menu picture by picture
+Options: Show shortcut keys in ScreenTips (Word, PowerPoint)	~/.config/paneless/office.ini [tips], read by libpaneless-officedlg.so	works, not on Save	step options; "Open (Ctrl+O)" seen
+Options: Menu animations	~/.config/paneless/office.ini [menus], read by libpaneless-effects.so in Office only	works	step options; tests/animation.py measures the Tools menu picture by picture
 Word: Keyboard... > Customize Keyboard: Assign, Remove, Current keys, Currently assigned to	accelerator table of Word	works	step keyboard: free key and a key that had a command
 Customize Keyboard: Reset All...	what each key did before its first change here, [keys] of office.ini	works	step keyboard: both keys as before (reset() of LibreOffice does nothing)
 "?" in the title bar, help button, Close, Esc	What is This texts of our own	works	ways (Esc), keyboard (Close); eleven controls clicked with the ? and the help button, seen by hand

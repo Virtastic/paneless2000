@@ -4,18 +4,18 @@ Files whole under `rootfs/`, a patch each in `patches/`. No new packages, no new
 
 ## Merge
 1. `python3 -I qa/tools/merge-part.py qa/round26/boot`, then `--write`. After round 26's `cmd` (wincmd), `policy` and `consoles` (admintools), `print` (shellfolders): my changes there are small
-2. New files the tool may only list: `ment2k-clock-helper`, `org.ment2k.clock.policy`, `ment2k_clock.py`, `formats.py` (all `cpl2/`), `ment2k-font-helper`, `org.ment2k.fonts.policy` (`shellfolders/`)
-3. Both helpers 755, root:root, both policies root:root 644. `chroot-setup.sh` has `chmod 755 /usr/local/libexec/ment2k-*-helper`: check that it runs after `cpl2/` and `shellfolders/` are copied
-4. `updatesafe/` and `oexpress/work-other/updatesafe/` hold the same `ment2k-oe-update`: keep them equal
+2. New files the tool may only list: `paneless-clock-helper`, `org.paneless.clock.policy`, `paneless_clock.py`, `formats.py` (all `cpl2/`), `paneless-font-helper`, `org.paneless.fonts.policy` (`shellfolders/`)
+3. Both helpers 755, root:root, both policies root:root 644. `chroot-setup.sh` has `chmod 755 /usr/local/libexec/paneless-*-helper`: check that it runs after `cpl2/` and `shellfolders/` are copied
+4. `updatesafe/` and `oexpress/work-other/updatesafe/` hold the same `paneless-oe-update`: keep them equal
 
 ## What changed
 - `grub/theme/ntldr/ntldr.cfg`: on EFI only `efi_gop`, no `all_video`. Cause: GRUB's `video_bochs` set 24 bits behind the firmware's back, the kernel drew with the firmware's old numbers. On the Pixelbook
   there is no such card; `efi_gop` sets the mode through the firmware itself, so the kernel gets the true one. If the module fails, the menu is text; the normal start has no line changed
 - Clock: up to 2 minutes, or the zone alone: internet time stays on. More: question (Yes = keep mine and stop, No = set it and go on with the Internet, Cancel). While it is off, the next change offers to turn it
   on again; also `w32tm -s` and `net start w32time`. One password for zone and time together; the seconds the password took are added. The service is stopped, never disabled, while the clock is set
-- Formats: `formats.py wine|office|live`; run at every logon by `apply-look`, before Office by `ment2k-office`, and at Apply
+- Formats: `formats.py wine|office|live`; run at every logon by `apply-look`, before Office by `paneless-office`, and at Apply
 - Logon box: the row exists only while a VPN for all users with a saved password exists (PPTP, WireGuard ...; never modems, never Incoming Connections' parts). It dials first, then logs on; a refused logon hangs up
-- `ment2k-oe-update`: 75 = not now (no network, no answer, hotel page, battery, Outlook Express open). systemd then waits 5 minutes, at last an hour. **Never add `SuccessExitStatus=75`: systemd 259 then does not
+- `paneless-oe-update`: 75 = not now (no network, no answer, hotel page, battery, Outlook Express open). systemd then waits 5 minutes, at last an hour. **Never add `SuccessExitStatus=75`: systemd 259 then does not
   try again.** A power cut between its two moves is repaired at the next run
 - Fonts: `/usr/local/share/fonts/installed`; the helper opens the file with the user's rights, reads it as a font, writes beside and renames
 
@@ -24,11 +24,11 @@ Files whole under `rootfs/`, a patch each in `patches/`. No new packages, no new
 - Date/Time: +1 hour, Cancel, No, Yes; `timedatectl show -p NTP`
 - Regional Options: other decimal sign, Apply; `HKCU\Control Panel\International`; Excel after its next start
 - Control Panel > Fonts > Install New Font: Cancel in the password question, then the password; delete it again
-- `nmcli networking off; systemctl start --no-block ment2k-oe-update; systemctl show ment2k-oe-update -p SubState` = `auto-restart`
-- `qa/smoke/every.py`, because `ment2k_region.py` and `fontinfo.py` are shared
+- `nmcli networking off; systemctl start --no-block paneless-oe-update; systemctl show paneless-oe-update -p SubState` = `auto-restart`
+- `qa/smoke/every.py`, because `paneless_region.py` and `fontinfo.py` are shared
 
 ## Updated machines
-- `engine.py` writes the boot menu again when `/usr/share/ment2k/grub/` changes. Formats reach old Wine prefixes at the next logon. Fonts a user installed before stay theirs and still can be deleted without a password
+- `engine.py` writes the boot menu again when `/usr/share/paneless/grub/` changes. Formats reach old Wine prefixes at the next logon. Fonts a user installed before stay theirs and still can be deleted without a password
 - A machine whose internet time was turned off by an earlier hand-set clock stays off: Windows offers it at the next change of the time
 - Taking the update off: installed fonts stay (they lie in /usr/local, not in the package)
 

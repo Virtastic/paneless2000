@@ -2,7 +2,7 @@
 # Real apt/dpkg on the real image, without root, a VM or any change to the image: user namespace + overlay + bwrap.
 #   sandbox.sh run NAME CMD...    run CMD as root in the image plus the changes collected in $WORK/sc/NAME
 #   sandbox.sh cp FROM TO | rm NAME
-# LOWER  colon list of unpacked image layers, topmost first (e.g. ment2k:standard:minimal)
+# LOWER  colon list of unpacked image layers, topmost first (e.g. paneless:standard:minimal)
 # WORK   scratch folder (default /var/tmp/updatesafe-test); $WORK/share is /mnt inside
 # FAKEDMI=DIR  bind DIR over /sys/class/dmi/id (tests/dmi-eve = Pixelbook)
 set -e

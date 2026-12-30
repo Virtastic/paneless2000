@@ -1,0 +1,40 @@
+#!/usr/bin/python3 -I
+"""paneless-accel-helper 0..5 : hardware acceleration of Display Properties > Advanced > Troubleshooting (started by pkexec, which asks for
+the password). It writes these two files and nothing else; 5 (all accelerations) removes them. The X server reads them at its next start."""
+import os
+import sys
+import tempfile
+
+STATE = '/etc/paneless/acceleration'
+XORG = '/etc/X11/xorg.conf.d/30-paneless-accel.conf'
+# "modesetting" is what the X server takes for these by itself; without the Driver line it finds no driver at all and does not start
+DRIVERS = 'i915|xe|amdgpu|radeon|nouveau|bochs|bochs-drm|virtio_gpu|virtio-pci|vmwgfx|qxl|cirrus|simpledrm|simple-framebuffer|vboxvideo'
+OPTIONS = {4: ('SWcursor "true"',), 3: ('SWcursor "true"', 'PageFlip "false"'), 1: ('SWcursor "true"', 'PageFlip "false"', 'AccelMethod "none"')}
+OPTIONS[2], OPTIONS[0] = OPTIONS[3], OPTIONS[1] + ('ShadowFB "true"',)
+
+
+def put(path, text):
+    os.makedirs(os.path.dirname(path), mode=0o755, exist_ok=True)
+    if text is None:
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            pass
+        return
+    fd, new = tempfile.mkstemp(dir=os.path.dirname(path), prefix='.accel-')
+    with os.fdopen(fd, 'w') as f:
+        f.write(text)
+        os.fchmod(f.fileno(), 0o644)
+    os.replace(new, path)
+
+
+if len(sys.argv) != 2 or sys.argv[1] not in ('0', '1', '2', '3', '4', '5'):
+    sys.exit('Bad request.')
+n = int(sys.argv[1])
+if n == 5:
+    put(XORG, None)
+    put(STATE, None)
+else:
+    put(XORG, '# Written by Display Properties > Settings > Advanced > Troubleshooting\nSection "OutputClass"\n'
+        '\tIdentifier "Hardware acceleration"\n\tMatchDriver "%s"\n\tDriver "modesetting"\n' % DRIVERS + ''.join('\tOption %s\n' % ('"%s" %s' % tuple(o.split(' ', 1))) for o in OPTIONS[n]) + 'EndSection\n')
+    put(STATE, '%d\n' % n)

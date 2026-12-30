@@ -1,5 +1,0 @@
-#!/bin/sh
-# Ctrl+Alt+Del: Windows 2000 "Windows Security" dialog (single instance).
-L=${MENT2K_SECURITY_LIB:-/usr/local/lib/ment2k/security}
-LOCK="${XDG_RUNTIME_DIR:-/tmp}/ment2k-security.lock"
-exec flock -n "$LOCK" python3 "$L/security_dialog.py" "$@"

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Accessibility Wizard
+Comment=Use the Accessibility Wizard to configure your system to meet your vision, hearing, and mobility needs.
+Exec=paneless-cpl2 accwiz %f
+TryExec=paneless-cpl2
+Icon=paneless-accwiz
+MimeType=application/x-paneless-acw;
+Categories=Utility;Accessibility;
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+X-PANELESS-StartMenu=Programs/Accessories/Accessibility

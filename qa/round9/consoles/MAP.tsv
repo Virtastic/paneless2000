@@ -80,8 +80,8 @@ consoles	Account Lockout Policy	Local Security Policy > Account Policies	wsecedi
 consoles	Audit Policy	Local Security Policy > Local Policies	wsecedit.dll	systemd journal	partial	r9: made and refused an account, wrong password: Security Log has all of them	look only; Object access and Privilege use: one refusal of the sandbox seen in the journal; the others not provoked
 consoles	User Rights Assignment	Local Security Policy > Local Policies	wsecedit.dll	polkit rules	partial	r9: page read	look only; not compared line by line
 consoles	Security Options: look	Local Security Policy > Local Policies	sceregvl.inf	logon screen, kernel, swap, Samba client	partial	r9: page read, 3 settings of the logon screen proven	the other lines not compared one by one
-consoles	Do not display last user name in logon screen	Local Security Policy > Security Options	sceregvl.inf	/etc/lightdm/ment2k-greeter.conf	works	r9: Enabled and Disabled, file asked each time	new; not looked at on the logon screen itself
-consoles	Disable CTRL+ALT+DEL requirement; shut down without logon	Local Security Policy > Security Options	sceregvl.inf	/etc/lightdm/ment2k-greeter.conf	untested		same way of writing as the line above
+consoles	Do not display last user name in logon screen	Local Security Policy > Security Options	sceregvl.inf	/etc/lightdm/paneless-greeter.conf	works	r9: Enabled and Disabled, file asked each time	new; not looked at on the logon screen itself
+consoles	Disable CTRL+ALT+DEL requirement; shut down without logon	Local Security Policy > Security Options	sceregvl.inf	/etc/lightdm/paneless-greeter.conf	untested		same way of writing as the line above
 consoles	Message title and text for users attempting to log on	Local Security Policy > Security Options	sceregvl.inf	the logon screen has no such box	greyed		see REPORT, owner's decision
 consoles	Public Key Policies, IP Security Policies	Local Security Policy	wsecedit.dll	nothing	partial	r9: empty lists, as on a new Windows	nothing can be added
 consoles	Certificates: trusted roots, open one	certmgr.msc	certmgr.dll	/etc/ssl/certs	works	r9: 121 roots, one opened	new

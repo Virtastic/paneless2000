@@ -8,19 +8,19 @@ Apply from inside office/, in order (they touch separate files, any order works)
 Checked on the current tree: `git apply --check` OK for all six, `patch -p1 --dry-run` OK for
 0001/0005/0006, and applying all six gives exactly the tested tree.
 
-0001 registry (tools/make-xcd.py + ment2k-office.xcd): sidebar and tab strip hidden, #808080
+0001 registry (tools/make-xcd.py + paneless-office.xcd): sidebar and tab strip hidden, #808080
      around the page, black page shadow colour, menu icons on, Office 2000 menu shortcuts (one
      key per shown command, extra keys via slot:/ignored argument), toolbars unlocked (grips),
      New/Open/Save buttons without arrows.
-0002 MENT2K-Office GTK CSS: 13x17 Win2K combo button (+pressed, @2), etched toolbar separators,
+0002 PANELESS-Office GTK CSS: 13x17 Win2K combo button (+pressed, @2), etched toolbar separators,
      menu pictures shown in the check column, no empty check box (tools/make-combo-assets.py
      makes the PNGs).
 0003 icon zips: Word 2000 page edge mask (tools/icons/shadowmask.py), E-mail button, PowerPoint
      view buttons and Grayscale Preview (art.py, build.py, ICONS.md).
 0004 sfx.mo: File > "Exit" (tools/sfx-en_US.po, tools/make-mo.sh).
-0005 launchers: splash before the PowerPoint start-up dialog (ment2k-office, office-splash);
+0005 launchers: splash before the PowerPoint start-up dialog (paneless-office, office-splash);
      /usr/local/bin/soffice + libreoffice wrappers so a plain LibreOffice start gets the
-     MENT2K-Office theme. chroot-setup.sh: add both wrappers to the chmod 755 line (line 504).
+     PANELESS-Office theme. chroot-setup.sh: add both wrappers to the chmod 755 line (line 504).
 0006 INTEGRATION.md (round 2 section, gaps) and SHARED.md (round 2 rules for the app agents).
 
 Compare images: office/screenshots/compare-r2-*.png, office-r2-*.png.
@@ -44,15 +44,15 @@ tree. Not applied. Apply 0007-0009, 0011, 0012 from inside office/ and 0010 from
      macrodialog, runmacro, basicideappear, insertcolumns/rows before/after, splitcell,
      autoformat, distributerows/columns, rehearsetimings, hideslide; sendmaildocasms via "!"),
      rebuilt images_office2000.zip / _svg.zip (+40 files, +19 colibre aliases), ICONS.md.
-0008 ment2k-office.xcd: image flag for .uno:SendMailDocAsMS (else no picture ever shows);
+0008 paneless-office.xcd: image flag for .uno:SendMailDocAsMS (else no picture ever shows);
      Alt+F8 = Macros... (MacroDialog; PowerPoint RunMacro), Alt+F11 = Visual Basic Editor.
-0009 ment2k-office: replaces Xubuntu's /etc/skel SymbolStyle=elementary once, so new users get
-     our icons (they got none before); MENT2K-Office CSS: no empty box on unchecked toggles.
+0009 paneless-office: replaces Xubuntu's /etc/skel SymbolStyle=elementary once, so new users get
+     our icons (they got none before); PANELESS-Office CSS: no empty box on unchecked toggles.
 0010 office-word/office-ppt menubars: style="text" removed where the new pictures exist (Word
      16 items, PowerPoint 7; PowerPoint Line Spacing... stays text); office-excel: Send To Mail
      Recipient and Macros... get pictures, Insert Rows/Columns and AutoFormat stay text (Excel
      2000 had none); Workbook.ots link so Excel File > New... lists a blank workbook.
-0011 OPTIONAL, cross-cutting: 93_ment2k-office.gschema.override turns marco's Alt+F7 (move) and
+0011 OPTIONAL, cross-cutting: 93_paneless-office.gschema.override turns marco's Alt+F7 (move) and
      Alt+F8 (resize) off (Win2K has neither; Alt+Space still opens the window menu). Without it
      Alt+F8 never reaches Office. Check with keys/ before merging.
 0012 INTEGRATION.md (section 4: round 3 results and gaps) and SHARED.md (round 3 rules).

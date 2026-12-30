@@ -7,7 +7,7 @@ Comment/Keywords/X-GNOME-FullName dropped (so no locale brings "Xfce"/"Thunar" b
 then the keys below set. Exec, MimeType, Categories etc. are kept, so apps stay
 runnable and keep their file associations. Desktop file ID stays the same, so the copy
 in /usr/local/share/applications shadows the packaged one (XDG_DATA_DIRS order is
-fixed by /etc/X11/Xsession.d/62ment2k-branding so this also beats /usr/share/xubuntu).
+fixed by /etc/X11/Xsession.d/62paneless-branding so this also beats /usr/share/xubuntu).
 
 owner = workstream that owns the real Win2K replacement; those files are installed
 with `cp -n` (no-clobber) AFTER the other workstreams, so theirs always win.
@@ -59,13 +59,13 @@ MAP = {
                                 "Comment": "Plays digital media including audio, video and animation files", "Icon": "multimedia-video-player"}),
     "onboard.desktop": ("accessories", {"Name": "On-Screen Keyboard", "GenericName": None,
                         "Comment": "Displays a keyboard that is controlled by a mouse or switch input device",
-                        "Exec": "osk", "Icon": "ment2k-osk", "StartupWMClass": "ment2k-osk"}),
+                        "Exec": "osk", "Icon": "paneless-osk", "StartupWMClass": "paneless-osk"}),
     "onboard-settings.desktop": ("accessories", H),
     "xfce4-screenshooter.desktop": ("branding", H),
     "xfce4-dict.desktop": ("branding", H),
     "xfburn.desktop": ("branding", {"Name": "CD Writing", "GenericName": None, "Comment": "Writes files, music and disc images to CDs", "NoDisplay": "true"}),
     "engrampa.desktop": ("branding", {"Name": "Archive Manager", "GenericName": None, "Comment": "Opens, creates and extracts compressed files", "NoDisplay": "true"}),
-    "gdebi.desktop": ("pkginstall", {"NoDisplay": "true", "MimeType": None}),  # .deb = ment2k-pkgsetup
+    "gdebi.desktop": ("pkginstall", {"NoDisplay": "true", "MimeType": None}),  # .deb = paneless-pkgsetup
     "info.desktop": ("branding", H),
     "vim.desktop": ("branding", H),
     "org.bluesabre.Mugshot.desktop": ("branding", H),
@@ -78,11 +78,11 @@ MAP = {
     "xfce4-web-browser.desktop": ("logon-browser", H),
     "update-manager.desktop": ("everyday", {"Name": "Windows Update", "GenericName": None,
                                "Comment": "Keeps your computer up to date with the latest updates", "Icon": "system-software-update",
-                               "Exec": "ment2k-windowsupdate", "NoDisplay": "true"}),  # pkginstall: never Software Updater
+                               "Exec": "paneless-windowsupdate", "NoDisplay": "true"}),  # pkginstall: never Software Updater
     "software-properties-gtk.desktop": ("everyday", H),
     "software-properties-drivers.desktop": ("admintools", H),
     "snap-store_snap-store.desktop": ("pkginstall", {"Name": "Add/Remove Programs", "Comment": "Installs and removes programs and Windows components",
-                                      "NoDisplay": "true", "MimeType": None}),  # Add/Remove = ment2k-cpl2 appwiz
+                                      "NoDisplay": "true", "MimeType": None}),  # Add/Remove = paneless-cpl2 appwiz
     "synaptic.desktop": ("apps", H),
     "firmware-updater_firmware-updater.desktop": ("branding", H),
     "simple-scan.desktop": ("apps", {"Name": "Scanners and Cameras", "Comment": "Adds, removes, and configures scanners and cameras"}),
@@ -176,8 +176,8 @@ def main():
             text = (text.replace("Name=Computer", "Name=My Computer").replace("Name=Trash", "Name=Recycle Bin")
                     .replace("Name=Home", "Name=My Documents")
                     .replace("Exec=thunar %U\n\n[Desktop Action open-computer]",
-                             "Exec=ment2k-explore mydocs\n\n[Desktop Action open-computer]"))
-        body = ("# MENT2K branding override of %s (owner: %s). Presentation only.\n" % (src[len(img):], owner)
+                             "Exec=paneless-explore mydocs\n\n[Desktop Action open-computer]"))
+        body = ("# PANELESS branding override of %s (owner: %s). Presentation only.\n" % (src[len(img):], owner)
                 + rewrite(text, keys))
         open(os.path.join(dst, fid), "w", encoding="utf-8").write(body)
         owners.setdefault(owner, []).append(fid)

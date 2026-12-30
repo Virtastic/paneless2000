@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE statusbar:statusbar PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "statusbar.dtd">
-<!-- MENT2K: the status bar of PowerPoint 2000: one item that draws the whole bar, office/ pythonpath/ment2k_status.py -->
+<!-- PANELESS: the status bar of PowerPoint 2000: one item that draws the whole bar, office/ pythonpath/paneless_status.py -->
 <statusbar:statusbar xmlns:statusbar="http://openoffice.org/2001/statusbar" xmlns:xlink="http://www.w3.org/1999/xlink">
- <statusbar:statusbaritem xlink:href=".uno:Ment2kStatus" statusbar:align="left" statusbar:autosize="true" statusbar:mandatory="true" statusbar:ownerdraw="true" statusbar:width="300"/>
+ <statusbar:statusbaritem xlink:href=".uno:PanelessStatus" statusbar:align="left" statusbar:autosize="true" statusbar:mandatory="true" statusbar:ownerdraw="true" statusbar:width="300"/>
 </statusbar:statusbar>

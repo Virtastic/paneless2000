@@ -1,6 +1,0 @@
-[Unit]
-Description=Printer Hours (their beginnings and ends)
-
-[Timer]
-# the times are in /run/systemd/system/ment2k-printhours.timer.d/times.conf, written by ment2k-printhours
-AccuracySec=1s

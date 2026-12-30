@@ -1,10 +1,10 @@
 #!/bin/bash
 # scenario.sh PREFIX : full locked-menu scenario from power-on, screenshots to grubinst/shots/PREFIX-*.png
-G=$(dirname "$0"); py=/tmp/ment2k-scratch/venv/bin/python; P=$1
+G=$(dirname "$0"); py=/tmp/paneless-scratch/venv/bin/python; P=$1
 q() { $G/q "$@" >/dev/null; }
 shot() { $G/s "$P-$1" >/dev/null; }
-hammer() { $py -I $G/hammer.py /tmp/ment2k-scratch/hh --secs $1 --every 0.15 --shot-every 100 ${2:+--key $2} >/dev/null; }
-$py -I $G/hammer.py /tmp/ment2k-scratch/hh --reset --secs 25 --every 0.15 --shot-every 100 >/dev/null
+hammer() { $py -I $G/hammer.py /tmp/paneless-scratch/hh --secs $1 --every 0.15 --shot-every 100 ${2:+--key $2} >/dev/null; }
+$py -I $G/hammer.py /tmp/paneless-scratch/hh --reset --secs 25 --every 0.15 --shot-every 100 >/dev/null
 shot b1-esc-hammer-25s-from-power-on
 q key f8; sleep 2; shot b2-f8-menu
 hammer 6; sleep 1; shot b3-f8-menu-after-esc-hammer

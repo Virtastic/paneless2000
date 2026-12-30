@@ -1,0 +1,16 @@
+# PANELESS (filedlg): Windows 2000 Open / Save As / Browse for Folder / Print / Page Setup.
+# 1) GTK3 apps: libpaneless-filedlg.so replaces GtkFileChooserDialog (and GtkFileChooserNative's
+#    fallback), GtkPrintUnixDialog and GtkPageSetupUnixDialog. Appended, so branding's
+#    libpaneless-about.so (62) and theme-fixes' libpaneless-msgbox.so (63) stay loaded.
+#    PANELESS_REAL_FILECHOOSER=1 gives one app the stock GTK dialogs back.
+if [ -r /usr/local/lib/paneless/filedlg/libpaneless-filedlg.so ]; then
+  GTK3_MODULES=${GTK3_MODULES:+$GTK3_MODULES:}/usr/local/lib/paneless/filedlg/libpaneless-filedlg.so
+  export GTK3_MODULES
+fi
+# 2) GTK4 apps use the file-chooser/print portal (-> paneless-portal) instead of the GTK4 dialogs.
+#    Appended to any existing GDK_DEBUG value. GTK3 is deliberately NOT switched to portals
+#    (GTK_USE_PORTAL=1 would also reroute OpenURI etc.); the module covers GTK3.
+case ",${GDK_DEBUG:-}," in
+  *,portals,*) ;;
+  *) GDK_DEBUG=${GDK_DEBUG:+$GDK_DEBUG,}portals; export GDK_DEBUG ;;
+esac

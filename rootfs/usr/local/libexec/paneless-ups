@@ -1,0 +1,326 @@
+#!/usr/bin/python3 -I
+"""The service "Uninterruptible Power Supply" (ups.exe). It starts the package's driver for the UPS that was chosen in Power Options and
+listens to it directly: no network port, no password, none of the package's own services.
+
+Power failure: an event, after "first" seconds a message, then one every "interval" seconds. Low battery, or "minutes" on battery: the
+program, then hibernate or shut down. The programs are asked to save first (the taskbar program does that); after a while the computer
+is shut down whatever they answer, because the power is about to go. /run/paneless-ups/state.json tells the windows."""
+import grp
+import json
+import os
+import pwd
+import select
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+import paneless_hiber as H
+import paneless_ups as U
+
+ENV = {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C.UTF-8"}
+NAME = "panelessups"
+RETRY = 15                      # s until the driver is started again
+ASK = {"low": 45, "timed": 120}  # s that the programs get to save
+GRACE = 300                     # s after the start in which a UPS that never reported mains power cannot shut the computer down: with a
+                                # wrong signal line in "UPS Interface Configuration" nobody could change it again
+TASK = 30                       # s for the program (the original's own limit)
+EVENTS = {3230: (4, "A power failure was detected at the server."),
+          3231: (5, "The UPS service performed server shut down."),
+          3232: (3, "The UPS service did not complete execution of the user specified shut down command file."),
+          3233: (3, "The UPS driver could not be opened."),
+          3234: (5, "Power has been restored."),
+          3236: (3, "The UPS service failed to execute a user specified shutdown command file %s."),
+          2481: (3, "The UPS service is not configured correctly."),
+          2482: (3, "The UPS service could not access the specified Comm Port."),
+          2484: (3, "The UPS service failed to perform a system shut down.")}
+WORDS = {"failed": "A power failure has occurred at %s.  Please terminate all activity with this server.",
+         "restored": "Power has been restored at %s.  Normal operations have resumed.",
+         "start": "The UPS service is starting shut down at %s.",
+         "final": "The UPS service is about to perform final shut down."}
+
+
+def event(number, *args):
+    level, text = EVENTS[number]
+    text = text % args if args else text
+    fields = "MESSAGE_ID=b5a1f4c0d2e34a7b9c6d00000000%d\nMESSAGE=%s\nPRIORITY=%d\nSYSLOG_IDENTIFIER=UPS\n" % (number, text, level)
+    subprocess.run(["logger", "--journald"], input=fields, text=True, env=ENV, check=False)
+
+
+class Driver:
+    """The program that talks to the UPS, and its socket: "SETINFO battery.charge "98"" and so on"""
+
+    def __init__(self, argv):
+        self.argv, self.vars, self.fresh, self.buf, self.sock = argv, {}, False, b"", None
+        self.dir = U.RUN + "/driver"
+        me = self.rights()
+        os.makedirs(self.dir, mode=0o750, exist_ok=True)
+        os.chown(self.dir, me["user"], me["group"])
+        self.path = "%s/%s-%s" % (self.dir, argv[0], NAME)
+        if os.path.exists(self.path):
+            os.unlink(self.path)
+        self.proc = subprocess.Popen(self.command(argv), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL, env=self.env(), **me)
+        self.since = time.monotonic()
+
+    @staticmethod
+    def rights():
+        """The driver runs as the package's own user, who may also use the serial ports; never as root"""
+        nut = pwd.getpwnam("nut")
+        return {"user": nut.pw_uid, "group": nut.pw_gid, "extra_groups": [nut.pw_gid, grp.getgrnam("dialout").gr_gid]}
+
+    @staticmethod
+    def command(argv, *more):
+        return ["%s/%s" % (U.DRIVERS, argv[0]), "-s", NAME, "-u", "nut"] + argv[1:] + (list(more) or ["-F"])
+
+    @staticmethod
+    def env():
+        return dict(ENV, NUT_STATEPATH=U.RUN + "/driver", NUT_ALTPIDPATH=U.RUN + "/driver", NUT_QUIET_INIT_UPSNOTIFY="true")
+
+    def connect(self):
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            s.connect(self.path)
+            s.sendall(b"DUMPALL\n")
+            s.setblocking(False)
+        except OSError:
+            s.close()
+            return
+        self.sock = s
+
+    def read(self, wait):
+        """Wait up to so many seconds for news. False = the driver is gone."""
+        if self.sock is None:
+            self.connect()
+        if self.sock is None:
+            time.sleep(min(wait, .5))
+            return self.proc.poll() is None
+        if select.select([self.sock], [], [], wait)[0]:
+            try:
+                got = self.sock.recv(65536)
+            except BlockingIOError:
+                got = None
+            except OSError:
+                got = b""
+            if got == b"":
+                self.sock.close()
+                self.sock, self.fresh = None, False
+                return self.proc.poll() is None
+            self.buf += got or b""
+            *lines, self.buf = self.buf.split(b"\n")
+            for l in lines:
+                w = l.decode("utf-8", "replace").split(" ", 2)
+                if w[0] == "SETINFO" and len(w) == 3:
+                    self.vars[w[1]] = w[2].strip('"').replace('\\"', '"')
+                elif w[0] == "DELINFO" and len(w) > 1:
+                    self.vars.pop(w[1], None)
+                elif w[0] in ("DATAOK", "DATASTALE"):
+                    self.fresh = w[0] == "DATAOK"
+        return self.proc.poll() is None
+
+    def stop(self):
+        if self.sock:
+            self.sock.close()
+        self.proc.terminate()
+        try:
+            self.proc.wait(5)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+
+    def number(self, name, by=1):
+        try:
+            return int(float(self.vars[name]) / by)
+        except (KeyError, ValueError, OverflowError):
+            return None
+
+
+class Service:
+    def __init__(self):
+        self.conf = U.load()
+        with_test = os.environ.get("PANELESS_UPS_TEST")             # only a drop-in file of root's can set it: the package's simulated UPS
+        self.tries = [["dummy-ups", "-x", "port=" + with_test, "-x", "mode=dummy-loop"]] if with_test else self.conf["vendor"] and U.drivers(self.conf)
+        self.turn = 0
+        self.driver, self.retry, self.told_driver = None, 0, False
+        self.since, self.next, self.noted, self.doing = None, 0, False, ""
+        self.start, self.mains = time.monotonic(), False
+        self.message = {"n": 0, "kind": "", "text": ""}
+        self.host = os.uname().nodename.split(".")[0].upper()
+        self.last = ""
+
+    def tell(self, kind):
+        """A box on the screen of everybody who is logged on (they look at the state file)"""
+        if self.conf["notify"] or kind in ("start", "final"):
+            w = WORDS[kind]
+            self.message = {"n": self.message["n"] + 1, "kind": kind, "text": w % self.host if "%s" in w else w, "time": int(time.time())}
+
+    def words(self):
+        return self.driver.vars.get("ups.status", "").split() if self.driver and self.driver.fresh else []
+
+    def publish(self):
+        d, w = self.driver, self.words()
+        v = d.vars if d else {}
+        s = {"pid": os.getpid(), "talking": bool(w), "starting": not self.told_driver, "source": "battery" if "OB" in w else "line" if "OL" in w else "",
+             "runtime": d and d.number("battery.runtime", 60), "charge": d and d.number("battery.charge"), "charging": "CHRG" in w,
+             "battery": "" if not w else "replace" if "RB" in w else "good", "maker": v.get("ups.mfr", v.get("device.mfr", "")),
+             "model": v.get("ups.model", v.get("device.model", "")), "serial": v.get("ups.serial", v.get("device.serial", "")),
+             "firmware": v.get("ups.firmware", ""), "doing": self.doing, "message": self.message}
+        text = json.dumps(s)
+        if text != self.last:
+            with open(U.STATE + ".new", "w", encoding="utf-8") as f:
+                f.write(text)
+            os.chmod(U.STATE + ".new", 0o644)
+            os.replace(U.STATE + ".new", U.STATE)
+            self.last = text
+
+    # ------------------------------------------------------------------------------------- one second after the other
+    def run(self):
+        if not self.tries:
+            if not self.conf["vendor"] or self.conf["port"] in dict(U.ports()):         # the settings are of no use: stopped until they change
+                event(2481)
+                return 0
+            event(2482)                                           # said once; an adapter may be plugged in later
+            self.told_driver = True
+            while not self.tries:
+                self.publish()
+                time.sleep(10)
+                self.tries = U.drivers(self.conf)
+        while True:
+            self.step()
+            self.publish()
+
+    def step(self):
+        now = time.monotonic()
+        if self.driver is None:
+            if now < self.retry:
+                time.sleep(1)
+                return
+            self.driver = Driver(self.tries[self.turn])
+        if not self.driver.read(1):
+            worked = bool(self.driver.vars.get("ups.status"))
+            self.driver.stop()
+            self.driver = None
+            if not worked:                                        # this one does not know the UPS: the next, and after the last a pause
+                self.turn = (self.turn + 1) % len(self.tries)
+            self.retry = now + (RETRY if self.turn == 0 or worked else 1)
+        w = self.words()
+        if w:
+            self.told_driver = False
+        elif not self.told_driver and (self.driver is None or now - self.driver.since > 20):
+            self.told_driver = True
+            event(3233)
+        self.mains = self.mains or "OL" in w
+        if "OB" in w:
+            self.on_battery(now, "LB" in w)
+        elif "OL" in w and self.since is not None:
+            event(3234)
+            if self.noted:
+                self.tell("restored")
+            self.since, self.noted = None, False
+
+    def on_battery(self, now, low):
+        c = self.conf
+        if self.since is None:
+            self.since, self.next = now, now + c["first"]
+            event(3230)
+        if now >= self.next:
+            self.next, self.noted = now + c["interval"], True
+            self.tell("failed")
+        if not self.mains and now - self.start < GRACE:
+            return
+        if low or (c["timed"] and now - self.since >= c["minutes"] * 60):
+            self.critical("low" if low else "timed")
+
+    # ------------------------------------------------------------------------------------- critical alarm
+    def critical(self, why):
+        c = self.conf
+        self.tell("start")
+        self.publish()
+        if c["run"]:
+            self.task(c["program"])
+        self.tell("final")
+        if c["action"] == "hibernate" and H.enabled():
+            self.doing = "hibernate"
+            self.publish()
+            time.sleep(2)
+            if self.hibernate():                                  # and is awake again: start from the beginning
+                self.doing, self.since, self.noted = "", None, False
+                self.start, self.mains = time.monotonic() - GRACE + 60, False       # a minute for whoever turned it on, not the next alarm at once
+                self.driver.stop()
+                self.driver = None
+                return
+        self.doing = "shutdown"
+        if c["turnoff"] and U.can_turn_off(c):                    # the last thing before the end: system-shutdown/paneless-ups
+            with open(U.RUN + "/turn-off", "w") as f:
+                json.dump({"argv": Driver.command(self.driver.argv, "-k"), "rights": Driver.rights()}, f)
+        event(3231)
+        self.publish()
+        end = time.monotonic() + (ASK[why] if self.somebody() else 3)
+        while time.monotonic() < end:                             # the programs are asked; the shutdown ends this service, too
+            self.driver.read(1)
+            self.publish()
+        if subprocess.run(["systemctl", "poweroff"], env=ENV, check=False, stdin=subprocess.DEVNULL).returncode:
+            event(2484)
+        time.sleep(300)
+
+    @staticmethod
+    def hibernate():
+        """Through logind, which tells the sessions first: they lock their screen. True after the computer is on again."""
+        def unit():
+            p = subprocess.run(["systemctl", "show", "-p", "InvocationID,ActiveState,Result", "systemd-hibernate.service"],
+                               capture_output=True, text=True, env=ENV)
+            return dict(l.split("=", 1) for l in p.stdout.splitlines() if "=" in l)
+        old = unit().get("InvocationID")
+        if subprocess.run(["systemctl", "hibernate", "--check-inhibitors=no"], env=ENV, check=False, stdin=subprocess.DEVNULL).returncode:
+            return False
+        end = time.monotonic() + 30                               # monotonic time stands still while the computer is off
+        while unit().get("InvocationID") == old:
+            if time.monotonic() > end:
+                return False
+            time.sleep(.5)
+        while unit().get("ActiveState") in ("activating", "active", "deactivating"):
+            time.sleep(.5)
+        return unit().get("Result") == "success" and not os.path.exists(H.FAILED)
+
+    @staticmethod
+    def somebody():
+        p = subprocess.run(["loginctl", "list-sessions", "--output=json"], capture_output=True, text=True, env=ENV)
+        try:
+            return any(s.get("seat") == "seat0" and s.get("uid", 0) >= 1000 for s in json.loads(p.stdout))
+        except ValueError:
+            return True
+
+    @staticmethod
+    def task(path):
+        """The program runs with the rights of whoever chose it, not with the service's"""
+        try:
+            with open(U.CONF, encoding="utf-8") as f:
+                who = pwd.getpwuid(int(json.load(f)["by"]))
+            subprocess.run([path], user=who.pw_uid, group=who.pw_gid, extra_groups=os.getgrouplist(who.pw_name, who.pw_gid), cwd="/",
+                           env=dict(ENV, HOME=who.pw_dir, USER=who.pw_name, LOGNAME=who.pw_name), stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=TASK, start_new_session=True)
+        except subprocess.TimeoutExpired:
+            event(3232)
+        except (OSError, ValueError, KeyError) as e:
+            print("program:", e, file=sys.stderr)
+            event(3236, path)
+
+
+def main():
+    if os.geteuid() != 0:
+        sys.exit("only as a service")
+    s = Service()
+
+    def end(*_):
+        if s.driver:
+            s.driver.stop()
+        for f in (U.STATE,):
+            if os.path.exists(f):
+                os.unlink(f)
+        os._exit(0)
+    signal.signal(signal.SIGTERM, end)
+    sys.exit(s.run())
+
+
+if __name__ == "__main__":
+    main()

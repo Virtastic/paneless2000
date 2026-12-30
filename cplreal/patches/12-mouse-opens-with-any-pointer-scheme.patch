@@ -1,8 +1,8 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/mouse.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/mouse.py
 @@ -199,7 +199,7 @@
              113: lambda c: radio(c, self.sc1), 112: lambda c: radio(c, self.dc1),
-             111: picture('ment2k-mouse-click'), 106: lambda c: JackInTheBox()}))
+             111: picture('paneless-mouse-click'), 106: lambda c: JackInTheBox()}))
          p.move_ctrl(111, w=32, h=32)
 -        self.rh.connect('toggled', lambda *_: p.w[103].queue_draw())
 +        self.rh.connect('toggled', lambda *_: self.btn.w[103].queue_draw())

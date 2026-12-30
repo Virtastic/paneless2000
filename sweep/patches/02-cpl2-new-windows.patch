@@ -1,6 +1,6 @@
-diff -ruN a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
+diff -ruN a/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py b/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py
 @@ -755,6 +755,8 @@
              if page.ctrl[cid].kind == 1:                     # BS_DEFPUSHBUTTON: black ring, Enter
                  page.w[cid].set_can_default(True)
@@ -8,24 +8,24 @@ diff -ruN a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py b/cpl2/rootfs/usr/lib/ment
 +    bar = d.get_action_area()                                # GTK's own button row is empty here: its margins made every box 10 px too tall
 +    d.connect('show', lambda w: None if bar.get_children() else bar.hide())
      d.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
-     if ment2k_helpbtn and has_context_help(module, dlg_id):
-         ment2k_helpbtn.enable(d)   # Win2K: "? X"
-diff -ruN a/cpl2/rootfs/usr/local/bin/ment2k-cpl2 b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
---- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
-+++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+     if paneless_helpbtn and has_context_help(module, dlg_id):
+         paneless_helpbtn.enable(d)   # Win2K: "? X"
+diff -ruN a/cpl2/rootfs/usr/local/bin/paneless-cpl2 b/cpl2/rootfs/usr/local/bin/paneless-cpl2
+--- a/cpl2/rootfs/usr/local/bin/paneless-cpl2
++++ b/cpl2/rootfs/usr/local/bin/paneless-cpl2
 @@ -27,6 +27,12 @@
-   ment2k-cpl2 netwizard | netconnect UUID
+   paneless-cpl2 netwizard | netconnect UUID
                                Network Connection Wizard / Connect dialog or status of a VPN, PPPoE or direct connection
-   ment2k-cpl2 scanners        Scanners and Cameras
-+  ment2k-cpl2 mapdrive [ADDRESS] | disconnectdrive [LETTER] | netdrives | addplace
+   paneless-cpl2 scanners        Scanners and Cameras
++  paneless-cpl2 mapdrive [ADDRESS] | disconnectdrive [LETTER] | netdrives | addplace
 +                              Map / Disconnect Network Drive, reconnect the mapped drives at logon, Add Network Place Wizard
-+  ment2k-cpl2 addfavorite URI NAME | organizefavorites
++  paneless-cpl2 addfavorite URI NAME | organizefavorites
 +                              Explorer's Add Favorite and Organize Favorites
-+  ment2k-cpl2 sync            Items to Synchronize
-+  ment2k-cpl2 format LETTER [DEVICE]   Format a drive
-   ment2k-cpl2 mouse [TAB]     Mouse Properties (apps/ settings code on the original main.cpl pages)
-   ment2k-cpl2 keyboard [TAB]  Keyboard Properties (likewise)
-   ment2k-cpl2 sysdlg performance|startup|signing [XID]   System Properties' dialogs, over window XID
++  paneless-cpl2 sync            Items to Synchronize
++  paneless-cpl2 format LETTER [DEVICE]   Format a drive
+   paneless-cpl2 mouse [TAB]     Mouse Properties (apps/ settings code on the original main.cpl pages)
+   paneless-cpl2 keyboard [TAB]  Keyboard Properties (likewise)
+   paneless-cpl2 sysdlg performance|startup|signing [XID]   System Properties' dialogs, over window XID
 @@ -102,6 +108,15 @@
      'mouse': ('mouse', 'MouseProperties2'),
      'keyboard': ('keyboard', 'KeyboardProperties2'),

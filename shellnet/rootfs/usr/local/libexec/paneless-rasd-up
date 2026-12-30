@@ -1,0 +1,3 @@
+#!/bin/sh
+# pppd runs this when a caller of Incoming Connections is connected
+exec /usr/local/libexec/paneless-rasd up "$@"

@@ -10,7 +10,7 @@ def rep(s, old, new):
     return s.replace(old, new)
 
 def launcher(s):       # beside "users"/"timedate": shell3/'s patch 08 edits the lines at the end of both lists
-    s = rep(s, '  ment2k-cpl2 intl [TAB] ', '  ment2k-cpl2 wuaucpl         Automatic Updates (apt timers, unattended-upgrades; winupdate/)\n  ment2k-cpl2 intl [TAB] ')
+    s = rep(s, '  paneless-cpl2 intl [TAB] ', '  paneless-cpl2 wuaucpl         Automatic Updates (apt timers, unattended-upgrades; winupdate/)\n  paneless-cpl2 intl [TAB] ')
     return rep(s, "    'intl': ('intl', 'RegionalOptions'),\n", "    'wuaucpl': ('wuaucpl', 'AutomaticUpdates'),\n    'intl': ('intl', 'RegionalOptions'),\n")
 
 def folder(s):
@@ -19,8 +19,8 @@ def folder(s):
       "file": "wuaucpl.desktop",
       "name": "Automatic Updates",
       "description": "Configures Automatic Updates",
-      "icon": "ment2k-wuaucpl",
-      "exec": "ment2k-cpl2 wuaucpl"
+      "icon": "paneless-wuaucpl",
+      "exec": "paneless-cpl2 wuaucpl"
     },
 ''' + s[i:]
 
@@ -35,17 +35,17 @@ for p in python3-apt packagekit fwupd unattended-upgrades; do       # all in the
   dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'ok installed' \\
     || apt-get "${APT[@]}" install -y -qq --no-install-recommends "$p" >/dev/null || echo "  !! winupdate package missing: $p"
 done
-cp -a "$S/winupdate/rootfs/." /          # after everyday/ (replaces its ment2k-windowsupdate), cpl2/ and pkginstall/
-chmod 755 /usr/local/bin/ment2k-windowsupdate /usr/lib/ment2k/winupdate/{app.py,aptinfo,sources,helper}
-chown -R root:root /usr/lib/ment2k/winupdate /usr/share/polkit-1/actions/org.ment2k.winupdate.policy
-python3 -m compileall -q /usr/lib/ment2k/winupdate /usr/lib/ment2k/cpl2
+cp -a "$S/winupdate/rootfs/." /          # after everyday/ (replaces its paneless-windowsupdate), cpl2/ and pkginstall/
+chmod 755 /usr/local/bin/paneless-windowsupdate /usr/lib/paneless/winupdate/{app.py,aptinfo,sources,helper}
+chown -R root:root /usr/lib/paneless/winupdate /usr/share/polkit-1/actions/org.paneless.winupdate.policy
+python3 -m compileall -q /usr/lib/paneless/winupdate /usr/lib/paneless/cpl2
 fc-cache -f >/dev/null 2>&1 || true
 gtk-update-icon-cache -qf /usr/share/icons/Win2K || true
 
 ''' + a)
 
-JOBS = [('01-cpl2-launcher.patch', 'cpl2/rootfs/usr/local/bin/ment2k-cpl2', launcher),
-        ('02-control-panel-entry.patch', 'cpl2/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json', folder),
+JOBS = [('01-cpl2-launcher.patch', 'cpl2/rootfs/usr/local/bin/paneless-cpl2', launcher),
+        ('02-control-panel-entry.patch', 'cpl2/rootfs/usr/share/paneless/Control Panel/.paneless-folder.json', folder),
         ('03-build-stage.patch', 'build.sh', build), ('04-chroot-setup.patch', 'chroot-setup.sh', setup)]
 os.makedirs(W + '/patches', exist_ok=True)
 for name, f, fn in JOBS:

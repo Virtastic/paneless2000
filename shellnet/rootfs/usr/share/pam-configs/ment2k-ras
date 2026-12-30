@@ -1,6 +1,0 @@
-Name: Incoming Connections: a new password also counts for dialling in
-Default: no
-Priority: 0
-Password-Type: Additional
-Password:
-	optional	pam_exec.so quiet expose_authtok /usr/local/libexec/ment2k-rasd password

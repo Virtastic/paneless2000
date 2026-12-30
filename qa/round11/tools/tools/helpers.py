@@ -1,5 +1,5 @@
 import re, os, time
-OUT="/path/to/paneless2000/qa/round11/tools/ours"; FULL="/tmp/ment2k-scratch/r11-tools/full"
+OUT="/path/to/paneless2000/qa/round11/tools/ours"; FULL="/tmp/paneless-scratch/r11-tools/full"
 def wins():
     o=sh("wmctrl -lG"); r={}
     for l in o.splitlines():

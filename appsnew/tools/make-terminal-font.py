@@ -36,4 +36,4 @@ fb.setupNameTable({'familyName': N, 'styleName': 'Regular', 'uniqueFontIdentifie
 fb.setupOS2(sTypoAscender=7 * U, sTypoDescender=-U, sTypoLineGap=0, usWinAscent=7 * U, usWinDescent=U, xAvgCharWidth=6 * U)
 fb.setupPost(isFixedPitch=1)
 fb.font['OS/2'].panose.bProportion = 9
-fb.save(os.path.join(ROOT, 'usr/share/fonts/truetype/ment2k/MENT2K-Terminal6x8.ttf'))
+fb.save(os.path.join(ROOT, 'usr/share/fonts/truetype/paneless/PANELESS-Terminal6x8.ttf'))

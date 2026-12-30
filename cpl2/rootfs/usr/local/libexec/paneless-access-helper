@@ -1,0 +1,20 @@
+#!/usr/bin/python3 -I
+"""paneless-access-helper [logon] [newusers] : Accessibility Options > General, Administrative options (started by pkexec, which asks for the
+administrator's password every time). The settings come as JSON on standard input; only known names and values are written (accessdefaults.py)."""
+import json
+import os
+import sys
+
+sys.path.insert(0, '/usr/local/lib/paneless/access')
+import accessdefaults  # noqa: E402
+
+where = sys.argv[1:]
+if os.geteuid() or not where or len(where) > 2 or any(w not in accessdefaults.WHERE for w in where):
+    sys.exit(__doc__)
+os.umask(0o022)
+try:
+    d = accessdefaults.check(json.loads(sys.stdin.read(20000)))
+    for w in where:
+        accessdefaults.store(w, d)
+except (OSError, ValueError) as e:
+    sys.exit('paneless-access-helper: %s' % e)

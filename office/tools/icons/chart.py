@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """chart.py images_office2000.zip images_office2000_svg.zip: adds the pictures of Excel 2000's Chart toolbar and chart menus (drawn here, by us) to the
-two finished picture sets, and with a third word, a folder, the pictures that officedlg/ puts into those menus itself (rootfs/usr/share/ment2k/officedlg).
+two finished picture sets, and with a third word, a folder, the pictures that officedlg/ puts into those menus itself (rootfs/usr/share/paneless/officedlg).
 Run it after png2svgzip.py; a second run changes nothing."""
 import os, struct, sys, zipfile, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

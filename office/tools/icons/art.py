@@ -1,4 +1,4 @@
-# Hand-drawn 16x16 Office 2000-style toolbar pixel art (MENT2K office/).
+# Hand-drawn 16x16 Office 2000-style toolbar pixel art (PANELESS office/).
 # Win2K 16-colour palette, 1px outlines, light from top-left. '.' = transparent.
 PAL = {
     '.': None, 'K': (0, 0, 0), 'W': (255, 255, 255), 'D': (128, 128, 128), 'L': (192, 192, 192),

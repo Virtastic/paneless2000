@@ -1,6 +1,6 @@
 #!/bin/bash
 # working copies for keys/patches: wc.sh take FILE... | layer | diff NAME FILE...   (FILE = path relative to the project root)
-P="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; K=/tmp/ment2k-scratch/keys-t; W=$K/work
+P="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; K=/tmp/paneless-scratch/keys-t; W=$K/work
 case "$1" in
 take) shift; for f; do [ -e "$W/b/$f" ] && continue; mkdir -p "$W/a/$(dirname "$f")" "$W/b/$(dirname "$f")"; cp -a "$P/$f" "$W/a/$f"; cp -a "$P/$f" "$W/b/$f"; done;;
 layer) # patched files + keys/rootfs as one overlay dir for run.sh PATCHED=

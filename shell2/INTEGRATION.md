@@ -2,7 +2,7 @@
 
 Copy `shell2/rootfs/` over `/` in the chroot, then apply the four patches. No new packages are needed:
 python3-gi, GTK 3, xfconf-query, shared-mime-info and plocate are already in the image. The
-other workstreams are needed at run time: `ment2k-cpl` (apps/) and `/usr/lib/ment2k-explorer` (explorer/).
+other workstreams are needed at run time: `paneless-cpl` (apps/) and `/usr/lib/paneless-explorer` (explorer/).
 If explorer/ is missing, the Search window falls back to plain GTK chrome.
 
 ```sh
@@ -15,32 +15,32 @@ The patches were checked with `patch --dry-run` against the current tree. Rebuil
 ## Commands
 | Command | What | Opened from |
 |---|---|---|
-| `ment2k-search [FOLDER] [--named PAT] [--containing TEXT] [--now]` | "Search Results" window with the Search pane | Start > Search > For Files or Folders..., Win+F, Explorer Search button / F3 (explorer already calls `ment2k-search <path>`) |
-| `ment2k-taskbar-props [--tab general\|advanced]` | Taskbar and Start Menu Properties | Start > Settings > Taskbar & Start Menu... |
-| `ment2k-folderoptions [--tab general\|view\|filetypes\|offline] [--current-view MODE]` | Folder Options | Control Panel > Folder Options, Explorer Tools > Folder Options... |
-| `ment2k-openwith FILE...` / `ment2k-openwith --type MIME` | Win2K Open With (the `--type` form prints the chosen desktop id) | Explorer > Open With..., File Types > Change... |
-| `/usr/local/bin/xfdesktop-settings` (wrapper) | no args: `ment2k-cpl display`; any args go to `/usr/bin/xfdesktop-settings` | desktop right-click > Properties (xfdesktop's "Desktop Settings", which branding/ already renames "Display Properties") |
-| `/usr/lib/ment2k-shell2/session-setup` (XDG autostart) | adds the Thunar custom action "Properties" (pattern `My Computer.desktop`) to run `ment2k-cpl system` | My Computer desktop icon right-click > Properties |
+| `paneless-search [FOLDER] [--named PAT] [--containing TEXT] [--now]` | "Search Results" window with the Search pane | Start > Search > For Files or Folders..., Win+F, Explorer Search button / F3 (explorer already calls `paneless-search <path>`) |
+| `paneless-taskbar-props [--tab general\|advanced]` | Taskbar and Start Menu Properties | Start > Settings > Taskbar & Start Menu... |
+| `paneless-folderoptions [--tab general\|view\|filetypes\|offline] [--current-view MODE]` | Folder Options | Control Panel > Folder Options, Explorer Tools > Folder Options... |
+| `paneless-openwith FILE...` / `paneless-openwith --type MIME` | Win2K Open With (the `--type` form prints the chosen desktop id) | Explorer > Open With..., File Types > Change... |
+| `/usr/local/bin/xfdesktop-settings` (wrapper) | no args: `paneless-cpl display`; any args go to `/usr/bin/xfdesktop-settings` | desktop right-click > Properties (xfdesktop's "Desktop Settings", which branding/ already renames "Display Properties") |
+| `/usr/lib/paneless-shell2/session-setup` (XDG autostart) | adds the Thunar custom action "Properties" (pattern `My Computer.desktop`) to run `paneless-cpl system` | My Computer desktop icon right-click > Properties |
 
-The code is in `/usr/lib/ment2k-shell2/` (w2kui, search, searchengine, taskbar, folderoptions, openwith). Bitmaps
-are in `/usr/share/ment2k/shell2/`: authentic shell32.dll icons at 32 and 16 px, plus @2 copies made with nearest-neighbour
+The code is in `/usr/lib/paneless-shell2/` (w2kui, search, searchengine, taskbar, folderoptions, openwith). Bitmaps
+are in `/usr/share/paneless/shell2/`: authentic shell32.dll icons at 32 and 16 px, plus @2 copies made with nearest-neighbour
 scaling (built by `tools/make_resources.sh`).
 
 ## Patches (`shell2/patches/`)
 - `startmenu.diff`
-  - PREFER `search` → `ment2k-search` and `taskbar` → `ment2k-taskbar-props`.
+  - PREFER `search` → `paneless-search` and `taskbar` → `paneless-taskbar-props`.
   - The `rebuild` action now re-reads startmenu.conf.
-  - New keys: `small_icons` (CSS class `ment2k-small`, no banner, 16 px rows), `show_favorites` (Favorites
+  - New keys: `small_icons` (CSS class `paneless-small`, no banner, 16 px rows), `show_favorites` (Favorites
     folder built from GTK bookmarks), `expand_control_panel` / `expand_my_documents` (cascading folder
     menus), `expand_printers` / `expand_network` (a submenu that holds only the open item), and `personalized_menus` /
     `scroll_programs` (stored only).
-  - Documents the keys in /etc/ment2k/startmenu.conf.
-- `everyday.diff`: `<Super>f` → `ment2k-search` (it was catfish).
-- `apps.diff`: Control Panel `folders.desktop`, `.ment2k-folder.json` and `gen_control_panel.py` now use exec `ment2k-folderoptions` (it was thunar-settings).
-- `explorer.diff`: `_folder_options()` and `open_with_file()` hand off to `ment2k-folderoptions` / `ment2k-openwith` when installed.
+  - Documents the keys in /etc/paneless/startmenu.conf.
+- `everyday.diff`: `<Super>f` → `paneless-search` (it was catfish).
+- `apps.diff`: Control Panel `folders.desktop`, `.paneless-folder.json` and `gen_control_panel.py` now use exec `paneless-folderoptions` (it was thunar-settings).
+- `explorer.diff`: `_folder_options()` and `open_with_file()` hand off to `paneless-folderoptions` / `paneless-openwith` when installed.
 
 ## Settings written
-**~/.config/ment2k/folder-options.ini** (system defaults can go in /etc/ment2k/folder-options.ini). Keys for explorer/:
+**~/.config/paneless/folder-options.ini** (system defaults can go in /etc/paneless/folder-options.ini). Keys for explorer/:
 ```
 [general] active_desktop=false web_view=true browse_new_window=false single_click=false underline_always=true
 [view]    show_compressed_color=false full_path_address=false full_path_title=false show_hidden=false
@@ -51,35 +51,35 @@ scaling (built by `tools/make_resources.sh`).
   - thunar: `/misc-single-click`, `/last-show-hidden`, `/misc-window-title-style`, `/misc-directory-specific-settings`
   - xfce4-desktop: `/desktop-icons/single-click`, `show-hidden-files`, `show-tooltips`
 - "Show My Documents on the Desktop" works through `~/Desktop/.hidden`.
-- "Reset All Folders" deletes `~/.config/ment2k-explorer/views.json`.
-- After a change, the dialog calls D-Bus `org.gtk.Actions.Activate('reload-options')` on `org.ment2k.Explorer`.
+- "Reset All Folders" deletes `~/.config/paneless-explorer/views.json`.
+- After a change, the dialog calls D-Bus `org.gtk.Actions.Activate('reload-options')` on `org.paneless.Explorer`.
   **explorer/ still needs to add that action and read the ini** (hide_extensions, show_hidden,
   full_path_*, browse_new_window and web_view are the useful keys). The dialog's "Like Current Folder" button is only enabled
   when explorer passes `--current-view MODE`.
-- File Types: new extensions go to `~/.local/share/mime/packages/ment2k-filetypes.xml` (then `update-mime-database`).
+- File Types: new extensions go to `~/.local/share/mime/packages/paneless-filetypes.xml` (then `update-mime-database`).
   Defaults are set with GIO (mimeapps.list).
 
-**~/.config/ment2k/startmenu.conf `[menu]`** (only our keys are changed): `small_icons personalized_menus show_admin_tools
+**~/.config/paneless/startmenu.conf `[menu]`** (only our keys are changed): `small_icons personalized_menus show_admin_tools
 show_favorites show_logoff expand_control_panel expand_my_documents expand_network expand_printers scroll_programs`.
-After saving, the dialog activates `rebuild` on `org.ment2k.StartMenu`.
+After saving, the dialog activates `rebuild` on `org.paneless.StartMenu`.
 
 **xfce4-panel** (`/panels/panel-1`):
 - Auto hide → `autohide-behavior` 2/0.
 - Always on top off → `disable-struts=true` (maximized windows may cover the taskbar).
-- Show clock → removes or re-inserts the clock plugin id in `plugin-ids`. The id and position are kept in `~/.config/ment2k/taskbar.ini`.
+- Show clock → removes or re-inserts the clock plugin id in `plugin-ids`. The id and position are kept in `~/.config/paneless/taskbar.ini`.
 
 Advanced tab buttons:
-- Add... writes `~/.local/share/applications/ment2k-shortcut-*.desktop`.
+- Add... writes `~/.local/share/applications/paneless-shortcut-*.desktop`.
 - Remove... deletes our own shortcuts, or hides system entries with a per-user NoDisplay copy.
 - Advanced... opens `~/.local/share/applications` in Explorer.
-- Clear purges GTK recent files and `~/.config/ment2k/run-mru`.
+- Clear purges GTK recent files and `~/.config/paneless/run-mru`.
 
 ## Search engine (light on the CPU)
 - The worker thread runs at nice +10 with the idle I/O class (per-thread ioprio_set).
 - It walks with `os.scandir` and does not follow symlinks. Pseudo file systems (/proc, /sys, tmpfs, squashfs, gvfs fuse) are skipped.
 - Win2K name rules: `;` or `,` separates several names, and a name without wildcards matches anywhere in the filename.
 - Whole-disk name searches ask plocate first, verify each hit with lstat, then walk the home folder live so today's files are found too.
-- "Containing text" reads at most 64 MiB per file (`MENT2K_SEARCH_CONTENT_CAP`) and matches UTF-8 and UTF-16LE, ignoring case unless Case sensitive is ticked.
+- "Containing text" reads at most 64 MiB per file (`PANELESS_SEARCH_CONTENT_CAP`) and matches UTF-8 and UTF-16LE, ignoring case unless Case sensitive is ticked.
 - Results reach the UI in batches every 150 ms. Stop Search / Esc cancels within about one file.
 - Search Options: Date (modified/created/accessed; last N months/days/between), Type, Size, Advanced
   (subfolders, case sensitive). It honours Folder Options `show_hidden`.
@@ -88,7 +88,7 @@ Advanced tab buttons:
 explorer/ has no embeddable pane API, so the Search Assistant runs as its own window. It reuses explorer's
 `chrome.py`, `w2kdraw.py` and `shellns.py` (rebar, toolbar buttons, Address bar, status bar, Win2K path/type/size formats), so it looks identical.
 
-## QA (Xvfb + marco + MENT2K theme from the build tree; `tools/xrun.sh`)
+## QA (Xvfb + marco + PANELESS theme from the build tree; `tools/xrun.sh`)
 | Compare | Ref |
 |---|---|
 | screenshots/compare-search-empty.png | guidebookgallery Search Results |

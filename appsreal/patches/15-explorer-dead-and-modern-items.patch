@@ -1,5 +1,5 @@
---- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/explorer.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/explorer.py
 @@ -441,7 +441,7 @@
              k += 1
          if k:
@@ -77,11 +77,11 @@
 -        if r == Gtk.ResponseType.OK and dest and (dest.startswith('file:') or dest.startswith('trash:')):
 -            self.ops.transfer(self, [it.gfile.get_uri() for it in sel], dest, action)
 +        import sys
-+        lib = '/usr/local/lib/ment2k/filedlg'            # filedlg/: the Browse for Folder box all programs use
++        lib = '/usr/local/lib/paneless/filedlg'            # filedlg/: the Browse for Folder box all programs use
 +        if lib not in sys.path:
 +            sys.path.append(lib)
-+        from ment2k_filedlg.browse import BrowseDialog
-+        from ment2k_filedlg.request import Request
++        from paneless_filedlg.browse import BrowseDialog
++        from paneless_filedlg.request import Request
 +        req = Request()
 +        req.mode, req.title = 'folder', text
 +        dlg = BrowseDialog(req)
@@ -101,8 +101,8 @@
              self._sep(m)
              self._mi(m, 'Create _Shortcut', lambda: self.ops.transfer(self, [item.gfile.get_uri()],
                                                                      Gio.File.new_for_path(ns.DESKDIR).get_uri(), 'link')
---- a/explorer/rootfs/usr/lib/ment2k-explorer/props.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/props.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/props.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/props.py
 @@ -118,12 +118,14 @@
              self._row_list(page, rows)
              app = Gio.AppInfo.get_default_for_type(ct, False) if ct else None
@@ -144,12 +144,12 @@
 +                if self.opens_i is not None:
 +                    self.opens_i.set_from_gicon(app.get_icon() or Gio.ThemedIcon.new('application-x-executable'),
 +                                                Gtk.IconSize.MENU)
-+        Gio.Subprocess.new(['ment2k-openwith', '--type', ct], Gio.SubprocessFlags.STDOUT_SILENCE).wait_async(None, done)
++        Gio.Subprocess.new(['paneless-openwith', '--type', ct], Gio.SubprocessFlags.STDOUT_SILENCE).wait_async(None, done)
  
      def _apply(self):
          it = self.items[0]
---- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/views.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/views.py
 @@ -782,7 +782,8 @@
              it = self.items[self.focus] if self.focus in self.sel else None
              self.emit('context-menu', None, it)

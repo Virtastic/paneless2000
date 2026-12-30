@@ -1,9 +1,9 @@
 #!/usr/bin/python3
 """Runs in the harness: Solitaire, FreeCell and Minesweeper by their rules, scores, undo, statistics and high scores."""
 import os, random, shutil, sys, time
-sys.path.insert(0, '/usr/lib/ment2k-accessories')
+sys.path.insert(0, '/usr/lib/paneless-accessories')
 for a in ('sol', 'freecell', 'winmine'):
-    shutil.rmtree(os.path.expanduser('~/.config/ment2k/' + a), ignore_errors=True)
+    shutil.rmtree(os.path.expanduser('~/.config/paneless/' + a), ignore_errors=True)
 from w2k import sol, freecell, winmine, common
 from w2k.common import Gtk, GLib
 ok = bad = 0
@@ -94,6 +94,6 @@ for i in range(4, 8):
         if not m.mine[i][j] and not m.over: m.reveal(i, j)
 spin(.1); t('mines: won, all flagged', (m.won, m.flags), (True, 10)); t('mines: best time kept with any name', dict(common.load_ini('winmine')['winmine']).get('name1'), '50% é')
 m.set_level(2); t('mines: expert 16x30/99', (m.rows, m.cols, m.nmines), (16, 30, 99)); m.save(); t('mines: level kept', winmine.Minesweeper().level, 2)
-open(os.path.expanduser('~/.config/ment2k/winmine/winmine.ini'), 'w').write('garbage\n\x00[') if os.path.isdir(os.path.expanduser('~/.config/ment2k/winmine')) else None
+open(os.path.expanduser('~/.config/paneless/winmine/winmine.ini'), 'w').write('garbage\n\x00[') if os.path.isdir(os.path.expanduser('~/.config/paneless/winmine')) else None
 t('mines: damaged settings file does not stop it', bool(winmine.Minesweeper()))
 print(ok, 'passed', bad, 'failed')

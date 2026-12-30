@@ -1,5 +1,5 @@
---- a/systools/rootfs/usr/lib/ment2k-systools/defrag.py
-+++ b/systools/rootfs/usr/lib/ment2k-systools/defrag.py
+--- a/systools/rootfs/usr/lib/paneless-systools/defrag.py
++++ b/systools/rootfs/usr/lib/paneless-systools/defrag.py
 @@ -87,21 +87,6 @@
              if m:
                  self.frag_files.append((int(m.group(2)), int(m.group(4)) * 1024, m.group(1)))
@@ -83,8 +83,8 @@
          return lines
  
      def view_report(self):
---- a/systools/rootfs/usr/lib/ment2k-systools/st_common.py
-+++ b/systools/rootfs/usr/lib/ment2k-systools/st_common.py
+--- a/systools/rootfs/usr/lib/paneless-systools/st_common.py
++++ b/systools/rootfs/usr/lib/paneless-systools/st_common.py
 @@ -154,7 +154,7 @@
          # Disk Defragmenter and Backup find no drive at all and exit without a window
          if (fs not in REAL_FS or not dev.startswith('/dev/')) and mnt != '/':

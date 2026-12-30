@@ -1,5 +1,5 @@
---- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 08:50:02.294954981 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 08:50:40.581091936 -0500
+--- a/explorer/rootfs/usr/lib/paneless-explorer/fileops.py	2026-12-22 08:50:02.294954981 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/fileops.py	2026-12-22 08:50:40.581091936 -0500
 @@ -237,13 +237,43 @@
          threading.Thread(target=fn, daemon=True).start()
  

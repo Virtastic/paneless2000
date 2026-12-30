@@ -11,6 +11,6 @@
 +    --add /usr/lib/libreoffice/share/config/soffice.cfg/modules/swriter/$f >/dev/null
 +done
 +cp -a "$S/office-word/rootfs/." /        # Writer menus, toolbars, status bar, defaults, Normal.ott
- chmod 755 /usr/local/bin/ment2k-powerpoint-startup
- chmod 755 /usr/local/bin/ment2k-office /usr/local/lib/ment2k/office-splash
+ chmod 755 /usr/local/bin/paneless-powerpoint-startup
+ chmod 755 /usr/local/bin/paneless-office /usr/local/lib/paneless/office-splash
  sed -i '/^application\/rtf=/d' /etc/xdg/mimeapps.list      # .rtf opens in Word, as with Office installed

@@ -2,7 +2,7 @@
 # overlay-work.sh OUT.tgz [TAG]: like overlay.sh, but from the files as they lie here now, before a commit: everything that differs from the last commit of the repository's clone. With TAG (release-21) everything since that release.
 # Parts are laid over each other in the order of chroot-setup.sh. Packages, marco and panel debs and what the build makes itself are not in it.
 set -euo pipefail
-OUT=$(realpath -m "$1"); BASE=${2:-HEAD}; cd "$(dirname "$0")/../.."; R=/var/tmp/ment2k-repo
+OUT=$(realpath -m "$1"); BASE=${2:-HEAD}; cd "$(dirname "$0")/../.."; R=/var/tmp/paneless-repo
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir "$T/f"
 cp "$R/.git/index" "$T/index"; export GIT_INDEX_FILE=$T/index
 g() { git --git-dir="$R/.git" --work-tree="$PWD" -c core.quotepath=off -c core.excludesFile="$PWD/repo/gitignore" "$@"; }

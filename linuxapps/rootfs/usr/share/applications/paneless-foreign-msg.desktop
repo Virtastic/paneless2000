@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Outlook Express
+Comment=Shows a message that was saved by Outlook.
+Exec=paneless-foreign %F
+TryExec=paneless-foreign
+Icon=msimn
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+MimeType=application/vnd.ms-outlook;

@@ -2,8 +2,8 @@
 """The page's fonts as pixel outlines, one per face and size: exact at 1x, every pixel doubled at 2x, never smoothed.
 Letters and widths come from the Windows 2000 CD's own fonts through FreeType's black-and-white hinting. That is what GDI
 drew: tools/pixelcheck.py finds 0 different pixels against a real capture (Arial Bold 19, Verdana 9, Verdana Bold 11).
-  MENT2K Update Heading   Arial, 19 px: page headings
-  MENT2K Update Text       Verdana regular and bold, 10 px: menu, navigation row and footer
+  PANELESS Update Heading   Arial, 19 px: page headings
+  PANELESS Update Text       Verdana regular and bold, 10 px: menu, navigation row and footer
 usage: make-page-font.py FONTDIR OUTDIR      (FONTDIR holds arial.ttf, verdana.ttf, verdanab.ttf)
        make-page-font.py --check REAL.TTF PIXELFONT.TTF SIZE"""
 import sys
@@ -67,4 +67,4 @@ if __name__ == '__main__':
     if sys.argv[1] == '--check': check(sys.argv[2], sys.argv[3], int(sys.argv[4]))
     else:
         for src, n, family, style in (('arial', 19, 'Heading', 'Regular'), ('verdana', 10, 'Text', 'Regular'), ('verdanab', 10, 'Text', 'Bold')):
-            build('%s/%s.ttf' % (sys.argv[1], src), n, 'MENT2K Update ' + family, style, '%s/MENT2K-Update%s-%s.ttf' % (sys.argv[2], family, style))
+            build('%s/%s.ttf' % (sys.argv[1], src), n, 'PANELESS Update ' + family, style, '%s/PANELESS-Update%s-%s.ttf' % (sys.argv[2], family, style))

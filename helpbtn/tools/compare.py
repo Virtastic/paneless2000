@@ -9,7 +9,7 @@ ims = [Image.open(p).convert('RGB') for p in (bef, aft, ref)]
 if len(sys.argv) > 6:
     ims[2] = ims[2].crop(tuple(int(v) for v in sys.argv[6].split(',')))
 f = ImageFont.truetype('DejaVuSans.ttf', 13)
-labels = ['before', 'MENT2K (ours, helpbtn)', 'Windows 2000 (real): ' + cap]
+labels = ['before', 'PANELESS (ours, helpbtn)', 'Windows 2000 (real): ' + cap]
 pad, top = 12, 26
 zooms = [im.crop((max(0, im.width - 60), 0, im.width, 24)).resize((240, 96), Image.NEAREST) for im in ims]
 W = sum(i.width for i in ims) + pad * 4

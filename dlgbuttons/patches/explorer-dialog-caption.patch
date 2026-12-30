@@ -1,6 +1,6 @@
-diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/props.py b/explorer/rootfs/usr/lib/ment2k-explorer/props.py
---- a/explorer/rootfs/usr/lib/ment2k-explorer/props.py	2026-12-22 01:14:36.972762325 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/props.py	2026-12-22 03:05:00.450382930 -0500
+diff -ruN a/explorer/rootfs/usr/lib/paneless-explorer/props.py b/explorer/rootfs/usr/lib/paneless-explorer/props.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/props.py	2026-12-22 01:14:36.972762325 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/props.py	2026-12-22 03:05:00.450382930 -0500
 @@ -43,6 +43,8 @@
          super().__init__(title=title, transient_for=parent)
          self.set_resizable(False)

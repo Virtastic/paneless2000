@@ -1,5 +1,5 @@
 import json, socket, sys, time
-s = socket.socket(socket.AF_UNIX); s.connect("/var/tmp/ment2k-pkginstall/qmp.sock")
+s = socket.socket(socket.AF_UNIX); s.connect("/var/tmp/paneless-pkginstall/qmp.sock")
 f = s.makefile("rw")
 def rd():
     while True:

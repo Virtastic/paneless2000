@@ -3,14 +3,14 @@
 against copies of the current tree. TREE is a changed copy of ORIG; files the tree changed meanwhile are reported."""
 import difflib, os, shutil, subprocess, sys, tempfile
 A = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); P = os.path.dirname(A); O, T = sys.argv[1:3]
-ACC = 'accessories/rootfs/usr/lib/ment2k-accessories/w2k/'
-TOPICS = [('00-dialog-group-boxes-take-no-clicks', ['cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py']),
+ACC = 'accessories/rootfs/usr/lib/paneless-accessories/w2k/'
+TOPICS = [('00-dialog-group-boxes-take-no-clicks', ['cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py']),
           ('00-message-default-button-and-settings-files', [ACC + 'common.py']),
-          ('01-fontdlg-without-effects', ['accessories2/rootfs/usr/lib/ment2k-accessories/w2k/fontdlg.py']),
-          ('02-notepad', ['apps/rootfs/usr/local/bin/ment2k-notepad']),
-          ('03-wordpad-rtf', ['apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/rtf.py']),
-          ('04-wordpad', ['apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/wordpad.py', 'apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/dlu.py']),
-          ('05-paint', [ACC + 'mspaint.py']), ('06-magnifier', ['systools/rootfs/usr/lib/ment2k-systools/magnify.py'])]
+          ('01-fontdlg-without-effects', ['accessories2/rootfs/usr/lib/paneless-accessories/w2k/fontdlg.py']),
+          ('02-notepad', ['apps/rootfs/usr/local/bin/paneless-notepad']),
+          ('03-wordpad-rtf', ['apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/rtf.py']),
+          ('04-wordpad', ['apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/wordpad.py', 'apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/dlu.py']),
+          ('05-paint', [ACC + 'mspaint.py']), ('06-magnifier', ['systools/rootfs/usr/lib/paneless-systools/magnify.py'])]
 extra = os.path.join(A, 'tools', 'topics.txt')
 if os.path.exists(extra):
     TOPICS += [(l.split()[0], l.split()[1:]) for l in open(extra) if l.strip()]

@@ -4,15 +4,15 @@ Right-clicking a desktop icon or the empty desktop showed xfdesktop's Linux menu
 Create Archive...). This folder replaces it with the Win2K menus, inside xfdesktop only.
 
 ## How
-`libment2k-deskmenu.so` is a GTK3 module added to `GTK3_MODULES` by `/etc/X11/Xsession.d/66ment2k-deskmenu`.
-- It returns at once unless the program is `xfdesktop`. `MENT2K_REAL_DESKMENU=1` turns it off.
+`libpaneless-deskmenu.so` is a GTK3 module added to `GTK3_MODULES` by `/etc/X11/Xsession.d/66paneless-deskmenu`.
+- It returns at once unless the program is `xfdesktop`. `PANELESS_REAL_DESKMENU=1` turns it off.
 - An emission hook on `GtkWidget::show` catches the menu xfdesktop is about to pop up (it carries `--xfdesktop-icon-list`).
   The hook empties the menu and refills it with the Win2K items.
 - It uses xfdesktop's exported functions (via dlsym) for icon positions, the clipboard and reload.
-- It identifies the special icons by their launcher's `Exec=` (`ment2k-explorer mycomputer|mydocs|network|recycle`, IE's
+- It identifies the special icons by their launcher's `Exec=` (`paneless-explorer mycomputer|mydocs|network|recycle`, IE's
   `exo-open --launch WebBrowser`), so renaming them keeps the right menu.
 - Bold default item, Win2K separators, and a Win2K 7x7 tick for check items (PNG, 1x and 2x).
-- Debug output: `MENT2K_DESKMENU_DEBUG=1`.
+- Debug output: `PANELESS_DESKMENU_DEBUG=1`.
 
 | Icon | Menu |
 |---|---|
@@ -26,7 +26,7 @@ Create Archive...). This folder replaces it with the Win2K menus, inside xfdeskt
 | Desktop | Active Desktop > / Arrange Icons >, Line Up Icons, Refresh / Paste, Paste Shortcut / New > / Properties |
 
 Actions:
-- Open, Explore and Find Computer go to ment2k-explorer. Search... runs ment2k-search. Manage runs compmgmt.
+- Open, Explore and Find Computer go to paneless-explorer. Search... runs paneless-search. Manage runs compmgmt.
 - Properties:
   - Desktop: Display Properties.
   - My Computer: System Properties.
@@ -36,17 +36,17 @@ Actions:
   - Recycle Bin: new Recycle Bin Properties dialog.
 - Delete and Empty Recycle Bin go through Explorer's Win2K confirmations. Cut, Copy and Paste use xfdesktop's clipboard. Paste Shortcut and Create Shortcut make "Shortcut to X" or links.
 - Rename is an inline Win2K edit box under the icon. Win2K's invalid-character message appears when it is needed. Launcher `Name=` is rewritten and the launcher re-trusted.
-- Arrange Icons by Name, Type, Size or Date puts the special icons first, then folders, then the rest by the chosen key. Auto Arrange re-arranges after changes. Both settings are kept in `~/.config/ment2k/deskmenu.ini`.
+- Arrange Icons by Name, Type, Size or Date puts the special icons first, then folders, then the rest by the chosen key. Auto Arrange re-arranges after changes. Both settings are kept in `~/.config/paneless/deskmenu.ini`.
 - New > offers Folder, Shortcut (Create Shortcut wizard), Briefcase, Bitmap Image, WordPad Document, Text Document and Wave Sound. The new item lands where you clicked and opens in rename mode.
 - Active Desktop:
   - Customize My Desktop and New Desktop Item open Display Properties > Web.
   - Show Web Content shows "Active Desktop is not available on this computer."
   - Show Desktop Icons toggles xfdesktop icons.
-- `deskmenu-helper` (Python/GTK3) provides Map Network Drive (GVfs mount, remembered in `~/.config/ment2k/mapped-drives.json`), Disconnect Network Drives, the Create Shortcut wizard and Recycle Bin Properties. These dialogs have a Close button only, like `dlgbuttons/`.
+- `deskmenu-helper` (Python/GTK3) provides Map Network Drive (GVfs mount, remembered in `~/.config/paneless/mapped-drives.json`), Disconnect Network Drives, the Create Shortcut wizard and Recycle Bin Properties. These dialogs have a Close button only, like `dlgbuttons/`.
 
 ## Files
-- `rootfs/etc/X11/Xsession.d/66ment2k-deskmenu`
-- `rootfs/usr/local/lib/ment2k/deskmenu/`: `ment2k-deskmenu-module.c`, prebuilt `libment2k-deskmenu.so`, `deskmenu-helper`, `menucheck*.png`
+- `rootfs/etc/X11/Xsession.d/66paneless-deskmenu`
+- `rootfs/usr/local/lib/paneless/deskmenu/`: `paneless-deskmenu-module.c`, prebuilt `libpaneless-deskmenu.so`, `deskmenu-helper`, `menucheck*.png`
 - `patches/`: `01-chroot-setup-deskmenu.patch`, `02-build-stage-deskmenu.patch` (both `patch -p1 --dry-run` clean, not applied)
 - `refs/` (see `refs/SOURCES.md`), `screenshots/compare-*.png`, `tools/` (Xvfb harness, not for the image)
 
@@ -72,7 +72,7 @@ Passed:
 
 ## Round 2 (after merge): fixes and full action test
 No new patches: every change is inside `deskmenu/rootfs/`, which the merged `chroot-setup.sh` already copies (and rebuilds
-the .so from). The prebuilt `libment2k-deskmenu.so` was rebuilt from the new source.
+the .so from). The prebuilt `libpaneless-deskmenu.so` was rebuilt from the new source.
 
 Fixes:
 - **Auto Arrange did nothing.** It hooked the model at realize, before xfdesktop sets it, and lost the icon view.
@@ -123,12 +123,12 @@ Results (1x unless noted; evidence in `screenshots/actions/`, `screenshots/compa
 
 ## Round 3: hidden extensions, icons of empty files, Win2K in-place rename (patch 03)
 
-Delivered as `patches/03-deskmenu-names.patch` (text) plus `patches/03-libment2k-deskmenu.so` (the rebuilt prebuilt
+Delivered as `patches/03-deskmenu-names.patch` (text) plus `patches/03-libpaneless-deskmenu.so` (the rebuilt prebuilt
 module; a text patch cannot carry it). Apply from the project root:
 
     patch -p1 < deskmenu/patches/03-deskmenu-names.patch
-    install -m755 deskmenu/patches/03-libment2k-deskmenu.so deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/libment2k-deskmenu.so
-    sha256sum deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/libment2k-deskmenu.so   # must match patches/03-libment2k-deskmenu.so.sha256
+    install -m755 deskmenu/patches/03-libpaneless-deskmenu.so deskmenu/rootfs/usr/local/lib/paneless/deskmenu/libpaneless-deskmenu.so
+    sha256sum deskmenu/rootfs/usr/local/lib/paneless/deskmenu/libpaneless-deskmenu.so   # must match patches/03-libpaneless-deskmenu.so.sha256
 
 No change to chroot-setup.sh or build.sh: both already copy deskmenu/rootfs (and rebuild the .so when gtk+-3.0 headers
 are there). Screenshots: `patches/03-screenshots/compare-names-*.png`.
@@ -139,9 +139,9 @@ What changed (all inside xfdesktop; file names on disk and what GIO reports stay
   "readme.txt" shows "readme", "archive.tar.gz" shows "archive.tar", "report.txt.exe" shows "report.txt" with the
   program icon kept, "file." and "noext" are left alone. Done by wrapping XfdesktopRegularFileIcon's peek_label
   (class size checked against the xfdesktop 4.20 layout first; on a mismatch it logs and leaves names alone).
-- **Folder Options is followed live**: the same files and key Explorer reads (/etc/ment2k/folder-options.ini, then
-  ~/.config/ment2k/folder-options.ini, any section, `hide_extensions`, default true). Both are watched; a change
-  relabels every icon within about 200 ms (up to about 4 s if ~/.config/ment2k did not exist yet: GLib polls for it).
+- **Folder Options is followed live**: the same files and key Explorer reads (/etc/paneless/folder-options.ini, then
+  ~/.config/paneless/folder-options.ini, any section, `hide_extensions`, default true). Both are watched; a change
+  relabels every icon within about 200 ms (up to about 4 s if ~/.config/paneless did not exist yet: GLib polls for it).
 - **Empty files get the icon of their extension**: for a zero-size regular file typed application/x-zerosize, the
   type is guessed from the name and its icon used (Notepad icon for "New Text Document.txt", Paint for .bmp, sound
   for .wav). Emblems (read-only, link) are still added by xfdesktop. Arrange by Type uses the same by-name type.
@@ -166,7 +166,7 @@ GDK_SCALE=2 at 2048x1536):
 | Same labels as Explorer for the same folder (`compare-names-desktop-vs-explorer.png`) | PASS |
 | report.txt.exe: label "report.txt", program icon | PASS |
 | Empty .txt / .bmp / .wav / .jpeg icons (`compare-names-before-after.png`) | PASS (were blank) |
-| Toggle hide_extensions off/on in ~/.config/ment2k/folder-options.ini (atomic replace, like shell2) | PASS, live (off and on at 1x, off at 2x) |
+| Toggle hide_extensions off/on in ~/.config/paneless/folder-options.ini (atomic replace, like shell2) | PASS, live (off and on at 1x, off at 2x) |
 | New > Text Document: box shows "New Text Document", file is "New Text Document.txt" | PASS |
 | Rename typing "notes" / "memo.txt" / "a.b" / "Memo.TXT" | PASS: notes.txt / memo.txt / a.b.txt / Memo.TXT |
 | Rename report.txt.exe to "summary" (F2) | PASS: summary.exe |
@@ -194,4 +194,4 @@ generic icon for empty files (its model could use the same by-name rule).
 - Lock Desktop Items and Synchronize are greyed (no equivalent). Undo is never shown. Briefcase is a plain folder.
 - Labels I could not confirm from the CD: IE "Open Home Page"; My Network Places "Find Computer..." (from HIVECLS, might
   be "Search for Computers..." in SP4).
-- English only: menus are hard-coded Win2K English labels, matching the rest of MENT2K.
+- English only: menus are hard-coded Win2K English labels, matching the rest of PANELESS.

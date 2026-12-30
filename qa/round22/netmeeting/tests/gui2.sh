@@ -1,9 +1,9 @@
 #!/bin/bash
 # gui2.sh (root, test machine): SpeedDials, callto:, running in the background, sizes of the picture, what is kept after a restart
-C=/home/test/.config/ment2k/netmeeting; bash one.sh; sleep 6; w() { bash c.sh A "$1"; }
+C=/home/test/.config/paneless/netmeeting; bash one.sh; sleep 6; w() { bash c.sh A "$1"; }
 titles='[(x.get_title(), x.page.w[1402].get_child().get_text() if hasattr(x,"page") and 1402 in x.page.w else "") for x in G.Window.list_toplevels() if x.get_visible() and x.get_title()]'
 echo "== SpeedDial"; bash x.sh "python3 -c \"
-import sys; sys.path.insert(0,'/usr/lib/ment2k-accessories')
+import sys; sys.path.insert(0,'/usr/lib/paneless-accessories')
 from w2k.nm import store
 print(store.add_speed_dial('../../Eve \\\\u202e', '10.9.0.9')); print(store.speed_dials())\""; f=$(ls $C/SpeedDial/*.cnf | head -1); cat "$f"
 bash x.sh "setsid xdg-open '$f' >/dev/null 2>&1 &"; sleep 4; w "$titles"; w "a.phone.dialing"; w "[x.response(-6) for x in G.Window.list_toplevels() if x.get_title() == 'Place A Call']"

@@ -18,7 +18,7 @@ Each one applies alone, but these belong together:
 | 00-dialog-group-boxes-take-no-clicks | cpl2 `w2kdlg.py` (all dialogs made from templates) |
 | 00-message-default-button-and-settings-files | accessories `common.py` (also the 19 px menu bar; `about_dialog()` is not touched) |
 | 01-fontdlg-without-effects | accessories2 `fontdlg.py` |
-| 02-notepad | apps `ment2k-notepad` |
+| 02-notepad | apps `paneless-notepad` |
 | 03-wordpad-rtf, 04-wordpad | apps2 WordPad |
 | 05-paint | accessories `mspaint.py` |
 | 06-magnifier | systools `magnify.py` |
@@ -39,9 +39,9 @@ chroot-setup.sh, after `shell3` and before `futureapps`, `perf`, `updatesafe`:
 ```
 cp -a "$S/appsreal/rootfs/." /      # after apps/, apps2/, accessories2/, cpl2/, everyday/, explorer/
 ```
-No new commands, no services, no root helper. Notepad now needs `/usr/lib/ment2k-accessories` and `cpl2`.
+No new commands, no services, no root helper. Notepad now needs `/usr/lib/paneless-accessories` and `cpl2`.
 
-The dialog templates in `rootfs/usr/share/ment2k/cpl2/dlg/` are layout texts made from the CD's programs, like those of cpl2 and accessories2
+The dialog templates in `rootfs/usr/share/paneless/cpl2/dlg/` are layout texts made from the CD's programs, like those of cpl2 and accessories2
 (personal image only). `tools/build_templates.py` made them.
 
 ## 3. Packages to decide on (Ubuntu archive; not added by me)
@@ -55,10 +55,10 @@ the accessories block.
 
 ## 4. Found in other areas, not changed
 - **High Contrast does nothing you can see** (Magnifier and Accessibility Options, tested in the VM). The setting is really switched, but every
-  program gets `GTK_THEME=MENT2K` from `/etc/X11/Xsession.d/90ment2k-gtk-theme` and ignores it. Without that variable only menus and scroll bars
+  program gets `GTK_THEME=PANELESS` from `/etc/X11/Xsession.d/90paneless-gtk-theme` and ignores it. Without that variable only menus and scroll bars
   turn dark, because our programs draw with fixed colours. It needs a Windows 2000 high contrast theme, a marco theme and a way to switch
   running programs. Until then both boxes should be greyed, or this stays a known fault: your decision. I left the box as it is.
-- Map Network Drive and Disconnect Network Drive: `sweep/rootfs/usr/lib/ment2k/cpl2/netdrive.py` does them. Explorer's Tools menu still has to
+- Map Network Drive and Disconnect Network Drive: `sweep/rootfs/usr/lib/paneless/cpl2/netdrive.py` does them. Explorer's Tools menu still has to
   call it (`_map_drive` in `explorer.py` starts Gigolo); patch 15 does not touch those lines.
 - `cmd/`: `netstat`, `net`, `assoc`, `ftype` missing, `fc` prints nothing, `xcopy x name\` asks file or directory.
 - `theme-fixes/`: the message box module turns the button order round. Programs that add Yes, No, Cancel in Windows' order come out as Cancel, No,

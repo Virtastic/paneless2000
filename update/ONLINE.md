@@ -16,7 +16,7 @@ Proposal: A now. If more is wanted, C for one or two machines of the owner, B on
 
 ## In the Windows Update window
 `winupdate/` has a list of kinds (critical updates, drivers...). A new source `rollup` would: read `latest.json` (`{"release": 7, "file": "...", "size": ..., "sha256": "..."}`), compare with
-`/usr/share/ment2k/release`, and list "Windows 2000 Update Rollup 6" under Critical Updates. Download to `/var/cache`, check SHA-256 and signature, then run the same helper as a double click: same password, same wizard.
+`/usr/share/paneless/release`, and list "Windows 2000 Update Rollup 6" under Critical Updates. Download to `/var/cache`, check SHA-256 and signature, then run the same helper as a double click: same password, same wizard.
 It asks only when the window is opened or once a day by the existing update notifier; it sends nothing but the request itself.
 
 ## How a file is proven genuine
@@ -25,7 +25,7 @@ whole file; compare it by hand if the file travelled over somebody else's comput
 
 Proposal for later (no key was made, on purpose):
 1. The owner makes a signing key on the PC that builds the images: `ssh-keygen -t ed25519 -f ~/.ssh/windows2000-update` (with a passphrase, or on a security key: `-t ed25519-sk`). Only he has it; it goes into no repository and no image.
-2. The **public** half goes into the image as `/usr/share/ment2k/update-signers`. It is not secret.
+2. The **public** half goes into the image as `/usr/share/paneless/update-signers`. It is not secret.
 3. After `make-update`: `ssh-keygen -Y sign -n windows2000-update -f KEY Windows2000-Update-7.deb` gives `Windows2000-Update-7.deb.sig`. The download carries both.
 4. The machine checks with `ssh-keygen -Y verify` (is in the image) before anything of the file is run, in the package helper, which already works on a copy only root can write.
 5. Opened by hand without a `.sig`: say so ("The publisher of this file could not be verified. Do you want to continue?"), do not forbid it. Over the Internet: refuse without a valid signature.

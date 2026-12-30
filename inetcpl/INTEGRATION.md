@@ -8,11 +8,11 @@ Tools > Internet Options in the IE5-styled Firefox opens the same sheet, titled 
 1. `for p in inetcpl/patches/*.patch; do patch -p1 < "$p"; done`
    | Patch | Changes |
    |---|---|
-   | 01-ment2k-cfg-internet-options | `logon-browser/.../ment2k.cfg`: one helper on line 2, the rest appended as section 4 |
+   | 01-paneless-cfg-internet-options | `logon-browser/.../paneless.cfg`: one helper on line 2, the rest appended as section 4 |
    | 02-control-panel-opens-internet-properties | Control Panel entry in `apps/` and `cpl2/`, and `apps/tools/gen_control_panel.py` |
    | 03-chroot-setup-inetcpl | copies `rootfs/`, makes Firefox the default for http, https and HTML (the image had no such default) |
    | 04-build-stage-inetcpl | stages `inetcpl/rootfs` |
-2. Patch 01 applies in any order with `iefonts/patches/04` and `discordwin/patches/01` (checked). Its section 4 is skipped when `MENT2K_APP` is set.
+2. Patch 01 applies in any order with `iefonts/patches/04` and `discordwin/patches/01` (checked). Its section 4 is skipped when `PANELESS_APP` is set.
 3. Needs `cpl2/` (sheet frame) and `helpbtn/` ("?" button). Both are already in the image.
 4. To change the browser side, edit `src/agent.js` and rebuild with `tools/mkcfg.py OUT BASE`, BASE being the file without section 4.
 
@@ -20,14 +20,14 @@ Tools > Internet Options in the IE5-styled Firefox opens the same sheet, titled 
 
 Firefox is the only program that writes its profile.
 
-- **Browser running:** the dialog talks to section 4 of `ment2k.cfg` over `$XDG_RUNTIME_DIR/ment2k-ie-<profile>.sock` (mode 0600). Changes apply at once.
-- **Browser closed:** changes wait in `~/.config/ment2k/internet-options.pending.json` and are applied at the next start.
+- **Browser running:** the dialog talks to section 4 of `paneless.cfg` over `$XDG_RUNTIME_DIR/paneless-ie-<profile>.sock` (mode 0600). Changes apply at once.
+- **Browser closed:** changes wait in `~/.config/paneless/internet-options.pending.json` and are applied at the next start.
   Clearing history, forms or passwords starts Firefox once without a window. The cache folder is deleted directly.
-- **Stored-only values:** `~/.config/ment2k/internet-options.json`.
+- **Stored-only values:** `~/.config/paneless/internet-options.json`.
 - **Allowed settings:** a fixed list with a check on each value. Certificates, TLS, safe browsing, sandbox, add-on signing and updates are not in it.
-- **Updates:** nothing in the Firefox package is modified. `ment2k.cfg` is our own file, but section 4 uses Firefox internals, so test it after a major update.
+- **Updates:** nothing in the Firefox package is modified. `paneless.cfg` is our own file, but section 4 uses Firefox internals, so test it after a major update.
 
-The code is inside `ment2k.cfg` because Firefox refuses to load a script from a `file://` address there.
+The code is inside `paneless.cfg` because Firefox refuses to load a script from a `file://` address there.
 
 ## What works
 
@@ -66,7 +66,7 @@ Favorites, friendly errors, friendly URLs, the three Java items, dithering, Prof
 **Security wording:** the level texts say that the level is saved, has no effect on Web sites, and that the browser's protection is the same in
 every zone. Custom Level shows what the browser really does. Content Advisor says that it is not available.
 
-**Firefox's own settings page:** right-click the sheet > More Settings..., or `ment2k-inetcpl --browser-settings`. Edit > Settings is hidden.
+**Firefox's own settings page:** right-click the sheet > More Settings..., or `paneless-inetcpl --browser-settings`. Edit > Settings is hidden.
 
 ## Prompts removed
 

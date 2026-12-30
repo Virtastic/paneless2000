@@ -5,14 +5,14 @@ usage: <python with Pillow> -I build_assets.py <res_dir> <rootfs>
 <res_dir> holds one folder per binary dumped by ../../everyday/tools/peres.py
 (main/, desk/, timedate/, powercfg/, access/, appwiz/, intl/, netplwiz/, fontext/,
 fontview/, plustab/, shell32/, sticpl/, mmsys/, ss*/ ...), see ../refs/SOURCES.md.
-Writes <rootfs>/usr/share/ment2k/cpl2/{img,ico,dlg}: PNGs at 1x and nearest-neighbour @2,
-dialog templates (DLU geometry) and string tables used by ment2k-cpl2 at run time.
+Writes <rootfs>/usr/share/paneless/cpl2/{img,ico,dlg}: PNGs at 1x and nearest-neighbour @2,
+dialog templates (DLU geometry) and string tables used by paneless-cpl2 at run time.
 """
 import os, shutil, subprocess, sys
 from PIL import Image
 
 res, root = sys.argv[1], sys.argv[2]
-OUT = os.path.join(root, 'usr/share/ment2k/cpl2')
+OUT = os.path.join(root, 'usr/share/paneless/cpl2')
 IMG, ICO, DLG = (os.path.join(OUT, d) for d in ('img', 'ico', 'dlg'))
 for d in (IMG, ICO, DLG):
     os.makedirs(d, exist_ok=True)

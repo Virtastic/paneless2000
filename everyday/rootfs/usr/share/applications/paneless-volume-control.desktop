@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Volume Control
+Comment=Adjusts the volume
+Exec=paneless-tray --mixer
+Icon=/usr/share/paneless/tray/sndvol32.png
+Categories=AudioVideo;Audio;Mixer;
+Terminal=false

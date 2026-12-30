@@ -1,5 +1,5 @@
---- a/everyday/rootfs/usr/local/bin/ment2k-tray
-+++ b/everyday/rootfs/usr/local/bin/ment2k-tray
+--- a/everyday/rootfs/usr/local/bin/paneless-tray
++++ b/everyday/rootfs/usr/local/bin/paneless-tray
 @@ -937,4 +937,13 @@
  
      def show_mixer(self):
@@ -11,7 +11,7 @@
 +                                                    Gio.AppInfoCreateFlags.SUPPORTS_STARTUP_NOTIFICATION).launch([], ctx)
 +                return
 +            except GLib.Error as e:
-+                print("ment2k-tray: sndvol32: %s" % e, file=sys.stderr)
++                print("paneless-tray: sndvol32: %s" % e, file=sys.stderr)
          if self.mixer:
              self.mixer.present()
 @@ -990,3 +999,5 @@

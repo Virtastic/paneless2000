@@ -1,0 +1,88 @@
+/* PANELESS combos: Windows 2000 combo boxes / drop-down lists (GTK4: GtkDropDown + GtkComboBox).
+   Imported after gtk4's gtk-paneless.css (before filedlg's paneless-tooltips.css). GTK4 already
+   drops the list below the field; this file makes the field and list pixel-exact (see the
+   GTK3 file for the Win2K measurements). Bevels are stacked inset box-shadows (GTK draws the
+   LAST shadow on top), so corners match Win2K's DrawEdge instead of mitred borders. */
+
+/* closed field: 21 px, 2 px sunken frame, white */
+dropdown > button, dropdown > button.toggle,
+dropdown > button:hover, dropdown > button:checked, dropdown > button:active,
+dropdown > button.toggle:hover, dropdown > button.toggle:checked, dropdown > button.toggle:active,
+combobox > box > button.combo, combobox > box > button.combo:hover,
+combobox > box > button.combo:checked, combobox > box > button.combo:active {
+  min-height: 17px; padding: 2px; margin: 0;
+  border: none; border-radius: 0; outline: none;
+  box-shadow: inset 2px 2px #404040, inset -2px -2px #d4d0c8, inset 1px 1px #808080, inset -1px -1px #ffffff;
+  background-color: #ffffff; background-image: none; color: #000000; }
+dropdown:disabled > button, combobox:disabled > box > button.combo { background-color: #d4d0c8; color: #808080; }
+dropdown > button > box, combobox > box > button.combo > box { border-spacing: 0; padding: 0; margin: 0; }
+dropdown > button > box > stack, dropdown > button > box > label,
+combobox > box > button.combo > box > cellview { margin: 1px; padding: 0 0 0 1px; }
+dropdown > button:focus:focus-visible > box > stack,
+dropdown > button:focus:focus-visible > box > label,
+combobox > box > button.combo:focus:focus-visible > box > cellview {
+  background-color: #0a246a; color: #ffffff; }
+dropdown > button:focus:focus-visible > box > stack label { background: none; color: #ffffff; }
+
+/* arrow button 16x17 inside the right edge, raised; pressed only while the mouse is down */
+dropdown > button > box > arrow,
+combobox > box > button.combo > box > arrow,
+combobox > box.linked > button.combo > box > arrow,
+combobox > box.linked > button.combo arrow {
+  min-width: 16px; min-height: 17px; padding: 0; margin: 0;
+  border: none; border-radius: 0;
+  box-shadow: inset 2px 2px #ffffff, inset -2px -2px #808080, inset 1px 1px #d4d0c8, inset -1px -1px #404040;
+  background-color: #d4d0c8;
+  background-image: -gtk-scaled(url("assets/combo-arrow.png"), url("assets/combo-arrow@2.png"));
+  background-repeat: no-repeat; background-size: 14px 15px; background-position: 1px 1px;
+  -gtk-icon-source: none; }
+dropdown > button:checked > box > arrow, dropdown > button.toggle:checked > box > arrow,
+combobox > box > button.combo:checked > box > arrow {
+  box-shadow: inset 2px 2px #ffffff, inset -2px -2px #808080, inset 1px 1px #d4d0c8, inset -1px -1px #404040;
+  padding: 0; background-position: 1px 1px; }
+dropdown > button:active > box > arrow, dropdown > button.toggle:active > box > arrow, combobox > box > button.combo:active > box > arrow {
+  box-shadow: inset 0 0 0 1px #808080; padding: 0; background-position: 2px 2px; }
+dropdown:disabled > button > box > arrow, combobox:disabled > box > button.combo > box > arrow {
+  background-image: -gtk-scaled(url("assets/combo-arrow-disabled.png"), url("assets/combo-arrow-disabled@2.png")); }
+
+/* editable combo: entry + arrow button share one 2 px sunken frame */
+combobox > box.linked > entry.combo {
+  margin: 0; padding: 2px 2px 2px 4px; min-height: 17px; border: none; border-radius: 0; outline: none;
+  box-shadow: inset 2px 2px #404040, inset 0 -2px #d4d0c8, inset 1px 1px #808080, inset 0 -1px #ffffff;
+  background-color: #ffffff; }
+combobox > box.linked > button.combo {
+  margin: 0; padding: 2px 2px 2px 0; min-width: 0; min-height: 17px; border: none; border-radius: 0;
+  box-shadow: inset 0 2px #404040, inset -2px -2px #d4d0c8, inset 0 1px #808080, inset -1px -1px #ffffff;
+  background-color: #ffffff; background-image: none; }
+
+/* the open list: flush under the field, as wide as the field, 1 px black, 13 px items */
+dropdown > popover, combobox > popover { margin: 0; padding: 0; box-shadow: none; }
+dropdown > popover > contents, combobox > popover > contents,
+dropdown popover.menu > contents, combobox popover.menu > contents {
+  margin: 0; padding: 0; border: 1px solid #000000; border-radius: 0; box-shadow: none;
+  background-color: #ffffff; }
+dropdown > popover scrolledwindow, combobox > popover scrolledwindow,
+dropdown > popover scrolledwindow.frame, combobox > popover scrolledwindow.frame,
+dropdown > popover viewport, combobox > popover viewport,
+dropdown > popover listview, combobox > popover listview,
+dropdown > popover listview.view, dropdown popover listview:not(.navigation-sidebar) {
+  border: none; box-shadow: none; margin: 0; padding: 0; background-color: #ffffff; }
+dropdown > popover listview > row, dropdown popover listview > row {
+  min-height: 13px; padding: 0 2px; margin: 0; border: none; border-width: 0; outline: none;
+  box-shadow: none; }
+dropdown > popover.menu > contents listview > row,
+combobox > popover.menu > contents listview > row { min-height: 13px; padding: 0 2px; }
+dropdown > popover listview > row > box,
+dropdown > popover.menu > contents listview > row > box,
+combobox > popover.menu > contents listview > row > box { padding: 0; border-spacing: 0; }
+/* no check mark on the current item (Win2K highlights it instead) */
+dropdown > popover listview > row image, dropdown popover listview > row > box > image {
+  opacity: 0; min-width: 0; min-height: 0; margin: 0 0 0 -8px; padding: 0; }
+dropdown > popover listview > row:selected, dropdown > popover listview > row:hover {
+  background-color: #0a246a; color: #ffffff; }
+/* deprecated GtkComboBox: its list is a GtkTreePopover of modelbuttons */
+combobox > popover.menu modelbutton, combobox > popover modelbutton {
+  min-height: 13px; padding: 0 2px; margin: 0; border: none; border-radius: 0; }
+combobox > popover.menu > contents, combobox > popover.menu > contents > * { padding: 0; margin: 0; }
+combobox > popover modelbutton:hover, combobox > popover modelbutton:selected {
+  background-color: #0a246a; color: #ffffff; }

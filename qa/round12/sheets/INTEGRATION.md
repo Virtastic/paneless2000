@@ -12,9 +12,9 @@ No new package, no sudoers line, no polkit rule, no group.
 | Patch | Modules | What |
 |---|---|---|
 | 01-kit | cpl2 `w2kdlg.py` | frameless read-only fields, the font of a whole sheet, `make_lower()`, class names with a space ("Link Window"), flat list headers always 17 px |
-| 02-control-panel | cplreal, apps, cpl2 | System Properties (`sysdm.py`) and Phone and Modem Options (`telephon.py`); the old classes leave `ment2k-cpl`, which hands both names over |
-| 03-page-edge | theme-fixes `ment2k-fixes.css` | the page edge that was missing at random |
-| 04-alt-letters | keys, source and prebuilt `libment2k-keys.so` | underlined letters stay after Alt until the window closes |
+| 02-control-panel | cplreal, apps, cpl2 | System Properties (`sysdm.py`) and Phone and Modem Options (`telephon.py`); the old classes leave `paneless-cpl`, which hands both names over |
+| 03-page-edge | theme-fixes `paneless-fixes.css` | the page edge that was missing at random |
+| 04-alt-letters | keys, source and prebuilt `libpaneless-keys.so` | underlined letters stay after Alt until the window closes |
 | 05-explorer-windows | explorer, cpl2 (templates, icons) | Properties of files, folders, shortcuts, several items; delete, replace, move and rename questions; Change Icon; Column Settings |
 | 06-open-with | shell2 | Open With, both forms |
 
@@ -23,11 +23,11 @@ No new package, no sudoers line, no polkit rule, no group.
 ## New files (below `MODULE/rootfs/`)
 | Module | File |
 |---|---|
-| cplreal | `usr/lib/ment2k/cpl2/sysdm.py`; `usr/share/ment2k/cpl2/dlg/sysdm/`; `ico/sysdm-*`, `ico/netid-*`; `img/sysdm-computer*` |
-| cpl2 | `usr/lib/ment2k/cpl2/telephon.py`; `usr/share/ment2k/cpl2/dlg/modemui/`, `dlg/tapiui/`, `dlg/shell32/DIALOG_10*.txt`; `ico/shell32-134*`, `ico/shell32-142*` to `148*`, `ico/modemui-5100*`, `ico/tapiui-201*` |
-| explorer | `usr/lib/ment2k-explorer/fileprops.py` |
+| cplreal | `usr/lib/paneless/cpl2/sysdm.py`; `usr/share/paneless/cpl2/dlg/sysdm/`; `ico/sysdm-*`, `ico/netid-*`; `img/sysdm-computer*` |
+| cpl2 | `usr/lib/paneless/cpl2/telephon.py`; `usr/share/paneless/cpl2/dlg/modemui/`, `dlg/tapiui/`, `dlg/shell32/DIALOG_10*.txt`; `ico/shell32-134*`, `ico/shell32-142*` to `148*`, `ico/modemui-5100*`, `ico/tapiui-201*` |
+| explorer | `usr/lib/paneless-explorer/fileprops.py` |
 
-No icon belongs to the theme, so nothing goes to `apps2/`. The files copied by hand are 644, `libment2k-keys.so` 755; `ment2k-cpl` and `ment2k-cpl2` keep 755.
+No icon belongs to the theme, so nothing goes to `apps2/`. The files copied by hand are 644, `libpaneless-keys.so` 755; `paneless-cpl` and `paneless-cpl2` keep 755.
 
 ## Watch out
 - `props.py` keeps `PropertiesDialog(...)` as a function; the page `Shortcut` and the window class are in `fileprops.py`. Whoever adds a page to

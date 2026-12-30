@@ -1,6 +1,6 @@
 #!/bin/bash
 # dbl NAME X Y : double-click a desktop icon, report new windows, close them
-cd "$(dirname "$0")/.."; R=tools/run.sh; O=${O:-/tmp/ment2k-scratch/dmact}; mkdir -p $O
+cd "$(dirname "$0")/.."; R=tools/run.sh; O=${O:-/tmp/paneless-scratch/dmact}; mkdir -p $O
 before=$($R x xdotool search --onlyvisible --name . 2>/dev/null | sort)
 $R x xdotool mousemove $2 $3 click --repeat 2 --delay 80 1; sleep ${WAIT:-4}
 $R shot $O/$1.png

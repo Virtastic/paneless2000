@@ -3,9 +3,9 @@
 # userland (read-only, bwrap) + marco (wmpolish debs) + a 28 px bottom strut dock (stands in for the
 # taskbar so the workarea matches the real session) + the REAL xfdesktop 4.20 with the theme dir $TH.
 # usage: TH=/path/to/themes NAME=x desk.sh start [scale] | shot out.png | x CMD... | stop
-S=/tmp/ment2k-scratch
+S=/tmp/paneless-scratch
 TF=$S/tf; FULL=$TF/full
-F=/var/tmp/ment2k-fidelity4
+F=/var/tmp/paneless-fidelity4
 NAME=${NAME:-desk}
 T=$F/run-$NAME; TH=${TH:-$F/themes}
 FD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,7 +26,7 @@ start)
   printf '[Settings]\ngtk-font-name=Tahoma 8\ngtk-icon-theme-name=Win2K\n' > $T/home/.config/gtk-3.0/settings.ini
   printf 'XDG_DESKTOP_DIR="$HOME/Desktop"\nXDG_DOCUMENTS_DIR="$HOME/My Documents"\n' > $T/home/.config/user-dirs.dirs
   cp $P/theme-fixes/rootfs/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml $T/home/.config/xfce4/xfconf/xfce-perchannel-xml/
-  for f in $P/rootfs/usr/share/ment2k/desktop/*.desktop "$P/theme-fixes/rootfs/usr/share/ment2k/desktop/Internet Explorer.desktop"; do
+  for f in $P/rootfs/usr/share/paneless/desktop/*.desktop "$P/theme-fixes/rootfs/usr/share/paneless/desktop/Internet Explorer.desktop"; do
     cp "$f" "$T/home/Desktop/"; chmod +x "$T/home/Desktop/$(basename "$f")"; done
   cp $TF/fonts.conf $T/fonts.conf
   cat > $T/dock.py <<'EOF'
@@ -49,7 +49,7 @@ EOF
     --ro-bind $TF/fonts /tmp/x/fonts --ro-bind $TF/fontconf /tmp/x/fontconf --ro-bind $F/mb /tmp/x/mb \
     --ro-bind $T/fonts.conf /tmp/x/fonts.conf $EXTRA_BINDS \
     --bind $T /tmp/t \
-    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME MENT2K \
+    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME PANELESS \
     --setenv NO_AT_BRIDGE 1 --setenv FONTCONFIG_FILE /tmp/x/fonts.conf --setenv LANG C.UTF-8 \
     --setenv XDG_RUNTIME_DIR /tmp --setenv XDG_CURRENT_DESKTOP XFCE --setenv PATH /usr/local/bin:/usr/bin:/usr/sbin:/bin \
     --setenv GDK_SCALE $SC --setenv GDK_BACKEND x11 \

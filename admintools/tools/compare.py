@@ -15,9 +15,9 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 ICONS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                     '../rootfs/usr/local/share/ment2k/admintools/icons/16')
-FONT_B = '/var/tmp/ment2k-build/upper/usr/share/fonts/truetype/wine/tahomabd.ttf'
-FONT = '/var/tmp/ment2k-build/upper/usr/share/fonts/truetype/wine/tahoma.ttf'
+                     '../rootfs/usr/local/share/paneless/admintools/icons/16')
+FONT_B = '/var/tmp/paneless-build/upper/usr/share/fonts/truetype/wine/tahomabd.ttf'
+FONT = '/var/tmp/paneless-build/upper/usr/share/fonts/truetype/wine/tahoma.ttf'
 FACE = (212, 208, 200)
 
 
@@ -113,7 +113,7 @@ def ours_image(path):
 
 def main():
     out, ours, ref = sys.argv[1:4]
-    capl = sys.argv[4] if len(sys.argv) > 4 else 'MENT2K (this build, real Linux data)'
+    capl = sys.argv[4] if len(sys.argv) > 4 else 'PANELESS (this build, real Linux data)'
     capr = sys.argv[5] if len(sys.argv) > 5 else 'Windows 2000 (reference)'
     a = ours_image(ours)
     b = Image.open(ref).convert('RGB')

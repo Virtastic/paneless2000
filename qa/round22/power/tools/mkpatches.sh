@@ -12,6 +12,6 @@ for d in "$Q"/rootfs/*/; do part=$(basename "$d")
   if [ "$part" = rootfs ]; then while IFS= read -r f; do one "rootfs/$f" "$Q/rootfs/rootfs/$f"; done < <(cd "$d" && find . -type f -printf '%P\n' | sort)
   else while IFS= read -r f; do one "$part/$f" "$Q/rootfs/$part/$f"; done < <(cd "$d" && find . -type f -printf '%P\n' | sort); fi
 done
-one plymouth/ment2k.script "$Q/plymouth/ment2k.script"
+one plymouth/paneless.script "$Q/plymouth/paneless.script"
 [ -f "$Q/HARDWARE.md" ] && one pixelbook/HARDWARE.md "$Q/HARDWARE.md"
 echo "$n patches"

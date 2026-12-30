@@ -1,6 +1,0 @@
-#!/usr/bin/python3
-# MENT2K: Windows 2000 Magnifier (magnify.exe). Code lives in /usr/lib/ment2k-systools/.
-import os, sys
-sys.path.insert(0, os.environ.get("MENT2K_SYSTOOLS_LIB", "/usr/lib/ment2k-systools"))
-import magnify
-magnify.main(*sys.argv[1:])

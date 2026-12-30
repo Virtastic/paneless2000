@@ -1,0 +1,12 @@
+# The further entries Windows 2000 has in the right-click menu of a type (HIVECLS.INF: batfile, regfile, inffile; WSH.INF: scripts). Explorer's openlist.py
+# and the desktop's menu read this under the user's own ~/.config/paneless/openwith.list (Folder Options > File Types > Advanced).
+[Actions]
+application/x-bat=paneless-verb-edit.desktop;paneless-verb-print.desktop;
+text/x-ms-regedit=paneless-verb-edit.desktop;
+text/vbscript=paneless-verb-cscript.desktop;paneless-verb-edit.desktop;paneless-verb-print.desktop;
+text/javascript=paneless-verb-cscript.desktop;paneless-verb-edit.desktop;paneless-verb-print.desktop;
+text/x-setup-information=paneless-verb-install.desktop;
+
+# what "Open" is called for a type
+[Open Name]
+text/x-ms-regedit=Mer&ge

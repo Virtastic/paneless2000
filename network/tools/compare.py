@@ -51,7 +51,7 @@ def main():
         out = Image.new('RGB', (a.width + b.width + 12, h), (255, 0, 255))
         out.paste(a, (0, 16))
         out.paste(b, (a.width + 12, 16))
-        label(out, 'MENT2K: %s   |   real Windows 2000: refs/%s' % (ours, ref))
+        label(out, 'PANELESS: %s   |   real Windows 2000: refs/%s' % (ours, ref))
         p = os.path.join(S, 'compare-%s.png' % name)
         out.save(p)
         print('wrote', p)

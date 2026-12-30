@@ -1,4 +1,4 @@
-# MENT2K office-ppt: PowerPoint 2000 placeholder prompts for Impress (en-US override of built-in strings).
+# PANELESS office-ppt: PowerPoint 2000 placeholder prompts for Impress (en-US override of built-in strings).
 # Compile: msgfmt -o rootfs/usr/lib/libreoffice/program/resource/en_US/LC_MESSAGES/sd.mo src/sd-en_US.po
 msgid ""
 msgstr ""

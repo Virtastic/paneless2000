@@ -2,8 +2,8 @@
 """cases.py [WORD]: as root in the test machine, after prepare.sh and with server.py running. Runs the real svcpack.py and helper (copies whose last step, the opening of
 Setup, is a stub that only notes the file). Each check is also tried with its code taken out: the same case must then go wrong, or the check proves nothing."""
 import json, os, re, shutil, subprocess, sys, time
-L, T, W = '/usr/lib/ment2k/winupdate', '/usr/lib/ment2k/sp-test', 'https://updates.test/'
-CONF, SIGNERS, STUB, MARK = '/etc/ment2k/update-source', '/usr/share/ment2k/update-signers', '/root/sp/stub', '/root/sp/opened'
+L, T, W = '/usr/lib/paneless/winupdate', '/usr/lib/paneless/sp-test', 'https://updates.test/'
+CONF, SIGNERS, STUB, MARK = '/etc/paneless/update-source', '/usr/share/paneless/update-signers', '/root/sp/stub', '/root/sp/opened'
 want = sys.argv[1] if len(sys.argv) > 1 else ''; bad = 0
 os.umask(0o022)
 with open(STUB, 'w') as f: f.write('#!/bin/sh\necho "$2 $(stat -c %U:%a "$2")" >> ' + MARK + '\necho STATUS 100 shortcuts\n')
@@ -12,8 +12,8 @@ os.chmod(STUB, 0o755); open('/root/sp/requests.log', 'w').close()
 
 def build(out=()):
     """a copy of the programs, without the pieces named in out: (file, text, replacement)"""
-    shutil.rmtree(T, ignore_errors=True); shutil.copytree(L, T); h = open(T + '/helper').read(); assert "SETUP = '/usr/lib/ment2k/pkginstall/helper'" in h
-    open(T + '/helper', 'w').write(h.replace("SETUP = '/usr/lib/ment2k/pkginstall/helper'", "SETUP = '%s'" % STUB))
+    shutil.rmtree(T, ignore_errors=True); shutil.copytree(L, T); h = open(T + '/helper').read(); assert "SETUP = '/usr/lib/paneless/pkginstall/helper'" in h
+    open(T + '/helper', 'w').write(h.replace("SETUP = '/usr/lib/paneless/pkginstall/helper'", "SETUP = '%s'" % STUB))
     for f, a, b in out:
         t = open(T + '/' + f).read(); assert t.count(a) == 1, (f, a, t.count(a)); open(T + '/' + f, 'w').write(t.replace(a, b))
 
@@ -24,7 +24,7 @@ def offer():
 
 
 def install(n, stop=None, clean=True):
-    if clean: shutil.rmtree('/var/cache/ment2k-svcpack', ignore_errors=True)
+    if clean: shutil.rmtree('/var/cache/paneless-svcpack', ignore_errors=True)
     if os.path.exists(MARK): os.unlink(MARK)
     p = subprocess.Popen(['python3', '-I', T + '/helper', 'service-pack', str(n)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=dict(os.environ, PKEXEC_UID='1000')); lines = []
     for l in p.stdout:
@@ -49,7 +49,7 @@ def signers(on):
 def case(name, place, offered, says='', n=21, out=(), key=True, wrong=None):
     """offered: number or 0. says: how the helper must end ('OK' = Setup was opened). out: the check itself; without it `wrong` must happen: 'offered' or 'opened'"""
     if want not in name: return
-    source(place); signers(key); build(); o, e = offer(); last, opened, _ = install(n); d = '/var/cache/ment2k-svcpack'; left = [x for x in os.listdir(d) if x != 'lock'] if os.path.isdir(d) else []
+    source(place); signers(key); build(); o, e = offer(); last, opened, _ = install(n); d = '/var/cache/paneless-svcpack'; left = [x for x in os.listdir(d) if x != 'lock'] if os.path.isdir(d) else []
     ok = o.get('release', 0) == offered and (last == 'OK' if says == 'OK' else says in last and last.startswith('FAIL')) and bool(opened) == (says == 'OK')
     say(ok, name, 'offered %s; %s%s%s' % (o.get('release', 'nothing'), last[:150], '; Setup got ' + opened if opened else '', '; left: %s' % left if left else ''))
     if out:
@@ -59,10 +59,10 @@ def case(name, place, offered, says='', n=21, out=(), key=True, wrong=None):
 
 H, S = 'helper', 'svcpack.py'; NO = 'could not be downloaded'; GH = 'https://api.github.com/repos/Virtastic/paneless2000/releases/latest'
 SIG = (H, "not 0 < siglen <= sp.MAX_SIG or not signed(part, sigf, sp)", "False"); INSIDE = (H, "if release_inside(part) != n:", "if False:"); SUM = (H, "if got != digest:", "if False:")
-HTTP = (S, "urllib.request.HTTPSHandler(", "urllib.request.HTTPHandler(), urllib.request.HTTPSHandler("); NEWER = (S, "if n <= ment2k_release.release():", "if False:")
+HTTP = (S, "urllib.request.HTTPSHandler(", "urllib.request.HTTPHandler(), urllib.request.HTTPSHandler("); NEWER = (S, "if n <= paneless_release.release():", "if False:")
 case('newer', W + 'newer/', 21, 'OK')
 case('same release', W + 'same/', 0, 'already installed', 20, [NEWER], wrong='offered')
-case('older release', W + 'older/', 0, 'already installed', 19, [NEWER, (H, "if n <= ment2k_release.release():", "if False:")], wrong='opened')
+case('older release', W + 'older/', 0, 'already installed', 19, [NEWER, (H, "if n <= paneless_release.release():", "if False:")], wrong='opened')
 case('404', W + 'nothing/', 0, NO)
 hosts = open('/etc/hosts').read(); case('the real address of today', GH, 0, NO)       # over the Internet, without a name: the project is private and answers 404
 open('/etc/hosts', 'w').write(hosts + '127.0.0.1 api.github.com\n')
@@ -105,7 +105,7 @@ if want in 'network folder' and shutil.which('smbd'):
 if want in 'signers file others can write':
     source(W + 'newer/'); signers(True); os.chmod(SIGNERS, 0o666); build(); last, opened, _ = install(21); say('publisher' in last and not opened, 'signers file others can write', last[:100])
 if want in 'cancel and go on':
-    source(W + 'slow/'); signers(True); build(); last, opened, a = install(21, stop=20000); d = '/var/cache/ment2k-svcpack/'; n = max(os.path.getsize(d + f) for f in os.listdir(d))
+    source(W + 'slow/'); signers(True); build(); last, opened, a = install(21, stop=20000); d = '/var/cache/paneless-svcpack/'; n = max(os.path.getsize(d + f) for f in os.listdir(d))
     say(last == 'FAIL canceled' and not opened and n > 20000, 'cancel', '%s, kept %d bytes' % (last, n)); source(W + 'newer/'); last, opened, b = install(21, clean=False)
     log = [json.loads(l) for l in open('/root/sp/requests.log')][-2:]; say(last == 'OK' and any(x['headers'].get('Range') == 'bytes=%d-' % n for x in log), '  goes on where it stopped', '%s, Range: %s' % (last, [x['headers'].get('Range') for x in log]))
 if want in 'texts':
@@ -117,5 +117,5 @@ if want in 'words of the helper':
 if want in 'what is sent':
     log = [json.loads(l) for l in open('/root/sp/requests.log')]; keys = sorted({k for x in log for k in x['headers']}); agents = {x['headers'].get('User-Agent') for x in log}
     say(set(keys) <= {'Host', 'User-Agent', 'Accept-Encoding', 'Connection', 'Range'} and agents == {'Windows-Update-Agent'}, 'what is sent', '%s, %s' % (keys, agents))
-shutil.rmtree('/usr/lib/ment2k/sp-test', ignore_errors=True); shutil.rmtree('/var/cache/ment2k-svcpack', ignore_errors=True); shutil.rmtree('/srv/sp', ignore_errors=True); signers(False)
+shutil.rmtree('/usr/lib/paneless/sp-test', ignore_errors=True); shutil.rmtree('/var/cache/paneless-svcpack', ignore_errors=True); shutil.rmtree('/srv/sp', ignore_errors=True); signers(False)
 print('%d wrong' % bad); sys.exit(bool(bad))

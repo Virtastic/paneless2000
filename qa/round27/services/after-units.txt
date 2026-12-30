@@ -6,11 +6,11 @@ COM+ Event System|EventSystem|Carries messages between programs and services.|St
 Computer Browser|Browser|Maintains an up-to-date list of computers and printers on your network|Started|Automatic|LocalSystem|avahi-daemon.service
 DNS Client|Dnscache|Resolves and caches Domain Name System (DNS) names.|Started|Automatic|LocalSystem|systemd-resolved.service
 Event Log|Eventlog|Logs event messages issued by programs and Windows. Event Log reports |Started|Manual|LocalSystem|systemd-journald.service
-Fax Service|Fax|Helps you send and receive faxes||Manual|LocalSystem|ment2k-fax.service
+Fax Service|Fax|Helps you send and receive faxes||Manual|LocalSystem|paneless-fax.service
 Indexing Service|cisvc|Indexes the names of files on the disk for fast searching.||Manual|LocalSystem|plocate-updatedb.service
 IPSEC Policy Agent|PolicyAgent|Manages IP security and starts the ISAKMP/Oakley (IKE) and the IP secu||Manual|LocalSystem|strongswan-starter.service
 Logical Disk Manager|dmserver|Logical Disk Manager Watchdog Service|Started|Automatic|LocalSystem|udisks2.service
-Messenger|Messenger|Sends and receives messages transmitted by administrators or by the Al||Manual|LocalSystem|ment2k-messenger.service
+Messenger|Messenger|Sends and receives messages transmitted by administrators or by the Al||Manual|LocalSystem|paneless-messenger.service
 Net Logon|Netlogon|Supports pass-through authentication of account logon events for compu||Manual|LocalSystem|winbind.service
 Network Connections|Netman|Manages objects in the Network and Dial-Up Connections folder, in whic|Started|Automatic|LocalSystem|NetworkManager.service
 Performance Logs and Alerts|SysmonLog|Configures performance logs and alerts.|Started|Automatic|LocalSystem|sysstat.service
@@ -18,7 +18,7 @@ Plug and Play|PlugPlay|Manages device installation and configuration and notifie
 Print Spooler|Spooler|Loads files to memory for later printing.|Started|Automatic|LocalSystem|cups.service
 Protected Storage|ProtectedStorage|Provides protected storage for sensitive data, such as private keys, t|Started|Automatic|.\test|gnome-keyring-daemon.service
 Removable Storage|NtmsSvc|Manages removable media, drives, and libraries.|Started|Manual|.\test|gvfs-udisks2-volume-monitor.service
-Routing and Remote Access|RemoteAccess|Lets the users you allowed connect to this computer (Incoming Connecti||Manual|LocalSystem|ment2k-ras.service
+Routing and Remote Access|RemoteAccess|Lets the users you allowed connect to this computer (Incoming Connecti||Manual|LocalSystem|paneless-ras.service
 RunAs Service|seclogon|Enables starting processes under alternate credentials.|Started|Manual|LocalSystem|polkit.service
 Security Accounts Manager|SamSs|Stores security information for local user accounts.|Started|Automatic|LocalSystem|accounts-daemon.service
 Server|lanmanserver|Provides RPC support and file, print, and named pipe sharing.||Manual|LocalSystem|smbd.service
@@ -26,7 +26,7 @@ System Event Notification|SENS|Tracks system events such as Windows logon and po
 Task Scheduler|Schedule|Enables a program to run at a designated time.|Started|Automatic|LocalSystem|cron.service
 TCP/IP NetBIOS Helper Service|LmHosts|Enables support for NetBIOS over TCP/IP (NetBT) service and NetBIOS na||Manual|LocalSystem|nmbd.service
 Telephony|TapiSrv|Provides Telephony API (TAPI) support for programs that control teleph|Started|Automatic|LocalSystem|ModemManager.service
-Uninterruptible Power Supply|UPS|Manages an uninterruptible power supply (UPS) connected to the compute||Manual|LocalSystem|ment2k-ups.service
+Uninterruptible Power Supply|UPS|Manages an uninterruptible power supply (UPS) connected to the compute||Manual|LocalSystem|paneless-ups.service
 Windows Installer|MSIServer|Installs, repairs and removes programs from Software Installation.|Started|Automatic|LocalSystem|snapd.service
 Windows Time|W32Time|Sets the computer clock.|Started|Automatic|LocalSystem|chrony.service
 Wireless Configuration|WZCSVC|Provides authenticated access to wireless networks.|Started|Automatic|LocalSystem|wpa_supplicant.service

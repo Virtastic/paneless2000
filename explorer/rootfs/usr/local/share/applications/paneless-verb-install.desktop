@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Install
+Exec=/usr/lib/paneless/wine/paneless-wine inf %f
+Icon=application-x-executable
+Terminal=false
+NoDisplay=true

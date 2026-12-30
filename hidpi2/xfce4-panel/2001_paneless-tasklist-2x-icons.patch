@@ -1,0 +1,111 @@
+Description: PANELESS HiDPI: taskbar button icons at 2x are the 16 px icon pixel-doubled
+ At an integer scale > 1 the tasklist asked libxfce4windowing for a 32 px icon and got
+ the detailed 32 px art. Windows 2000 at 2x is its 16 px art doubled, so load the
+ logical-size icon and scale it nearest-neighbour. Scale 1 is unchanged.
+Author: PANELESS build <root@localhost>
+Forwarded: not-needed
+---
+--- a/plugins/tasklist/tasklist-widget.c
++++ b/plugins/tasklist/tasklist-widget.c
+@@ -2764,6 +2764,74 @@
+ 
+ 
+ 
++/* PANELESS: Windows 2000 at 2x is its 16 px art pixel-doubled. At an integer scale > 1,
++ * take the icon at its logical size and double it (nearest neighbour) instead of letting
++ * libxfce4windowing pick the larger, more detailed 32 px icon. The doubled copy is cached
++ * on the logical pixbuf (owned by the window/application), so the result stays
++ * transfer-none like xfw_*_get_icon(). Scale 1 is unchanged. */
++static GdkPixbuf *
++paneless_pixel_double (GdkPixbuf *small,
++                     gint scale)
++{
++  GdkPixbuf *big;
++  gchar key[16];
++
++  g_snprintf (key, sizeof (key), "x%d", scale);
++  big = g_object_get_data (G_OBJECT (small), key);
++  if (big == NULL)
++    {
++      big = gdk_pixbuf_scale_simple (small,
++                                     gdk_pixbuf_get_width (small) * scale,
++                                     gdk_pixbuf_get_height (small) * scale,
++                                     GDK_INTERP_NEAREST);
++      if (big == NULL)
++        return NULL;
++      g_object_set_data_full (G_OBJECT (small), key, big, g_object_unref);
++    }
++
++  return big;
++}
++
++
++
++static GdkPixbuf *
++paneless_window_icon (XfwWindow *window,
++                    gint size,
++                    gint scale)
++{
++  GdkPixbuf *small;
++
++  if (scale > 1 && (small = xfw_window_get_icon (window, size, 1)) != NULL)
++    {
++      GdkPixbuf *big = paneless_pixel_double (small, scale);
++      if (big != NULL)
++        return big;
++    }
++
++  return xfw_window_get_icon (window, size, scale);
++}
++
++
++
++static GdkPixbuf *
++paneless_application_icon (XfwApplication *app,
++                         gint size,
++                         gint scale)
++{
++  GdkPixbuf *small;
++
++  if (scale > 1 && (small = xfw_application_get_icon (app, size, 1)) != NULL)
++    {
++      GdkPixbuf *big = paneless_pixel_double (small, scale);
++      if (big != NULL)
++        return big;
++    }
++
++  return xfw_application_get_icon (app, size, scale);
++}
++
++
++
+ static void
+ force_box_layout_update (XfceTasklistChild *child)
+ {
+@@ -2822,7 +2890,7 @@
+     }
+ 
+   /* get the window icon */
+-  pixbuf = xfw_window_get_icon (child->window, icon_size, scale_factor);
++  pixbuf = paneless_window_icon (child->window, icon_size, scale_factor);
+ 
+   /* leave when there is no valid pixbuf */
+   if (G_UNLIKELY (pixbuf == NULL))
+@@ -3676,7 +3744,7 @@
+   if (!gtk_icon_size_lookup (GTK_ICON_SIZE_DND, &size, NULL))
+     size = 32;
+   scale_factor = gtk_widget_get_scale_factor (button);
+-  pixbuf = xfw_window_get_icon (child->window, size, scale_factor);
++  pixbuf = paneless_window_icon (child->window, size, scale_factor);
+   if (G_LIKELY (pixbuf != NULL))
+     {
+       cairo_surface_t *surface = gdk_cairo_surface_create_from_pixbuf (pixbuf, scale_factor, NULL);
+@@ -4353,7 +4421,7 @@
+   context = gtk_widget_get_style_context (GTK_WIDGET (group_child->icon));
+ 
+   /* get the app icon */
+-  pixbuf = xfw_application_get_icon (app, icon_size, scale_factor);
++  pixbuf = paneless_application_icon (app, icon_size, scale_factor);
+ 
+   /* check if all the windows in the group are minimized */
+   for (li = group_child->windows; li != NULL; li = li->next)

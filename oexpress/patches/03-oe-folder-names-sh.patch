@@ -1,14 +1,14 @@
---- a/apps2/rootfs/usr/share/ment2k/oe/oe-folder-names.sh
-+++ b/apps2/rootfs/usr/share/ment2k/oe/oe-folder-names.sh
+--- a/apps2/rootfs/usr/share/paneless/oe/oe-folder-names.sh
++++ b/apps2/rootfs/usr/share/paneless/oe/oe-folder-names.sh
 @@ -1,14 +1,29 @@
  #!/bin/bash
 -# oe-folder-names.sh <thunderbird omni.ja> <out messenger.properties>
 -# Writes Thunderbird's own messenger.properties with the Outlook Express folder names
--# (Sent Items, Deleted Items, Outbox); ment2k.cfg registers it as a chrome override.
+-# (Sent Items, Deleted Items, Outbox); paneless.cfg registers it as a chrome override.
 -# Regenerate after every Thunderbird update (setup-outlook-express.sh does).
 +# oe-folder-names.sh <thunderbird omni.ja> <out dir>/messenger.properties
 +# Writes Thunderbird's own messenger, localMsgs and imapMsgs.properties with the Outlook Express folder names
-+# (Sent Items, Deleted Items, Outbox) and the wording of its delete questions; ment2k.cfg registers them as chrome overrides.
++# (Sent Items, Deleted Items, Outbox) and the wording of its delete questions; paneless.cfg registers them as chrome overrides.
 +# Regenerate after every Thunderbird update (setup-outlook-express.sh does). A string that no longer exists is simply left alone.
  set -euo pipefail
 -omni=$1 out=$2

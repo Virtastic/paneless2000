@@ -1,3 +1,3 @@
 #!/bin/sh
-# Windows 2000 diskmgmt for MENT2K (see /usr/local/lib/ment2k/admintools)
-exec /usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py diskmgmt "$@"
+# Windows 2000 diskmgmt for PANELESS (see /usr/local/lib/paneless/admintools)
+exec /usr/bin/python3 /usr/local/lib/paneless/admintools/main.py diskmgmt "$@"

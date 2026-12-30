@@ -1,6 +1,6 @@
 #!/bin/bash
 # final.sh SCALE: regression of the finished state. SCALE 1 = 800x600, 2 = 2400x1600
-D="$(dirname "${BASH_SOURCE[0]}")"; W=/var/tmp/ment2k-tray/w; S=${1:-1}; [ $S = 2 ] && R=2400x1600 || R=800x600; SW=${R%x*} SH=${R#*x}
+D="$(dirname "${BASH_SOURCE[0]}")"; W=/var/tmp/paneless-tray/w; S=${1:-1}; [ $S = 2 ] && R=2400x1600 || R=800x600; SW=${R%x*} SH=${R#*x}
 ALL='{"battery":{"percent":54,"state":"discharging","time":11100},"ac":false,"usb":1,"lan":"connected","wifi":78,"bt":"paired"}'
 X() { "$D/h" x xdotool "$@"; }; IN() { "$D/in" "$1"; }; say() { printf '%-44s %s\n' "$1" "$2"; }
 names() { "$D/icons.sh" | sed 's/.*[0-9]px "\(.*\)" .*/\1/' | tr '\n' '|'; }
@@ -14,5 +14,5 @@ y=$((SH-13*S)); for n in 1 2 3 4 5 6; do x=$((SW - S*(76+18*6+2) + S*(4+18*(n-1)
 X mousemove $((SW-40*S)) $y; sleep .3; X click 1; sleep 1.5; say "single click clock" "$(wins)"; X click --repeat 2 --delay 90 1; sleep 3.5; say "double click clock" "$(wins)"; closeall
 IN 'xfce4-panel -r'; sleep 6; chk "after a panel restart" "$(names)"
 IN 'python3 /w/clk.py off'; sleep 5; chk "Show clock off" "$(names)"; "$D/h" shot $W/f$S-noclock.png; IN 'python3 /w/clk.py on'; sleep 5; chk "Show clock on" "$(names)"
-IN 'ment2k-taskbar quicklaunch'; sleep 5; "$D/h" shot $W/f$S-noql.png; IN 'ment2k-taskbar quicklaunch'; sleep 5; chk "Quick Launch off and on" "$(names)"; IN 'bash /w/ids.sh'
+IN 'paneless-taskbar quicklaunch'; sleep 5; "$D/h" shot $W/f$S-noql.png; IN 'paneless-taskbar quicklaunch'; sleep 5; chk "Quick Launch off and on" "$(names)"; IN 'bash /w/ids.sh'
 "$D/h" shot $W/f$S-end.png; echo "end:"; "$D/m" -s $S $W/f$S-end.png | sed -n '1,4p'; grep -h Traceback $W/tray.log $W/nettray.log | sort | uniq -c

@@ -1,5 +1,5 @@
---- a/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/colordlg.py
-+++ b/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/colordlg.py
+--- a/accessories2/rootfs/usr/lib/paneless-accessories/w2k/colordlg.py
++++ b/accessories2/rootfs/usr/lib/paneless-accessories/w2k/colordlg.py
 @@ -62,8 +62,7 @@
          self.connect("button-press-event", self.press)
  
@@ -10,8 +10,8 @@
  
      def draw(self, w, cr):
          for i, c in enumerate(self.colours):
---- a/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/fontdlg.py
-+++ b/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/fontdlg.py
+--- a/accessories2/rootfs/usr/lib/paneless-accessories/w2k/fontdlg.py
++++ b/accessories2/rootfs/usr/lib/paneless-accessories/w2k/fontdlg.py
 @@ -4,8 +4,10 @@
  A font is {"Font": family, "Size": points, "Bold", "Italic", "Underline", "Strikeout": bools, "TextColor": (r, g, b)};
  parts the dialog has no control for come back as they were. effects=False: without Strikeout, Underline and Color (Notepad).
@@ -73,8 +73,8 @@
 +    p.load_from_data(b"""treeview.w2k-simplecombo { -GtkTreeView-vertical-separator: 0; -GtkTreeView-horizontal-separator: 2; -GtkTreeView-expander-size: 8; }
 +        entry.w2k-simplecombo { min-height: 15px; padding: 0 2px 2px 1px; }
 +        treeview.w2k-sizes { -GtkTreeView-horizontal-separator: 0; }
-+        .ment2k-dlgpage combobox entry.w2k-ownerdraw { min-height: 14px; padding-bottom: 3px; }
-+        .ment2k-dlgpage combobox entry.w2k-swatch { padding-left: 30px; }""")
++        .paneless-dlgpage combobox entry.w2k-ownerdraw { min-height: 14px; padding-bottom: 3px; }
++        .paneless-dlgpage combobox entry.w2k-swatch { padding-left: 30px; }""")
 +    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
 +
 +
@@ -131,7 +131,7 @@
 +    simple_combo_css()
      font = dict(font)
      fams = {f.get_name(): f for f in (parent or Gtk.Window()).get_pango_context().list_families()}
-     names = sorted((n for n in fams if not n.startswith((".", "MENT2K "))), key=str.lower)
+     names = sorted((n for n in fams if not n.startswith((".", "PANELESS "))), key=str.lower)
      boxes = {}
 -    ready = [False]
 +    ready, note = [False], None
@@ -206,26 +206,26 @@
      ready[0] = True
      show()
      d.show_all()
---- a/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/res.py
-+++ b/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/res.py
+--- a/accessories2/rootfs/usr/lib/paneless-accessories/w2k/res.py
++++ b/accessories2/rootfs/usr/lib/paneless-accessories/w2k/res.py
 @@ -73,7 +73,7 @@
  
  _dlg = None
  _DLG_CSS = b"""
--.ment2k-dlgpage .ment2k-button { min-width: 0; min-height: 0; padding: 0 2px; }
-+.ment2k-dlgpage button.ment2k-button { min-width: 0; min-height: 0; padding: 0 2px 2px 2px; }
- .ment2k-dlgpage entry.w2k-plain, .ment2k-dlgpage entry.w2k-plain:focus { background: none; background-color: transparent;
+-.paneless-dlgpage .paneless-button { min-width: 0; min-height: 0; padding: 0 2px; }
++.paneless-dlgpage button.paneless-button { min-width: 0; min-height: 0; padding: 0 2px 2px 2px; }
+ .paneless-dlgpage entry.w2k-plain, .paneless-dlgpage entry.w2k-plain:focus { background: none; background-color: transparent;
    border: none; box-shadow: none; border-image: none; padding: 0; min-height: 0; }
  """
---- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py
-+++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py
+--- a/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless_filedlg/opensave.py
++++ b/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless_filedlg/opensave.py
 @@ -19,7 +19,7 @@
-     ment2k_helpbtn = None
+     paneless_helpbtn = None
  
  HISTORY = 'shell:history'
 -W0, H0 = 555, 321
 +W0, H0 = 555, 320
- MRU_FILE = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'filedlg-mru.json')
+ MRU_FILE = os.path.join(GLib.get_user_config_dir(), 'paneless', 'filedlg-mru.json')
  
  
 @@ -203,6 +203,8 @@
@@ -233,7 +233,7 @@
                  fx.put(ck, 0, 0)
                  self.choice_widgets.append((cid, None, ck))
 +        for wdg in (self.view, self.header):
-+            wdg.get_style_context().add_class('ment2k-filedlg-icontitle')
++            wdg.get_style_context().add_class('paneless-filedlg-icontitle')
          self._laid = None
          fx.connect('size-allocate', self._on_alloc)
          self.connect('key-press-event', self._key)
@@ -255,8 +255,8 @@
          self._place(self.name, 195, y1, 246 + dx, 22)
          self._place(self.types, 195, y2, 246 + dx, 21)
          self._place(self.ok, 474 + dx, y1, 75, 23)
---- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/w2k.py
-+++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/w2k.py
+--- a/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless_filedlg/w2k.py
++++ b/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless_filedlg/w2k.py
 @@ -284,7 +284,7 @@
              if self.icons:
                  s = D.icon_surface(icon, 16, w.get_scale_factor()) if icon else None
@@ -305,15 +305,15 @@
  
  
 @@ -572,8 +564,11 @@
- .ment2k-filedlg-entry, .ment2k-filedlg-entry:focus { border: none; box-shadow: none; background: #ffffff;
+ .paneless-filedlg-entry, .paneless-filedlg-entry:focus { border: none; box-shadow: none; background: #ffffff;
    padding: 0; margin: 0; min-height: 0; outline: none; }
- .ment2k-filedlg-label { padding: 0; margin: 0; }
--button.ment2k-filedlg-button { margin: 0; padding: 2px 6px; min-width: 61px; min-height: 17px; }
-+button.ment2k-filedlg-button { margin: 0; padding: 1px 6px 3px 6px; min-width: 61px; min-height: 17px; }
- .ment2k-filedlg-face { background-color: #d4d0c8; }
+ .paneless-filedlg-label { padding: 0; margin: 0; }
+-button.paneless-filedlg-button { margin: 0; padding: 2px 6px; min-width: 61px; min-height: 17px; }
++button.paneless-filedlg-button { margin: 0; padding: 1px 6px 3px 6px; min-width: 61px; min-height: 17px; }
+ .paneless-filedlg-face { background-color: #d4d0c8; }
 +/* comdlg32's templates say "MS Shell Dlg" without the shell font: Microsoft Sans Serif */
-+.ment2k-filedlg-face, .ment2k-filedlg-face * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
-+.ment2k-filedlg-face .ment2k-filedlg-icontitle { font-family: Tahoma; }     /* the list has the icon title font */
- notebook.ment2k-filedlg-nb > stack { margin: 0; padding: 3px; border-style: solid; border-width: 1px;
++.paneless-filedlg-face, .paneless-filedlg-face * { font-family: "PANELESS MS Shell Dlg", Tahoma; font-size: 8pt; }
++.paneless-filedlg-face .paneless-filedlg-icontitle { font-family: Tahoma; }     /* the list has the icon title font */
+ notebook.paneless-filedlg-nb > stack { margin: 0; padding: 3px; border-style: solid; border-width: 1px;
    border-color: #ffffff #000000 #000000 #ffffff; box-shadow: inset -1px -1px #808080; background-color: #d4d0c8; }
  """

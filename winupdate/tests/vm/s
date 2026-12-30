@@ -1,3 +1,3 @@
 #!/bin/sh
-# s NAME: screendump to /var/tmp/ment2k-winupdate/NAME.png
-$(dirname "$0")/q shot /var/tmp/ment2k-winupdate/$1.png >/dev/null && magick identify -format '%w %h' /var/tmp/ment2k-winupdate/$1.png | tee /var/tmp/ment2k-winupdate/res
+# s NAME: screendump to /var/tmp/paneless-winupdate/NAME.png
+$(dirname "$0")/q shot /var/tmp/paneless-winupdate/$1.png >/dev/null && magick identify -format '%w %h' /var/tmp/paneless-winupdate/$1.png | tee /var/tmp/paneless-winupdate/res

@@ -1,6 +1,6 @@
-diff -ruN a/branding/rootfs/usr/local/bin/ment2k-drive-properties b/branding/rootfs/usr/local/bin/ment2k-drive-properties
---- a/branding/rootfs/usr/local/bin/ment2k-drive-properties	2026-12-22 00:02:34.236975946 -0500
-+++ b/branding/rootfs/usr/local/bin/ment2k-drive-properties	2026-12-22 03:05:00.448872229 -0500
+diff -ruN a/branding/rootfs/usr/local/bin/paneless-drive-properties b/branding/rootfs/usr/local/bin/paneless-drive-properties
+--- a/branding/rootfs/usr/local/bin/paneless-drive-properties	2026-12-22 00:02:34.236975946 -0500
++++ b/branding/rootfs/usr/local/bin/paneless-drive-properties	2026-12-22 03:05:00.448872229 -0500
 @@ -262,6 +262,8 @@
      win = Gtk.Window(title=f"{disp} Properties")
      win.set_resizable(False)

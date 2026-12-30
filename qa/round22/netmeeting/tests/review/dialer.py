@@ -2,7 +2,7 @@
 """dialer.py (test machine, session of the user, NetMeeting not running): Phone Dialer's "Internet Call" with friendly and hostile addresses. The real place() of phonedial.py starts
 the real conf; a small program in front of it on the PATH writes down what arrives. Then the same addresses go through NetMeeting's own reading. Second half: a directory server that lies"""
 import json, os, socket, subprocess, sys, tempfile, threading, time, types
-sys.path[:0] = ["/usr/lib/ment2k/cpl2", "/usr/share/ment2k/cpl", "/usr/lib/ment2k-accessories"]
+sys.path[:0] = ["/usr/lib/paneless/cpl2", "/usr/share/paneless/cpl", "/usr/lib/paneless-accessories"]
 T = tempfile.mkdtemp(); open(T + "/conf", "w").write('#!/usr/bin/python3\nimport json,os,sys\nopen("%s/log","a").write(json.dumps(sys.argv[1:])+"\\n")\n' % T); os.chmod(T + "/conf", 0o755); os.environ["PATH"] = T + ":" + os.environ["PATH"]
 import phonedial as D
 from w2k.nm import main, phone, store

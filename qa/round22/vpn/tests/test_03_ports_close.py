@@ -15,10 +15,10 @@ class T(Case):
     def test_all(self):
         for what, sas, dials, closes in (
                 ('nobody', '', False, True), ('a stranger, half open', SA % ('(unnamed)', 'CONNECTING'), False, True),
-                ('our own caller', SA % ('ment2k-ras', 'ESTABLISHED'), False, True),
-                ('both', SA % ('ment2k-ras', 'ESTABLISHED') + SA % ('(unnamed)', 'CONNECTING'), False, True),
+                ('our own caller', SA % ('paneless-ras', 'ESTABLISHED'), False, True),
+                ('both', SA % ('paneless-ras', 'ESTABLISHED') + SA % ('(unnamed)', 'CONNECTING'), False, True),
                 ('a dialled VPN', SA % ('0f0e-uuid', 'ESTABLISHED'), False, False),
-                ('a dialled VPN and a caller', SA % ('ment2k-ras', 'ESTABLISHED') + SA % ('0f0e-uuid', 'ESTABLISHED'), False, False),
+                ('a dialled VPN and a caller', SA % ('paneless-ras', 'ESTABLISHED') + SA % ('0f0e-uuid', 'ESTABLISHED'), False, False),
                 ('a VPN being dialled', '', True, False)):
             self.assertEqual(self.deleted(sas, dials), closes, what)
 

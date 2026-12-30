@@ -12,7 +12,7 @@
  for r in cros-keyboard-map chromebook-linux-audio alsa-ucm-conf-cros; do
    install -d "$K/licenses/$r"; cp -a "$S/$r"/LICENSE* "$K/licenses/$r/" 2>/dev/null || true
  done
-+# MENT2K Pixelbook layer (pixelbook/rootfs): keyd layout, TLP/WirePlumber overrides, tablet daemon,
++# PANELESS Pixelbook layer (pixelbook/rootfs): keyd layout, TLP/WirePlumber overrides, tablet daemon,
 +# amp guard, pixelbook-check. Every piece is gated on DMI product_name EVE.
 +cp -a "$S/pixelbook-rootfs/." /
 +chmod 755 /usr/local/bin/pixelbook-check /usr/local/bin/pixelbook-tablet \

@@ -10,7 +10,7 @@ def film(name, ms, x, y, w, h, action, lead=0.15):
     return o.strip()
 def fetch(name):
     return sh("cd /tmp/f/%s && tar cz *.ppm | curl -s -T - http://10.0.2.2:8391/%s.tgz" % (name, name), True, 60)
-def hfilm(name, ms, at, button="left", keys=None, hold=0.03, out="/var/tmp/ment2k-anim/films", mid=None):
+def hfilm(name, ms, at, button="left", keys=None, hold=0.03, out="/var/tmp/paneless-anim/films", mid=None):
     """Film from outside the machine (QMP screendump, works while the X server is grabbed): the pointer goes to AT first,
     then press + release (or keys), then pictures as fast as they come; only changed ones are kept."""
     import shutil, hashlib

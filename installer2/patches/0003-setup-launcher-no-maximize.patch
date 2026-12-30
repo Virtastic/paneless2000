@@ -1,12 +1,12 @@
---- a/installer/rootfs/usr/local/bin/ment2k-setup
-+++ b/installer/rootfs/usr/local/bin/ment2k-setup
+--- a/installer/rootfs/usr/local/bin/paneless-setup
++++ b/installer/rootfs/usr/local/bin/paneless-setup
 @@ -1,6 +1,6 @@
  #!/bin/sh
- # MENT2K "Windows 2000 Setup": the Win2K Setup Welcome page, then the real installer
+ # PANELESS "Windows 2000 Setup": the Win2K Setup Welcome page, then the real installer
 -# (ubuntu-desktop-bootstrap snap), maximized. Safe by construction: if the welcome page
 +# (ubuntu-desktop-bootstrap snap), raised and focused. Safe by construction: if the welcome page
  # can't run or fails for any reason, the installer is started directly.
- #   MENT2K_SETUP_NO_WELCOME=1   skip the welcome page
+ #   PANELESS_SETUP_NO_WELCOME=1   skip the welcome page
  #   any argument                passed to the installer as-is (welcome page skipped)
 @@ -20,7 +20,10 @@
    [ "$rc" = 10 ] && exit 0          # Close box / Esc on the welcome page = cancel Setup

@@ -35,17 +35,17 @@ a9a74dea579c7e7477ab6ed0b660259b3dcc0528084511cb67e33e1ac3a26aa4  BATMETER.DL_
 ## What comes from where
 | Output (rootfs/) | Original |
 |---|---|
-| usr/share/ment2k/welcome/banner.png, wm-*.png, tip0-4.png | welcome.exe BITMAP 1, 3-6, 20/22-25 (+ masks 30/32-35 as alpha) |
+| usr/share/paneless/welcome/banner.png, wm-*.png, tip0-4.png | welcome.exe BITMAP 1, 3-6, 20/22-25 (+ masks 30/32-35 as alpha) |
 | Getting Started texts | welcome.exe string table (ids 1300-1305 etc.) |
-| usr/share/ment2k/help/tb/*.png | hhctrl.ocx BITMAP 512/513 (20 px toolbar strip) |
-| usr/share/ment2k/help/tree/*.png | hhctrl.ocx BITMAP 108 (16 px book/page images) |
-| usr/share/ment2k/help/topics/images/w2klogo.png | crop of the welcome.exe banner |
-| usr/share/ment2k/tray/bat-*, plug*, bolt* | batmeter.dll BITMAP 300 (32 px) / 301 (16 px) |
-| usr/share/ment2k/tray/sndvol32*, speaker* | sndvol32.exe icons 300-304 |
+| usr/share/paneless/help/tb/*.png | hhctrl.ocx BITMAP 512/513 (20 px toolbar strip) |
+| usr/share/paneless/help/tree/*.png | hhctrl.ocx BITMAP 108 (16 px book/page images) |
+| usr/share/paneless/help/topics/images/w2klogo.png | crop of the welcome.exe banner |
+| usr/share/paneless/tray/bat-*, plug*, bolt* | batmeter.dll BITMAP 300 (32 px) / 301 (16 px) |
+| usr/share/paneless/tray/sndvol32*, speaker* | sndvol32.exe icons 300-304 |
 | Volume popup / Volume Control / Power Meter geometry | dialog templates: sndvol32.exe 106, 101/102; powercfg.cpl "Power Meter"; batmeter.dll 100, 126 (dumped with tools/peres.py) |
 | usr/share/backgrounds/win2k/*.bmp | the 11 tiled wallpapers in I386 (*.BM_), original bytes, long names from LAYOUT.INF |
 | usr/share/backgrounds/win2k/*.jpg | the 12 JPEG wallpapers embedded in webvw.dll (resource type "Wallpaper") |
-| usr/share/ment2k/samples/Sample.jpg | 13th JPEG in webvw.dll (athlete; installed as My Pictures\Sample.jpg by Win2K) |
+| usr/share/paneless/samples/Sample.jpg | 13th JPEG in webvw.dll (athlete; installed as My Pictures\Sample.jpg by Win2K) |
 
 ## Wallpaper list check
 - LAYOUT.INF lists exactly these tiles: Blue Lace 16, Coffee Bean, FeatherTexture, Gone
@@ -55,7 +55,7 @@ a9a74dea579c7e7477ab6ed0b660259b3dcc0528084511cb67e33e1ac3a26aa4  BATMETER.DL_
   Chateau, Fall Memories, Fly Away, Gold Petals, Paradise, Purple Sponge, Water Color,
   Windows 2000, and Sample.jpg. All 13 were decoded and checked with Pillow.
 - "Snakeskin" (sometimes listed online) is not a Windows 2000 wallpaper and is not included.
-- Win2K default: no wallpaper (HIVEDEF.INF), solid #3A6EA5 desktop. MENT2K keeps that default.
+- Win2K default: no wallpaper (HIVEDEF.INF), solid #3A6EA5 desktop. PANELESS keeps that default.
 
 ## Text
 - Windows Update welcome sentence ("Windows Update is the online extension of Windows...")

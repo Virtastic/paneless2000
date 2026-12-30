@@ -1,16 +1,16 @@
-diff --color -ru a2/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c b2/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c
---- a2/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c	2026-12-22 07:28:41.191921550 -0500
-+++ b2/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c	2026-12-22 07:28:41.201065348 -0500
+diff --color -ru a2/theme-fixes/rootfs/usr/local/lib/paneless/theme-fixes/paneless-msgbox-module.c b2/theme-fixes/rootfs/usr/local/lib/paneless/theme-fixes/paneless-msgbox-module.c
+--- a2/theme-fixes/rootfs/usr/local/lib/paneless/theme-fixes/paneless-msgbox-module.c	2026-12-22 07:28:41.191921550 -0500
++++ b2/theme-fixes/rootfs/usr/local/lib/paneless/theme-fixes/paneless-msgbox-module.c	2026-12-22 07:28:41.201065348 -0500
 @@ -4,6 +4,9 @@
   *   - only the Close caption button (Motif WM functions: move + close)
   *   - buttons 75x23 (logical), centred, Win2K order (OK/Yes first: GTK puts the affirmative
   *     button last, so the action area is reversed)
 + * yad (the games installer/launcher dialogs) gets the same Close-only caption on every
 + * top-level window: they are Win2K-style message boxes/dialogs, but not transient, so marco
-+ * would draw Minimize. MENT2K_DIALOG_CLOSE_ONLY=1 forces this for any other GTK3 app.
-  * Loaded through GTK3_MODULES (/etc/X11/Xsession.d/63ment2k-msgbox), next to branding's
-  * libment2k-about.so. MENT2K_GTK_MSGBOX=0 disables it for one app/session.
-  * Header-free like branding/ment2k-about-module.c (the image has gcc, not libgtk-3-dev).
++ * would draw Minimize. PANELESS_DIALOG_CLOSE_ONLY=1 forces this for any other GTK3 app.
+  * Loaded through GTK3_MODULES (/etc/X11/Xsession.d/63paneless-msgbox), next to branding's
+  * libpaneless-about.so. PANELESS_GTK_MSGBOX=0 disables it for one app/session.
+  * Header-free like branding/paneless-about-module.c (the image has gcc, not libgtk-3-dev).
 @@ -65,6 +68,10 @@
  extern void gtk_window_set_focus_visible(gpointer window, gboolean v);
  extern void gtk_container_set_border_width(gpointer c, guint w);
@@ -46,7 +46,7 @@ diff --color -ru a2/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-m
      g_signal_override_class_handler("map", gtk_message_dialog_get_type(), (GCallback)msgbox_map);
      g_signal_override_class_handler("realize", gtk_message_dialog_get_type(), (GCallback)msgbox_realize);
 +    {
-+        const char *prg = g_get_prgname(), *all = getenv("MENT2K_DIALOG_CLOSE_ONLY");
++        const char *prg = g_get_prgname(), *all = getenv("PANELESS_DIALOG_CLOSE_ONLY");
 +        if ((prg && !strcmp(prg, "yad")) || (all && !strcmp(all, "1"))) {
 +            g_type_class_ref(gtk_window_get_type());
 +            g_signal_override_class_handler("realize", gtk_window_get_type(), (GCallback)dialog_window_realize);

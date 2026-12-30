@@ -1,0 +1,947 @@
+#!/usr/bin/python3 -I
+"""The Fax Service: sends the faxes of the queue, answers where receiving was turned on, keeps the archive.
+
+It runs as the system's modem account (uucp), started by the first program that asks for it (org.paneless.Fax on the system bus) or, once a
+device may receive, with the computer.  With nothing to do it ends by itself.  Settings: /etc/paneless/fax.json and modems.json, written by the
+administrator's helper only.  Everything that comes over the bus or the line is foreign: numbers become the few characters a modem dials,
+texts are cut and stripped, pictures are read by PIL and written new, and nothing ever reaches a shell."""
+import datetime
+import io
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import threading
+import time
+
+sys.path.insert(0, '/usr/lib/paneless/cpl2')
+sys.path.insert(0, '/usr/lib/paneless/fax')
+import gi  # noqa: E402
+gi.require_version('Gio', '2.0')
+from gi.repository import Gio, GLib  # noqa: E402
+from PIL import Image, ImageChops  # noqa: E402
+import faxline  # noqa: E402
+import tapi  # noqa: E402
+
+HOME = '/var/lib/paneless-fax'
+QUEUE, PRINTS, WORK, FAXES = HOME + '/queue', HOME + '/print', HOME + '/work', HOME + '/My Faxes'
+RUN = '/run/paneless-fax'
+SETTINGS = '/etc/paneless/fax.json'
+Image.MAX_IMAGE_PIXELS = 1728 * 12000
+# as Windows 2000 Professional sets them up (faxocm.dll)
+DEFAULTS = {'retries': 3, 'delay': 10, 'days': 30, 'cheap_start': '20:00', 'cheap_stop': '07:00', 'banner': True, 'tsid_device': True, 'local_covers': False,
+            'archive': True, 'sent': 'Sent Faxes', 'log': {'init': 2, 'out': 2, 'in': 2, 'unknown': 2}, 'devices': {}, 'rights': [{'who': 'Everyone', 'allow': 13}]}
+SUBMIT, VIEW_JOBS, VIEW_SERVICE, VIEW_DEVICES, MANAGE_JOBS, MANAGE_SERVICE, MANAGE_DEVICES = (1 << n for n in range(7))
+DEVICE = {'send': True, 'receive': False, 'rings': 2, 'tsid': 'Fax', 'csid': 'Fax', 'priority': 0, 'store': True, 'folder': 'Received Faxes', 'print': False, 'printer': ''}
+XML = """<node><interface name="org.paneless.Fax">
+<method name="Submit"><arg type="s" direction="in"/><arg type="h" direction="in"/><arg type="u" direction="out"/></method>
+<method name="Queue"><arg type="s" direction="out"/></method>
+<method name="Status"><arg type="s" direction="out"/></method>
+<method name="Look"><arg type="s" direction="out"/></method>
+<method name="Next"><arg type="b" direction="in"/><arg type="b" direction="out"/></method>
+<method name="Manual"><arg type="b" direction="in"/><arg type="b" direction="out"/></method>
+<method name="Control"><arg type="u" direction="in"/><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
+<method name="Pause"><arg type="b" direction="in"/><arg type="b" direction="out"/></method>
+<method name="Hangup"><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
+<method name="Answer"><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
+<method name="Borrow"><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
+<method name="PrintJob"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="h" direction="in"/><arg type="b" direction="out"/></method>
+<method name="TakePrint"><arg type="b" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="h" direction="out"/></method>
+<signal name="Changed"><arg type="s"/></signal>
+</interface></node>"""
+
+
+def journal(kind, number, category, text, level=2):
+    """an event with Windows 2000's number and category; kind i, w or e.  level: 1 minimum, 2 medium, 3 maximum"""
+    if (1 if kind == 'e' else level) > int(DAEMON.set['log'].get(category, 2)):
+        return
+    name = {'init': 'Initialization/Termination', 'out': 'Outbound', 'in': 'Inbound', 'unknown': 'Unknown'}[category]
+    fields = {'MESSAGE': text, 'PRIORITY': {'i': '6', 'w': '4', 'e': '3'}[kind], 'SYSLOG_IDENTIFIER': 'paneless-fax', 'W2K_LOG': 'app', 'W2K_EVENT': str(number), 'W2K_CATEGORY': name}
+    data = b''
+    for k, v in fields.items():
+        v = v.encode()
+        data += k.encode() + b'\n' + len(v).to_bytes(8, 'little') + v + b'\n'
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM | socket.SOCK_CLOEXEC)
+        s.sendto(data, '/run/systemd/journal/socket')
+        s.close()
+    except OSError:
+        print(text, file=sys.stderr, flush=True)
+
+
+def clean(v, n=120):
+    return re.sub(r'[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]', ' ', str(v or '')).strip()[:n]
+
+
+def one_line(v, n=400):
+    return re.sub(r'\n{3,}', '\n\n', re.sub(r'[\x00-\x09\x0b-\x1f\x7f]', ' ', str(v or '')))[:n]
+
+
+class Refused(Exception):
+    pass
+
+
+class Device:
+    """a modem that can fax, with the thread that listens, answers and sends"""
+
+    def __init__(self, daemon, m):
+        self.d, self.m, self.id, self.dev = daemon, m, m['id'], m['dev']
+        self.tty = os.path.basename(self.dev)
+        self.state, self.what, self.call, self.job, self.gone, self.lent, self.answer_now, self.caller, self.since = 'idle', '', None, None, False, '', False, '', 0
+        self.ended = (None, '')                                   # how the last call ended, for the Fax Monitor
+        self.wake = threading.Event()
+        self.closed = threading.Event()
+        self.pages = 0
+        self.thread = threading.Thread(target=self.main, daemon=True)
+        self.thread.start()
+
+    @property
+    def set(self):
+        return dict(DEVICE, **self.d.set['devices'].get(self.id, {}))
+
+    def wanted(self):
+        return self.set['receive'] or self.answer_now or self.d.by_hand(self) or self.d.by_next(self)
+
+    def busy(self):
+        return self.state not in ('idle', 'listening', 'lent')
+
+    def said(self, what, n=0):
+        self.what, self.pages = what, n or self.pages
+        self.d.tell()
+
+    def become(self, state, what=''):
+        self.state, self.what = state, what
+        self.d.tell()
+
+    def mark(self, on):
+        """the port is ours just now: programs that dial ask for it first (tapi.borrow)"""
+        try:
+            if on:
+                open(os.path.join(RUN, self.tty), 'w').close()
+            else:
+                os.unlink(os.path.join(RUN, self.tty))
+        except OSError:
+            pass
+
+    # ---- the thread
+    def main(self):
+        while not self.gone:
+            try:
+                if self.lent:
+                    self.become('lent')
+                    self.closed.set()
+                    self.wait(3600)
+                    continue
+                job = self.d.next_job(self) if self.set['send'] else None
+                if job:
+                    self.send(job)
+                elif self.wanted():
+                    self.listen()
+                else:
+                    self.become('idle')
+                    self.closed.set()
+                    self.wait(self.d.soon())
+            except tapi.NoModem as e:
+                self.mark(False)
+                self.become('offline', str(e))
+                self.closed.set()
+                self.wait(20)
+            except Exception as e:                                # noqa: BLE001: the service goes on with the next call
+                self.mark(False)
+                print('device %s: %s: %s' % (self.tty, type(e).__name__, e), file=sys.stderr, flush=True)
+                self.become('offline')
+                self.closed.set()
+                self.wait(20)
+        self.mark(False)
+
+    def wait(self, seconds):
+        self.wake.wait(max(.2, min(seconds, 3600)))
+        self.wake.clear()
+
+    def open(self):
+        self.closed.clear()
+        self.mark(True)
+        for n in range(9):
+            try:
+                line = tapi.Line(self.dev, 19200, None, 'none', own=True)      # the speed of the fax commands
+                break
+            except tapi.NoModem as e:                             # Phone Dialer waiting for a call lets go of the modem when it hears this
+                if n == 8 or 'busy' not in str(e):
+                    raise
+                self.d.tell('want:' + self.tty)
+                time.sleep(.5)
+        if not any(line.command('ATE0Q0V1', 1.5)[0] == 'OK' for _ in range(3)):
+            line.close()
+            raise tapi.NoModem('the modem does not answer')
+        return line
+
+    def words(self):
+        v = max(0, min(3, int(self.m.get('volume', 1))))
+        extra = tapi.clean_init(self.m.get('init', ''))
+        return ['M%dL%d' % (1 if v else 0, v), 'X%d' % (4 if self.m.get('dialtone', True) else 3)] + ([extra] if extra else [])
+
+    def shut(self, line):
+        line.close()
+        self.mark(False)
+        self.call = None
+
+    def fresh(self):
+        d = os.path.join(WORK, self.tty)
+        os.makedirs(d, 0o700, exist_ok=True)
+        for f in os.listdir(d):
+            os.unlink(os.path.join(d, f))
+        return d
+
+    def send(self, job):
+        self.job, self.pages = job, 0
+        self.since = time.time()
+        self.become('sending', 'initializing')
+        line = None
+        try:
+            d = self.fresh()
+            files = []
+            with Image.open(os.path.join(QUEUE, str(job['id']), 'fax.tif')) as im:
+                for i in range(job['pages']):
+                    im.seek(i)
+                    fine = im.info.get('dpi', (204, 196))[1] > 150
+                    f = os.path.join(d, 'send.%03d' % (i + 1))
+                    buf = io.BytesIO()                            # efax reads to the end of the file: the picture has to be the last thing in it
+                    ImageChops.invert(im.convert('1')).save(buf, 'TIFF', compression='group3', tiffinfo={278: im.size[1], 266: 1})
+                    with Image.open(buf) as t3:
+                        at, n = t3.tag_v2[273][0], t3.tag_v2[279][0]
+                    with open(f, 'wb') as out:
+                        out.write(faxline.tiff_of(buf.getvalue()[at:at + n], im.size[1], fine))
+                    files.append(f)
+            s = self.set
+            tsid = s['tsid'] if self.d.set['tsid_device'] or not job['sender'].get('fax') else job['sender']['fax']
+            head = '%s   FROM: %s  TO: %s   PAGE: \0PAGE\0' % (time.strftime('%m/%d/%Y %H:%M'), tsid, job['recipient'].get('name') or job['shown']) if self.d.set['banner'] else ''
+            line = self.open()
+            self.call = faxline.Call(line.fd, d, tsid, job['dial'], files, re.sub(r'[^ -~\0]', '?', head), said=self.said, init=self.words())
+            if job.get('cancel') or job.get('paused'):
+                self.call.stop()
+            r = self.call.run()
+            job['csid'], job['took'], job['log'] = self.call.csid, int(time.time() - self.since), self.call.log[-60:]
+        except tapi.NoModem:
+            r = 'modem'
+        finally:
+            if line:
+                self.shut(line)
+            self.job = None
+        self.ended = (job['uid'], r)
+        self.d.sent(job, r, self.m['name'])
+
+    def listen(self):
+        """count the rings, answer after the number that was set"""
+        line = self.open()
+        rings, last, self.caller = 0, 0, ''
+        took = False
+        try:
+            line.command('ATS0=0')
+            if line.command('AT+VCID=1')[0] != 'OK':
+                line.command('AT#CID=1')
+            line.command('AT+FCLASS=%s' % self.d.fax_class(self.m))
+            self.become('listening')
+            while not (self.gone or self.lent or self.answer_now) and self.wanted():
+                if self.wake.is_set():
+                    self.wake.clear()
+                    if self.d.next_job(self, look=True) and self.set['send']:
+                        return
+                for text in line.lines(1.5):
+                    m = re.match(r'(?:NMBR|CALLER NUMBER)\s*=\s*(.+)', text)
+                    if m:
+                        self.caller = clean(m.group(1), 40)
+                    if text.startswith('RING'):
+                        rings, last = rings + 1, time.time()
+                        self.become('ringing')
+                        if rings >= int(self.set['rings']) and self.set['receive'] and not self.d.by_hand(self):
+                            took = True
+                        if self.d.by_next(self):                     # Answer Next Call as Fax
+                            took = True
+                            self.d.nexts.clear()
+                    if took or self.wake.is_set():
+                        break
+                if took:
+                    break
+                if rings and time.time() - last > 9:
+                    rings = 0
+                    self.caller = ''
+                    self.become('listening')
+            if took or self.answer_now:
+                self.answer_now = False
+                self.receive(line)
+        finally:
+            self.shut(line)
+
+    def receive(self, line):
+        self.pages, self.since = 0, time.time()
+        self.become('receiving', 'answered')
+        d = self.fresh()
+        s = self.set
+        self.call = faxline.Call(line.fd, d, s['csid'], said=self.said, init=self.words())
+        r = self.call.run()
+        self.ended = (None, 'got' if r == 'ok' else r if r in ('nofax', 'stopped') else 'broken')
+        self.d.received(self, self.call, r, d, int(time.time() - self.since))
+
+
+class Daemon:
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.set, self.devices, self.jobs, self.classes, self.lent, self.users = dict(DEFAULTS), {}, {}, {}, {}, {}
+        self.paused, self.counter, self.con, self.pending, self.last = False, 0, None, False, time.time()
+        self.taken, self.manual, self.nexts = [], set(), set()
+
+    def start(self):
+        for d in (QUEUE, PRINTS, WORK):
+            os.makedirs(d, 0o700, exist_ok=True)
+        self.load()
+        self.load_queue()
+        self.con = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        info = Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0]
+        self.con.register_object_with_closures2('/org/paneless/Fax', info, self.called, None, None)
+        self.con.signal_subscribe('org.freedesktop.DBus', 'org.freedesktop.DBus', 'NameOwnerChanged', '/org/freedesktop/DBus', None, 0, self.owner)
+        Gio.bus_own_name_on_connection(self.con, 'org.paneless.Fax', 0, None, lambda *_: LOOP.quit())
+        journal('i', 8193, 'init', 'The fax service is started.')
+        self.scan(first=True)
+        GLib.timeout_add_seconds(5, self.scan)
+        GLib.timeout_add_seconds(60, self.clean_up)
+        self.clean_up()
+
+    def load(self):
+        try:
+            with open(SETTINGS, encoding='utf-8') as f:
+                new = json.load(f)
+        except (OSError, ValueError):
+            new = {}
+        s = dict(DEFAULTS, **{k: v for k, v in new.items() if k in DEFAULTS and type(v) is type(DEFAULTS[k])})
+        s['log'] = dict(DEFAULTS['log'], **s['log'])
+        self.set = s
+        for name in {s['sent'], 'Received Faxes'} | {dict(DEVICE, **v)['folder'] for v in s['devices'].values()}:
+            self.folder(name)
+
+    @staticmethod
+    def folder(name):
+        p = FAXES
+        for part in [''] + name.split('/'):
+            p = os.path.join(p, part) if part else p
+            if not os.path.isdir(p) and not os.path.islink(p):
+                import grp
+                os.mkdir(p, 0o770)
+                os.chown(p, -1, grp.getgrnam('lpadmin').gr_gid)   # this computer's administrators read, delete and move the faxes
+                os.chmod(p, 0o2770)
+        if os.path.realpath(p) != p:
+            raise OSError('not a folder of the fax service')
+        return p
+
+    # ---- devices
+    def scan(self, first=False):
+        try:
+            found = [m for m in tapi.modems() if m['dev'] and (m['classes'] is None or m['classes'])]
+        except Exception:                                         # noqa: BLE001
+            return True
+        with self.lock:
+            now = {m['id']: m for m in found}
+            for i, d in list(self.devices.items()):
+                m = now.get(i)
+                if m is None or m['dev'] != d.dev:
+                    d.gone = True
+                    if d.call:
+                        d.call.stop()
+                    d.wake.set()
+                    del self.devices[i]
+                    self.tell()
+                else:
+                    d.m = m
+            for i, m in now.items():
+                if i not in self.devices:
+                    self.devices[i] = Device(self, m)
+                    self.tell()
+        if first and not found:
+            journal('e', 8222, 'init', 'No fax devices were found.')
+        busy = any(d.busy() for d in self.devices.values())
+        live = self.set['devices'] and any(d.set['receive'] for d in self.devices.values())
+        jobs = [j for j in self.jobs.values() if j['state'] in ('pending', 'retrying', 'sending')]
+        if busy or live or jobs or self.manual or self.nexts or self.lent or self.users or os.listdir(PRINTS):
+            self.last = time.time()
+        elif time.time() - self.last > 90:
+            LOOP.quit()
+        return True
+
+    def fax_class(self, m):
+        c = m.get('classes') or ['1']
+        return next((x for x in ('1', '2.0', '2') if x in c), '1')
+
+    # ---- queue
+    def load_queue(self):
+        lost = False
+        for n in os.listdir(QUEUE):
+            try:
+                with open(os.path.join(QUEUE, n, 'job.json'), encoding='utf-8') as f:
+                    j = json.load(f)
+                if j['state'] == 'sending':                       # the computer went off in the middle
+                    j['state'], j['next'] = 'pending', time.time()
+                self.jobs[j['id']] = j
+                self.counter = max(self.counter, j['id'])
+            except (OSError, ValueError, KeyError, TypeError):
+                lost = True
+        if lost:
+            journal('e', 8233, 'init', 'The Fax Service had problems restoring the fax queue.\n\nIf you are unsure if a fax job was transmitted, you should retransmit\nthat job.')
+
+    def keep(self, j):
+        d = os.path.join(QUEUE, str(j['id']))
+        os.makedirs(d, 0o700, exist_ok=True)
+        tmp = os.path.join(d, 'job.new')
+        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w', encoding='utf-8') as f:
+            json.dump(j, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, os.path.join(d, 'job.json'))
+
+    def forget(self, j):
+        self.jobs.pop(j['id'], None)
+        d = os.path.join(QUEUE, str(j['id']))
+        for f in os.listdir(d) if os.path.isdir(d) else ():
+            os.unlink(os.path.join(d, f))
+        if os.path.isdir(d):
+            os.rmdir(d)
+
+    def cheap(self, now=None):
+        """when the discount period begins next, now while it lasts"""
+        now = now or time.time()
+        t = datetime.datetime.fromtimestamp(now)
+        a, b = (datetime.datetime.combine(t.date(), datetime.time.fromisoformat(self.set[k])) for k in ('cheap_start', 'cheap_stop'))
+        inside = a <= t < b if a <= b else t >= a or t < b
+        return now if inside else (a if a > t else a + datetime.timedelta(days=1)).timestamp()
+
+    def due(self, j):
+        return self.cheap(max(j['next'], time.time())) if j['when'] == 'cheap' else j['next']
+
+    def next_job(self, dev, look=False):
+        with self.lock:
+            if self.paused:
+                return None
+            ready = [j for j in self.jobs.values() if j['state'] in ('pending', 'retrying') and not j.get('paused') and self.due(j) <= time.time() + .5]
+            if not ready:
+                return None
+            better = [d for d in self.devices.values() if d is not dev and d.set['send'] and d.state in ('idle', 'listening')
+                      and (d.set['priority'] or 99, d.id) < (dev.set['priority'] or 99, dev.id)]
+            if better and dev.state != 'idle' or len(ready) <= len(better):
+                return None                                      # the device with the higher priority takes it
+            j = min(ready, key=lambda j: (j['next'], j['id']))
+            if not look:
+                j['state'], j['device'] = 'sending', dev.m['name']
+                self.keep(j)
+            return j
+
+    def soon(self):
+        with self.lock:
+            t = [self.due(j) for j in self.jobs.values() if j['state'] in ('pending', 'retrying') and not j.get('paused')]
+        return min(t) - time.time() + .3 if t else 3600
+
+    def kick(self):
+        for d in self.devices.values():
+            d.wake.set()
+        self.tell()
+
+    def who(self, j):
+        s = j['sender']
+        return 'Sender: %s.\nBilling code: %s.\nSender company: %s.\nSender dept: %s.\nRecipient name: %s.\nRecipient number: %s.\n' % (
+            s.get('name', ''), j.get('billing', ''), s.get('company', ''), s.get('department', ''), j['recipient'].get('name', ''), j['shown'])
+
+    def sent(self, j, r, device):
+        with self.lock:
+            j['result'] = r
+            if r == 'ok':
+                try:
+                    if self.set['archive']:
+                        self.archive(j)
+                finally:
+                    journal('i', 8204, 'out', 'Fax Sent.\n%sReceiver CSID: %s.\nPages: %d.\nTransmission time: %s.\nDevice name: %s.' % (
+                        self.who(j), j.get('csid', ''), j['pages'], datetime.timedelta(seconds=j.get('took', 0)), device))
+                    self.forget(j)
+                    self.tell('sent:%d' % j['uid'])
+                self.kick()
+                return
+            if r == 'stopped':
+                if j.get('cancel'):
+                    journal('w', 8227, 'out', 'Send Cancelled.\n%sDevice name: %s.' % (self.who(j), device))
+                    self.forget(j)
+                else:
+                    j['state'] = 'pending'
+                    self.keep(j)
+                self.kick()
+                return
+            j['tries'] += 1
+            last = j['tries'] > self.set['retries']
+            text, number, end = {
+                'busy': ('The number was busy.', 8206, 8205), 'noanswer': ('There was no answer.', 8208, 8207), 'nodialtone': ('There was no dial tone.', 8230, 8229),
+                'nocarrier': ('The call was not answered by a fax device.', 8210, 8209), 'nofax': ('The call was not answered by a fax device.', 8210, 8209),
+            }.get(r, ('The fax transmission was interrupted.', 8212, 8211))
+            journal('e' if last else 'w', end if last else number, 'out', 'Send Failed. %s %s\n%sDevice name: %s.' % (
+                text, 'This fax will not be sent,\nas the maximum number of retries has been reached.' if last else 'Another attempt\nwill be made to send this fax.', self.who(j), device))
+            j['state'], j['next'], j['failed'] = ('failed' if last else 'retrying'), time.time() + self.set['delay'] * 60, time.time()
+            self.keep(j)
+            self.tell('failed:%d' % j['uid'] if last else 'retry:%d' % j['uid'])
+        self.kick()
+
+    def place(self, folder, stem):
+        p = self.folder(folder)
+        stem = re.sub(r'[^\w .()-]', '_', stem).strip(' .')[:80] or 'Fax'
+        for i in range(1, 10000):
+            f = os.path.join(p, stem + (' (%d)' % i if i > 1 else '') + '.tif')
+            try:
+                return f, os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o660)
+            except FileExistsError:
+                continue
+        raise OSError('the folder is full')
+
+    def archive(self, j):
+        try:
+            f, fd = self.place(self.set['sent'], '%s %s' % (j['recipient'].get('name') or j['shown'], time.strftime('%Y-%m-%d %H%M')))
+            with os.fdopen(fd, 'wb') as out, open(os.path.join(QUEUE, str(j['id']), 'fax.tif'), 'rb') as i:
+                out.write(i.read())
+                os.fchmod(out.fileno(), 0o660)
+            journal('i', 8214, 'out', 'Sent %s archived to %s.' % (j['document'], win(f)), 3)
+        except OSError as e:
+            journal('e', 8215, 'out', 'Unable to archive %s to %s.\nThe following error occurred: %s.' % (j['document'], self.set['sent'], e.strerror or e))
+
+    def received(self, dev, call, r, d, took):
+        """the pages efax stored become one TIFF file in My Faxes"""
+        pages = []
+        try:
+            fine = '196' in call.speed or 'lpi' not in call.speed
+            for data, height in faxline.g3_pages([os.path.join(d, x) for x in sorted(os.listdir(d)) if x.startswith('page.')], call.lines):
+                im = Image.open(io.BytesIO(faxline.tiff_of(data, height, fine)))
+                im.load()
+                pages.append((im.convert('1'), fine))
+        except Exception as e:                                    # noqa: BLE001: a damaged page
+            print('receive: %s: %s' % (type(e).__name__, e), file=sys.stderr, flush=True)
+        name = dev.m['name']
+        if not pages:
+            if r == 'stopped':
+                journal('w', 8228, 'in', 'Receive Cancelled.')
+            elif call.connected:
+                journal('e', 8218, 'in', 'An error was encountered while receiving a fax.  Please wait a minute and have the sender try again.  If difficulties persist, please check that '
+                        'the following items are working : Phone line, Sending Fax Device and Receiving Fax device.  If problems persist, contact product support.')
+            self.tell()
+            return
+        s = dev.set
+        sender = clean(call.csid or dev.caller, 40)
+        try:
+            f, fd = self.place(s['folder'], '%s %s' % (sender or 'Fax', time.strftime('%Y-%m-%d %H%M%S')))
+            with os.fdopen(fd, 'wb') as out:
+                ims = []
+                for im, fine in pages:
+                    im.encoderinfo = {'dpi': (204, 196 if fine else 98)}
+                    ims.append(im)
+                buf = io.BytesIO()
+                ims[0].save(buf, 'TIFF', compression='group4', save_all=True, append_images=ims[1:], dpi=(204, 196 if pages[0][1] else 98),
+                            tiffinfo={269: 'Fax', 306: time.strftime('%Y:%m:%d %H:%M:%S'), 315: sender or 'Unknown'})
+                out.write(buf.getvalue())
+                os.fchmod(out.fileno(), 0o660)
+        except OSError as e:
+            journal('e', 8197, 'in', 'Unable to save received %s to %s.\nThe following error occurred: %s.' % ('Fax', s['folder'], e.strerror or e))
+            return
+        if r == 'ok':
+            journal('i', 8202, 'in', '%s received.\nFrom: %s.\nCallerId: %s.\nTo: %s.\nPages: %d.\nTransmission time: %s.\nDevice Name: %s.' % (
+                win(f), sender, dev.caller, s['csid'], len(pages), datetime.timedelta(seconds=took), name))
+        else:
+            journal('e', 8232, 'in', 'Receive failed due to a transmission error.  \nThe Fax Service was able to recover a portion of the received fax.\nFile Name: %s.\nFrom: %s.\n'
+                    'CallerId: %s.\nTo: %s.\nRecovered Pages: %d.\nTotal Pages: %d.\nTransmission time: %s.\nDevice Name: %s.' % (
+                        win(f), sender, dev.caller, s['csid'], len(pages), len(call.lines), datetime.timedelta(seconds=took), name))
+        if s['print'] and re.fullmatch(r'[\w.-][\w.+-]*', s['printer']) and not s['printer'].startswith('-'):
+            if self.print_it(f, s['printer'], [p for p, _x in pages]) and not s['store']:
+                os.unlink(f)                                      # printed only; one that could not be printed is kept
+        self.tell('received')
+
+    def print_it(self, f, printer, pages):
+        env = {'PATH': '/usr/bin:/bin', 'LC_ALL': 'C.UTF-8'}
+        dest = subprocess.run(['lpstat', '-v', printer], capture_output=True, text=True, env=env, timeout=30, stdin=subprocess.DEVNULL).stdout
+        if 'panelessfax:' in dest:
+            journal('e', 8217, 'in', 'Cannot print %s to fax printer %s.  The fax service cannot print incoming faxes to fax printers.' % (win(f), printer))
+            return False
+        buf = io.BytesIO()
+        pages[0].save(buf, 'PDF', save_all=True, append_images=pages[1:], resolution=200)
+        r = subprocess.run(['lp', '-d', printer, '-t', 'Received Fax', '-o', 'fit-to-page', '-'], input=buf.getvalue(), capture_output=True, env=env, timeout=60)
+        if r.returncode:
+            journal('e', 8195, 'in', 'Unable to print %s to %s.\nThe following error occurred: %s.' % (win(f), printer, clean(r.stderr.decode('utf-8', 'replace'), 200)))
+        else:
+            journal('i', 8194, 'in', 'Received %s printed to %s.' % (win(f), printer), 3)
+        return r.returncode == 0
+
+    def clean_up(self):
+        with self.lock:
+            for j in list(self.jobs.values()):
+                if j['state'] == 'failed' and time.time() - j['failed'] > self.set['days'] * 86400 and self.set['days']:
+                    self.forget(j)
+        for f in os.listdir(PRINTS):                              # a printed document nobody took: gone after a day
+            p = os.path.join(PRINTS, f)
+            if time.time() - os.stat(p).st_mtime > 86400:
+                os.unlink(p)
+        return True
+
+    # ---- bus
+    def tell(self, what=''):
+        """something changed: programs ask again.  No names or numbers here, everybody may hear it"""
+        def emit():
+            with self.lock:
+                self.pending = False
+                w, self.taken = self.taken or [''], []
+            for x in dict.fromkeys(w):
+                self.con and self.con.emit_signal(None, '/org/paneless/Fax', 'org.paneless.Fax', 'Changed', GLib.Variant('(s)', (x,)))
+            return False
+        with self.lock:
+            if what:
+                self.taken.append(what)
+            if not self.pending:
+                self.pending = True
+                GLib.timeout_add(150, emit)
+
+    def owner(self, _c, _s, _p, _i, _n, args):
+        name, _old, new = args.unpack()
+        if new:
+            return
+        self.users.pop(name, None)
+        if name in self.manual or name in self.nexts:
+            self.manual.discard(name)
+            self.nexts.discard(name)
+            self.kick()
+        if name in self.lent:
+            for i in self.lent.pop(name):
+                d = self.devices.get(i)
+                if d:
+                    d.lent = ''
+                    d.wake.set()
+
+    def caller(self, sender):
+        ask = lambda m, t: self.con.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus', m, GLib.Variant('(s)', (sender,)),  # noqa: E731
+                                              GLib.VariantType(t), 0, 5000, None).unpack()[0]
+        return ask('GetConnectionUnixUser', '(u)')
+
+    @staticmethod
+    def admin(uid):
+        import grp
+        import pwd
+        if uid == 0:
+            return True
+        try:
+            u = pwd.getpwuid(uid)
+        except KeyError:
+            return False
+        for g in ('sudo', 'lpadmin'):
+            try:
+                e = grp.getgrnam(g)
+            except KeyError:
+                continue
+            if u.pw_name in e.gr_mem or u.pw_gid == e.gr_gid:
+                return True
+        return False
+
+    def may(self, uid, right):
+        """the Security tab: administrators everything, the others what is allowed and not denied"""
+        if self.admin(uid):
+            return True
+        import grp
+        import pwd
+        try:
+            u = pwd.getpwuid(uid)
+        except KeyError:
+            return False
+        mine = {'Everyone', 'user:' + u.pw_name} | {'group:' + g.gr_name for g in grp.getgrall() if u.pw_name in g.gr_mem or g.gr_gid == u.pw_gid}
+        yes = no = 0
+        for e in self.set['rights']:
+            if isinstance(e, dict) and e.get('who') in mine:
+                yes |= int(e.get('allow', 0))
+                no |= int(e.get('deny', 0))
+        return bool(yes & ~no & right)
+
+    def called(self, _con, sender, _path, _iface, method, args, inv):
+        a = args.unpack()
+        fds = inv.get_message().get_unix_fd_list()
+        try:
+            uid = self.caller(sender)
+            out = getattr(self, 'do_' + method.lower())(uid, sender, a, fds)
+            if isinstance(out, Gio.UnixFDList):
+                return
+            v, back = out if isinstance(out, tuple) else (out, None)
+            inv.return_value_with_unix_fd_list(v, back)
+        except Refused as e:
+            inv.return_dbus_error('org.paneless.Fax.Error', str(e))
+        except Exception as e:                                    # noqa: BLE001
+            print('%s: %s: %s' % (method, type(e).__name__, e), file=sys.stderr, flush=True)
+            inv.return_dbus_error('org.paneless.Fax.Error', 'The request is not correct.')
+
+    @staticmethod
+    def file_of(fds, i, limit):
+        if fds is None or not 0 <= i < fds.get_length():
+            raise Refused('no file')
+        fd = fds.get(i)
+        with os.fdopen(fd, 'rb') as f:
+            import stat
+            if not stat.S_ISREG(os.fstat(f.fileno()).st_mode) or os.fstat(f.fileno()).st_size > limit:
+                raise Refused('The document is too large.')
+            f.seek(0)
+            return f.read(limit + 1)
+
+    def do_submit(self, uid, _s, a, fds):
+        if not self.may(uid, SUBMIT):
+            raise Refused('You do not have permission to send faxes on this computer.')
+        q = json.loads(a[0][:20000])
+        dial = tapi.dialable(q.get('dial', ''))
+        if not tapi.digits(dial):
+            raise Refused('The fax number may only contain letters and numbers.')
+        if len([j for j in self.jobs.values() if j['uid'] == uid]) >= 500:
+            raise Refused('There are too many faxes in the queue.')
+        raw = self.file_of(fds, a[1], 60 << 20)
+        pages = []
+        with Image.open(io.BytesIO(raw), formats=['TIFF']) as im:
+            n = getattr(im, 'n_frames', 1)
+            if n > 300:
+                raise Refused('The document has too many pages.')
+            for i in range(n):
+                im.seek(i)
+                if im.size[0] != 1728 or not 8 <= im.size[1] <= 12000:
+                    raise Refused('not a fax')
+                fine = im.info.get('dpi', (204, 196))[1] > 150
+                pages.append((im.convert('1'), fine))
+        when = q.get('when', 'now')
+        t = time.time()
+        if isinstance(when, (int, float)) and not isinstance(when, bool):
+            t, when = max(t, min(float(when), t + 86400 * 366)), 'time'
+        elif when not in ('now', 'cheap'):
+            raise Refused('not a time')
+        text = lambda k, n=120: clean(q.get(k), n)                # noqa: E731
+        who = lambda d, keys: {k: clean(d.get(k)) for k in keys} if isinstance(d, dict) else {}         # noqa: E731
+        with self.lock:
+            self.counter += 1
+            j = {'id': self.counter, 'uid': uid, 'document': text('document') or 'No Document Name', 'dial': dial, 'shown': text('shown', 60) or tapi.digits(dial),
+                 'recipient': who(q.get('recipient'), ('name', 'company')), 'sender': who(q.get('sender'), ('name', 'company', 'department', 'fax')),
+                 'billing': text('billing', 40), 'subject': text('subject'), 'when': when, 'next': t, 'submitted': time.time(), 'tries': 0, 'state': 'pending', 'pages': len(pages),
+                 'result': ''}
+            d = os.path.join(QUEUE, str(j['id']))
+            os.makedirs(d, 0o700)
+            f = os.path.join(d, 'fax.tif')
+            ims = [p for p, _x in pages]
+            ims[0].save(f, 'TIFF', compression='group4', save_all=True, append_images=ims[1:], dpi=(204, 196 if pages[0][1] else 98),
+                        tiffinfo={269: j['document'].encode('ascii', 'replace').decode(), 306: time.strftime('%Y:%m:%d %H:%M:%S')})
+            os.chmod(f, 0o600)
+            j['size'] = os.path.getsize(f)
+            self.keep(j)
+            self.jobs[j['id']] = j
+        self.kick()
+        return GLib.Variant('(u)', (j['id'],))
+
+    def do_queue(self, uid, sender, _a, _f):
+        """the jobs: everybody sees that there are some, names and numbers only of the own ones (an administrator all)"""
+        self.users[sender] = uid
+        import pwd
+        out, admin, see = [], self.may(uid, MANAGE_JOBS), self.may(uid, VIEW_JOBS)
+        with self.lock:
+            for j in sorted(self.jobs.values(), key=lambda j: j['id']):
+                mine = admin or j['uid'] == uid
+                try:
+                    owner = pwd.getpwuid(j['uid']).pw_name
+                except KeyError:
+                    owner = str(j['uid'])
+                x = {k: j.get(k) for k in ('id', 'state', 'when', 'submitted', 'tries', 'pages', 'size', 'result', 'paused')}
+                x.update(type='send', owner=owner, mine=mine, due=self.due(j), port=j.get('device', '') if j['state'] == 'sending' else '')
+                if mine or see:
+                    x.update({k: j[k] for k in ('document', 'shown', 'recipient', 'sender', 'billing', 'subject')})
+                if j['state'] == 'sending':
+                    d = next((d for d in self.devices.values() if d.job is j), None)
+                    x['doing'], x['page'] = (d.what, d.pages) if d else ('', 0)
+                out.append(x)
+            for d in self.devices.values():
+                if d.state == 'receiving':
+                    out.append({'id': 0, 'type': 'receive', 'state': 'receiving', 'doing': d.what, 'page': d.pages, 'pages': d.pages, 'size': 0, 'owner': '', 'mine': admin,
+                                'submitted': d.since, 'due': d.since, 'port': d.m['name'], 'document': '', 'when': 'now'})
+        return GLib.Variant('(s)', (json.dumps(out),))
+
+    def do_status(self, uid, sender, _a, _f):
+        self.users[sender] = uid
+        return self.do_look(uid, sender, _a, _f)
+
+    def do_look(self, uid, _s, _a, _f):
+        """the same for the Fax Monitor, which does not keep the service running"""
+        admin = self.admin(uid)
+        out = {'paused': self.paused, 'admin': admin, 'next': bool(self.nexts), 'devices': []}
+        with self.lock:
+            for d in self.devices.values():
+                x = {'id': d.id, 'name': d.m['name'], 'com': d.m['com'], 'state': d.state, 'doing': d.what, 'page': d.pages, 'since': d.since}
+                if d.state == 'sending' and d.job and (admin or d.job['uid'] == uid):
+                    x.update(to=d.job['recipient'].get('name') or d.job['shown'], shown=d.job['shown'], pages=d.job['pages'])
+                if d.state in ('ringing', 'receiving') and admin:
+                    x['caller'] = d.caller
+                if admin or d.ended[0] == uid:
+                    x['ended'] = d.ended[1]
+                out['devices'].append(x)
+        return GLib.Variant('(s)', (json.dumps(out),))
+
+    def do_control(self, uid, _s, a, _f):
+        with self.lock:
+            j = self.jobs.get(a[0])
+            if not j or not (self.may(uid, MANAGE_JOBS) or j['uid'] == uid):
+                raise Refused('You do not have permission to change this fax.')
+            call = next((d.call for d in self.devices.values() if d.job is j), None)
+            what = a[1]
+            if what == 'cancel':
+                if j['state'] == 'sending':
+                    j['cancel'] = True
+                    if call:
+                        call.stop()
+                else:
+                    journal('w', 8227, 'out', 'Send Cancelled.\n%sDevice name: .' % self.who(j))
+                    self.forget(j)
+            elif what == 'pause':
+                j['paused'] = True
+                self.keep(j)
+                if j['state'] == 'sending' and call:
+                    call.stop()
+            elif what in ('resume', 'restart'):
+                j['paused'] = False
+                if j['state'] == 'failed' or what == 'restart' and j['state'] != 'sending':
+                    j['state'], j['tries'], j['next'] = 'pending', 0, time.time()
+                self.keep(j)
+            else:
+                raise Refused('not a command')
+        self.kick()
+        return GLib.Variant('(b)', (True,))
+
+    def do_pause(self, uid, _s, a, _f):
+        if not self.may(uid, MANAGE_JOBS):
+            raise Refused('You do not have permission to pause faxing on this computer.')
+        self.paused = a[0]
+        self.kick()
+        return GLib.Variant('(b)', (True,))
+
+    def device_for(self, uid, i):
+        d = self.devices.get(i) or (self.first() if not i else None)
+        if d is None:
+            raise Refused('There is no fax device.')
+        if not (self.may(uid, MANAGE_JOBS) or d.job and d.job['uid'] == uid):
+            raise Refused('You do not have permission to do this.')
+        return d
+
+    def do_hangup(self, uid, _s, a, _f):
+        d = self.device_for(uid, a[0])
+        if d.job:
+            d.job['cancel'] = True
+        if d.call:
+            d.call.stop()
+        return GLib.Variant('(b)', (bool(d.call),))
+
+    def do_answer(self, uid, _s, a, _f):
+        """answer the call that rings now as a fax (Fax Monitor)"""
+        d = self.device_for(uid, a[0])
+        if d.busy() and d.state != 'ringing':
+            raise Refused('The fax device is in use.')
+        d.answer_now = True
+        d.wake.set()
+        return GLib.Variant('(b)', (True,))
+
+    def do_manual(self, uid, sender, a, _f):
+        """Fax Monitor, manual answer: the first device tells of incoming calls and waits for the user's answer, while that program runs"""
+        if not self.admin(uid):
+            raise Refused('You do not have permission to do this.')
+        (self.manual.add if a[0] else self.manual.discard)(sender)
+        self.kick()
+        return GLib.Variant('(b)', (True,))
+
+    def first(self):
+        """the first device: the one with the highest priority of Fax Service Management"""
+        return min(self.devices.values(), key=lambda d: (d.set['priority'] or 99, d.id), default=None)
+
+    def do_next(self, uid, sender, a, _f):
+        """Fax Monitor, Answer Next Call as Fax: the first device answers the next call at its first ring; only while that program runs"""
+        if not self.admin(uid):
+            raise Refused('You do not have permission to do this.')
+        (self.nexts.add if a[0] else self.nexts.discard)(sender)
+        self.kick()
+        return GLib.Variant('(b)', (True,))
+
+    def by_next(self, dev):
+        return bool(self.nexts) and self.first() is dev
+
+    def by_hand(self, dev):
+        return bool(self.manual) and self.first() is dev
+
+    def do_borrow(self, _uid, sender, a, _f):
+        d = next((d for d in self.devices.values() if d.dev == a[0]), None)
+        if d is None or d.lent:
+            return GLib.Variant('(b)', (d is None,))
+        if d.busy():
+            return GLib.Variant('(b)', (False,))
+        d.closed.clear()
+        d.lent = sender
+        self.lent.setdefault(sender, []).append(d.id)
+        d.wake.set()
+        ok = d.closed.wait(6)
+        return GLib.Variant('(b)', (ok,))
+
+    def do_printjob(self, uid, _s, a, fds):
+        """a document printed to a Fax printer (the printing system's backend, as lp): kept until its owner's Send Fax Wizard takes it"""
+        import pwd
+        if uid not in (0, pwd.getpwnam('lp').pw_uid):
+            raise Refused('not for programs')
+        owner = pwd.getpwnam(a[0]).pw_uid
+        data = self.file_of(fds, a[3], 200 << 20)
+        base = os.path.join(PRINTS, '%d-%d' % (owner, time.time_ns()))
+        with open(os.open(base + '.pdf', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as f:
+            f.write(data)
+        with open(os.open(base + '.txt', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w', encoding='utf-8') as f:
+            f.write(clean(a[1], 200) + '\n' + clean(a[2], 80))
+        self.tell('printed:%d' % owner)
+        return GLib.Variant('(b)', (True,))
+
+    def do_takeprint(self, uid, _s, _a, _f):
+        for n in sorted(os.listdir(PRINTS)):
+            if n.startswith('%d-' % uid) and n.endswith('.txt'):
+                base = os.path.join(PRINTS, n[:-4])
+                with open(base + '.txt', encoding='utf-8') as f:
+                    title, _s, printer = f.read().partition('\n')
+                fds = Gio.UnixFDList()
+                with open(base + '.pdf', 'rb') as f:
+                    fds.append(f.fileno())
+                os.unlink(base + '.txt')
+                os.unlink(base + '.pdf')
+                return GLib.Variant('(bssh)', (True, title, printer, 0)), fds
+        fds = Gio.UnixFDList()
+        with open('/dev/null', 'rb') as f:
+            fds.append(f.fileno())
+        return GLib.Variant('(bssh)', (False, '', '', 0)), fds
+
+    def reload(self):
+        self.load()
+        self.scan()
+        self.kick()
+        return True
+
+    def end(self):
+        for d in list(self.devices.values()):
+            d.gone = True
+            if d.call:
+                d.call.stop()
+            d.wake.set()
+        for d in list(self.devices.values()):
+            d.thread.join(8)
+        journal('i', 8213, 'init', 'The fax service is stopped.')
+
+
+def win(path):
+    """as the windows show it"""
+    return 'C:\\home\\All Users\\Documents\\My Faxes' + path[len(FAXES):].replace('/', '\\') if path.startswith(FAXES) else path
+
+
+if __name__ == '__main__':
+    os.umask(0o007)
+    LOOP = GLib.MainLoop()
+    DAEMON = Daemon()
+    gi.require_version('GLibUnix', '2.0')
+    from gi.repository import GLibUnix
+    GLibUnix.signal_add(GLib.PRIORITY_HIGH, 15, lambda: LOOP.quit() or True)
+    GLibUnix.signal_add(GLib.PRIORITY_HIGH, 2, lambda: LOOP.quit() or True)
+    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, 1, DAEMON.reload)
+    DAEMON.start()
+    LOOP.run()
+    DAEMON.end()

@@ -1,10 +1,10 @@
---- a/installer/rootfs/usr/local/lib/ment2k/installer/installer-strings
-+++ b/installer/rootfs/usr/local/lib/ment2k/installer/installer-strings
+--- a/installer/rootfs/usr/local/lib/paneless/installer/installer-strings
++++ b/installer/rootfs/usr/local/lib/paneless/installer/installer-strings
 @@ -0,0 +1,158 @@
 +#!/usr/bin/python3
-+"""MENT2K (installer2/): "Windows 2000" product name in the live installer, presentation only.
++"""PANELESS (installer2/): "Windows 2000" product name in the live installer, presentation only.
 +
-+Runs as root at live boot (ment2k-installer-strings.service), before the display manager.
++Runs as root at live boot (paneless-installer-strings.service), before the display manager.
 +Touches nothing on disk: it writes two small files under /run and bind-mounts them read-only
 +over the installer's view, so they disappear at power-off. /etc/os-release is NOT touched.
 +
@@ -36,7 +36,7 @@
 +import subprocess
 +import sys
 +
-+RUN = "/run/ment2k-installer"
++RUN = "/run/paneless-installer"
 +SNAP_LIB = "/snap/ubuntu-desktop-bootstrap/current/bin/lib/libapp.so"
 +LIB_SHA_ORIG = "de827966f53dbad8b969bb71bd0cb194af4ae08180242cf270932b369190eee2"
 +LIB_SHA_NEW = "1d4d52ecb3af571c838c01d16cba6817e43e75c2e97474acc70483acc0a84d74"
@@ -44,12 +44,12 @@
 +OLD_NAME, NEW_NAME = b"Xubuntu", b"Windows 2000"
 +DISK_INFO = "/cdrom/.disk/info"
 +SNAP_WINICON = "/snap/ubuntu-desktop-bootstrap/current/bin/data/flutter_assets/assets/storage/windows.svg"
-+OUR_WINICON = "/usr/share/ment2k/installer/storage-windows.svg"
++OUR_WINICON = "/usr/share/paneless/installer/storage-windows.svg"
 +MEDIA_NAME = "Windows 2000 Professional"
 +
 +
 +def log(msg):
-+    print(f"ment2k-installer-strings: {msg}", flush=True)
++    print(f"paneless-installer-strings: {msg}", flush=True)
 +
 +
 +def dart_string_hash(data: bytes) -> int:
@@ -159,16 +159,16 @@
 +
 +if __name__ == "__main__":
 +    sys.exit(main())
---- a/installer/rootfs/etc/systemd/system/ment2k-installer-strings.service
-+++ b/installer/rootfs/etc/systemd/system/ment2k-installer-strings.service
+--- a/installer/rootfs/etc/systemd/system/paneless-installer-strings.service
++++ b/installer/rootfs/etc/systemd/system/paneless-installer-strings.service
 @@ -0,0 +1,22 @@
-+# MENT2K (installer2/): "Windows 2000" product name inside the live installer (presentation only).
++# PANELESS (installer2/): "Windows 2000" product name inside the live installer (presentation only).
 +# Bind-mounts patched copies (in /run) of the installer snap's libapp.so (rev 589 only, checksum
 +# verified) and of /cdrom/.disk/info. Live-only: both conditions are paths that exist only in the
 +# live session, so this is inert on the installed system. The script skips any step that does not
 +# match exactly and always exits 0, so the installer at worst keeps its stock "Xubuntu" strings.
 +[Unit]
-+Description=MENT2K Windows 2000 names for the live installer
++Description=PANELESS Windows 2000 names for the live installer
 +ConditionPathExists=/snap/bin/ubuntu-desktop-bootstrap
 +ConditionPathExists=/cdrom/.disk/info
 +After=local-fs.target snapd.mounts.target snapd.seeded.service
@@ -179,7 +179,7 @@
 +Type=oneshot
 +RemainAfterExit=yes
 +TimeoutStartSec=60
-+ExecStart=-/usr/bin/python3 /usr/local/lib/ment2k/installer/installer-strings
++ExecStart=-/usr/bin/python3 /usr/local/lib/paneless/installer/installer-strings
 +ExecStop=-/bin/sh -c 'S=/snap/ubuntu-desktop-bootstrap/current/bin; umount /cdrom/.disk/info $$S/lib/libapp.so $$S/data/flutter_assets/assets/storage/windows.svg; true'
 +
 +[Install]
@@ -188,11 +188,11 @@
 +++ b/installer/rootfs/usr/local/bin/subiquity.os-prober
 @@ -0,0 +1,50 @@
 +#!/bin/sh
-+# MENT2K (installer2/): os-prober as seen by the live installer, presentation only.
++# PANELESS (installer2/): os-prober as seen by the live installer, presentation only.
 +# The installer backend (probert, inside the ubuntu-desktop-bootstrap snap) runs the first of
 +# "subiquity.os-prober" / "os-prober" found on PATH, as `unshare -m subiquity.os-prober`.
 +# This wrapper runs the real os-prober and only renames the human-readable "long" field of an
-+# existing MENT2K installation ("Ubuntu 26.04.1 LTS") to "Windows 2000 Professional", so the
++# existing PANELESS installation ("Ubuntu 26.04.1 LTS") to "Windows 2000 Professional", so the
 +# installer's disk pages say that. Label/type/path are untouched (the backend only uses them,
 +# and only to know that an OS exists). Nothing on disk changes: /etc/os-release is not touched,
 +# the probe mount is read-only with journal replay disabled, in probert's private namespace.
@@ -203,20 +203,20 @@
 +
 +[ -x "$REAL" ] || exit 1
 +[ -d /cdrom/casper ] || exec "$REAL" "$@"      # live session only
-+out=$(mktemp /tmp/ment2k-os-prober.XXXXXX) || exec "$REAL" "$@"
++out=$(mktemp /tmp/paneless-os-prober.XXXXXX) || exec "$REAL" "$@"
 +"$REAL" "$@" > "$out"
 +rc=$?
 +if [ $rc -ne 0 ] || [ ! -s "$out" ]; then
 +  cat "$out"; rm -f "$out"; exit $rc
 +fi
 +
-+# is_ment2k DEV: DEV holds an ext4 root file system with MENT2K on it
-+is_ment2k() {
-+  m=$(mktemp -d /tmp/ment2k-os-probe.XXXXXX) || return 1
++# is_paneless DEV: DEV holds an ext4 root file system with PANELESS on it
++is_paneless() {
++  m=$(mktemp -d /tmp/paneless-os-probe.XXXXXX) || return 1
 +  r=1
 +  if timeout 15 mount -t ext4 -o ro,noload,nodev,nosuid,noexec "$1" "$m" 2>/dev/null; then
 +    # (-f, not -x: access(X_OK) always fails on the noexec probe mount)
-+    [ -f "$m/etc/os-release" ] && [ -d "$m/usr/share/ment2k" ] && [ -f "$m/usr/local/bin/ment2k-session-setup" ] && r=0
++    [ -f "$m/etc/os-release" ] && [ -d "$m/usr/share/paneless" ] && [ -f "$m/usr/local/bin/paneless-session-setup" ] && r=0
 +    umount "$m" 2>/dev/null || umount -l "$m" 2>/dev/null
 +  fi
 +  rmdir "$m" 2>/dev/null
@@ -229,7 +229,7 @@
 +  case "$tail" in
 +    *:linux)
 +      dev=${path%%@*}
-+      if [ -b "$dev" ] && is_ment2k "$dev"; then
++      if [ -b "$dev" ] && is_paneless "$dev"; then
 +        line="$path:$NAME:$tail"
 +      fi ;;
 +  esac
@@ -237,8 +237,8 @@
 +done < "$out"
 +rm -f "$out"
 +exit 0
---- a/installer/rootfs/usr/share/ment2k/installer/storage-windows.svg
-+++ b/installer/rootfs/usr/share/ment2k/installer/storage-windows.svg
+--- a/installer/rootfs/usr/share/paneless/installer/storage-windows.svg
++++ b/installer/rootfs/usr/share/paneless/installer/storage-windows.svg
 @@ -0,0 +1,55 @@
 +<?xml version="1.0" encoding="UTF-8"?>
 +<!-- Created with Inkscape (http://www.inkscape.org/) -->
@@ -298,13 +298,13 @@
 --- a/chroot-setup.sh
 +++ b/chroot-setup.sh
 @@ -334,6 +334,10 @@
-           /usr/local/lib/ment2k/installer/setup-launcher-user
- chmod 644 /etc/systemd/system/ment2k-installer-branding.service
- systemctl enable ment2k-installer-branding.service >/dev/null   # live-only (ConditionPath*), inert when installed
+           /usr/local/lib/paneless/installer/setup-launcher-user
+ chmod 644 /etc/systemd/system/paneless-installer-branding.service
+ systemctl enable paneless-installer-branding.service >/dev/null   # live-only (ConditionPath*), inert when installed
 +# installer2/: "Windows 2000" names inside the live installer (checksum-guarded, /run bind mounts)
-+chmod 755 /usr/local/lib/ment2k/installer/installer-strings /usr/local/bin/subiquity.os-prober
-+chmod 644 /etc/systemd/system/ment2k-installer-strings.service /usr/share/ment2k/installer/storage-windows.svg
-+systemctl enable ment2k-installer-strings.service >/dev/null    # live-only (ConditionPath*), inert when installed
++chmod 755 /usr/local/lib/paneless/installer/installer-strings /usr/local/bin/subiquity.os-prober
++chmod 644 /etc/systemd/system/paneless-installer-strings.service /usr/share/paneless/installer/storage-windows.svg
++systemctl enable paneless-installer-strings.service >/dev/null    # live-only (ConditionPath*), inert when installed
  gtk-update-icon-cache -f -t -q /usr/share/icons/hicolor
- python3 -m py_compile /usr/local/lib/ment2k/installer/setup-welcome.py || true
+ python3 -m py_compile /usr/local/lib/paneless/installer/setup-welcome.py || true
  

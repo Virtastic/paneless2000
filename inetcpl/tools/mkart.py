@@ -1,11 +1,11 @@
 #!/usr/bin/python3
 """Icons of the Internet Options dialog. Drawn here, or put together from icons the image already ships
 (theme Win2K, cpl2); nothing is taken from the Internet Explorer binaries.
-usage: mkart.py <usr/share with icons/Win2K and ment2k/cpl2>      -> rootfs/usr/share/ment2k/inetcpl/ico/<name>-<size>[@2].png"""
+usage: mkart.py <usr/share with icons/Win2K and paneless/cpl2>      -> rootfs/usr/share/paneless/inetcpl/ico/<name>-<size>[@2].png"""
 import glob, os, sys
 from PIL import Image, ImageDraw
 SHARE = sys.argv[1]
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rootfs/usr/share/ment2k/inetcpl/ico')
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rootfs/usr/share/paneless/inetcpl/ico')
 os.makedirs(OUT, exist_ok=True)
 K, G, D, L, W = (0, 0, 0, 255), (128, 128, 128, 255), (64, 64, 64, 255), (192, 192, 192, 255), (255, 255, 255, 255)
 RED, NAVY, YEL, GRN = (255, 0, 0, 255), (0, 0, 128, 255), (255, 255, 0, 255), (0, 128, 0, 255)
@@ -57,7 +57,7 @@ d.line([(20, 20), (20, 14)], fill=K, width=2); d.line([(20, 20), (25, 22)], fill
 save('history', im)
 
 # zones
-save('internet', Image.open(SHARE + '/ment2k/cpl2/ico/intl-200-32.png').convert('RGBA'))
+save('internet', Image.open(SHARE + '/paneless/cpl2/ico/intl-200-32.png').convert('RGBA'))
 save('intranet', theme('network-server'))
 for n, r in ((32, 28), (16, 14)):
     for name, col in (('trusted', GRN), ('restricted', (224, 0, 0, 255))):
@@ -70,7 +70,7 @@ for n, r in ((32, 28), (16, 14)):
         else:
             d.rectangle([5, 11, 22, 16] if n == 32 else [2, 5, 11, 8], fill=W)
         save(name, im)
-save('internet', Image.open(SHARE + '/ment2k/cpl2/ico/intl-200-16.png').convert('RGBA'))
+save('internet', Image.open(SHARE + '/paneless/cpl2/ico/intl-200-16.png').convert('RGBA'))
 save('intranet', theme('network-server', 16))
 
 # Content: ratings (Web page and keys), certificate, personal information (paper and a head)
@@ -86,11 +86,11 @@ im, d = new(); page(d, 1, 1, 21, 28, True)
 head = crop(theme('avatar-default')); over(im, crop(head.crop((head.width // 2 - 2, 0, head.width, head.height * 2 // 3))), 14, 11); save('person', im)
 
 # Connections: globe, telephone; proxy
-im, d = new(); over(im, Image.open(SHARE + '/ment2k/cpl2/ico/intl-200-16.png').convert('RGBA'), 0, 0)
+im, d = new(); over(im, Image.open(SHARE + '/paneless/cpl2/ico/intl-200-16.png').convert('RGBA'), 0, 0)
 for x in range(17, 27, 2): d.point((x, 6), fill=RED)
 for y in range(6, 11, 2): d.point((27, y), fill=RED)
 over(im, theme('modem', 22), 10, 10); save('dialup', im)
-im = theme('network-server'); over(im, Image.open(SHARE + '/ment2k/cpl2/ico/intl-200-16.png').convert('RGBA'), 16, 16); save('proxy', im)
+im = theme('network-server'); over(im, Image.open(SHARE + '/paneless/cpl2/ico/intl-200-16.png').convert('RGBA'), 16, 16); save('proxy', im)
 
 # Programs: paper with a program window
 def window(d, x, y, w, h):

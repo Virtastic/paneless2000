@@ -1,5 +1,5 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/power.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/power.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/power.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/power.py
 @@ -4,10 +4,13 @@
  import json
  import os
@@ -9,7 +9,7 @@
  from cplbase import Gtk, GLib, Sheet, DRY, xset, xint, xbool, xfq, message, log, pick_tab, dry_spawn
  import w2kdlg
  from w2kdlg import DlgPage, add_page, fit_sheet, S
-+sys.path.append('/usr/local/lib/ment2k/tray')
++sys.path.append('/usr/local/lib/paneless/tray')
 +import trayconf  # noqa: E402
  
  CH = 'xfce4-power-manager'
@@ -36,16 +36,16 @@
          xset(CH, P + 'lock-screen-suspend-hibernate', 'bool', a.check(1307))
          if self.laptop:
              xset(CH, P + 'brightness-on-battery', 'uint', 120 if a.check(1312) else 9)
---- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
-+++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+--- a/cpl2/rootfs/usr/local/bin/paneless-cpl2
++++ b/cpl2/rootfs/usr/local/bin/paneless-cpl2
 @@ -3,6 +3,7 @@
- Win2K dialog templates (see /usr/lib/ment2k/cpl2/w2kdlg.py), driving the real Linux backends.
+ Win2K dialog templates (see /usr/lib/paneless/cpl2/w2kdlg.py), driving the real Linux backends.
  
-   ment2k-cpl2 display [TAB]   Display Properties (Background, Screen Saver, Appearance, Web, Effects, Settings)
-+  ment2k-cpl2 connection KEY NAME DEVICE KIND [UUID]   <Connection> Properties (netshell; started by network/)
-   ment2k-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
-   ment2k-cpl2 access [TAB]    Accessibility Options (XKB AccessX / xfconf accessibility)
-   ment2k-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
+   paneless-cpl2 display [TAB]   Display Properties (Background, Screen Saver, Appearance, Web, Effects, Settings)
++  paneless-cpl2 connection KEY NAME DEVICE KIND [UUID]   <Connection> Properties (netshell; started by network/)
+   paneless-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
+   paneless-cpl2 access [TAB]    Accessibility Options (XKB AccessX / xfconf accessibility)
+   paneless-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
 @@ -60,6 +61,7 @@
  APPLETS = {
      'display': ('display', 'DisplayProperties'),
@@ -54,23 +54,23 @@
      'power': ('power', 'PowerProperties'),
      'powercfg': ('power', 'PowerProperties'),
      'access': ('access', 'AccessibilityOptions'),
---- a/apps/rootfs/usr/local/bin/ment2k-cpl
-+++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+--- a/apps/rootfs/usr/local/bin/paneless-cpl
++++ b/apps/rootfs/usr/local/bin/paneless-cpl
 @@ -728,6 +728,14 @@
          return []
  
  
 +def trayconf():
 +    """Which notification-area icons are wanted (tray/)."""
-+    if '/usr/local/lib/ment2k/tray' not in sys.path:
-+        sys.path.append('/usr/local/lib/ment2k/tray')
++    if '/usr/local/lib/paneless/tray' not in sys.path:
++        sys.path.append('/usr/local/lib/paneless/tray')
 +    import trayconf as t
 +    return t
 +
 +
  class SoundsProperties(Sheet):
      def __init__(self):
-         super().__init__('Sounds and Multimedia Properties', 'ment2k-sounds', apply_cb=self.save)
+         super().__init__('Sounds and Multimedia Properties', 'paneless-sounds', apply_cb=self.save)
 @@ -791,6 +799,10 @@
          vol.pack_start(Gtk.Image.new_from_icon_name('audio-volume-high', Gtk.IconSize.MENU), False, False, 0)
          v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -90,8 +90,8 @@
          tid = self.scheme.get_active_id() or ''
          if tid:
              run(['xfconf-query', '-c', 'xsettings', '-p', '/Net/SoundThemeName', '--create', '-t', 'string', '-s', tid])
---- a/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py
-+++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py
+--- a/network/rootfs/usr/lib/paneless/network/panelessnet/status.py
++++ b/network/rootfs/usr/lib/paneless/network/panelessnet/status.py
 @@ -1,4 +1,5 @@
  """'<Connection> Status' property sheet (Win2K "Local Area Connection Status")."""
 +import os
@@ -104,10 +104,10 @@
  def open_properties(a, parent=None):
 -    """Win2K 'Properties' of a connection = the NetworkManager connection editor."""
 -    if a.uuid and not a.uuid.startswith('mock'):
-+    """Win2K 'Properties' of a connection (tray/: ment2k-cpl2 connection). Its TCP/IP Properties open the
++    """Win2K 'Properties' of a connection (tray/: paneless-cpl2 connection). Its TCP/IP Properties open the
 +    NetworkManager connection editor, which also stands in when the sheet is not installed."""
-+    if os.path.exists('/usr/lib/ment2k/cpl2/connprops.py') and not common.MOCK:
-+        common.spawn(['ment2k-cpl2', 'connection', a.key, a.name, a.product, a.kind, a.uuid or ''])
++    if os.path.exists('/usr/lib/paneless/cpl2/connprops.py') and not common.MOCK:
++        common.spawn(['paneless-cpl2', 'connection', a.key, a.name, a.product, a.kind, a.uuid or ''])
 +    elif a.uuid and not a.uuid.startswith('mock'):
          common.spawn(['nm-connection-editor', '--edit=%s' % a.uuid])
      elif common.MOCK:

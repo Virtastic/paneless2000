@@ -1,23 +1,23 @@
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 09:21:48.383531354 -0500
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 10:15:45.159466201 -0500
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu	2026-12-22 09:21:48.383531354 -0500
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu	2026-12-22 10:15:45.159466201 -0500
 @@ -314,6 +314,7 @@
-     "sndrec": [["ment2k-sndrec32"]],
-     "welcome": [["ment2k-welcome"]],
-     "schedtasks": [["ment2k-cpl", "schedtasks"]],
-+    "printers": [["ment2k-cpl2", "printers"]],
-     "admintools": [["ment2k-control-panel", "/usr/share/ment2k/Administrative Tools"]],
+     "sndrec": [["paneless-sndrec32"]],
+     "welcome": [["paneless-welcome"]],
+     "schedtasks": [["paneless-cpl", "schedtasks"]],
++    "printers": [["paneless-cpl2", "printers"]],
+     "admintools": [["paneless-control-panel", "/usr/share/paneless/Administrative Tools"]],
      # systools/: Accessories > System Tools + Accessibility > Magnifier
-     "backup": [["ment2k-ntbackup"]],
+     "backup": [["paneless-ntbackup"]],
 @@ -1244,6 +1245,14 @@
          pass
  
  
 +# "printers", "control fonts", ... open the Explorer folder (shellfolders/)
-+WIN_COMMANDS.update({"printers": ["ment2k-cpl2", "printers"], "fonts": ["ment2k-cpl2", "fonts"], "ncpa.cpl": ["ment2k-ncpa"],
-+                     "hdwwiz.cpl": ["ment2k-cpl", "hdwwiz"], "hdwwiz": ["ment2k-cpl", "hdwwiz"]})
-+CONTROL_FOLDERS = {"printers": WIN_COMMANDS["printers"], "fonts": WIN_COMMANDS["fonts"], "netconnections": ["ment2k-ncpa"],
-+                   "schedtasks": ["ment2k-cpl", "schedtasks"], "hdwwiz.cpl": ["ment2k-cpl", "hdwwiz"],
-+                   "ncpa.cpl": ["ment2k-ncpa"], "admintools": ["ment2k-control-panel", "/usr/share/ment2k/Administrative Tools"]}
++WIN_COMMANDS.update({"printers": ["paneless-cpl2", "printers"], "fonts": ["paneless-cpl2", "fonts"], "ncpa.cpl": ["paneless-ncpa"],
++                     "hdwwiz.cpl": ["paneless-cpl", "hdwwiz"], "hdwwiz": ["paneless-cpl", "hdwwiz"]})
++CONTROL_FOLDERS = {"printers": WIN_COMMANDS["printers"], "fonts": WIN_COMMANDS["fonts"], "netconnections": ["paneless-ncpa"],
++                   "schedtasks": ["paneless-cpl", "schedtasks"], "hdwwiz.cpl": ["paneless-cpl", "hdwwiz"],
++                   "ncpa.cpl": ["paneless-ncpa"], "admintools": ["paneless-control-panel", "/usr/share/paneless/Administrative Tools"]}
 +
 +
  def execute(text):

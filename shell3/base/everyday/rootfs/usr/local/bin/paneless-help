@@ -1,0 +1,770 @@
+#!/usr/bin/python3
+"""PANELESS Windows Help: a replica of the Windows 2000 HTML Help viewer (hh.exe).
+
+  paneless-help                 open Windows Help at "Start Here"
+  paneless-help <topic.htm>     open a topic (file name in the topics folder)
+  paneless-help --tour          open the "Discover Windows 2000" tour
+  paneless-help --index WORD    open with the Index tab and WORD typed in
+
+Window: toolbar with large buttons Hide/Show, Back, Forward, Options, Web Help (the
+original hhctrl.ocx toolbar bitmaps), a navigation pane with the tabs Contents,
+Index, Search and Favorites, and the topic pane on the right. Topics are local HTML
+in /usr/share/paneless/help/topics, listed in contents.txt.
+
+The topic pane uses WebKit2GTK 4.1 (gir1.2-webkit2-4.1) when it is installed;
+otherwise a built-in renderer draws the simple HTML used by the topics in a
+GtkTextView (headings, paragraphs, lists, links, bold/italic, images, notes).
+"""
+import html
+import html.parser
+import os
+import re
+import sys
+import urllib.parse
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango  # noqa: E402
+
+try:
+    gi.require_version("WebKit2", "4.1")
+    from gi.repository import WebKit2  # noqa: E402
+except (ImportError, ValueError):
+    WebKit2 = None
+if os.environ.get("PANELESS_HELP_NO_WEBKIT"):
+    WebKit2 = None
+
+SHARE = os.environ.get("PANELESS_HELP_SHARE", "/usr/share/paneless/help")
+TOPICS = os.path.join(SHARE, "topics")
+FAV_FILE = os.path.join(GLib.get_user_config_dir(), "paneless", "help-favorites")
+WEB_HELP = "https://docs.xubuntu.org/"
+
+
+try:                                   # hidpi2: 1x bitmaps pixel-doubled at 2x
+    import paneless_crisp
+except ImportError:
+    paneless_crisp = None
+
+
+def set_img(img, pb):
+    if paneless_crisp is not None:
+        paneless_crisp.set_image(img, pb)
+    else:
+        img.set_from_pixbuf(pb)
+
+
+def icon(name, hot=False, sub="tb"):
+    p = os.path.join(SHARE, sub, name + ("-hot" if hot else "") + ".png")
+    try:
+        return GdkPixbuf.Pixbuf.new_from_file(p)
+    except GLib.Error:
+        return None
+
+
+# ---------------------------------------------------------------------------- topics
+def load_contents():
+    """contents.txt: indentation (2 spaces) = level; 'Title|file.htm' = topic, 'Title' = book."""
+    root = []
+    stack = [(-1, root)]
+    with open(os.path.join(SHARE, "contents.txt"), encoding="utf-8") as f:
+        for line in f:
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            level = (len(line) - len(line.lstrip(" "))) // 2
+            title, _, target = line.strip().partition("|")
+            node = {"title": title, "file": target or None, "kids": []}
+            while stack[-1][0] >= level:
+                stack.pop()
+            stack[-1][1].append(node)
+            stack.append((level, node["kids"]))
+    return root
+
+
+class TextOnly(html.parser.HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.title, self.text, self.keywords, self._t = "", [], [], False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "title":
+            self._t = True
+        if tag == "meta" and a.get("name", "").lower() == "keywords":
+            self.keywords += [k.strip() for k in a.get("content", "").split(";") if k.strip()]
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self._t = False
+
+    def handle_data(self, d):
+        if self._t:
+            self.title += d
+        else:
+            self.text.append(d)
+
+
+def scan_topics():
+    out = {}
+    for fn in sorted(os.listdir(TOPICS)):
+        if fn.endswith(".htm"):
+            p = TextOnly()
+            with open(os.path.join(TOPICS, fn), encoding="utf-8") as f:
+                p.feed(f.read())
+            out[fn] = {"title": p.title.strip() or fn, "text": " ".join(p.text),
+                       "keywords": p.keywords}
+    return out
+
+
+# ------------------------------------------------------------- fallback HTML renderer
+class HtmlView(Gtk.TextView):
+    """Draws the small HTML subset of the help topics (no WebKit needed)."""
+
+    def __init__(self, on_link):
+        super().__init__()
+        self.set_editable(False)
+        self.set_cursor_visible(False)
+        self.set_wrap_mode(Gtk.WrapMode.WORD)
+        self.set_left_margin(10)
+        self.set_right_margin(10)
+        self.set_top_margin(8)
+        self.get_style_context().add_class("paneless-help-topic")
+        self.on_link = on_link
+        b = self.get_buffer()
+        mk = b.create_tag
+        mk("body", family="Verdana", size_points=8)
+        mk("h1", family="Verdana", weight=Pango.Weight.BOLD, size_points=10, pixels_below_lines=6)
+        mk("h2", family="Verdana", weight=Pango.Weight.BOLD, size_points=8, pixels_above_lines=8,
+           pixels_below_lines=2)
+        mk("h3", family="Verdana", weight=Pango.Weight.BOLD, size_points=8, pixels_above_lines=6)
+        mk("b", weight=Pango.Weight.BOLD)
+        mk("i", style=Pango.Style.ITALIC)
+        mk("code", family="Courier New")
+        mk("p", pixels_below_lines=6)
+        mk("li", left_margin=34, indent=-14, pixels_below_lines=3)
+        mk("note", left_margin=24, pixels_below_lines=4)
+        mk("small", size_points=7)
+        # Start Here page classes
+        mk("redbar", paragraph_background="#ff3300", size_points=7, pixels_below_lines=0)
+        mk("starthere", foreground="#ff3300", weight=Pango.Weight.BOLD, size_points=12,
+           left_margin=130, pixels_above_lines=10, pixels_below_lines=4)
+        mk("startlinks", weight=Pango.Weight.BOLD, left_margin=130, pixels_below_lines=4)
+        mk("sqbullet", foreground="#ff3300")
+        mk("copyright", justification=Gtk.Justification.CENTER, pixels_above_lines=0)
+        self.tags_link = []
+        self.connect("event-after", self._click)
+        self.connect("motion-notify-event", self._motion)
+
+    def show_html(self, path, text):
+        b = self.get_buffer()
+        b.set_text("")
+        for t in self.tags_link:
+            b.get_tag_table().remove(t)
+        self.tags_link = []
+        Renderer(self, b, os.path.dirname(path)).feed(text)
+
+    def _link_at(self, x, y):
+        bx, by = self.window_to_buffer_coords(Gtk.TextWindowType.WIDGET, int(x), int(y))
+        ok, it = self.get_iter_at_location(bx, by)
+        if not ok:
+            return None
+        for t in it.get_tags():
+            href = getattr(t, "href", None)
+            if href:
+                return href
+        return None
+
+    def _click(self, _w, ev):
+        if ev.type == Gdk.EventType.BUTTON_RELEASE and ev.button.button == 1:
+            b = self.get_buffer()
+            if b.get_has_selection():
+                return
+            href = self._link_at(ev.x, ev.y)
+            if href:
+                self.on_link(href)
+
+    def _motion(self, _w, ev):
+        win = self.get_window(Gtk.TextWindowType.TEXT)
+        link = self._link_at(ev.x, ev.y)
+        win.set_cursor(Gdk.Cursor.new_from_name(win.get_display(), "pointer") if link else None)
+
+
+class Renderer(html.parser.HTMLParser):
+    BLOCK = {"p", "div", "h1", "h2", "h3", "li", "tr", "br", "table", "ul", "ol"}
+
+    def __init__(self, view, buf, base):
+        super().__init__(convert_charrefs=True)
+        self.v, self.b, self.base = view, buf, base
+        self.stack, self.lists, self.skip = ["body"], [], 0
+        self.href = None
+        self.at_line_start = True
+
+    def _nl(self, n=1):
+        it = self.b.get_end_iter()
+        if not self.at_line_start:
+            self.b.insert(it, "\n" * n)
+            self.at_line_start = True
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag in ("script", "style", "title", "head"):
+            self.skip += 1
+            return
+        if tag in self.BLOCK:
+            self._nl()
+        cls = a.get("class", "")
+        if tag in ("ul", "ol"):
+            self.lists.append([tag if cls != "startlinks" else "sq", 0])
+        elif tag == "li":
+            kind = self.lists[-1] if self.lists else ["ul", 0]
+            kind[1] += 1
+            if kind[0] == "sq":             # Start Here: red square bullets
+                self.stack.append("startlinks")
+                self.stack.append("sqbullet")
+                self._insert("■  ")
+                self.stack.pop()
+                return
+            self.stack.append("li")
+            self._insert(("%d.\t" % kind[1]) if kind[0] == "ol" else "•\t")
+            return
+        elif tag == "a" and "href" in a:
+            self.href = a["href"]
+            plain = bool(self.lists) and self.lists[-1][0] == "sq"
+            t = self.b.create_tag(None, foreground="#003366" if plain else "#0000ff",
+                                  underline=Pango.Underline.NONE if plain else Pango.Underline.SINGLE)
+            t.href = a["href"]
+            self.v.tags_link.append(t)
+            self.stack.append(t)
+            return
+        elif tag == "img" and a.get("src"):
+            try:
+                pb = GdkPixbuf.Pixbuf.new_from_file(os.path.join(self.base, a["src"]))
+                if paneless_crisp is not None and paneless_crisp.scale(self.v) > 1:
+                    anchor = self.b.create_child_anchor(self.b.get_end_iter())
+                    img = paneless_crisp.image(pb)
+                    img.show()
+                    self.v.add_child_at_anchor(img, anchor)
+                else:
+                    self.b.insert_pixbuf(self.b.get_end_iter(), pb)
+                self.at_line_start = False
+            except GLib.Error:
+                pass
+            return
+        elif tag == "br":
+            return
+        mapping = {"h1": "h1", "h2": "h2", "h3": "h3", "b": "b", "strong": "b", "i": "i",
+                   "em": "i", "code": "code", "p": "p", "small": "small"}
+        if cls in ("redbar", "starthere", "copyright"):
+            self.stack.append(cls)
+            if cls == "redbar":
+                self._insert(" ")
+            return
+        if tag in mapping:
+            self.stack.append(mapping[tag])
+        elif tag == "div" and cls in ("note", "proc"):
+            self.stack.append("note")
+        elif tag not in ("span", "font", "td", "table", "tr", "div", "ul", "ol", "html", "body"):
+            self.stack.append("body")
+        else:
+            self.stack.append(None)
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "title", "head"):
+            self.skip = max(0, self.skip - 1)
+            return
+        if tag in ("ul", "ol"):
+            if self.lists:
+                self.lists.pop()
+            self._nl()
+            return
+        if tag in ("img", "br"):
+            if tag == "br":
+                self.b.insert(self.b.get_end_iter(), "\n")
+                self.at_line_start = True
+            return
+        if len(self.stack) > 1:
+            self.stack.pop()
+        if tag == "a":
+            self.href = None
+        if tag in self.BLOCK:
+            self._nl()
+            if tag in ("p", "h1", "h2"):
+                pass
+
+    def _insert(self, text):
+        tags = []
+        for s in self.stack:
+            if s is None:
+                continue
+            tags.append(s if isinstance(s, Gtk.TextTag) else self.b.get_tag_table().lookup(s))
+        self.b.insert_with_tags(self.b.get_end_iter(), text, *[t for t in tags if t])
+        self.at_line_start = text.endswith("\n")
+
+    def handle_data(self, data):
+        if self.skip:
+            return
+        data = re.sub(r"\s+", " ", data)
+        if self.at_line_start:
+            data = data.lstrip()
+        if data:
+            self._insert(data)
+
+
+# ------------------------------------------------------------------------ the window
+class HelpWindow(Gtk.Window):
+    def __init__(self, start="start.htm"):
+        super().__init__(title="Windows 2000")
+        self.set_default_size(550, 450)
+        self.set_wmclass("hh", "HH")
+        self.set_icon_name("help-browser")
+        self.topics = scan_topics()
+        self.history, self.hpos = [], -1
+        self.current = None
+
+        vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add(vb)
+        vb.pack_start(self.build_toolbar(), False, False, 0)
+        self.paned = Gtk.Paned()
+        self.paned.get_style_context().add_class("paneless-help-paned")
+        vb.pack_start(self.paned, True, True, 0)
+        self.nav = self.build_nav()
+        self.paned.pack1(self.nav, False, False)
+        self.paned.set_position(256)
+
+        frame = Gtk.Frame()
+        frame.set_shadow_type(Gtk.ShadowType.IN)
+        frame.set_margin_top(2)
+        frame.set_margin_end(2)
+        frame.set_margin_bottom(2)
+        if WebKit2:
+            self.web = WebKit2.WebView()
+            self.web.connect("decide-policy", self.on_policy)
+            frame.add(self.web)
+        else:
+            self.web = None
+            sw = Gtk.ScrolledWindow()
+            self.text = HtmlView(self.open_href)
+            sw.add(self.text)
+            frame.add(sw)
+        self.paned.pack2(frame, True, False)
+        self.open_topic(start)
+
+    # toolbar ---------------------------------------------------------------
+    def tool(self, name, label, cb):
+        b = Gtk.Button()
+        b.set_relief(Gtk.ReliefStyle.NONE)
+        b.get_style_context().add_class("paneless-hh-tool")
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        img = Gtk.Image()
+        cold, hot = icon(name), icon(name, True)
+        set_img(img, cold)
+        box.pack_start(img, False, False, 0)
+        lab = Gtk.Label.new_with_mnemonic(label)
+        box.pack_start(lab, False, False, 0)
+        b.add(box)
+        b.set_size_request(52, 40)
+        b.connect("enter-notify-event", lambda *_: set_img(img, hot or cold))
+        b.connect("leave-notify-event", lambda *_: set_img(img, cold))
+        b.connect("clicked", cb)
+        b.img, b.lab, b.icons = img, lab, (cold, hot)
+        return b
+
+    def build_toolbar(self):
+        bar = Gtk.Box(spacing=0)
+        bar.get_style_context().add_class("paneless-hh-toolbar")
+        self.b_hide = self.tool("hide", "Hide", self.on_hide)
+        self.b_back = self.tool("back", "Back", lambda *_: self.go(-1))
+        self.b_fwd = self.tool("forward", "Forward", lambda *_: self.go(1))
+        self.b_opt = self.tool("options", "_Options", self.on_options)
+        self.b_web = self.tool("webhelp", "Web Help", lambda *_: Gtk.show_uri_on_window(
+            self, WEB_HELP, Gdk.CURRENT_TIME))
+        for b in (self.b_hide, self.b_back, self.b_fwd, self.b_opt, self.b_web):
+            bar.pack_start(b, False, False, 0)
+        bar.set_margin_start(6)
+        sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.pack_start(bar, False, False, 2)
+        box.pack_start(sep, False, False, 0)
+        return box
+
+    def on_hide(self, *_):
+        hidden = self.nav.get_visible()
+        self.nav.set_visible(not hidden)
+        name = "show" if hidden else "hide"
+        b = self.b_hide
+        b.icons = (icon(name), icon(name, True))
+        set_img(b.img, b.icons[0])
+        b.lab.set_text("Show" if hidden else "Hide")
+
+    def on_options(self, btn):
+        m = Gtk.Menu()
+        for label, cb in (("_Hide Tabs" if self.nav.get_visible() else "S_how Tabs", self.on_hide),
+                          ("_Back", lambda *_: self.go(-1)), ("_Forward", lambda *_: self.go(1)),
+                          ("Ho_me", lambda *_: self.open_topic("start.htm")),
+                          ("_Stop", None), ("_Refresh", lambda *_: self.reload()),
+                          ("Internet _Options...", None), (None, None),
+                          ("_Print...", lambda *_: self.print_topic())):
+            if label is None:
+                m.append(Gtk.SeparatorMenuItem())
+                continue
+            it = Gtk.MenuItem.new_with_mnemonic(label)
+            if cb:
+                it.connect("activate", cb)
+            else:
+                it.set_sensitive(False)
+            m.append(it)
+        m.show_all()
+        m.popup_at_widget(btn, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+
+    # navigation pane ---------------------------------------------------------
+    def build_nav(self):
+        nb = Gtk.Notebook()
+        nb.get_style_context().add_class("paneless-help-tabs")
+        nb.set_margin_start(4)
+        nb.set_margin_top(4)
+        nb.set_margin_bottom(4)
+        nb.set_margin_end(2)
+        nb.append_page(self.build_contents(), Gtk.Label.new_with_mnemonic("Co_ntents"))
+        nb.append_page(self.build_index(), Gtk.Label.new_with_mnemonic("_Index"))
+        nb.append_page(self.build_search(), Gtk.Label.new_with_mnemonic("_Search"))
+        nb.append_page(self.build_favorites(), Gtk.Label.new_with_mnemonic("Favor_ites"))
+        self.notebook = nb
+        return nb
+
+    def build_contents(self):
+        self.tree_store = Gtk.TreeStore(GdkPixbuf.Pixbuf, str, str)
+        self.book, self.book_open, self.page = icon("book", sub="tree"), icon("book-open", sub="tree"), \
+            icon("topic", sub="tree")
+
+        def add(parent, nodes):
+            for n in nodes:
+                it = self.tree_store.append(parent, [self.page if n["file"] else self.book,
+                                                     n["title"], n["file"] or ""])
+                add(it, n["kids"])
+        add(None, load_contents())
+        tv = Gtk.TreeView(model=self.tree_store)
+        tv.set_headers_visible(False)
+        tv.set_enable_tree_lines(False)
+        tv.set_show_expanders(False)          # hh.exe: books open/close, no [+] boxes
+        tv.set_level_indentation(18)
+        col = Gtk.TreeViewColumn()
+        r1 = Gtk.CellRendererPixbuf()
+        r2 = Gtk.CellRendererText()
+        col.pack_start(r1, False)
+        col.pack_start(r2, True)
+        if paneless_crisp is not None:
+            paneless_crisp.pixbuf_cells(col, r1, 0)
+        else:
+            col.add_attribute(r1, "pixbuf", 0)
+        col.add_attribute(r2, "text", 1)
+        tv.append_column(col)
+        tv.connect("row-activated", self.on_row)
+        tv.get_selection().connect("changed", self.on_select)
+        tv.connect("row-expanded", lambda t, it, p: self.tree_store.set_value(it, 0, self.book_open))
+        tv.connect("row-collapsed", lambda t, it, p: self.tree_store.set_value(it, 0, self.book))
+        tv.set_activate_on_single_click(True)
+        self.tree = tv
+        sw = Gtk.ScrolledWindow()
+        sw.set_shadow_type(Gtk.ShadowType.IN)
+        sw.add(tv)
+        sw.set_border_width(6)
+        return sw
+
+    def on_select(self, sel):
+        model, it = sel.get_selected()
+        if it and model[it][2]:
+            self.open_topic(model[it][2], from_tree=True)
+
+    def on_row(self, tv, path, _col):
+        it = self.tree_store.get_iter(path)
+        if not self.tree_store[it][2]:
+            if tv.row_expanded(path):
+                tv.collapse_row(path)
+            else:
+                tv.expand_row(path, False)
+
+    def build_index(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.set_border_width(8)
+        lab = Gtk.Label.new_with_mnemonic("Type in the _keyword to find:")
+        lab.set_xalign(0)
+        self.idx_entry = Gtk.Entry()
+        lab.set_mnemonic_widget(self.idx_entry)
+        self.idx_store = Gtk.ListStore(str, str)
+        for fn, t in self.topics.items():
+            for k in t["keywords"] or [t["title"]]:
+                self.idx_store.append([k, fn])
+        self.idx_store.set_sort_column_id(0, Gtk.SortType.ASCENDING)
+        self.idx_filter = self.idx_store
+        tv = Gtk.TreeView(model=self.idx_store)
+        tv.set_headers_visible(False)
+        tv.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(), text=0))
+        tv.connect("row-activated", lambda t, p, c: self.open_topic(self.idx_store[p][1]))
+        self.idx_entry.connect("changed", lambda e: self._index_jump(tv, e.get_text()))
+        sw = Gtk.ScrolledWindow()
+        sw.set_shadow_type(Gtk.ShadowType.IN)
+        sw.add(tv)
+        disp = Gtk.Button.new_with_mnemonic("_Display")
+        disp.set_halign(Gtk.Align.END)
+        disp.connect("clicked", lambda *_: self._index_display(tv))
+        box.pack_start(lab, False, False, 0)
+        box.pack_start(self.idx_entry, False, False, 0)
+        box.pack_start(sw, True, True, 0)
+        box.pack_start(disp, False, False, 0)
+        self.idx_tv = tv
+        return box
+
+    def _index_jump(self, tv, text):
+        text = text.lower()
+        for row in self.idx_store:
+            if row[0].lower().startswith(text):
+                tv.get_selection().select_path(row.path)
+                tv.scroll_to_cell(row.path, None, True, 0, 0)
+                return
+
+    def _index_display(self, tv):
+        model, it = tv.get_selection().get_selected()
+        if it:
+            self.open_topic(model[it][1])
+
+    def build_search(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.set_border_width(8)
+        lab = Gtk.Label.new_with_mnemonic("Type in the word(s) to _search for:")
+        lab.set_xalign(0)
+        self.s_entry = Gtk.Entry()
+        lab.set_mnemonic_widget(self.s_entry)
+        hb = Gtk.Box(spacing=6)
+        lt = Gtk.Button.new_with_mnemonic("_List Topics")
+        lt.set_halign(Gtk.Align.START)
+        hb.pack_end(lt, False, False, 0)
+        lab2 = Gtk.Label.new_with_mnemonic("Select _topic to display:")
+        lab2.set_xalign(0)
+        self.s_store = Gtk.ListStore(str, str, int, str)
+        tv = Gtk.TreeView(model=self.s_store)
+        for i, t in enumerate(("Title", "Location", "Rank")):
+            c = Gtk.TreeViewColumn(t, Gtk.CellRendererText(), text=i)
+            c.set_resizable(True)
+            tv.append_column(c)
+        tv.connect("row-activated", lambda t, p, c: self.open_topic(self.s_store[p][3]))
+        sw = Gtk.ScrolledWindow()
+        sw.set_shadow_type(Gtk.ShadowType.IN)
+        sw.add(tv)
+        disp = Gtk.Button.new_with_mnemonic("_Display")
+        disp.set_halign(Gtk.Align.END)
+
+        def do_search(*_):
+            words = [w.lower() for w in re.findall(r"\w+", self.s_entry.get_text())]
+            self.s_store.clear()
+            if not words:
+                return
+            hits = []
+            for fn, t in self.topics.items():
+                body = (t["title"] + " " + t["text"]).lower()
+                if all(w in body for w in words):
+                    hits.append((sum(body.count(w) for w in words), t["title"], fn))
+            for rank, (n, title, fn) in enumerate(sorted(hits, reverse=True), 1):
+                self.s_store.append([title, "Windows 2000", rank, fn])
+        lt.connect("clicked", do_search)
+        self.s_entry.connect("activate", do_search)
+
+        def display(*_):
+            m, it = tv.get_selection().get_selected()
+            if it:
+                self.open_topic(m[it][3])
+        disp.connect("clicked", display)
+        for w, e in ((lab, False), (self.s_entry, False), (hb, False), (lab2, False), (sw, True),
+                     (disp, False)):
+            box.pack_start(w, e, e, 0)
+        return box
+
+    def build_favorites(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.set_border_width(8)
+        lab = Gtk.Label.new_with_mnemonic("_Topics:")
+        lab.set_xalign(0)
+        self.f_store = Gtk.ListStore(str, str)
+        try:
+            for line in open(FAV_FILE, encoding="utf-8"):
+                fn, _, title = line.rstrip("\n").partition("\t")
+                if fn:
+                    self.f_store.append([title, fn])
+        except OSError:
+            pass
+        tv = Gtk.TreeView(model=self.f_store)
+        tv.set_headers_visible(False)
+        tv.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(), text=0))
+        tv.connect("row-activated", lambda t, p, c: self.open_topic(self.f_store[p][1]))
+        sw = Gtk.ScrolledWindow()
+        sw.set_shadow_type(Gtk.ShadowType.IN)
+        sw.add(tv)
+        hb = Gtk.Box(spacing=6)
+        rm = Gtk.Button.new_with_mnemonic("_Remove")
+        dp = Gtk.Button.new_with_mnemonic("_Display")
+        hb.pack_end(dp, False, False, 0)
+        hb.pack_end(rm, False, False, 0)
+        lab2 = Gtk.Label.new_with_mnemonic("C_urrent topic:")
+        lab2.set_xalign(0)
+        self.f_cur = Gtk.Entry()
+        self.f_cur.set_editable(False)
+        add = Gtk.Button.new_with_mnemonic("_Add")
+        add.set_halign(Gtk.Align.END)
+
+        def save():
+            os.makedirs(os.path.dirname(FAV_FILE), exist_ok=True)
+            with open(FAV_FILE, "w", encoding="utf-8") as f:
+                for r in self.f_store:
+                    f.write("%s\t%s\n" % (r[1], r[0]))
+
+        def do_add(*_):
+            if self.current and not any(r[1] == self.current for r in self.f_store):
+                self.f_store.append([self.topics.get(self.current, {}).get("title", self.current),
+                                     self.current])
+                save()
+
+        def do_rm(*_):
+            m, it = tv.get_selection().get_selected()
+            if it:
+                m.remove(it)
+                save()
+
+        def do_disp(*_):
+            m, it = tv.get_selection().get_selected()
+            if it:
+                self.open_topic(m[it][1])
+        add.connect("clicked", do_add)
+        rm.connect("clicked", do_rm)
+        dp.connect("clicked", do_disp)
+        for w, e in ((lab, False), (sw, True), (hb, False), (lab2, False), (self.f_cur, False),
+                     (add, False)):
+            box.pack_start(w, e, e, 0)
+        return box
+
+    # topic display -----------------------------------------------------------
+    def open_href(self, href):
+        u = urllib.parse.urlparse(href)
+        if u.scheme in ("http", "https", "mailto"):
+            Gtk.show_uri_on_window(self, href, Gdk.CURRENT_TIME)
+        elif u.scheme == "run":           # run:command  (e.g. run:paneless-welcome)
+            try:
+                GLib.spawn_async(GLib.shell_parse_argv(urllib.parse.unquote(u.path))[1],
+                                 flags=GLib.SpawnFlags.SEARCH_PATH)
+            except GLib.Error as e:
+                print("paneless-help:", e.message, file=sys.stderr)
+        else:
+            self.open_topic(os.path.basename(u.path) or href)
+
+    def on_policy(self, view, decision, kind):
+        if kind == WebKit2.PolicyDecisionType.NAVIGATION_ACTION:
+            uri = decision.get_navigation_action().get_request().get_uri()
+            if not uri.startswith("file://"):
+                decision.ignore()
+                self.open_href(uri)
+                return True
+            fn = os.path.basename(urllib.parse.urlparse(uri).path)
+            if fn != self.current and fn in self.topics:
+                self._push(fn)
+        return False
+
+    def _push(self, fn):
+        if self.hpos < 0 or self.history[self.hpos] != fn:
+            del self.history[self.hpos + 1:]
+            self.history.append(fn)
+            self.hpos = len(self.history) - 1
+        self.current = fn
+        self.f_cur.set_text(self.topics.get(fn, {}).get("title", fn))
+        self.update_nav()
+
+    def open_topic(self, fn, from_tree=False, record=True):
+        path = os.path.join(TOPICS, fn)
+        if not os.path.isfile(path):
+            return
+        if record:
+            self._push(fn)
+        else:
+            self.current = fn
+            self.update_nav()
+        if self.web:
+            self.web.load_uri(GLib.filename_to_uri(path))
+        else:
+            with open(path, encoding="utf-8") as f:
+                self.text.show_html(path, f.read())
+        if not from_tree:
+            self.sync_tree(fn)
+
+    def sync_tree(self, fn):
+        def walk(it):
+            while it:
+                if self.tree_store[it][2] == fn:
+                    path = self.tree_store.get_path(it)
+                    self.tree.expand_to_path(path)
+                    sel = self.tree.get_selection()
+                    sel.handler_block_by_func(self.on_select)
+                    sel.select_path(path)
+                    sel.handler_unblock_by_func(self.on_select)
+                    return True
+                if walk(self.tree_store.iter_children(it)):
+                    return True
+                it = self.tree_store.iter_next(it)
+            return False
+        walk(self.tree_store.get_iter_first())
+
+    def update_nav(self):
+        self.b_back.set_sensitive(self.hpos > 0)
+        self.b_fwd.set_sensitive(self.hpos < len(self.history) - 1)
+
+    def go(self, d):
+        n = self.hpos + d
+        if 0 <= n < len(self.history):
+            self.hpos = n
+            self.open_topic(self.history[n], record=False)
+
+    def reload(self):
+        if self.current:
+            self.open_topic(self.current, record=False)
+
+    def print_topic(self):
+        if self.web:
+            WebKit2.PrintOperation.new(self.web).run_dialog(self)
+
+
+CSS = b"""
+.paneless-hh-tool { padding: 1px 2px; border: 1px solid transparent; border-image: none;
+                 background-image: none; background-color: transparent; box-shadow: none; }
+.paneless-hh-tool:hover { border-color: #ffffff #808080 #808080 #ffffff; }
+.paneless-hh-tool:active { border-color: #808080 #ffffff #ffffff #808080; }
+.paneless-hh-tool:disabled label { color: #808080; text-shadow: 1px 1px #ffffff; }
+.paneless-help-topic, .paneless-help-topic text { background-color: #ffffff; color: #000000; }
+"""
+
+
+def main(argv):
+    start = "start.htm"
+    index = None
+    args = argv[1:]
+    if args and args[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    if args and args[0] == "--tour":
+        start = "tour.htm"
+    elif args and args[0] == "--index":
+        index = " ".join(args[1:])
+    elif args:
+        start = os.path.basename(args[0])
+    prov = Gtk.CssProvider()
+    prov.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    w = HelpWindow(start)
+    w.connect("destroy", Gtk.main_quit)
+    w.show_all()
+    if index is not None:
+        w.notebook.set_current_page(1)
+        w.idx_entry.set_text(index)
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

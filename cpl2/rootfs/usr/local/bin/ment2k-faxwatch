@@ -1,4 +1,0 @@
-#!/bin/sh
-# the Fax Monitor (/usr/lib/ment2k/cpl2/faxmon.py); without a modem there is nothing to watch
-[ -s /etc/ment2k/modems.json ] || [ -n "$(ls /dev/ttyACM* 2>/dev/null)" ] || exit 0
-exec ment2k-cpl2 faxwatch

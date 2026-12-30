@@ -1,27 +1,27 @@
---- a/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py
-+++ b/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py
+--- a/helpbtn/rootfs/usr/lib/python3/dist-packages/paneless_helpbtn.py
++++ b/helpbtn/rootfs/usr/lib/python3/dist-packages/paneless_helpbtn.py
 @@ -99,9 +99,10 @@
-     widget._ment2k_help = text
+     widget._paneless_help = text
  
  
 -def _help_for(widget):
 +def _help_for(widget, pos=None):
      """set_help() text, else the original Win2K text, else a tooltip. May return
--    ment2k_whatsthis.NO_HELP (Win2K maps the control to "no help": no popup) or [text, image...]."""
-+    ment2k_whatsthis.NO_HELP (Win2K maps the control to "no help": no popup) or [text, image...].
+-    paneless_whatsthis.NO_HELP (Win2K maps the control to "no help": no popup) or [text, image...]."""
++    paneless_whatsthis.NO_HELP (Win2K maps the control to "no help": no popup) or [text, image...].
 +    pos: click point in widget coordinates (list/tree items have their own Win2K text)."""
      w = widget
      while w is not None:
-         t = getattr(w, "_ment2k_help", None)
+         t = getattr(w, "_paneless_help", None)
 @@ -111,7 +112,10 @@
              break
          w = w.get_parent()
-     if ment2k_whatsthis:
--        t = ment2k_whatsthis.lookup(widget)
+     if paneless_whatsthis:
+-        t = paneless_whatsthis.lookup(widget)
 +        try:
-+            t = ment2k_whatsthis.lookup(widget, pos)
-+        except TypeError:                # older ment2k_whatsthis without item support
-+            t = ment2k_whatsthis.lookup(widget)
++            t = paneless_whatsthis.lookup(widget, pos)
++        except TypeError:                # older paneless_whatsthis without item support
++            t = paneless_whatsthis.lookup(widget)
          if t is not None:
              return t
      w = widget
@@ -55,11 +55,11 @@
 -        # WinHelp popup topics use exact line spacing \\sl-235; Win2K's capture shows a 15 px line pitch
 -        lh = Pango.attr_line_height_new_absolute(15 * Pango.SCALE)
 -        attrs.insert(lh)
--        if images and ment2k_whatsthis:
+-        if images and paneless_whatsthis:
 -            b = text.encode()
 -            idx = [i for i in range(len(b)) if b[i:i + 3] == "\ufffc".encode()]
 -            for i, name in zip(idx, images):
--                pb = ment2k_whatsthis.image(name)
+-                pb = paneless_whatsthis.image(name)
 +        # one Pango layout per WinHelp paragraph (\\par), stacked PARA px apart (Pango has no space-before)
 +        self.paras = []                              # (layout, [(byte index, pixbuf)], y)
 +        images = list(images)
@@ -76,7 +76,7 @@
 +            b = para.encode()
 +            for i in [i for i in range(len(b)) if b[i:i + 3] == "\ufffc".encode()]:
 +                name = images.pop(0) if images else None
-+                pb = ment2k_whatsthis.image(name) if (name and ment2k_whatsthis) else None
++                pb = paneless_whatsthis.image(name) if (name and paneless_whatsthis) else None
                  if pb is None:
                      continue
                  r = Pango.Rectangle()
@@ -144,6 +144,6 @@
 -        text = _help_for(target)
 +        r = self.win.translate_coordinates(target, x, y)
 +        text = _help_for(target, (r[0], r[1]) if r else None)
-         if ment2k_whatsthis and text is ment2k_whatsthis.NO_HELP:
+         if paneless_whatsthis and text is paneless_whatsthis.NO_HELP:
              _dbg("no help for", target)
              return True                  # Win2K: control mapped to NO_HELP -> no popup at all

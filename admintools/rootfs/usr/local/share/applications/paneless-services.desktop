@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Services
+Comment=Starts, stops and configures Windows services.
+Icon=paneless-admin-services
+Exec=services
+TryExec=/usr/local/bin/services
+Terminal=false
+StartupNotify=true
+StartupWMClass=paneless-services
+Categories=System;X-PANELESS-AdministrativeTools;
+Keywords=services.msc;systemd;

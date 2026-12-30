@@ -6,8 +6,9 @@ import os, re, sys
 project, clone = (os.path.realpath(p) for p in sys.argv[1:3])
 home = os.path.expanduser("~")
 RULES = [
+    (re.compile(re.escape(os.path.dirname(project).encode()) + rb"/[a-z0-9]+-pixelbook"), b"/path/to/paneless2000"),      # the folder, or the link beside it with today's name
     (re.compile(re.escape(project.encode())), b"/path/to/paneless2000"),
-    (re.compile(rb"/tmp/claude-\d+/[^\s\"'`]*?/scratchpad"), b"/tmp/ment2k-scratch"),
+    (re.compile(rb"/tmp/claude-\d+/[^\s\"'`]*?/scratchpad"), b"/tmp/paneless-scratch"),
     (re.compile(re.escape(home.encode()) + rb"(?![A-Za-z0-9_-])"), b"/home/user"),
 ]
 changed = []

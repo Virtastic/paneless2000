@@ -13,11 +13,11 @@
 +++ b/chroot-setup.sh
 @@ -527,6 +527,38 @@
  log "HiDPI: pixel-exact @2 copies of every GTK theme bitmap (crisp check boxes, tabs, handles at 2x)"
- python3 /usr/local/lib/ment2k/gtk-theme-add-2x.py /usr/share/themes/MENT2K   # after all theme edits above
+ python3 /usr/local/lib/paneless/gtk-theme-add-2x.py /usr/share/themes/PANELESS   # after all theme edits above
  
 +log "Windows programs (wine/): Wine from the Ubuntu archive; .exe/.msi/.bat open by double-click"
 +# amd64 Wine 10 runs 32-bit programs through WoW64 (libwine ships the i386-windows DLLs), so no i386
-+# multiarch is needed. Wine Mono/Gecko are not in the archive: ment2k-wine disables mscoree/mshtml
++# multiarch is needed. Wine Mono/Gecko are not in the archive: paneless-wine disables mscoree/mshtml
 +# while they are absent, so their download prompts never appear. The listed libraries are libwine's
 +# Recommends that matter for real programs (TLS, OpenGL/Vulkan, sound, printing, joysticks); most are
 +# already in the desktop layers. Only the missing ones are named, so installed ones are not upgraded
@@ -31,19 +31,19 @@
 +apt-get "${APT[@]}" install -y -qq --no-install-recommends wine wine64 $WINE_MISSING >/dev/null \
 +  || echo "  !! wine missing"
 +cp -a "$S/wine/rootfs/." /
-+chmod 755 /usr/lib/ment2k/wine/ment2k-wine /usr/lib/ment2k/wine/wine-shortcuts.py /usr/lib/ment2k/arp.d/wine
++chmod 755 /usr/lib/paneless/wine/paneless-wine /usr/lib/paneless/wine/wine-shortcuts.py /usr/lib/paneless/arp.d/wine
 +update-mime-database /usr/share/mime
 +cat >> /etc/xdg/mimeapps.list <<'MIME'
 +[Default Applications]
-+application/x-msdownload=ment2k-wine.desktop
-+application/x-ms-dos-executable=ment2k-wine.desktop
-+application/vnd.microsoft.portable-executable=ment2k-wine.desktop
-+application/x-dosexec=ment2k-wine.desktop
-+application/x-ms-ne-executable=ment2k-wine.desktop
-+application/x-msi=ment2k-wine.desktop
-+application/x-bat=ment2k-wine.desktop
-+application/x-ms-shortcut=ment2k-wine.desktop
-+application/x-ms-pif=ment2k-wine.desktop
++application/x-msdownload=paneless-wine.desktop
++application/x-ms-dos-executable=paneless-wine.desktop
++application/vnd.microsoft.portable-executable=paneless-wine.desktop
++application/x-dosexec=paneless-wine.desktop
++application/x-ms-ne-executable=paneless-wine.desktop
++application/x-msi=paneless-wine.desktop
++application/x-bat=paneless-wine.desktop
++application/x-ms-shortcut=paneless-wine.desktop
++application/x-ms-pif=paneless-wine.desktop
 +MIME
 +update-desktop-database -q /usr/share/applications || true
 +

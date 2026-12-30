@@ -114,7 +114,7 @@ Tested on a 512 MB virtual USB stick only. What is refused, and how that was che
 |---|---|---|---|---|---|
 | Backup | Backup page | tar.zst archive | 7 files listed by `tar`, contents read back | real | real |
 | Backup | Restore page | unpacks to the original place | deleted file is back with the same SHA-256; a changed file was not overwritten, as the box says | real | real |
-| Backup | opens on the page that was asked for | - | Backup page seen after `ment2k-ntbackup --tab backup` | always Welcome | real |
+| Backup | opens on the page that was asked for | - | Backup page seen after `paneless-ntbackup --tab backup` | always Welcome | real |
 | Backup | Emergency Repair Disk, 2 of 3 replace options | none | - | greyed | greyed |
 | Backup | Schedule Jobs, wizards | systemd user timer | not tested | - | not tested |
 | Disk Cleanup | Recycle Bin | trash folder | 30 MB: free space grew by 40 MB in `df`, trash empty | 0 KB in the live session | real |

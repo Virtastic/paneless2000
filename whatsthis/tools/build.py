@@ -1,9 +1,9 @@
-"""Build MENT2K What's This? data from original Win2K files.
+"""Build PANELESS What's This? data from original Win2K files.
 
 usage: python3 -I build.py X_DIR DEC_DIR OUT_DIR REPORT_JSON AUDIT_DIR
   X_DIR    expanded Win2K binaries + .hlp (cabextract of the CD's *.CP_/*.DL_/*.EX_/*.HL_)
   DEC_DIR  helpdeco output, one sub-dir per .hlp (<name>/<name>.hpj + .rtf)
-  OUT_DIR  receives <module>.json (-> /usr/share/ment2k/whatsthis/)
+  OUT_DIR  receives <module>.json (-> /usr/share/paneless/whatsthis/)
 
 For every binary: dialogs (RT_DIALOG) + HELPINFO tables (ctrlId, helpId pairs ending 0,0 in data
 sections). Each table is resolved against the [MAP] numbers of every .hlp and attached to the dialog(s)
@@ -21,14 +21,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hlptext  # noqa: E402
 import pe       # noqa: E402
 
-MODULES = {          # module name used by MENT2K (cpl2 dlg/ dirs) -> binary
+MODULES = {          # module name used by PANELESS (cpl2 dlg/ dirs) -> binary
     'desk': 'desk.cpl', 'plustab': 'plustab.dll', 'deskperf': 'deskperf.dll',
     'access': 'access.cpl', 'timedate': 'timedate.cpl', 'intl': 'intl.cpl', 'main': 'main.cpl',
     'powercfg': 'powercfg.cpl', 'batmeter': 'batmeter.dll', 'shell32': 'shell32.dll',
     'explorer': 'explorer.exe', 'sysdm': 'sysdm.cpl', 'cscui': 'cscui.dll', 'ntshrui': 'ntshrui.dll', 'devmgr': 'devmgr.dll',
 }
 
-# MENT2K windows that are not built from a Win2K template (cpl2 DlgPages are matched by control ID):
+# PANELESS windows that are not built from a Win2K template (cpl2 DlgPages are matched by control ID):
 # window title regex (+ optional Python class name) and tab -> the original Win2K dialog(s), "module:id".
 WINDOWS = [
     {'title': r'^Taskbar and Start Menu Properties$',
@@ -53,7 +53,7 @@ TRIVIAL = {1, 2, 3, 9, 12}   # IDOK, IDCANCEL, ... appear in every table
 
 
 def slim(out):
-    """Runtime format for ment2k_whatsthis: per dialog
+    """Runtime format for paneless_whatsthis: per dialog
     c: {ctrl_id: text | "" (NO_HELP) | [text, img...]}, own: {caption: ctrl_id}, assoc: {label in front: ctrl_id}"""
     import re
     def norm(s):

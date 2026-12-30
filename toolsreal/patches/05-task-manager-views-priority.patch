@@ -1,5 +1,5 @@
---- a/security/rootfs/usr/local/lib/ment2k/security/w2k.py
-+++ b/security/rootfs/usr/local/lib/ment2k/security/w2k.py
+--- a/security/rootfs/usr/local/lib/paneless/security/w2k.py
++++ b/security/rootfs/usr/local/lib/paneless/security/w2k.py
 @@ -467,9 +467,10 @@
               "info": ["dialog-information"], "question": ["dialog-question"], None: None}
      probe = Gtk.Label()
@@ -23,8 +23,8 @@
      result = {"i": len(buttons) - 1 if nb > 1 else 0}
  
      def finish(i):
---- a/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
-+++ b/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
+--- a/security/rootfs/usr/local/lib/paneless/security/taskmgr.py
++++ b/security/rootfs/usr/local/lib/paneless/security/taskmgr.py
 @@ -469,7 +469,7 @@
          else:
              self.set_icon_name("utilities-system-monitor")

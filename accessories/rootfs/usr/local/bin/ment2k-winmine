@@ -1,6 +1,0 @@
-#!/usr/bin/python3
-# MENT2K: Windows 2000 winmine replica (GTK3). Code lives in /usr/lib/ment2k-accessories/w2k/.
-import os, sys
-sys.path.insert(0, os.environ.get("MENT2K_ACC_LIB", "/usr/lib/ment2k-accessories"))
-from w2k.winmine import main
-main(sys.argv)

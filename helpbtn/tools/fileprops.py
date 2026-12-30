@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# harness: explorer/props.py PropertiesDialog for a path (as ment2k-explorer --properties does)
+# harness: explorer/props.py PropertiesDialog for a path (as paneless-explorer --properties does)
 import sys
 sys.path.insert(0, '/tmp/x/lib-explorer')
 import gi

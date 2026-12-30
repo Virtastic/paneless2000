@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """scheme.py CONFIG-FOLDER: images_office2000[_svg].zip in the button colours of the dark colour schemes, as Windows maps its button pictures (black = the
 button's text, light grey = its face): images_office2000white[_svg].zip (High Contrast Black, High Contrast #1) and images_office2000green[_svg].zip (#2).
-Run it again after every change of the two zips.  /usr/local/bin/ment2k-office chooses."""
+Run it again after every change of the two zips.  /usr/local/bin/paneless-office chooses."""
 import re
 import sys
 import zipfile

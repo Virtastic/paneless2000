@@ -1,7 +1,7 @@
 {"_": "Pixelbook only: files that pixelbook-setup copied on the first start. After an update they follow the kit, but only where the copy is still the kit's old one. ucm: --ucm-only runs again (speaker profile stays pinned) when one of these changed. rerun: releases after which all of pixelbook-setup must run once more (it sets its services and files again, so only when needed).",
- "copies": {"/usr/share/pixelbook-kit/ment2k/keyd-eve.conf": "/etc/keyd/cros.conf", "/usr/share/pixelbook-kit/keyboard/61-pixel-keyboard.hwdb": "/etc/udev/hwdb.d/61-pixel-keyboard.hwdb",
-  "/usr/share/pixelbook-kit/ment2k/62-ment2k-eve-keyboard.hwdb": "/etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb", "/usr/share/pixelbook-kit/audio/conf/avs/snd-avs.conf": "/etc/modprobe.d/snd-avs.conf",
-  "/usr/share/pixelbook-kit/ment2k/52-pixelbook-speaker-cap.conf": "/etc/wireplumber/wireplumber.conf.d/52-pixelbook-speaker-cap.conf", "/usr/share/pixelbook-kit/ment2k/tlp-91-pixelbook-eve.conf": "/etc/tlp.d/91-pixelbook-eve.conf",
-  "/usr/share/pixelbook-kit/ment2k/pixelbook-rotation-lock.desktop": "/usr/local/share/applications/pixelbook-rotation-lock.desktop"},
+ "copies": {"/usr/share/pixelbook-kit/paneless/keyd-eve.conf": "/etc/keyd/cros.conf", "/usr/share/pixelbook-kit/keyboard/61-pixel-keyboard.hwdb": "/etc/udev/hwdb.d/61-pixel-keyboard.hwdb",
+  "/usr/share/pixelbook-kit/paneless/62-paneless-eve-keyboard.hwdb": "/etc/udev/hwdb.d/62-paneless-eve-keyboard.hwdb", "/usr/share/pixelbook-kit/audio/conf/avs/snd-avs.conf": "/etc/modprobe.d/snd-avs.conf",
+  "/usr/share/pixelbook-kit/paneless/52-pixelbook-speaker-cap.conf": "/etc/wireplumber/wireplumber.conf.d/52-pixelbook-speaker-cap.conf", "/usr/share/pixelbook-kit/paneless/tlp-91-pixelbook-eve.conf": "/etc/tlp.d/91-pixelbook-eve.conf",
+  "/usr/share/pixelbook-kit/paneless/pixelbook-rotation-lock.desktop": "/usr/local/share/applications/pixelbook-rotation-lock.desktop"},
  "ucm": ["/usr/share/pixelbook-kit/ucm/", "/usr/share/pixelbook-kit/ucm-eve-safe/", "/usr/local/sbin/pixelbook-setup"],
  "rerun": []}

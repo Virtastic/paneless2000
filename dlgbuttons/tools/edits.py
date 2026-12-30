@@ -14,18 +14,18 @@ FN = 'lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunctio
 sub('branding/rootfs/usr/local/bin/winver',
     "    win.set_type_hint(Gdk.WindowTypeHint.DIALOG)\n",
     "    win.set_type_hint(Gdk.WindowTypeHint.DIALOG)\n    " + C + '    win.connect("realize", ' + FN)
-sub('branding/rootfs/usr/local/bin/ment2k-drive-properties',
+sub('branding/rootfs/usr/local/bin/paneless-drive-properties',
     "    win.set_type_hint(Gdk.WindowTypeHint.DIALOG)\n",
     "    win.set_type_hint(Gdk.WindowTypeHint.DIALOG)\n    " + C + '    win.connect("realize", ' + FN)
-sub('startmenu/rootfs/usr/local/bin/ment2k-startmenu',
+sub('startmenu/rootfs/usr/local/bin/paneless-startmenu',
     "        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)\n        self.set_skip_taskbar_hint(False)\n        self.set_icon_name(\"system-run\")\n",
     "        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)\n        " + C + '        self.connect("realize", ' + FN +
     "        self.set_skip_taskbar_hint(False)\n        self.set_icon_name(\"system-run\")\n")
-sub('everyday/rootfs/usr/local/bin/ment2k-welcome',
+sub('everyday/rootfs/usr/local/bin/paneless-welcome',
     "        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)\n        self.set_wmclass(",
     "        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)\n        " + C + '        self.connect("realize", ' + FN +
     "        self.set_wmclass(")
-sub('explorer/rootfs/usr/lib/ment2k-explorer/props.py',
+sub('explorer/rootfs/usr/lib/paneless-explorer/props.py',
     "        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)\n        self.set_default_size(363, -1)\n",
     "        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)\n        " + C + "        self.connect('realize', " + FN +
     "        self.set_default_size(363, -1)\n")

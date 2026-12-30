@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Add Network Place
+Comment=Adds a shortcut to a shared folder, a Web folder, or an FTP site.
+Exec=paneless-cpl2 addplace
+Icon=paneless-add-network-place
+NoDisplay=true

@@ -389,7 +389,7 @@ sudo rm /etc/keyd/cros.conf
 **Keyboard key table:**
 
 ```bash
-sudo rm /etc/udev/hwdb.d/61-pixel*-keyboard.hwdb /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb
+sudo rm /etc/udev/hwdb.d/61-pixel*-keyboard.hwdb /etc/udev/hwdb.d/62-paneless-eve-keyboard.hwdb
 sudo systemd-hwdb update
 sudo udevadm trigger -s input
 ```
@@ -430,7 +430,7 @@ sudo rm /etc/X11/xorg.conf.d/40-pixelbook-touchpad.conf
 
 ```bash
 mkdir -p ~/.config
-cp /usr/share/pixelbook-kit/ment2k/pixelbook-tablet.conf.example ~/.config/pixelbook-tablet.conf
+cp /usr/share/pixelbook-kit/paneless/pixelbook-tablet.conf.example ~/.config/pixelbook-tablet.conf
 notepad ~/.config/pixelbook-tablet.conf
 ```
 

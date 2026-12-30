@@ -7,12 +7,12 @@ run, and no Microsoft program file is in `rootfs/`: only PNG, text and JSON made
 ## Merge
 1. From the project root, in this order (all apply cleanly alone and in sequence, checked 2026-12-22 10:28):
    `for p in accessories2/patches/*.patch; do patch -p1 < $p; done`
-   - `01-accessories.patch` 12 files: the eight programs, `cards.py`, `common.py`, `calcengine.py`, `ment2k-import-cards`
+   - `01-accessories.patch` 12 files: the eight programs, `cards.py`, `common.py`, `calcengine.py`, `paneless-import-cards`
    - `02-screensavers.patch` 17 files: savers, `settings.py` (rewritten), blank saver renamed "Default Screen Saver"
    - `03-help-contents.patch` two new books in the Help contents
    - `04-build-stage.patch` `build.sh` copies `accessories2/rootfs`; `chroot-setup.sh` installs it right after `accessories/rootfs`
 2. 01, 02 and `rootfs/` belong together: the programs need the pictures and layouts, and the saver Setup dialogs use
-   `/usr/lib/ment2k-accessories/w2k` and cpl2's `w2kdlg.py`. No file in `rootfs/` exists in any other `rootfs/`.
+   `/usr/lib/paneless-accessories/w2k` and cpl2's `w2kdlg.py`. No file in `rootfs/` exists in any other `rootfs/`.
 3. `reviewfix/patches/14` (overwrite prompt in Save As) is kept.
 4. Saver settings changed scale and some names (Beziers: Curves/Repeat/Velocity; Mystify: Random/ColorA/ColorB). Nothing in the tree
    ships or writes these files except our own Setup dialogs; cpl2's Display Properties only uses id and name.

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Getting Started
+Comment=Register, discover Windows 2000 and connect to the Internet
+Exec=paneless-welcome
+Icon=paneless-welcome
+Categories=System;
+Terminal=false

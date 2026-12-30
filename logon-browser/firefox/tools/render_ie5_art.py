@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render Internet Explorer 5 (Windows 2000) chrome art for the MENT2K Firefox skin.
+"""Render Internet Explorer 5 (Windows 2000) chrome art for the PANELESS Firefox skin.
 
 Output (1x and 2x, so the UI stays crisp at the Pixelbook's 2x scale):
   tb-<name>-hot-{1x,2x}.png / tb-<name>-cold-{1x,2x}.png   Standard Buttons, 20x20 (40x40)

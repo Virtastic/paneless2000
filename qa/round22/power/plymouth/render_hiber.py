@@ -4,7 +4,7 @@
   resuming-WxH.png            "Resuming Windows...": NTLDR's 80x25 text screen (osloader.exe 5.00.2195: text centred in line 22, the bar in
                               line 23, "For troubleshooting ..." in line 25), with the glyphs and cells of the boot menu (grub/tools/ntldr_gen.py)
   resume-REASON-WxH.png       "The system could not be restarted from its previous location ..." (compatible, corrupt, error)
-  box-Nx.rgb                  "Hibernating...": bitmaps 2 and 5 of ntoskrnl.exe, for ment2k-hibernate, 1, 2 and 3 times (width, height, RGB)
+  box-Nx.rgb                  "Hibernating...": bitmaps 2 and 5 of ntoskrnl.exe, for paneless-hibernate, 1, 2 and 3 times (width, height, RGB)
 
 usage: render_hiber.py OUT_PNG OUT_BOX BITMAPS   (BITMAPS: folder with 2.bmp and 5.bmp out of the original's ntoskrnl.exe)"""
 import os

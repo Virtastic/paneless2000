@@ -1,0 +1,169 @@
+#!/usr/bin/python3 -I
+"""Root part of Content Advisor (Internet Options > Content). Run only through pkexec (org.paneless.advisor.helper: asks for an
+administrator's password every time). One request a line as JSON on standard input, one answer a line on standard output; the
+program stays until the dialog closes the pipe, so one question is enough for one visit to the settings.
+
+  {"op": "create", "password": P, "set": SETTINGS}     turns it on for the first time; refused if there is a supervisor password already
+  {"op": "check", "password": P}                       the supervisor password; everything below needs this answer to be true first
+  {"op": "set", "set": SETTINGS}   {"op": "on"}   {"op": "off"}   {"op": "password", "password": NEW}
+  SETTINGS: {"unrated": true|false, "sites": [["http://www.site.com/page", true (always) | false (never)], ...]}
+
+  paneless-advisor-helper reset      for an administrator who does not know the supervisor password: turns it off and forgets the password
+
+/etc/paneless/content-advisor.json  what counts, readable by all: the browser reads it (section 6 of /usr/lib/firefox/paneless.cfg)
+/etc/paneless/content-advisor.key   the supervisor password, only as a scrypt hash, only for root
+Both are written whole or not at all (new file, then renamed), so a power cut leaves the old or the new settings.
+"""
+import hashlib
+import hmac
+import json
+import os
+import re
+import sys
+import tempfile
+import time
+
+DIR = '/etc/paneless'
+CONF, KEY = DIR + '/content-advisor.json', DIR + '/content-advisor.key'
+SITE = re.compile(r'(?:https?://)?(?:[a-z0-9_-]+(?:\.[a-z0-9_-]+)*|\[[0-9a-f:]+\])(?::\d{1,5})?(?:/[!-~]*)?')
+N, SR, SP = 2 ** 15, 8, 1
+
+
+class Refused(Exception):
+    pass
+
+
+def write(path, o, mode):
+    os.makedirs(DIR, mode=0o755, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=DIR, prefix='.advisor')
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            os.fchmod(f.fileno(), mode)
+            json.dump(o, f, indent=1)
+            f.write('\n')
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+    d = os.open(DIR, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(d)
+    finally:
+        os.close(d)
+
+
+def read(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            o = json.load(f)
+        return o if isinstance(o, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def password(p):
+    if not isinstance(p, str) or not p:
+        raise Refused('blank')
+    if len(p) > 256 or '\0' in p:
+        raise Refused('long')
+    return p.encode()
+
+
+def scrypt(p, salt):
+    return hashlib.scrypt(p, salt=salt, n=N, r=SR, p=SP, maxmem=128 * 1024 * 1024, dklen=32).hex()
+
+
+def keep(p):
+    salt = os.urandom(16)
+    write(KEY, {'scrypt': [N, SR, SP], 'salt': salt.hex(), 'hash': scrypt(password(p), salt)}, 0o600)
+
+
+def right(p):
+    k = read(KEY)
+    try:
+        return hmac.compare_digest(scrypt(password(p), bytes.fromhex(k['salt'])), k['hash'])
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def settings(s):
+    if not isinstance(s, dict) or not isinstance(s.get('unrated'), bool) or not isinstance(s.get('sites'), list) or len(s['sites']) > 1000:
+        raise Refused('settings')
+    sites = []
+    for x in s['sites']:
+        if not (isinstance(x, list) and len(x) == 2 and isinstance(x[0], str) and len(x[0]) <= 500 and SITE.fullmatch(x[0]) and isinstance(x[1], bool)):
+            raise Refused('site')
+        sites.append(x)
+    return {'unrated': s['unrated'], 'sites': sites}
+
+
+def now():
+    o = read(CONF)
+    try:
+        return dict(settings({'unrated': o.get('unrated'), 'sites': o.get('sites')}), on=o.get('on') is True)
+    except Refused:
+        return {'on': False, 'unrated': False, 'sites': []}
+
+
+def put(**new):
+    write(CONF, dict(now(), **new), 0o644)
+
+
+def main():
+    if os.geteuid():
+        sys.exit('This program must run as an administrator.')
+    if sys.argv[1:] == ['reset']:
+        put(on=False)                        # first off, then forget: a power cut in between leaves nobody locked out
+        if os.path.exists(KEY):
+            os.unlink(KEY)
+        print('Content Advisor has been turned off.')
+        return
+    if sys.argv[1:]:
+        sys.exit(__doc__)
+    for f in os.listdir(DIR) if os.path.isdir(DIR) else ():      # half a file of a power cut
+        if f.startswith('.advisor') and time.time() - os.lstat(os.path.join(DIR, f)).st_mtime > 60:
+            os.unlink(os.path.join(DIR, f))
+    known, wrong = False, 0
+    while True:
+        line = sys.stdin.readline(1 << 20)
+        if not line:
+            return
+        try:
+            rq = json.loads(line)
+            op = rq.get('op')
+            if op == 'create':
+                if os.path.exists(KEY):
+                    raise Refused('exists')
+                s = settings(rq.get('set'))
+                password(rq.get('password'))
+                keep(rq['password'])         # the password first: never turned on without one
+                put(on=True, **s)
+                known = True
+            elif op == 'check':
+                known = right(rq.get('password'))
+                if not known:
+                    wrong += 1
+                    time.sleep(1)
+                    print(json.dumps({'ok': False, 'why': 'wrong'}), flush=True)
+                    if wrong >= 5:
+                        return
+                    continue
+            elif not known:
+                raise Refused('check')
+            elif op == 'set':
+                put(**settings(rq.get('set')))
+            elif op in ('on', 'off'):
+                put(on=op == 'on')
+            elif op == 'password':
+                keep(rq.get('password'))
+            else:
+                raise Refused('op')
+            print(json.dumps({'ok': True}), flush=True)
+        except (Refused, OSError, ValueError, AttributeError) as e:
+            print(json.dumps({'ok': False, 'why': str(e)}), flush=True)
+
+
+if __name__ == '__main__':
+    main()

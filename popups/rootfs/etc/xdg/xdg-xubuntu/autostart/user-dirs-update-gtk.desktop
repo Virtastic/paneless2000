@@ -1,5 +1,5 @@
 [Desktop Entry]
-# MENT2K: never ask "Update standard folders to current language?" at log on; My Documents and the others keep their names
+# PANELESS: never ask "Update standard folders to current language?" at log on; My Documents and the others keep their names
 Type=Application
 Name=User folders update
 Exec=xdg-user-dirs-gtk-update

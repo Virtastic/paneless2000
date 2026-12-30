@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""dialling rules: what is dialled and shown.  MENT2K_CPL2_SHARE and PYTHONPATH point into the folder; needs no modem"""
+"""dialling rules: what is dialled and shown.  PANELESS_CPL2_SHARE and PYTHONPATH point into the folder; needs no modem"""
 import os, tempfile
 os.environ['XDG_CONFIG_HOME'] = tempfile.mkdtemp()
 import tapi as t

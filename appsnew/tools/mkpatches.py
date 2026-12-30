@@ -5,9 +5,9 @@ import difflib, os, sys
 P = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(P, "appsnew", "patches")
 WORK = sys.argv[1]
-TRAY = "everyday/rootfs/usr/local/bin/ment2k-tray"
-UTIL = "keys/rootfs/usr/local/bin/ment2k-utilman"
-MENU = "startmenu/rootfs/usr/local/bin/ment2k-startmenu"
+TRAY = "everyday/rootfs/usr/local/bin/paneless-tray"
+UTIL = "keys/rootfs/usr/local/bin/paneless-utilman"
+MENU = "startmenu/rootfs/usr/local/bin/paneless-startmenu"
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "edits.py")).read())
 
 done, state = {}, []

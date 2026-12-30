@@ -1,6 +1,6 @@
-diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-bullet-disabled.svg b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-bullet-disabled.svg
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-bullet-disabled.svg	1969-12-31 19:00:00.000000000 -0500
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-bullet-disabled.svg	2026-12-22 08:52:43.448621376 -0500
+diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-bullet-disabled.svg b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-bullet-disabled.svg
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-bullet-disabled.svg	1969-12-31 19:00:00.000000000 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-bullet-disabled.svg	2026-12-22 08:52:43.448621376 -0500
 @@ -0,0 +1,9 @@
 +<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 13 13" shape-rendering="crispEdges">
 +<!-- Win2K menu bullet (Marlett glyph, 1x pixels) -->
@@ -11,9 +11,9 @@ diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/me
 +<rect x="3" y="7" width="6" height="1" fill="#808080"/>
 +<rect x="4" y="8" width="4" height="1" fill="#808080"/>
 +</svg>
-diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-bullet-hover.svg b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-bullet-hover.svg
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-bullet-hover.svg	1969-12-31 19:00:00.000000000 -0500
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-bullet-hover.svg	2026-12-22 08:52:43.448621376 -0500
+diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-bullet-hover.svg b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-bullet-hover.svg
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-bullet-hover.svg	1969-12-31 19:00:00.000000000 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-bullet-hover.svg	2026-12-22 08:52:43.448621376 -0500
 @@ -0,0 +1,9 @@
 +<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 13 13" shape-rendering="crispEdges">
 +<!-- Win2K menu bullet (Marlett glyph, 1x pixels) -->
@@ -24,9 +24,9 @@ diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/me
 +<rect x="3" y="7" width="6" height="1" fill="#ffffff"/>
 +<rect x="4" y="8" width="4" height="1" fill="#ffffff"/>
 +</svg>
-diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-bullet.svg b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-bullet.svg
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-bullet.svg	1969-12-31 19:00:00.000000000 -0500
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-bullet.svg	2026-12-22 08:52:43.448621376 -0500
+diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-bullet.svg b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-bullet.svg
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-bullet.svg	1969-12-31 19:00:00.000000000 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-bullet.svg	2026-12-22 08:52:43.448621376 -0500
 @@ -0,0 +1,9 @@
 +<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 13 13" shape-rendering="crispEdges">
 +<!-- Win2K menu bullet.svg (Marlett glyph, 1x pixels) -->
@@ -37,9 +37,9 @@ diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/me
 +<rect x="3" y="7" width="6" height="1" fill="#000000"/>
 +<rect x="4" y="8" width="4" height="1" fill="#000000"/>
 +</svg>
-diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-check-disabled.svg b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-check-disabled.svg
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-check-disabled.svg	1969-12-31 19:00:00.000000000 -0500
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-check-disabled.svg	2026-12-22 08:52:43.448621376 -0500
+diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-check-disabled.svg b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-check-disabled.svg
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-check-disabled.svg	1969-12-31 19:00:00.000000000 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-check-disabled.svg	2026-12-22 08:52:43.448621376 -0500
 @@ -0,0 +1,12 @@
 +<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 13 13" shape-rendering="crispEdges">
 +<!-- Win2K menu check (Marlett glyph, 1x pixels) -->
@@ -53,9 +53,9 @@ diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/me
 +<rect x="4" y="8" width="3" height="1" fill="#808080"/>
 +<rect x="5" y="9" width="1" height="1" fill="#808080"/>
 +</svg>
-diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-check-hover.svg b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-check-hover.svg
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-check-hover.svg	1969-12-31 19:00:00.000000000 -0500
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-check-hover.svg	2026-12-22 08:52:43.448621376 -0500
+diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-check-hover.svg b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-check-hover.svg
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-check-hover.svg	1969-12-31 19:00:00.000000000 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-check-hover.svg	2026-12-22 08:52:43.448621376 -0500
 @@ -0,0 +1,12 @@
 +<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 13 13" shape-rendering="crispEdges">
 +<!-- Win2K menu check (Marlett glyph, 1x pixels) -->
@@ -69,9 +69,9 @@ diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/me
 +<rect x="4" y="8" width="3" height="1" fill="#ffffff"/>
 +<rect x="5" y="9" width="1" height="1" fill="#ffffff"/>
 +</svg>
-diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-check.svg b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-check.svg
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-check.svg	1969-12-31 19:00:00.000000000 -0500
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-menu-check.svg	2026-12-22 08:52:43.448621376 -0500
+diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-check.svg b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-check.svg
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-check.svg	1969-12-31 19:00:00.000000000 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-menu-check.svg	2026-12-22 08:52:43.448621376 -0500
 @@ -0,0 +1,12 @@
 +<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 13 13" shape-rendering="crispEdges">
 +<!-- Win2K menu check.svg (Marlett glyph, 1x pixels) -->
@@ -85,11 +85,11 @@ diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/me
 +<rect x="4" y="8" width="3" height="1" fill="#000000"/>
 +<rect x="5" y="9" width="1" height="1" fill="#000000"/>
 +</svg>
-diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 08:52:43.446621343 -0500
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 08:52:43.460515957 -0500
+diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css	2026-12-22 08:52:43.446621343 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css	2026-12-22 08:52:43.460515957 -0500
 @@ -15,6 +15,24 @@
- menu:not(.ment2k-menu) menuitem image { opacity: 0; margin: -8px; min-width: 0; min-height: 0; padding: 0; }  /* GTK 3.24 ignores gtk-menu-images */
+ menu:not(.paneless-menu) menuitem image { opacity: 0; margin: -8px; min-width: 0; min-height: 0; padding: 0; }  /* GTK 3.24 ignores gtk-menu-images */
  menuitem:disabled label { color: #808080; text-shadow: 1px 1px #ffffff; }
  menuitem:disabled:hover label { color: #808080; text-shadow: none; }
 +/* Win2K menus: no box/circle around menu check and radio items; a checked item shows only the Marlett
@@ -99,17 +99,17 @@ diff --color -Nru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fi
 +  min-width: 13px; min-height: 13px; border: none; box-shadow: none; outline: none;
 +  background: none; background-image: none; -gtk-icon-source: none; -gtk-icon-shadow: none; }
 +menu menuitem check:checked, .menu menuitem check:checked {
-+  -gtk-icon-source: url("assets/ment2k-menu-check.svg"); }
++  -gtk-icon-source: url("assets/paneless-menu-check.svg"); }
 +menu menuitem radio:checked, .menu menuitem radio:checked {
-+  -gtk-icon-source: url("assets/ment2k-menu-bullet.svg"); }
++  -gtk-icon-source: url("assets/paneless-menu-bullet.svg"); }
 +menu menuitem:hover check:checked, .menu menuitem:hover check:checked {
-+  -gtk-icon-source: url("assets/ment2k-menu-check-hover.svg"); }
++  -gtk-icon-source: url("assets/paneless-menu-check-hover.svg"); }
 +menu menuitem:hover radio:checked, .menu menuitem:hover radio:checked {
-+  -gtk-icon-source: url("assets/ment2k-menu-bullet-hover.svg"); }
++  -gtk-icon-source: url("assets/paneless-menu-bullet-hover.svg"); }
 +menu menuitem check:checked:disabled, .menu menuitem check:checked:disabled {
-+  -gtk-icon-source: url("assets/ment2k-menu-check-disabled.svg"); }
++  -gtk-icon-source: url("assets/paneless-menu-check-disabled.svg"); }
 +menu menuitem radio:checked:disabled, .menu menuitem radio:checked:disabled {
-+  -gtk-icon-source: url("assets/ment2k-menu-bullet-disabled.svg"); }
++  -gtk-icon-source: url("assets/paneless-menu-bullet-disabled.svg"); }
  menu separator {
    margin: 4px 1px 3px 1px; padding: 0; min-height: 0;
    border: none; border-top: 1px solid #808080; border-bottom: 1px solid #ffffff;

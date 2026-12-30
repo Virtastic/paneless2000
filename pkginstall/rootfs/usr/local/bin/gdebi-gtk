@@ -1,9 +1,9 @@
 #!/bin/sh
-# MENT2K pkginstall shim: package files open in the Win2K Setup Wizard, the store in Add/Remove Programs.
+# PANELESS pkginstall shim: package files open in the Win2K Setup Wizard, the store in Add/Remove Programs.
 for a in "$@"; do
   case "$a" in
-    *.deb|*.DEB|*.snap|*.flatpakref|*.flatpak|*.AppImage|*.appimage|*.run) exec /usr/local/bin/ment2k-pkgsetup "$a" ;;
-    file://*) exec /usr/local/bin/ment2k-pkgsetup "$a" ;;
+    *.deb|*.DEB|*.snap|*.flatpakref|*.flatpak|*.AppImage|*.appimage|*.run) exec /usr/local/bin/paneless-pkgsetup "$a" ;;
+    file://*) exec /usr/local/bin/paneless-pkgsetup "$a" ;;
   esac
 done
-exec /usr/local/bin/ment2k-cpl2 appwiz
+exec /usr/local/bin/paneless-cpl2 appwiz

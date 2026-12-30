@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE toolbar:toolbar PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "toolbar.dtd">
-<!-- MENT2K office-ppt: PowerPoint 2000 Common Tasks toolbar -->
+<!-- PANELESS office-ppt: PowerPoint 2000 Common Tasks toolbar -->
 <toolbar:toolbar xmlns:toolbar="http://openoffice.org/2001/toolbar" xmlns:xlink="http://www.w3.org/1999/xlink">
  <toolbar:toolbaritem xlink:href=".uno:InsertSlide" toolbar:text="New Slide..." toolbar:style="text"/>
  <toolbar:toolbaritem xlink:href=".uno:AssignLayout" toolbar:text="Slide Layout..." toolbar:style="text"/>

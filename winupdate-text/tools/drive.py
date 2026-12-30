@@ -18,5 +18,5 @@ def poll(a):
 class D(app.App):
     def do_command_line(self, cl):
         r = app.App.do_command_line(self, cl); GLib.timeout_add(80, poll, self); return r
-GLib.set_prgname('ment2k-windowsupdate')
+GLib.set_prgname('paneless-windowsupdate')
 sys.exit(D().run(sys.argv))

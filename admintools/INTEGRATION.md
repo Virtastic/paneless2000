@@ -4,24 +4,24 @@ GTK3/PyGObject replicas of the Win2K MMC tools. Each shows and manages the real 
 
 | Command (also `.msc` / alias) | Desktop ID | What it does |
 |---|---|---|
-| `compmgmt` (`compmgmt.msc`) | `ment2k-compmgmt.desktop` | Computer Management: the full Win2K tree with all snap-ins below |
-| `devmgmt` (`devmgmt.msc`) | `ment2k-devmgmt.desktop` | Device Manager from sysfs/udev/lspci; Properties (General/Driver/Resources); Disable/Enable through pkexec |
-| `diskmgmt` (`diskmgmt.msc`) | `ment2k-diskmgmt.desktop` | Disk Management from `lsblk -J -b` (read-only): volume list + graphical disk view; drive Properties |
-| `services` (`services.msc`) | `ment2k-services.desktop` | systemd services over D-Bus: Start/Stop/Pause(freeze)/Resume/Restart, Startup type, with polkit prompts |
-| `eventvwr` (`eventvwr.msc`) | `ment2k-eventvwr.desktop` | journal as Application/Security/System logs; Event Properties, Filter, Find, Save As, Clear (pkexec) |
-| `regedit` (`regedt32`) | `ment2k-regedit.desktop` | Registry Editor over GSettings/dconf + xfconf (writable) and system facts (read-only); REGEDIT4 import/export |
-| `msinfo32` (`winmsd`) | `ment2k-msinfo32.desktop` | System Information (System Summary, Hardware Resources, Components, Software Environment) |
+| `compmgmt` (`compmgmt.msc`) | `paneless-compmgmt.desktop` | Computer Management: the full Win2K tree with all snap-ins below |
+| `devmgmt` (`devmgmt.msc`) | `paneless-devmgmt.desktop` | Device Manager from sysfs/udev/lspci; Properties (General/Driver/Resources); Disable/Enable through pkexec |
+| `diskmgmt` (`diskmgmt.msc`) | `paneless-diskmgmt.desktop` | Disk Management from `lsblk -J -b` (read-only): volume list + graphical disk view; drive Properties |
+| `services` (`services.msc`) | `paneless-services.desktop` | systemd services over D-Bus: Start/Stop/Pause(freeze)/Resume/Restart, Startup type, with polkit prompts |
+| `eventvwr` (`eventvwr.msc`) | `paneless-eventvwr.desktop` | journal as Application/Security/System logs; Event Properties, Filter, Find, Save As, Clear (pkexec) |
+| `regedit` (`regedt32`) | `paneless-regedit.desktop` | Registry Editor over GSettings/dconf + xfconf (writable) and system facts (read-only); REGEDIT4 import/export |
+| `msinfo32` (`winmsd`) | `paneless-msinfo32.desktop` | System Information (System Summary, Hardware Resources, Components, Software Environment) |
 
-All wrappers run `/usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py <tool>`.
+All wrappers run `/usr/bin/python3 /usr/local/lib/paneless/admintools/main.py <tool>`.
 
 ## Files (rootfs/, copied over `/`)
-- `/usr/local/lib/ment2k/admintools/*.py`: the code (`main.py` dispatcher, `mmc.py` console frame, `w2kui.py`/`w2kicons.py` look, `snap_*.py`, `regedit.py`, `devices.py`, `systemd.py`, `volumes.py`, `privileged.py`)
+- `/usr/local/lib/paneless/admintools/*.py`: the code (`main.py` dispatcher, `mmc.py` console frame, `w2kui.py`/`w2kicons.py` look, `snap_*.py`, `regedit.py`, `devices.py`, `systemd.py`, `volumes.py`, `privileged.py`)
 - `/usr/local/bin/{compmgmt,devmgmt,diskmgmt,services,eventvwr,regedit,msinfo32}` + symlinks `*.msc`, `regedt32`, `winmsd`
-- `/usr/local/libexec/ment2k-admintools-helper` (root helper, run only through pkexec; mode 0755)
-- `/usr/share/polkit-1/actions/org.ment2k.admintools.policy` (action `org.ment2k.admintools.helper`, `auth_admin_keep`)
-- `/usr/local/share/applications/ment2k-*.desktop` (7 entries, `Categories=System;X-MENT2K-AdministrativeTools;`)
-- `/usr/local/share/ment2k/admintools/icons/{16,32,16@2,32@2}/`: original Win2K SP4 icons extracted from the DLLs (mycomput, devmgr, setupapi, els, filemgmt, dmdskres, regedit, msinfo32 ...), with nearest-neighbour @2 copies
-- `/usr/share/icons/Win2K/{16,22,24,32,48}x*{,@2}/apps/ment2k-admin-*.png`: launcher icons merged into the Win2K icon theme (no file collides with `icons/`)
+- `/usr/local/libexec/paneless-admintools-helper` (root helper, run only through pkexec; mode 0755)
+- `/usr/share/polkit-1/actions/org.paneless.admintools.policy` (action `org.paneless.admintools.helper`, `auth_admin_keep`)
+- `/usr/local/share/applications/paneless-*.desktop` (7 entries, `Categories=System;X-PANELESS-AdministrativeTools;`)
+- `/usr/local/share/paneless/admintools/icons/{16,32,16@2,32@2}/`: original Win2K SP4 icons extracted from the DLLs (mycomput, devmgr, setupapi, els, filemgmt, dmdskres, regedit, msinfo32 ...), with nearest-neighbour @2 copies
+- `/usr/share/icons/Win2K/{16,22,24,32,48}x*{,@2}/apps/paneless-admin-*.png`: launcher icons merged into the Win2K icon theme (no file collides with `icons/`)
 
 ## Packages (Ubuntu 26.04 archive)
 ```
@@ -35,8 +35,8 @@ D-Bus goes through Gio (no `python3-dbus` needed). An XFCE polkit agent must run
 
 ## chroot-setup.sh lines
 ```sh
-chmod 0755 /usr/local/libexec/ment2k-admintools-helper /usr/local/bin/{compmgmt,devmgmt,diskmgmt,services,eventvwr,regedit,msinfo32}
-chown root:root /usr/local/libexec/ment2k-admintools-helper /usr/share/polkit-1/actions/org.ment2k.admintools.policy
+chmod 0755 /usr/local/libexec/paneless-admintools-helper /usr/local/bin/{compmgmt,devmgmt,diskmgmt,services,eventvwr,regedit,msinfo32}
+chown root:root /usr/local/libexec/paneless-admintools-helper /usr/share/polkit-1/actions/org.paneless.admintools.policy
 gtk-update-icon-cache -f /usr/share/icons/Win2K || true
 update-desktop-database /usr/local/share/applications || true
 ```
@@ -55,21 +55,21 @@ Security log. Mapping:
 - Event = a stable number from MESSAGE_ID, or a hash of source + message with the digits removed
 
 ## Start menu (`startmenu/`): please change
-- `WIN_COMMANDS` in `ment2k-startmenu`: the Run dialog should launch ours:
+- `WIN_COMMANDS` in `paneless-startmenu`: the Run dialog should launch ours:
   `"regedit": ["regedit"], "regedt32": ["regedit"], "compmgmt.msc": ["compmgmt"], "diskmgmt.msc": ["diskmgmt"]`, and add
   `"devmgmt.msc": ["devmgmt"], "services.msc": ["services"], "eventvwr.msc": ["eventvwr"], "eventvwr": ["eventvwr"], "msinfo32": ["msinfo32"], "winmsd": ["msinfo32"]`.
   (They are all on PATH too, so a plain PATH lookup also works.)
 - Our `.desktop` files use `Categories=System;`, so the existing rule puts them in "Administrative Tools" when
   `show_admin_tools` is on, and hides them otherwise (Win2K Pro default). Win2K puts System Information in
-  Programs > Accessories > System Tools: link `ment2k-msinfo32.desktop` there. Registry Editor has no Start menu
-  shortcut in Win2K (Run > `regedit` only); add `NoDisplay=true` to `ment2k-regedit.desktop` if the menu builder
+  Programs > Accessories > System Tools: link `paneless-msinfo32.desktop` there. Registry Editor has no Start menu
+  shortcut in Win2K (Run > `regedit` only); add `NoDisplay=true` to `paneless-regedit.desktop` if the menu builder
   should skip it.
 
 ## Control Panel (`apps/`): please change
-- `ment2k-cpl devmgr|eventvwr|services|compmgmt` already execs our `devmgmt`/`eventvwr`/`services`/`compmgmt` when present. Good.
-- `/usr/share/ment2k/Administrative Tools/*.desktop`: set the icons to ours:
-  `compmgmt.desktop` → `Icon=ment2k-admin-compmgmt`, `eventvwr.desktop` → `Icon=ment2k-admin-eventvwr`,
-  `services.desktop` → `Icon=ment2k-admin-services`. Exec can stay `ment2k-cpl <tool>` or become `compmgmt` / `eventvwr` / `services` directly.
+- `paneless-cpl devmgr|eventvwr|services|compmgmt` already execs our `devmgmt`/`eventvwr`/`services`/`compmgmt` when present. Good.
+- `/usr/share/paneless/Administrative Tools/*.desktop`: set the icons to ours:
+  `compmgmt.desktop` → `Icon=paneless-admin-compmgmt`, `eventvwr.desktop` → `Icon=paneless-admin-eventvwr`,
+  `services.desktop` → `Icon=paneless-admin-services`. Exec can stay `paneless-cpl <tool>` or become `compmgmt` / `eventvwr` / `services` directly.
 - System Properties > Hardware > "Device Manager..." should run `devmgmt`.
 
 ## Drive letters (for `branding/`)

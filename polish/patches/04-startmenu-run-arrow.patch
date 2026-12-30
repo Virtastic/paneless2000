@@ -1,6 +1,6 @@
-diff -ruN a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+diff -ruN a/startmenu/rootfs/usr/local/bin/paneless-startmenu b/startmenu/rootfs/usr/local/bin/paneless-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu
 @@ -1327,6 +1327,10 @@
  
          self.combo = Gtk.ComboBoxText.new_with_entry()

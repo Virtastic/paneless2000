@@ -1,9 +1,9 @@
 #!/usr/bin/python3 -I
 """Add/Remove Programs: the installed updates of Windows 2000. Only the newest one that was archived can be removed."""
 import json, os
-try: inst = json.load(open('/var/lib/ment2k/update/installed.json'))
+try: inst = json.load(open('/var/lib/paneless/update/installed.json'))
 except (OSError, ValueError): inst = []
 for x in inst:
-    row = {'id': 'update:%d' % x['release'], 'name': 'Windows 2000 ' + x['name'], 'publisher': '', 'version': '', 'size_bytes': x.get('size', 0), 'icon': '/usr/share/ment2k/update/setup.png',
-           'install_date': x['date'], 'uninstall': ['/usr/lib/ment2k/update/setup', '--remove', str(x['release'])], 'change': None, 'confirm': False}
+    row = {'id': 'update:%d' % x['release'], 'name': 'Windows 2000 ' + x['name'], 'publisher': '', 'version': '', 'size_bytes': x.get('size', 0), 'icon': '/usr/share/paneless/update/setup.png',
+           'install_date': x['date'], 'uninstall': ['/usr/lib/paneless/update/setup', '--remove', str(x['release'])], 'change': None, 'confirm': False}
     print(json.dumps(row), flush=True)

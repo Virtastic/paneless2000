@@ -1,0 +1,14 @@
+[Desktop Entry]
+# PANELESS screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+Type=Application
+Name=Logon Screen Saver
+Comment=The Windows 2000 logo moving on black
+# xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
+Exec=/usr/local/bin/paneless-ssaver logon
+X-Paneless-Id=logon
+X-Paneless-Theme=screensavers-paneless-logon
+X-Paneless-Configure=/usr/local/bin/paneless-ssaver logon /c
+X-Paneless-HasSettings=false
+X-Paneless-Preview=/usr/local/bin/paneless-ssaver logon --preview %w
+X-Paneless-Fullscreen=/usr/local/bin/paneless-ssaver logon /s
+NoDisplay=false

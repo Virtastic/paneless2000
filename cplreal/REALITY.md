@@ -181,4 +181,4 @@
 | Folder Options | VM: hidden files, extensions, full path in the title, single click all reach Explorer. **Faults for shell2/:** (1) *Show My Documents on the Desktop* does nothing until the desktop reloads: run `xfdesktop --reload` after `apply_mydocs_desktop()`. (2) FAKE, nothing reads them: *Enable Active Desktop*, *Display compressed files with alternate color*, *Hide protected operating system files*, *Launch folder windows in a separate process*: grey them. (3) *pop-up description* reaches the desktop only, not Explorer. |
 | Internet Options | not run by me; its own INTEGRATION.md lists several controls as untested |
 | Automatic Updates | not run by me; winupdate/ reports real runs in a VM |
-| Network connections, Printers, Scheduled Tasks, hardware wizard | not run by me. apps/`ment2k-cpl` line 1454 still tells the user to read "man systemd.timer" (old Scheduled Tasks window, fallback only) |
+| Network connections, Printers, Scheduled Tasks, hardware wizard | not run by me. apps/`paneless-cpl` line 1454 still tells the user to read "man systemd.timer" (old Scheduled Tasks window, fallback only) |

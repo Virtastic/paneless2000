@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Runs in the harness: Paint's files, colour depths, Clipboard, from inside its process; other programs read the files."""
 import os, shutil, stat, struct, sys, time
-sys.path.insert(0, '/usr/lib/ment2k-accessories')
+sys.path.insert(0, '/usr/lib/paneless-accessories')
 from w2k import mspaint, filetools
 from w2k.common import Gtk, Gdk, GLib
 from gi.repository import GdkPixbuf

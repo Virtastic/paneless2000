@@ -19,15 +19,15 @@ all of that means a long-lived fork of a C codebase.
 **(b) A dedicated Explorer in Python + GTK3 + GIO (chosen).**
 - Every pixel of chrome is drawn with cairo against measurements taken from real Win2K screenshots.
 - Files go through GIO, so gvfs `trash://`, `network://`, mounts and thumbnails come for free.
-- Python + PyGObject are already in the image, and other MENT2K workstreams (accessories, admintools, apps)
+- Python + PyGObject are already in the image, and other PANELESS workstreams (accessories, admintools, apps)
   use the same stack, so maintenance stays consistent.
-- Thunar stays installed, hidden, as the fallback: `ment2k-explore` falls back to it when ment2k-explorer is
+- Thunar stays installed, hidden, as the fallback: `paneless-explore` falls back to it when paneless-explorer is
   missing, and its own `org.xfce.Thunar` bus name stays active.
 
 **(c) Wine explorer.exe.** Rejected: it is not the Win2K shell, it integrates poorly with the Linux desktop and
 D-Bus, and it would put Wine in the default boot path, which is bad for Pixelbook battery and start-up time.
 
-## Structure (`/usr/lib/ment2k-explorer`)
+## Structure (`/usr/lib/paneless-explorer`)
 - `w2kdraw.py`: the Win2K system colours (3DFACE d4d0c8, highlight 0a246a, info ffffe1, ...) and the comctl32
   edge styles (raised/sunken thin, field, button, etched, dotted focus).
 - `chrome.py`: **reusable** widgets. A rebar with grips and etched edges; the Standard Buttons (bitmaps for hot,
@@ -80,7 +80,7 @@ D-Bus, and it would put Wine in the default boot path, which is bad for Pixelboo
 - No real capture was found online of the Confirm File Delete, Copying... and file Properties dialogs (see
   `refs/SOURCES.md`). Their compares use real Win2K dialogs of the same class.
 - Fonts: Verdana Bold for the web-view title maps to DejaVu Sans Bold unless the fonts/ workstream ships Verdana.
-- Search (toolbar, F3, Ctrl+E) launches shell2/'s `ment2k-search` (catfish as fallback) instead of an in-window
+- Search (toolbar, F3, Ctrl+E) launches shell2/'s `paneless-search` (catfish as fallback) instead of an in-window
   Search bar. History shows the history as a dropdown menu, not as a docked History bar. Favorites is a menu.
   The Folders bar is the only docked Explorer bar.
 - F11 toggles plain full screen, not Win2K's auto-hiding toolbar ("theater") mode.

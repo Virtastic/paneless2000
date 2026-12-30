@@ -1,3 +1,3 @@
 #!/bin/sh
 # s NAME : screendump to iefonts/shots/NAME.png
-/path/to/paneless2000/iefonts/tools/q shot /var/tmp/ment2k-iefonts/$1.png >/dev/null && cp /var/tmp/ment2k-iefonts/$1.png /path/to/paneless2000/iefonts/shots/$1.png && echo /path/to/paneless2000/iefonts/shots/$1.png
+/path/to/paneless2000/iefonts/tools/q shot /var/tmp/paneless-iefonts/$1.png >/dev/null && cp /var/tmp/paneless-iefonts/$1.png /path/to/paneless2000/iefonts/shots/$1.png && echo /path/to/paneless2000/iefonts/shots/$1.png

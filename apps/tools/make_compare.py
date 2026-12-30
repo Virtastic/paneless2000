@@ -25,7 +25,7 @@ H = max(a.height, b.height) + top + pad
 c = Image.new('RGB', (W, H), (58, 110, 165))
 d = ImageDraw.Draw(c)
 c.paste(a, (pad, top)); c.paste(b, (pad * 2 + a.width, top))
-d.text((pad, 6), 'MENT2K (ours)', fill='white', font=f)
+d.text((pad, 6), 'PANELESS (ours)', fill='white', font=f)
 d.text((pad * 2 + a.width, 6), 'Windows 2000 (real): ' + cap, fill='white', font=f)
 c.save(out, optimize=True)
 print(out, c.size)

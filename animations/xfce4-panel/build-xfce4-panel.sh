@@ -1,12 +1,12 @@
 #!/bin/bash
 # Paneless 2000, animations: rebuild Ubuntu 26.04's xfce4-panel 4.20.7-1 with ten Windows 2000 patches,
-# as .debs versioned 4.20.7-1build1+ment2k6 (replaces taskbar2's +ment2k3):
+# as .debs versioned 4.20.7-1build1+paneless6 (replaces taskbar2's +paneless3):
 #   2001  (hidpi2) taskbar button icons at 2x = the 16 px icon pixel-doubled (tasklist plugin)
 #   2002  (hidpi2) no "show hidden icons" arrow in the notification area (systray plugin)
 #   2003  (tray) notification area: 16 px icons in 18 px cells whatever size they ask for, new icons at the right end
 #   2004  (tray) Windows 2000 taskbar menu on every part of the taskbar; clock opens Date/Time on a double click only
 #   2005  (tray) Quick Launch, Show Desktop and Start tooltips are one plain line
-#   2006  a right click on a taskbar button opens the window's system menu (needs marco +ment2k5, taskbar2/marco)
+#   2006  a right click on a taskbar button opens the window's system menu (needs marco +paneless5, taskbar2/marco)
 #   2007  (animations) a taskbar button that wants attention flashes three times and stays coloured
 #   2008  (animations) at 2x the window manager learns the real place of the taskbar button (flying title bars)
 #   2009  Quick Launch: programs, files and folders dropped on it, icons moved and dragged away
@@ -21,9 +21,9 @@ set -euo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 H2="$(cd "$H/../../hidpi2/xfce4-panel" && pwd)"; TR="$(cd "$H/../../tray/xfce4-panel" && pwd)"; T2="$(cd "$H/../../taskbar2/xfce4-panel" && pwd)"
 OUT="$(mkdir -p "${1:-$H/debs}" && cd "${1:-$H/debs}" && pwd)"
-WORK=${WORK:-/tmp/ment2k-xfce4-panel-build}
+WORK=${WORK:-/tmp/paneless-xfce4-panel-build}
 VER=4.20.7-1
-NEWVER=${VER}build1+ment2k6   # not "$VER+ment2k3": "+" sorts above a security update 4.20.7-1ubuntu0.1 (updatesafe/)
+NEWVER=${VER}build1+paneless6   # not "$VER+paneless3": "+" sorts above a security update 4.20.7-1ubuntu0.1 (updatesafe/)
 say() { echo "  -- animations/build-xfce4-panel: $*"; }
 
 (cd "$H2/source" && sha256sum -c --quiet SHA256SUMS)
@@ -49,16 +49,16 @@ cd src
 cp "$H2"/2001_*.patch "$H2"/2002_*.patch "$TR"/2003_*.patch "$TR"/2004_*.patch "$TR"/2005_*.patch "$T2"/2006_*.patch "$H"/2007_*.patch "$H"/2008_*.patch "$H"/2009_*.patch "$H"/2010_*.patch debian/patches/
 (cd debian/patches && ls 20[01][0-9]_*.patch) >> debian/patches/series
 { printf 'xfce4-panel (%s) resolute; urgency=medium\n\n' "$NEWVER"
-  printf '  * MENT2K: taskbar button icons at window scale 2 are the 16 px icon\n'
+  printf '  * PANELESS: taskbar button icons at window scale 2 are the 16 px icon\n'
   printf '    pixel-doubled (Windows 2000 art at 2x), not the 32 px icon.\n'
-  printf '  * MENT2K: no "show hidden icons" arrow in the notification area.\n'
-  printf '  * MENT2K: Windows 2000 notification area cells, taskbar menu and clock.\n'
+  printf '  * PANELESS: no "show hidden icons" arrow in the notification area.\n'
+  printf '  * PANELESS: Windows 2000 notification area cells, taskbar menu and clock.\n'
   printf '  * Right click on a taskbar button: the system menu of the window.\n'
   printf '  * Taskbar buttons flash three times and then stay coloured.\n'
   printf '  * Taskbar button position in screen pixels at window scale 2.\n'
   printf '  * Quick Launch: add, move and remove icons by dragging.\n'
   printf '  * The button of a window stays pressed while a box of it is active.\n\n'
-  printf ' -- MENT2K build <root@localhost>  Tue, 22 Dec 2026 00:00:00 +0000\n\n'
+  printf ' -- PANELESS build <root@localhost>  Tue, 22 Dec 2026 00:00:00 +0000\n\n'
   cat debian/changelog; } > debian/changelog.new
 mv debian/changelog.new debian/changelog
 

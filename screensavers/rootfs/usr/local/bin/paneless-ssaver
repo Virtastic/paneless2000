@@ -1,0 +1,17 @@
+#!/usr/bin/python3
+"""paneless-ssaver <id> [/s | /c | /p WINDOWID | -window-id WINDOWID | --window WxH] - PANELESS Win2K screensavers.
+ids: logon starfield mystify marquee beziers pipes text3d flyingobjects maze flowerbox blank"""
+import os, sys
+_here = os.path.dirname(os.path.realpath(__file__))
+_rel = os.path.normpath(os.path.join(_here, "../../lib/paneless/screensavers"))
+LIB = os.environ.get("PANELESS_SSAVER_LIB") or ("/usr/lib/paneless/screensavers"
+                                             if os.path.isdir("/usr/lib/paneless/screensavers") else _rel)
+if "PANELESS_SSAVER_DATA" not in os.environ and not os.path.isdir("/usr/share/paneless/screensavers"):
+    os.environ["PANELESS_SSAVER_DATA"] = os.path.normpath(os.path.join(_here, "../../share/paneless/screensavers"))
+sys.path.insert(0, LIB)
+SAVERS = ("logon", "starfield", "mystify", "marquee", "beziers", "pipes", "text3d",
+          "flyingobjects", "maze", "flowerbox", "blank")
+if len(sys.argv) < 2 or sys.argv[1] not in SAVERS:
+    sys.exit(__doc__)
+import common
+common.run(__import__("ss_" + sys.argv[1]).SAVER, sys.argv[2:])

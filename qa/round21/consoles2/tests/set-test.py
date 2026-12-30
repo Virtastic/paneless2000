@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""set-test.py HELPER: the word security-set of ment2k-admintools-helper with its files in a temporary folder.  A power failure (the process
+"""set-test.py HELPER: the word security-set of paneless-admintools-helper with its files in a temporary folder.  A power failure (the process
 ends at once) and a refusal after every single write: afterwards everything is as wanted or everything is as before, never a mixture."""
 import importlib.machinery
 import importlib.util

@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Runs in the harness: drives the real WordPad window from inside its process and checks files, Clipboard and undo."""
 import os, shutil, stat, subprocess, sys, time
-sys.path[:0] = ['/usr/lib/ment2k-accessories', '/usr/lib/ment2k-wordpad']
+sys.path[:0] = ['/usr/lib/paneless-accessories', '/usr/lib/paneless-wordpad']
 from w2kwordpad import wordpad, rtf, rich
 from w2k import filetools
 from w2k.common import Gtk, Gdk, GLib

@@ -1,0 +1,38 @@
+Description: the lines of an icon name are centred as in Windows 2000 (half a pixel to the left)
+Author: PANELESS
+---
+diff --color -ruN a/src/xfdesktop-cell-renderer-icon-label.c b/src/xfdesktop-cell-renderer-icon-label.c
+--- a/src/xfdesktop-cell-renderer-icon-label.c	2025-02-07 02:32:32.000000000 -0500
++++ b/src/xfdesktop-cell-renderer-icon-label.c	2026-12-24 12:05:13.699456564 -0500
+@@ -463,7 +463,30 @@
+                          box_area.width, box_area.height);
+     }
+ 
+-    gtk_render_layout(style_context, cr, box_area.x - rtl_offset + xpad, box_area.y + ypad, layout);
++    if (renderer->alignment == PANGO_ALIGN_CENTER && pango_layout_get_line_count(layout) > 1) {
++        // Windows centres every line of a name in the name's own box and drops the
++        // odd half pixel; Pango rounds it up ("Places" of My Network Places).
++        PangoLayoutIter *iter = pango_layout_get_iter(layout);
++        do {
++            PangoRectangle line;
++            gint y0, y1;
++            pango_layout_iter_get_line_extents(iter, NULL, &line);
++            pango_layout_iter_get_line_yrange(iter, &y0, &y1);
++            gint target = extents.x + (extents.width - PANGO_PIXELS(line.width)) / 2;
++            cairo_save(cr);
++            cairo_rectangle(cr,
++                            box_area.x, box_area.y + ypad + (gdouble)y0 / PANGO_SCALE,
++                            box_area.width, (gdouble)(y1 - y0) / PANGO_SCALE);
++            cairo_clip(cr);
++            gtk_render_layout(style_context, cr,
++                              box_area.x - rtl_offset + xpad + target - (gdouble)line.x / PANGO_SCALE,
++                              box_area.y + ypad, layout);
++            cairo_restore(cr);
++        } while (pango_layout_iter_next_line(iter));
++        pango_layout_iter_free(iter);
++    } else {
++        gtk_render_layout(style_context, cr, box_area.x - rtl_offset + xpad, box_area.y + ypad, layout);
++    }
+ 
+ #if 0
+     cairo_set_source_rgb(cr, 0.0, 1.0, 0.0);

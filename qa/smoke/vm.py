@@ -93,7 +93,7 @@ class Machine:
         d = folder
         esc = lambda p: p.replace(",", ",,")
         self.argv = [
-            "qemu-system-x86_64", "-name", "ment2k-smoke", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", str(cpus),
+            "qemu-system-x86_64", "-name", "paneless-smoke", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", str(cpus),
             "-m", str(memory), "-drive", "if=pflash,format=raw,readonly=on,file=" + code,
             "-drive", "if=pflash,format=raw,file=" + esc(d + "/OVMF_VARS.fd"),
             "-drive", "file=%s,media=cdrom,readonly=on,format=raw" % esc(iso),
@@ -102,7 +102,7 @@ class Machine:
             "-netdev", "user,id=n0", "-device", "virtio-net-pci,netdev=n0",
             "-audiodev", "none,id=a0", "-device", "ich9-intel-hda", "-device", "hda-output,audiodev=a0",
             "-device", "virtio-serial-pci", "-chardev", "socket,id=smoke,path=%s,server=on,wait=off" % esc(d + "/guest.sock"),
-            "-device", "virtserialport,chardev=smoke,name=ment2k.smoke",
+            "-device", "virtserialport,chardev=smoke,name=paneless.smoke",
             "-vnc", "127.0.0.1:%d" % vnc, "-qmp", "unix:%s,server=on,wait=off" % esc(d + "/qmp.sock"),
             "-display", "none", "-no-reboot"]
         self.creds = guest.credentials(scale)

@@ -9,8 +9,8 @@
  for cfg in grub.cfg loopback.cfg; do
    [ -f "$M/iso/boot/grub/$cfg" ] || continue
    sed -e "s|Try or Install Xubuntu|Try or Install Paneless 2000|" \
--      -e "s|\(linux  */casper/vmlinuz\)|\1 layerfs-path=$LAYER.live.squashfs hostname=WIN2K-PRO noprompt systemd.wants=ment2k-installer-strings.service|" \
-+      -e "s|\(linux  */casper/vmlinuz\)|\1 layerfs-path=$LAYER.live.squashfs hostname=WIN2K-PRO noprompt locale=en_US.UTF-8 systemd.wants=ment2k-installer-strings.service|" \
+-      -e "s|\(linux  */casper/vmlinuz\)|\1 layerfs-path=$LAYER.live.squashfs hostname=WIN2K-PRO noprompt systemd.wants=paneless-installer-strings.service|" \
++      -e "s|\(linux  */casper/vmlinuz\)|\1 layerfs-path=$LAYER.live.squashfs hostname=WIN2K-PRO noprompt locale=en_US.UTF-8 systemd.wants=paneless-installer-strings.service|" \
        "$M/iso/boot/grub/$cfg" > "$OUT/$cfg"
  done
  grep -q "layerfs-path=$LAYER.live.squashfs" "$OUT/grub.cfg" || { echo "grub.cfg edit failed"; exit 1; }

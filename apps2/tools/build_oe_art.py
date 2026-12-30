@@ -3,16 +3,16 @@
 
 usage: build_oe_art.py <peres-out-of-msoeres.dll> <win2k-icon-theme-dir> <apps2/rootfs>
   toolbar:  BITMAP_27 (cold, grey) + BITMAP_28 (hot) 22x20 strips, key colour magenta
-            -> share/ment2k/oe/chrome/oe/tb-<name>[-hot].png and @2 (nearest)
+            -> share/paneless/oe/chrome/oe/tb-<name>[-hot].png and @2 (nearest)
   throbber: BITMAP_33 frame 0 (22x22, the static Windows flag of the menu bar)
-  start page: the original front page GIF/JPEG images -> share/ment2k/oe/start/
+  start page: the original front page GIF/JPEG images -> share/paneless/oe/start/
 """
 import os, shutil, sys
 from PIL import Image
 
 src, theme, root = sys.argv[1:4]
-chrome = os.path.join(root, "usr/share/ment2k/oe/chrome/oe")
-start = os.path.join(root, "usr/share/ment2k/oe/start")
+chrome = os.path.join(root, "usr/share/paneless/oe/chrome/oe")
+start = os.path.join(root, "usr/share/paneless/oe/start")
 os.makedirs(chrome, exist_ok=True)
 os.makedirs(start, exist_ok=True)
 

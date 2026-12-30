@@ -1,5 +1,5 @@
---- a/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
-+++ b/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
+--- a/security/rootfs/usr/local/lib/paneless/security/taskmgr.py
++++ b/security/rootfs/usr/local/lib/paneless/security/taskmgr.py
 @@ -1184,6 +1184,32 @@
          self.app.quit()
  
@@ -10,7 +10,7 @@
 +    words = cmd.replace('"', '').lower().split()
 +    rows = {}
 +    try:
-+        with open("/usr/share/ment2k/startmenu/programs.txt", encoding="utf-8") as f:
++        with open("/usr/share/paneless/startmenu/programs.txt", encoding="utf-8") as f:
 +            for line in f:
 +                col = line.rstrip("\n").split("\t")
 +                if len(col) > 1 and not line.startswith("#"):

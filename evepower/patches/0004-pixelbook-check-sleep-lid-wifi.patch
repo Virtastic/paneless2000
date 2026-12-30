@@ -8,7 +8,7 @@
 +wifi=""
 +for d in /sys/bus/pci/devices/*; do case "$(rd "$d/class")" in 0x0280*) wifi="$(rd "$d/vendor"):$(rd "$d/device") driver=$(basename "$(readlink "$d/driver" 2>/dev/null)" 2>/dev/null)"; ok "Wi-Fi card: $wifi" ;; esac; done
 +if [ -z "$wifi" ] && [ "${product,,}" = "eve" ]; then
-+  bad "The Wi-Fi card is not on the PCI bus (firmware $(rd /sys/class/dmi/id/bios_version)): versions before MrChromebox-2603 lose it with this kernel, see /usr/share/pixelbook-kit/ment2k/README-power"
++  bad "The Wi-Fi card is not on the PCI bus (firmware $(rd /sys/class/dmi/id/bios_version)): versions before MrChromebox-2603 lose it with this kernel, see /usr/share/pixelbook-kit/paneless/README-power"
 +fi
 +[ -e /sys/class/bluetooth/hci0 ] && ok "Bluetooth adapter present" || { [ "${product,,}" = "eve" ] && warn "No Bluetooth adapter"; }
 +

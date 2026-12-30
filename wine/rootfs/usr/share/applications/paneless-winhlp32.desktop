@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Help
+Comment=Opens Windows Help files
+Exec=/usr/local/lib/paneless/winprogs winhlp32 %f
+Icon=help-contents
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+MimeType=application/winhlp;

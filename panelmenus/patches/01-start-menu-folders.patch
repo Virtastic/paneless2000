@@ -1,6 +1,6 @@
-diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
---- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 14:11:47.802179376 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 14:23:31.981788042 -0500
+diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/paneless-explorer/explorer.py b/explorer/rootfs/usr/lib/paneless-explorer/explorer.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/explorer.py	2026-12-22 14:11:47.802179376 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/explorer.py	2026-12-22 14:23:31.981788042 -0500
 @@ -2511,14 +2511,14 @@
                  self.ops.transfer(win, [_to_uri(s, a[0]) for s in a[1]], _to_uri(a[2], a[0]), act)
              elif method == 'UnlinkFiles':
@@ -18,9 +18,9 @@ diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/ment2k-explore
                           for f in files]
                  gone = fileops.bin_setting('nuke', False)
                  files = [it.gfile for it in self.ops.confirm_delete(win, items, gone)]
-diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/ment2k-explorer/model.py b/explorer/rootfs/usr/lib/ment2k-explorer/model.py
---- a/explorer/rootfs/usr/lib/ment2k-explorer/model.py	2026-12-22 13:02:30.611835866 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/model.py	2026-12-22 14:23:31.987682349 -0500
+diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/paneless-explorer/model.py b/explorer/rootfs/usr/lib/paneless-explorer/model.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/model.py	2026-12-22 13:02:30.611835866 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/model.py	2026-12-22 14:23:31.987682349 -0500
 @@ -101,6 +101,11 @@
      if ct != ctype and kind != 'launcher':
          ctype, gicon = ct, Gio.content_type_get_icon(ct)
@@ -45,15 +45,15 @@ diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/ment2k-explore
              self.items.extend(batch)
              self.emit('items-added', batch)
              en.next_files_async(self.BATCH, GLib.PRIORITY_DEFAULT, cancel, on_next, en)
-diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
---- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py	2026-12-22 13:02:30.612663026 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py	2026-12-22 14:23:31.983337031 -0500
+diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/paneless-explorer/shellns.py b/explorer/rootfs/usr/lib/paneless-explorer/shellns.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/shellns.py	2026-12-22 13:02:30.612663026 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/shellns.py	2026-12-22 14:23:31.983337031 -0500
 @@ -122,6 +122,9 @@
                         or os.path.join(HOME, '.wine'), 'drive_c', 'Program Files')
  for _p in {WINE_PF, os.path.realpath(WINE_PF)}:
      ALIASES.append((_p, 'C:\\Program Files'))
 +# the shared Start menu folder (panelmenus/): Start button > Open All Users
-+ALL_USERS = os.path.join(MENT2K_SHARE, 'All Users')
++ALL_USERS = os.path.join(PANELESS_SHARE, 'All Users')
 +ALIASES.append((ALL_USERS, 'C:\\Documents and Settings\\All Users'))
  ALIASES.sort(key=lambda a: -len(a[0]))
  ALIAS_REAL = dict(ALIASES)
@@ -71,9 +71,9 @@ diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/ment2k-explore
  # Folder descriptions for the web view pane (Win2K wording)
  FOLDER_INFO = {
      MYCOMPUTER: 'Displays the files and folders on your computer',
-diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/ment2k-explorer/views.py b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
---- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 14:06:27.453625800 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 14:23:31.989014120 -0500
+diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/paneless-explorer/views.py b/explorer/rootfs/usr/lib/paneless-explorer/views.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/views.py	2026-12-22 14:06:27.453625800 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/views.py	2026-12-22 14:23:31.989014120 -0500
 @@ -1177,6 +1177,8 @@
                  for p in ns.MYDOCS_CHILDREN:
                      if os.path.isdir(p):
@@ -83,9 +83,9 @@ diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/ment2k-explore
              kids.sort(key=lambda n: n.name.casefold())
              node.children = kids
          except GLib.Error:
-diff -ru -x build.sh -x chroot-setup.sh a/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py b/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
---- a/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py	2026-12-22 11:26:39.511422376 -0500
-+++ b/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py	2026-12-22 14:23:31.973066444 -0500
+diff -ru -x build.sh -x chroot-setup.sh a/shell2/rootfs/usr/lib/paneless-shell2/taskbar.py b/shell2/rootfs/usr/lib/paneless-shell2/taskbar.py
+--- a/shell2/rootfs/usr/lib/paneless-shell2/taskbar.py	2026-12-22 11:26:39.511422376 -0500
++++ b/shell2/rootfs/usr/lib/paneless-shell2/taskbar.py	2026-12-22 14:23:31.973066444 -0500
 @@ -411,10 +411,10 @@
          RemoveShortcuts(self).run_and_destroy()
  
@@ -95,14 +95,14 @@ diff -ru -x build.sh -x chroot-setup.sh a/shell2/rootfs/usr/lib/ment2k-shell2/ta
 +        """Win2K: Explorer on the user's Start Menu folder, with the Folders tree."""
 +        d = os.path.join(os.path.expanduser('~'), 'Start Menu')
          os.makedirs(d, exist_ok=True)
--        for cmd in (['ment2k-explorer', d], ['thunar', d]):
-+        for cmd in (['ment2k-explorer', '/e,' + d], ['thunar', d]):
+-        for cmd in (['paneless-explorer', d], ['thunar', d]):
++        for cmd in (['paneless-explorer', '/e,' + d], ['thunar', d]):
              if have(cmd[0]):
                  spawn(cmd)
                  return
-diff -ru -x build.sh -x chroot-setup.sh a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 13:02:30.626851648 -0500
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 14:23:31.976722730 -0500
+diff -ru -x build.sh -x chroot-setup.sh a/startmenu/rootfs/usr/local/bin/paneless-startmenu b/startmenu/rootfs/usr/local/bin/paneless-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu	2026-12-22 13:02:30.626851648 -0500
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu	2026-12-22 14:23:31.976722730 -0500
 @@ -805,7 +805,144 @@
      return kids
  
@@ -116,7 +116,7 @@ diff -ru -x build.sh -x chroot-setup.sh a/startmenu/rootfs/usr/local/bin/ment2k-
 +#                           what an administrator adds there is in everybody's menu.
 +# ----------------------------------------------------------------------------------
 +USER_MENU = os.path.join(HOME, "Start Menu")
-+ALL_MENU = os.environ.get("MENT2K_ALLUSERS_MENU", "/usr/share/ment2k/All Users/Start Menu")
++ALL_MENU = os.environ.get("PANELESS_ALLUSERS_MENU", "/usr/share/paneless/All Users/Start Menu")
 +AUTO_KEY = "X-StartMenu-Auto"
 +LINKS = os.path.join(CONF_DIR, "startmenu-links.json")
 +
@@ -269,10 +269,10 @@ diff -ru -x build.sh -x chroot-setup.sh a/startmenu/rootfs/usr/local/bin/ment2k-
      upd = w2k_item("update", "Windows Update", ["bundled:windows-update", "system-software-update", "update-manager"],
                     extra_tip=CONF.get("update_tooltip"))
 -    if upd:
--        top += [upd, Sep("ment2k-sep-top")]
+-        top += [upd, Sep("paneless-sep-top")]
 +    head = ([upd] if upd else []) + top_items()
 +    if head:
-+        top += head + [Sep("ment2k-sep-top")]
++        top += head + [Sep("paneless-sep-top")]
      top.append(programs)
      if CONF.getboolean("show_favorites", False):
          top.append(Folder("F_avorites", ["folder-favorites", "user-bookmarks", "folder"], mnemonic=True,
@@ -295,9 +295,9 @@ diff -ru -x build.sh -x chroot-setup.sh a/startmenu/rootfs/usr/local/bin/ment2k-
              if self.menu is not None:
                  self.menu.destroy()
              self.build()
-diff -ru -x build.sh -x chroot-setup.sh a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 14:12:28.406126439 -0500
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 14:23:31.991041529 -0500
+diff -ru -x build.sh -x chroot-setup.sh a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css	2026-12-22 14:12:28.406126439 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css	2026-12-22 14:23:31.991041529 -0500
 @@ -239,6 +239,9 @@
  /* Toolbars > Quick Launch off: the task buttons follow the Start button directly. Their handle is pulled 10 px to
     the left to sit against the last Quick Launch icon; here it needs the same place Quick Launch's handle had. */

@@ -19,4 +19,4 @@ if [ ! -x $HDW/helpdeco ]; then
   (cd $HDW/helpdeco-master/src && gcc -O2 -w -o $HDW/helpdeco helpdeco.c helpdec1.c compat.c)
 fi
 for f in $SRC/exp/*.hlp; do h=$(basename $f .hlp); mkdir -p $SRC/hdec/$h; (cd $SRC/hdec/$h && $HDW/helpdeco $f /y </dev/null >/dev/null 2>&1 || true); done
-python3 -I $WT/tools/build.py $SRC/exp $SRC/hdec $WT/rootfs/usr/share/ment2k/whatsthis $WT/data/coverage-raw.json $WT/data/full
+python3 -I $WT/tools/build.py $SRC/exp $SRC/hdec $WT/rootfs/usr/share/paneless/whatsthis $WT/data/coverage-raw.json $WT/data/full

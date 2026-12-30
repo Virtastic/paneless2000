@@ -1,6 +1,0 @@
-/* MENT2K Outlook Express: defaults for the message text (user level: whatever the message itself says wins). */
-@namespace url("http://www.w3.org/1999/xhtml");
-body { margin: 15px; }
-.moz-text-flowed, .moz-text-plain { margin: 0; }
-.mimeAttachmentHeader { border: 0; border-top: 1px solid #808080; }
-.mimeAttachmentHeaderName, fieldset.mimeAttachmentHeader > legend { font: 11px Tahoma, sans-serif; }

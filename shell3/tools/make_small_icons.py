@@ -16,7 +16,7 @@ for name, n in NAMES.items():
     one(n, 16, name + '-16')
 one(45, 32, 'logoff')
 # Add Printer (printui.dll 425) has no 16x16 image: Windows drops every other pixel, so does this
-im = Image.open(os.path.join(sys.argv[1], 'cpl2/rootfs/usr/share/ment2k/cpl2/ico/printui-425-32.png')).convert('RGBA')
+im = Image.open(os.path.join(sys.argv[1], 'cpl2/rootfs/usr/share/paneless/cpl2/ico/printui-425-32.png')).convert('RGBA')
 im = im.resize((16, 16), Image.NEAREST)
 im.save(os.path.join(out, 'add-printer-16.png'))
 im.resize((32, 32), Image.NEAREST).save(os.path.join(out, 'add-printer-16@2.png'))

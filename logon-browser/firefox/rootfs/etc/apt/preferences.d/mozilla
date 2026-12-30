@@ -1,4 +1,4 @@
-# MENT2K: Firefox comes from Mozilla's .deb repository, never Ubuntu's snap-transitional package
+# PANELESS: Firefox comes from Mozilla's .deb repository, never Ubuntu's snap-transitional package
 Package: *
 Pin: origin packages.mozilla.org
 Pin-Priority: 1000

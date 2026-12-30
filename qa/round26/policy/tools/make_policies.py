@@ -1,5 +1,5 @@
 """make_policies.py FOLDER OUT.json: the policies of Windows 2000 that something in this system obeys, with the CD's own names, places, limits and
-explanations (FOLDER holds system.adm and wuau.adm, unpacked).  A new one needs a program that asks ment2k_policy for it: never list one that nothing reads.
+explanations (FOLDER holds system.adm and wuau.adm, unpacked).  A new one needs a program that asks paneless_policy for it: never list one that nothing reads.
 Fields of a policy: cls USER|MACHINE, path, title, explain, name (id of its main value; None: only its parts), key, reg, on, off (registry) and
 parts [{kind TEXT|DROPDOWNLIST|NUMERIC|EDITTEXT|LISTBOX|CHECKBOX, label, name (id), key, reg, items, default, min, max, spin}].
 The id is the value's name in the registry; "M:" stands before those of Computer Configuration, ".list" behind a list."""

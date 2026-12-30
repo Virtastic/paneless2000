@@ -20,7 +20,7 @@ fcitx5-module-chttrans	the button for simplified and traditional characters (0.5
 #
 # What they bring besides files
 # services: none (no systemd unit). user groups: none. debconf questions: none
-# start by themselves: im-config (comes with fcitx5) would start Fcitx at every logon: etc/X11/Xsession.d/71ment2k-input undoes that
+# start by themselves: im-config (comes with fcitx5) would start Fcitx at every logon: etc/X11/Xsession.d/71paneless-input undoes that
 # D-Bus: org.fcitx.Fcitx5 could be started by any program: usr/local/share/dbus-1/services/org.fcitx.Fcitx5.service stops it
 # menu entries: five, hidden by files of the same name in usr/local/share/applications
 # tray icon, notifications, setup window: not loaded (Fcitx is started with a fixed list of parts; its panel is our tray)

@@ -18,7 +18,7 @@
 set -u
 SELF_NAME=pixelbook-power-defaults
 XML=/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml
-FFSRC=/usr/share/pixelbook-kit/ment2k/firefox-pixelbook-eve.js
+FFSRC=/usr/share/pixelbook-kit/paneless/firefox-pixelbook-eve.js
 FFDIR=/usr/lib/firefox/defaults/pref
 FFDST=$FFDIR/pixelbook-eve.js
 MARK='<!-- pixelbook-eve -->'

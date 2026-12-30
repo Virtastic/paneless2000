@@ -1,5 +1,5 @@
---- a/installer/rootfs/usr/share/ment2k/desktop-provision/whitelabel.yaml	2026-12-22 03:45:30.364768194 -0500
-+++ b/installer/rootfs/usr/share/ment2k/desktop-provision/whitelabel.yaml	2026-12-22 09:28:43.012997833 -0500
+--- a/installer/rootfs/usr/share/paneless/desktop-provision/whitelabel.yaml	2026-12-22 03:45:30.364768194 -0500
++++ b/installer/rootfs/usr/share/paneless/desktop-provision/whitelabel.yaml	2026-12-22 09:28:43.012997833 -0500
 @@ -3,7 +3,7 @@
  # flavor only accepts Canonical's flavour enum (ubuntu, xubuntu, ...): the product name
  # shown in the installer ("Install Xubuntu") can't be customised without rebuilding the snap.
@@ -15,70 +15,70 @@
  pages:
 +  # Win2K's Setup wizard picture instead of Canonical's drawings, on every page that has one
    locale:
-     image: "ment2k-wizard.png"
+     image: "paneless-wizard.png"
    try-or-install:
-     image: "ment2k-wizard.png"
+     image: "paneless-wizard.png"
 +  rst:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  keyboard:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  network:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  autoinstall:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  autoinstall-direct:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  autoinstall-landscape-domain:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  autoinstall-landscape-error:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  source-selection:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  codecs-and-drivers:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  not-enough-disk-space:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  secure-boot:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  bitlocker:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  storage:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  guided-capabilities:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  tpm-action:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  guided-resize:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  guided-reformat:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  passphrase-type:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  passphrase:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  recovery-key:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  confirm:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  identity:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  active-directory:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  telemetry:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  done:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
 +  error:
-+    image: "ment2k-wizard.png"
++    image: "paneless-wizard.png"
    accessibility:
      visible: false
    # hide "An update is available for the installer" (Ubuntu raccoon mascot page)
    refresh:
      visible: false
 -  done:
--    image: "ment2k-wizard.png"
---- a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/1/slide_en_US.html	2026-12-22 03:45:30.361246444 -0500
-+++ b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/1/slide_en_US.html	2026-12-22 09:28:43.012078653 -0500
+-    image: "paneless-wizard.png"
+--- a/installer/rootfs/usr/share/paneless/desktop-provision/slides/1/slide_en_US.html	2026-12-22 03:45:30.361246444 -0500
++++ b/installer/rootfs/usr/share/paneless/desktop-provision/slides/1/slide_en_US.html	2026-12-22 09:28:43.012078653 -0500
 @@ -1,6 +1,6 @@
  <html>
    <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
@@ -87,8 +87,8 @@
 +    <img src="slide.png" alt="Installing Windows 2000. Setup is installing Windows 2000 Professional on your computer. Please wait while Setup installs Windows 2000. This may take several minutes. Keep your computer connected to its power adapter. Do not close the lid or turn it off until Setup is complete. The status of the installation is shown at the bottom of this window." />
    </body>
  </html>
---- a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/2/slide_en_US.html	2026-12-22 03:45:30.361393341 -0500
-+++ b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/2/slide_en_US.html	2026-12-22 09:28:43.012404408 -0500
+--- a/installer/rootfs/usr/share/paneless/desktop-provision/slides/2/slide_en_US.html	2026-12-22 03:45:30.361393341 -0500
++++ b/installer/rootfs/usr/share/paneless/desktop-provision/slides/2/slide_en_US.html	2026-12-22 09:28:43.012404408 -0500
 @@ -1,6 +1,6 @@
  <html>
    <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
@@ -97,8 +97,8 @@
 +    <img src="slide.png" alt="Finding Your Way Around. Your programs, files and settings are only a few clicks away. My Computer shows the disks and drives in your computer, and Control Panel. My Documents is the place for your letters, pictures and other files. Use Control Panel to change the display, sounds, power options and other settings." />
    </body>
  </html>
---- a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/3/slide_en_US.html	2026-12-22 03:45:30.361477063 -0500
-+++ b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/3/slide_en_US.html	2026-12-22 09:28:43.012633024 -0500
+--- a/installer/rootfs/usr/share/paneless/desktop-provision/slides/3/slide_en_US.html	2026-12-22 03:45:30.361477063 -0500
++++ b/installer/rootfs/usr/share/paneless/desktop-provision/slides/3/slide_en_US.html	2026-12-22 09:28:43.012633024 -0500
 @@ -1,6 +1,6 @@
  <html>
    <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
@@ -107,21 +107,21 @@
 +    <img src="slide.png" alt="Windows 2000 on Your Pixelbook. Setup installs support for the features of this computer. You can use the touch screen or the pen wherever you would use the mouse. Fold the screen back to use the computer as a tablet. Press the Search key to open the Start menu. The keys in the top row change the brightness and the volume. To make the battery last longer, open Power Options in Control Panel." />
    </body>
  </html>
---- a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/4/slide_en_US.html	2026-12-22 03:45:30.361561970 -0500
-+++ b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/4/slide_en_US.html	2026-12-22 09:28:43.012801621 -0500
+--- a/installer/rootfs/usr/share/paneless/desktop-provision/slides/4/slide_en_US.html	2026-12-22 03:45:30.361561970 -0500
++++ b/installer/rootfs/usr/share/paneless/desktop-provision/slides/4/slide_en_US.html	2026-12-22 09:28:43.012801621 -0500
 @@ -1,6 +1,6 @@
  <html>
    <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
    <body>
--    <img src="slide.png" alt="After Setup. Windows Update keeps your computer up to date. Click Start, and then click Windows Update. To add your games, open a Command Prompt and type: sudo ment2k-games-install" />
-+    <img src="slide.png" alt="After Setup Is Complete. Setup is still installing Windows 2000. When it has finished: Click Restart now, and remove the USB flash drive or CD while the computer restarts. Log on with the user name and password that you chose during Setup. To keep your computer up to date, click Start, and then click Windows Update. To add games, open a Command Prompt and type: sudo ment2k-games-install" />
+-    <img src="slide.png" alt="After Setup. Windows Update keeps your computer up to date. Click Start, and then click Windows Update. To add your games, open a Command Prompt and type: sudo paneless-games-install" />
++    <img src="slide.png" alt="After Setup Is Complete. Setup is still installing Windows 2000. When it has finished: Click Restart now, and remove the USB flash drive or CD while the computer restarts. Log on with the user name and password that you chose during Setup. To keep your computer up to date, click Start, and then click Windows Update. To add games, open a Command Prompt and type: sudo paneless-games-install" />
    </body>
  </html>
 --- a/installer/tools/render_provision.py	2026-12-22 03:45:30.364932153 -0500
 +++ b/installer/tools/render_provision.py	2026-12-22 09:28:43.013825566 -0500
 @@ -5,15 +5,17 @@
    whitelabel.yaml                 app-name, Win2K colours, page images, accessibility page hidden
-   images/ment2k-wizard.png        the Win2K Setup Wizard97 watermark (164x313) at 4x = 656x1252
+   images/paneless-wizard.png        the Win2K Setup Wizard97 watermark (164x313) at 4x = 656x1252
    slides/N/slide_en_US.html       one <img> per slide (flutter_html has limited CSS)
 -  slides/N/slide.png              2400x1500 billboard in the "Getting Started with Windows 2000" style
 -Previews of every slide at 1200/1600/1920/2400 px go to installer/screenshots/slides/.
@@ -151,11 +151,11 @@
  
  ROOT, OUT = sys.argv[1], sys.argv[2]
  HERE = os.path.join(ROOT, "installer")
- SHARE = os.path.join(HERE, "rootfs/usr/share/ment2k/installer")
+ SHARE = os.path.join(HERE, "rootfs/usr/share/paneless/installer")
 -REF = os.path.join(ROOT, "assets/reference")
  PREVIEW = os.path.join(HERE, "screenshots/slides")
  
- os.environ["MENT2K_SETUP_SHARE"] = SHARE
+ os.environ["PANELESS_SETUP_SHARE"] = SHARE
 @@ -36,8 +37,6 @@
  welcome = importlib.util.module_from_spec(spec)
  spec.loader.exec_module(welcome)
@@ -164,7 +164,7 @@
 -
  # ------------------------------------------------------------------ whitelabel.yaml
  YAML = """\
- # MENT2K: installer whitelabel (ubuntu-desktop-bootstrap / desktop-provision).
+ # PANELESS: installer whitelabel (ubuntu-desktop-bootstrap / desktop-provision).
 @@ -45,7 +44,7 @@
  # flavor only accepts Canonical's flavour enum (ubuntu, xubuntu, ...): the product name
  # shown in the installer ("Install Xubuntu") can't be customised without rebuilding the snap.
@@ -179,9 +179,9 @@
      elevated-button-text-color: "#000000"
  pages:
 -  locale:
--    image: "ment2k-wizard.png"
+-    image: "paneless-wizard.png"
 -  try-or-install:
--    image: "ment2k-wizard.png"
+-    image: "paneless-wizard.png"
 +  # Win2K's Setup wizard picture instead of Canonical's drawings, on every page that has one
 +@PAGES@
    accessibility:
@@ -190,14 +190,14 @@
    refresh:
      visible: false
 -  done:
--    image: "ment2k-wizard.png"
+-    image: "paneless-wizard.png"
  """
 +# pages with a picture in the snap's own whitelabel.yml (ubuntu-pro*, storage-icon and refresh left out)
 +PAGES = """locale try-or-install rst keyboard network autoinstall autoinstall-direct autoinstall-landscape-domain
 +autoinstall-landscape-error source-selection codecs-and-drivers not-enough-disk-space secure-boot bitlocker storage
 +guided-capabilities tpm-action guided-resize guided-reformat passphrase-type passphrase recovery-key confirm identity
 +active-directory telemetry done error""".split()
-+YAML = YAML.replace("@PAGES@", "\n".join(f'  {p}:\n    image: "ment2k-wizard.png"' for p in PAGES))
++YAML = YAML.replace("@PAGES@", "\n".join(f'  {p}:\n    image: "paneless-wizard.png"' for p in PAGES))
  
  # ------------------------------------------------------------------ slides
 +# Wizard97 interior page, measured on installer3/refs (guidebookgallery "Installing Components", Microsoft's
@@ -224,7 +224,7 @@
 -    ("After Setup",
 -     ["Windows Update keeps your computer up to date. Click Start, and then click "
 -      "Windows Update.",
--      "To add your games, open a Command Prompt and type: sudo ment2k-games-install"]),
+-      "To add your games, open a Command Prompt and type: sudo paneless-games-install"]),
 +    ("Installing Windows 2000", "Setup is installing Windows 2000 Professional on your computer.", [
 +        (SETUP, "Please wait while Setup installs Windows 2000.  This may take several minutes."),
 +        (ICON + "apps/preferences-system-power.png",
@@ -251,7 +251,7 @@
 +        (ICON + "apps/update-manager.png",
 +         "To keep your computer up to date, click Start, and then click Windows Update."),
 +        (ICON + "devices/input-gaming.png",
-+         "To add games, open a Command Prompt and type:  sudo ment2k-games-install")]),
++         "To add games, open a Command Prompt and type:  sudo paneless-games-install")]),
  ]
 -TOPICS = ["Welcome", "Easier to Use", "Your Pixelbook", "After Setup"]
 -
@@ -458,7 +458,7 @@
 @@ -239,13 +225,13 @@
      os.makedirs(PREVIEW, exist_ok=True)
      open(os.path.join(OUT, "whitelabel.yaml"), "w").write(YAML)
-     wizard_image(os.path.join(OUT, "images/ment2k-wizard.png"))
+     wizard_image(os.path.join(OUT, "images/paneless-wizard.png"))
 -    for i, (title, paras) in enumerate(SLIDES):
 +    for i, (title, sub, items) in enumerate(SLIDES):
          d = os.path.join(OUT, "slides", str(i + 1))

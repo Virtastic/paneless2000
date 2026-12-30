@@ -1,0 +1,41 @@
+/* Windows 2000 Help topic style (ntart/coUA look): Verdana 8pt, bold 10pt titles */
+body { font-family: Verdana, Tahoma, sans-serif; font-size: 8pt; margin: 8px 12px; background: #ffffff; color: #000000; }
+h1 { font-size: 10pt; font-weight: bold; margin: 4px 0 10px 0; }
+h2 { font-size: 8pt; font-weight: bold; margin: 14px 0 4px 0; }
+p { margin: 0 0 8px 0; }
+ol, ul { margin-top: 0; margin-bottom: 8px; padding-left: 26px; }
+li { margin-bottom: 4px; }
+a:link, a:visited { color: #0000ff; }
+.note { margin-left: 16px; }
+.related { margin-top: 14px; }
+table.keys td { font-size: 8pt; vertical-align: top; padding: 1px 12px 2px 0; }
+/* Start Here page: positions, sizes and pictures of the CD's own (ntdef_w.chm, default.htm), letters as pixel fonts of the CD's Arial and Verdana */
+body.start { margin: 0; }
+body.start > * { position: absolute; margin: 0; }
+body.start img, .startpeople, .startline { image-rendering: pixelated; }
+.redbar { left: 0; top: 0; width: 100%; height: 13px; background: #ff3300; }
+.startlogo { left: 10px; top: 20px; }
+.startlogo img { display: block; width: 227px; height: 66px; }
+.startpeople { left: 26px; top: 80px; width: 37px; height: 105px; background: url(images/start-people.png); }
+.startline { left: 63px; top: 72px; width: 62px; height: 163px; background: url(images/start-line.png); }
+.starthere { left: 128px; top: 198px; white-space: nowrap; color: #ff3300; font: bold 19px/22px "PANELESS Help Heading", Arial, sans-serif; }
+.startlinks { left: 128px; top: 223px; width: 52.5%; list-style: none; padding: 0; font: bold 11px/13px "PANELESS Help Links", Verdana, sans-serif; }
+.startlinks li { margin-bottom: 4px; padding-left: 15px; background: linear-gradient(#ff3300, #ff3300) 0 3px / 8px 9px no-repeat; }
+.startlinks a:link, .startlinks a:visited { color: #003366; text-decoration: none; }
+.startlinks a:hover { color: #ff3300; text-decoration: underline; }
+.copyright { left: 25px; top: 352px; white-space: nowrap; text-align: center; font: 9px/12px "PANELESS Help Small", Verdana, sans-serif; }
+/* Win2K scroll bar (WebKitGTK draws a modern one by itself); hh.exe always shows it */
+html { overflow-y: scroll; }
+::-webkit-scrollbar { width: 16px; height: 16px; }
+::-webkit-scrollbar-track { background: url(images/sb-track.png) 0 1px; image-rendering: pixelated; }
+::-webkit-scrollbar-thumb, ::-webkit-scrollbar-button:single-button {
+  background-color: #d4d0c8; border: none;
+  box-shadow: inset -1px -1px #404040, inset 1px 1px #d4d0c8, inset -2px -2px #808080, inset 2px 2px #ffffff; }
+::-webkit-scrollbar-thumb { min-height: 8px; }
+::-webkit-scrollbar-button:single-button { display: block; width: 16px; height: 16px; image-rendering: pixelated;
+  background-repeat: no-repeat; background-position: 0 0; }
+::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url(images/sb-up.png); }
+::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url(images/sb-down.png); }
+::-webkit-scrollbar-button:single-button:vertical:decrement:disabled { background-image: url(images/sb-up-off.png); }
+::-webkit-scrollbar-button:single-button:vertical:increment:disabled { background-image: url(images/sb-down-off.png); }
+::-webkit-scrollbar-button:single-button:active { box-shadow: inset 0 0 0 1px #808080; background-position: 1px 1px; }

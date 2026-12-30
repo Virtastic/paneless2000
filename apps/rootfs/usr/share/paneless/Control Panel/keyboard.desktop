@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Keyboard
+Comment=Customizes your keyboard settings
+Icon=input-keyboard
+Exec=paneless-cpl keyboard
+Terminal=false
+StartupNotify=true

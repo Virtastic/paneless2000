@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Imaging
+Comment=Views, annotates, scans and prints pictures.
+Exec=paneless-imaging %F
+TryExec=paneless-imaging
+Icon=kodakimg
+Categories=Graphics;Viewer;
+MimeType=image/tiff;image/png;image/jpeg;image/gif;image/bmp;image/webp;image/svg+xml;image/vnd.zbrush.pcx;image/x-photo-cd;image/vnd.adobe.photoshop;image/wmf;image/emf;
+Terminal=false
+StartupNotify=true
+StartupWMClass=paneless-imaging
+X-PANELESS-StartMenu=Programs/Accessories

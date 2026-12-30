@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=HyperTerminal
+Comment=Connects to other computers with a serial cable, or to Telnet sites over the network.
+Exec=hypertrm
+TryExec=hypertrm
+Icon=paneless-hypertrm
+Categories=Utility;
+Terminal=false
+StartupNotify=true
+StartupWMClass=hypertrm
+X-PANELESS-StartMenu=Programs/Accessories/Communications

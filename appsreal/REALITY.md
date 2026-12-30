@@ -55,7 +55,7 @@ null speaker, xfconf, another program); T = the test script in `tools/` that rep
 |---|---|---|---|---|
 | Standard, Scientific, %, 1/x, sqrt, memory, operator order, Inv, Hyp, bases, word sizes, statistics box | expected values worked out from the documented behaviour, no calc.exe at hand | n! of fractions few digits; F-E ignored a number being typed; "1,234.50" pasted wrongly; clicks on Inv, Hyp, Hex swallowed by the group box | fixed | H, T test_calc (76), test_groupbox |
 | Hex FFFF (Word) to Dec | gives -1 | | not verified against real calc.exe | - |
-| Greyed Maximize button | missing | | needs marco +ment2k5 (known) | S |
+| Greyed Maximize button | missing | | needs marco +paneless5 (known) | S |
 | Character Map: font, grid, Select, Copy, Advanced view | copied text stays after closing | was lost | fixed | H, T test_small |
 
 ## Sound Recorder, Media Player
@@ -82,7 +82,7 @@ null speaker, xfconf, another program); T = the test script in `tools/` that rep
 | Item | What it does | Before | Now | Proof |
 |---|---|---|---|---|
 | Level, 3 x follow, Invert, Start Minimized, Show | | clicks partly swallowed | fixed | H |
-| Use High Contrast | sets the same desktop setting as Accessibility Options (`/Net/ThemeName` = HighContrastInverse), back on Exit, Log Off and Stop | **FAKE**: only its own window | **STILL WITHOUT VISIBLE EFFECT**: the setting changes, programs do not (they get `GTK_THEME=MENT2K` from the session, and no Windows 2000 high contrast theme exists). Same in Accessibility Options. See INTEGRATION.md 4 | V: xfconf before, during, after; new Notepad looked the same |
+| Use High Contrast | sets the same desktop setting as Accessibility Options (`/Net/ThemeName` = HighContrastInverse), back on Exit, Log Off and Stop | **FAKE**: only its own window | **STILL WITHOUT VISIBLE EFFECT**: the setting changes, programs do not (they get `GTK_THEME=PANELESS` from the session, and no Windows 2000 high contrast theme exists). Same in Accessibility Options. See INTEGRATION.md 4 | V: xfconf before, during, after; new Notepad looked the same |
 | Notice, About, right-click menu, Help, height | from magnify.exe | own texts | fixed; docking at other edges missing | H, S |
 | Utility Manager: Start, Stop | starts and ends Magnifier | - | exact | H; Stop also V: process list |
 | both "Start automatically" boxes | autostart file, `utilman.json` | - | exact | H |

@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/usr/lib/ment2k-explorer'); sys.path.insert(0,'/usr/lib/ment2k')
+import sys; sys.path.insert(0,'/usr/lib/paneless-explorer'); sys.path.insert(0,'/usr/lib/paneless')
 import gi; gi.require_version('Gtk','3.0')
 from gi.repository import Gio
 import fileops

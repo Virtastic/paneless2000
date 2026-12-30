@@ -1,6 +1,6 @@
 #!/bin/bash
 # grab window titled $1 (incl. frame) from the 2x session into shots/$2.png
-cd /var/tmp/ment2k-hidpi2
+cd /var/tmp/paneless-hidpi2
 w=$(DISPLAY=:61 xdotool search --name "^$1\$" | tail -1)
 [ -z "$w" ] && { echo "no window $1"; exit 1; }
 DISPLAY=:61 xdotool windowactivate --sync $w 2>/dev/null; DISPLAY=:61 xdotool windowraise $w 2>/dev/null; sleep 0.7

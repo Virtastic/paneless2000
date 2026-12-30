@@ -1,5 +1,5 @@
---- a/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py	2026-12-22 05:42:28.203582097 -0500
-+++ b/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py	2026-12-22 09:59:47.750693077 -0500
+--- a/helpbtn/rootfs/usr/lib/python3/dist-packages/paneless_helpbtn.py	2026-12-22 05:42:28.203582097 -0500
++++ b/helpbtn/rootfs/usr/lib/python3/dist-packages/paneless_helpbtn.py	2026-12-22 09:59:47.750693077 -0500
 @@ -16,7 +16,6 @@
  With a stock marco nothing is drawn and nothing else changes.
  """

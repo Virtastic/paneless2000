@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """The boxes that Word, Excel and PowerPoint share (Zoom, Spelling, Language, AutoCorrect, Hyperlink, Properties, Macros ...), worked by the keyboard (XTEST), every
 result asked from the document.  In a throw-away machine, as the user, with a new Office and nothing else on the screen:
-  ment2k-office word --writer --norestore --accept='pipe,name=probe;urp'
+  paneless-office word --writer --norestore --accept='pipe,name=probe;urp'
   (the same with excel --calc and powerpoint --impress)
   shared.py [STEP ...]         one line for each check; exit code 1 if one failed; without steps all of the program that runs
 """
@@ -355,14 +355,14 @@ def ok_box():
 def autotext():
     put('Kind regards from Zorgblat')
     view.goRight(12, True)
-    run('ment2k.office:Shared?AutoText')
+    run('paneless.office:Shared?AutoText')
     check('AutoText opens', box().startswith('AutoCorrect'), box())
     press('alt+x', 'ctrl+a')
     write('zorg greeting')
     press('alt+a', 'alt+x')
     ok_box()
     put('')
-    run('ment2k.office:Shared?AutoText')
+    run('paneless.office:Shared?AutoText')
     press('alt+x')
     write('zorg greeting')
     press('alt+i')
@@ -370,7 +370,7 @@ def autotext():
     check('a new entry is inserted', now().strip() == 'Kind regards', now())
     undo()
     check('Undo', now().strip() == '', now())
-    run('ment2k.office:Shared?AutoText')
+    run('paneless.office:Shared?AutoText')
     press('alt+x')
     write('zorg greeting')
     press('alt+d', 'alt+x')
@@ -393,11 +393,11 @@ def language():
             c.gotoStart(False)
             c.goRight(1, True)
             return c.CharLocale
-    run('ment2k.office:Shared?Language')
+    run('paneless.office:Shared?Language')
     check('Language opens', box() == 'Language', box())
     press('End', 'Escape')
     check('Esc changes nothing', tag().Country == 'US', tag().Country)
-    run('ment2k.office:Shared?Language')
+    run('paneless.office:Shared?Language')
     write('Greek')
     press('Return')
     if box() == 'Language':
@@ -677,11 +677,11 @@ def paste():
 
 def changes():
     put('One two three')
-    run('ment2k.office:Shared?HighlightChanges')
+    run('paneless.office:Shared?HighlightChanges')
     check('Highlight Changes opens', box() == 'Highlight Changes', box())
     press('alt+t', 'Escape')
     check('Esc: not switched on', not doc.RecordChanges)
-    run('ment2k.office:Shared?HighlightChanges')
+    run('paneless.office:Shared?HighlightChanges')
     press('alt+t', 'Return')
     time.sleep(0.5)
     check('changes are tracked', doc.RecordChanges)
@@ -709,7 +709,7 @@ def changes():
     time.sleep(0.6)
     check('Accept All', now() == 'Zero One two three four' and count() == 0, (now(), count()))
     press('Escape')
-    run('ment2k.office:Shared?HighlightChanges')
+    run('paneless.office:Shared?HighlightChanges')
     press('alt+t', 'Return')
     time.sleep(0.5)
     check('and off again', not doc.RecordChanges)
@@ -756,7 +756,7 @@ def sheets():
             s.insertNewByName('Sheet%d' % i, s.Count)
     time.sleep(0.5)
     left, bottom = corner()
-    k = int(os.environ.get('MENT2K_SCALE') or 1)  # 2 on a screen of twice the size
+    k = int(os.environ.get('PANELESS_SCALE') or 1)  # 2 on a screen of twice the size
     y = bottom - (21 + 8) * k                   # the status bar is 21 high, the row of tabs 15
     at = lambda i: left + (87 + 51 * (i - 1)) * k
     got = []

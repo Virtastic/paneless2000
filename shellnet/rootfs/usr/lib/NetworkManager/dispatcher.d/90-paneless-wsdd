@@ -1,0 +1,5 @@
+#!/bin/sh
+# another network or another address: the cards this computer is shown on are looked at again (only while it shares folders)
+case "$2" in up|down|dhcp4-change|reapply) ;; *) exit 0 ;; esac
+systemctl -q is-enabled paneless-wsdd.service 2>/dev/null && systemctl -q is-active smbd.service && exec systemctl --no-block restart paneless-wsdd.service
+exit 0

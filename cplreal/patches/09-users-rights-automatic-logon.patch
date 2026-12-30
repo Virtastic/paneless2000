@@ -1,9 +1,9 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/users.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/users.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/users.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/users.py
 @@ -13,6 +13,7 @@
  from w2kdlg import DlgPage, add_page, fit_sheet, S
  
- AUTOLOGIN_CONF = '/etc/lightdm/lightdm.conf.d/60-ment2k-autologin.conf'
+ AUTOLOGIN_CONF = '/etc/lightdm/lightdm.conf.d/60-paneless-autologin.conf'
 +LIGHTDM_CONF = '/etc/lightdm/lightdm.conf'
  ADMIN_GROUPS = ('sudo', 'admin', 'wheel')
  STANDARD_GROUPS = 'adm cdrom dip plugdev lpadmin netdev'        # Power Users ~ desktop groups, no sudo
@@ -31,7 +31,7 @@
 +
 +
  def current_user():
-     return os.environ.get('MENT2K_USERS_ME') or pwd.getpwuid(os.getuid()).pw_name
+     return os.environ.get('PANELESS_USERS_ME') or pwd.getpwuid(os.getuid()).pw_name
 +
 +
 +LAST_ADMIN = 'This operation is not allowed on this last administrative account.'

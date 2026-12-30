@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Media Player
+Comment=Plays digital media including music, videos, CDs, and Internet broadcasts.
+Exec=paneless-mplayer2 %U
+Icon=mplayer2
+Categories=AudioVideo;Player;
+MimeType=audio/mpeg;audio/x-wav;audio/wav;audio/x-ms-wma;audio/midi;audio/x-midi;audio/ogg;audio/flac;video/x-msvideo;video/mpeg;video/x-ms-wmv;video/x-ms-asf;video/mp4;video/webm;video/x-matroska;audio/x-ms-asx;audio/x-mpegurl;audio/x-scpls;audio/x-ms-wax;video/x-ms-wvx;
+X-PANELESS-StartMenu=Programs/Accessories/Entertainment

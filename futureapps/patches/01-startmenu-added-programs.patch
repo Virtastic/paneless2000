@@ -1,16 +1,16 @@
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu
 @@ -46,6 +46,11 @@
  except (ImportError, ValueError):
      DesktopAppInfo = Gio.DesktopAppInfo
  
 +try:
-+    import ment2k_appicon as appicon      # futureapps/: a program's own icon, crisp at 16 and 32 px
++    import paneless_appicon as appicon      # futureapps/: a program's own icon, crisp at 16 and 32 px
 +except ImportError:
 +    appicon = None
 +
- APP_ID = "org.ment2k.StartMenu"
- SHARE = os.environ.get("MENT2K_STARTMENU_SHARE", "/usr/share/ment2k/startmenu")
+ APP_ID = "org.paneless.StartMenu"
+ SHARE = os.environ.get("PANELESS_STARTMENU_SHARE", "/usr/share/paneless/startmenu")
  HOME = os.path.expanduser("~")
 @@ -426,10 +431,33 @@
              return Target(argv=argv), None
@@ -27,8 +27,8 @@
 +
 +# futureapps/: the .desktop ids of the image itself (written at build time; "name_*" = a seeded snap).
 +# Everything else was installed by the owner: it is always listed, under its own name and icon.
-+STOCK_LIST = "/usr/share/ment2k/futureapps/stock-apps.list"
-+# helpers that MENT2K's own installers (games, Wine) pull in later: never in the menu
++STOCK_LIST = "/usr/share/paneless/futureapps/stock-apps.list"
++# helpers that PANELESS's own installers (games, Wine) pull in later: never in the menu
 +HELPER_IDS = {"yad-icon-browser.desktop", "display-im7.q16.desktop", "display-im6.q16.desktop",
 +              "winetricks.desktop"}
 +_STOCK = [None]
@@ -43,7 +43,7 @@
 +        except OSError:
 +            _STOCK[0] = set()
 +    s = _STOCK[0]
-+    return bool(s) and not (aid in s or aid in HELPER_IDS or aid.startswith("ment2k-") or
++    return bool(s) and not (aid in s or aid in HELPER_IDS or aid.startswith("paneless-") or
 +                            "_" in aid and aid.split("_")[0] + "_*" in s)
  
  
@@ -72,8 +72,8 @@
 +        new = added_later(aid)
 +        if aid in seen or not new and (aid in taken or aid in HIDDEN_IDS):
              continue
-         # MENT2K's own launchers are placed by role, except the games installer's (X-MENT2K-StartMenu)
-         if aid.startswith("ment2k-") and not (aid.startswith("ment2k-game-") and explicit_place(a)):
+         # PANELESS's own launchers are placed by role, except the games installer's (X-PANELESS-StartMenu)
+         if aid.startswith("paneless-") and not (aid.startswith("paneless-game-") and explicit_place(a)):
              continue
          exe = os.path.basename((a.get_executable() or "").split()[0] if a.get_executable() else "")
 -        if exe in HIDDEN_EXES or a.get_name() in ("Internet Explorer", "Outlook Express"):

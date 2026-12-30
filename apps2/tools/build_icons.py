@@ -18,15 +18,15 @@ contact = sys.argv[4] if len(sys.argv) > 4 else None
 
 # (source path relative to dump or "extra:<file>", Win2K name, [icon names])
 MAP = [
-    ("Program Files/Windows NT/Accessories/wordpad.exe_14_128.ico", "WordPad", ["wordpad", "ment2k-wordpad"]),
-    ("Program Files/Windows NT/Accessories/wordpad.exe_14_154.ico", "WordPad Document (window icon)", ["wordpad-document", "ment2k-wordpad-document"]),
-    ("WINNT/system32/sndrec32.exe_14_10.ico", "Sound Recorder", ["sndrec32", "ment2k-sndrec32"]),
-    ("Program Files/Windows NT/Accessories/ImageVue/kodakimg.exe_14_128.ico", "Imaging", ["kodakimg", "ment2k-imaging"]),
-    ("extra:iexplore.exe_32528.ico", "Internet Explorer", ["iexplore", "ment2k-iexplore"]),
-    ("Program Files/Outlook Express/msimn.exe_14_2.ico", "Outlook Express", ["msimn", "ment2k-msimn", "ment2k-outlook-express"]),
-    ("extra:pinball.exe_ICON_1.ico", "Pinball", ["pinball", "ment2k-pinball", "ment2k-game-pinball"]),
-    ("Program Files/Windows Media Player/mplayer2.exe_14_110.ico", "Windows Media Player", ["mplayer2", "ment2k-mplayer2"]),
-    ("WINNT/system32/charmap.exe_14_111.ico", "Character Map", ["charmap", "ment2k-charmap"]),
+    ("Program Files/Windows NT/Accessories/wordpad.exe_14_128.ico", "WordPad", ["wordpad", "paneless-wordpad"]),
+    ("Program Files/Windows NT/Accessories/wordpad.exe_14_154.ico", "WordPad Document (window icon)", ["wordpad-document", "paneless-wordpad-document"]),
+    ("WINNT/system32/sndrec32.exe_14_10.ico", "Sound Recorder", ["sndrec32", "paneless-sndrec32"]),
+    ("Program Files/Windows NT/Accessories/ImageVue/kodakimg.exe_14_128.ico", "Imaging", ["kodakimg", "paneless-imaging"]),
+    ("extra:iexplore.exe_32528.ico", "Internet Explorer", ["iexplore", "paneless-iexplore"]),
+    ("Program Files/Outlook Express/msimn.exe_14_2.ico", "Outlook Express", ["msimn", "paneless-msimn", "paneless-outlook-express"]),
+    ("extra:pinball.exe_ICON_1.ico", "Pinball", ["pinball", "paneless-pinball", "paneless-game-pinball"]),
+    ("Program Files/Windows Media Player/mplayer2.exe_14_110.ico", "Windows Media Player", ["mplayer2", "paneless-mplayer2"]),
+    ("WINNT/system32/charmap.exe_14_111.ico", "Character Map", ["charmap", "paneless-charmap"]),
 ]
 
 

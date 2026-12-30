@@ -1,5 +1,5 @@
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
 @@ -182,6 +182,10 @@
  #systray-1 > box {
    background-image: linear-gradient(#808080, #808080); background-size: 1px 21px;

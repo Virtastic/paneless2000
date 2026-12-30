@@ -1,11 +1,11 @@
---- a/network/rootfs/usr/lib/ment2k/network/ment2knet/folder.py	2026-12-22 08:21:30.027874456 -0500
-+++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/folder.py	2026-12-22 08:21:54.540617029 -0500
+--- a/network/rootfs/usr/lib/paneless/network/panelessnet/folder.py	2026-12-22 08:21:30.027874456 -0500
++++ b/network/rootfs/usr/lib/paneless/network/panelessnet/folder.py	2026-12-22 08:21:54.540617029 -0500
 @@ -52,15 +52,21 @@
-         webev.get_style_context().add_class('ment2k-webview')
+         webev.get_style_context().add_class('paneless-webview')
          webev.add(self.web)
          body.pack_start(webev, False, False, 0)
 -        hdr = common.art_image('webview-header')
-+        hdr = common.webview_banner('ment2k-ncpa-folder')
++        hdr = common.webview_banner('paneless-ncpa-folder')
          hdr.set_halign(Gtk.Align.START)
          self.web.pack_start(hdr, False, False, 0)
          self.web.set_border_width(0)
@@ -18,32 +18,32 @@
 -        self.web.pack_start(t, False, False, 0)
 +        tbox.pack_start(t, False, False, 0)
 +        rule = Gtk.Box()
-+        rule.get_style_context().add_class('ment2k-wvline')
++        rule.get_style_context().add_class('paneless-wvline')
 +        tbox.pack_start(rule, False, False, 0)
 +        self.web.pack_start(tbox, False, False, 0)
          self.info = label('', wrap=True, width=26)
          self.info.set_selectable(False)
          self.web.pack_start(self.info, False, False, 0)
---- a/network/rootfs/usr/lib/ment2k/network/ment2knet/common.py	2026-12-22 08:21:30.027874456 -0500
-+++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/common.py	2026-12-22 08:21:30.048760064 -0500
+--- a/network/rootfs/usr/lib/paneless/network/panelessnet/common.py	2026-12-22 08:21:30.027874456 -0500
++++ b/network/rootfs/usr/lib/paneless/network/panelessnet/common.py	2026-12-22 08:21:30.048760064 -0500
 @@ -42,6 +42,7 @@
- .ment2k-title13 { font-family: Tahoma; font-size: 13pt; font-weight: bold; text-shadow: 1px 0 0 #000000; }
- .ment2k-webview { background-color: #ffffff; }
- .ment2k-webview-title { font-family: Verdana, Tahoma; font-size: 13pt; font-weight: bold; }
-+.ment2k-wvline { min-height: 2px; background-color: #6699cc; }
- .ment2k-statusbar { border-style: solid; border-width: 1px; border-color: #808080 #ffffff #ffffff #808080; padding: 1px 3px; }
- .ment2k-address { padding: 1px 3px; }
+ .paneless-title13 { font-family: Tahoma; font-size: 13pt; font-weight: bold; text-shadow: 1px 0 0 #000000; }
+ .paneless-webview { background-color: #ffffff; }
+ .paneless-webview-title { font-family: Verdana, Tahoma; font-size: 13pt; font-weight: bold; }
++.paneless-wvline { min-height: 2px; background-color: #6699cc; }
+ .paneless-statusbar { border-style: solid; border-width: 1px; border-color: #808080 #ffffff #ffffff #808080; padding: 1px 3px; }
+ .paneless-address { padding: 1px 3px; }
  """
 @@ -199,6 +200,38 @@
      return Gdk.cairo_surface_create_from_pixbuf(pb, scale, None)
  
  
-+EXPLORER_BANNER = '/usr/lib/ment2k-explorer/res/webview-banner.png'
++EXPLORER_BANNER = '/usr/lib/paneless-explorer/res/webview-banner.png'
 +
 +
 +def webview_banner(icon_name):
 +    """Win2K Web-view header: the colour watermark Explorer uses (134x51) with the
-+    folder's 32 px icon at (12, 11), as in ment2k-explorer's chrome.py. Falls back to
++    folder's 32 px icon at (12, 11), as in paneless-explorer's chrome.py. Falls back to
 +    the old network bitmap when Explorer's resource is absent."""
 +    if not os.path.exists(EXPLORER_BANNER):
 +        return art_image('webview-header')

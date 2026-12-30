@@ -1,8 +1,8 @@
-diff -ruN a/office/rootfs/usr/local/bin/ment2k-office b/office/rootfs/usr/local/bin/ment2k-office
---- a/office/rootfs/usr/local/bin/ment2k-office
-+++ b/office/rootfs/usr/local/bin/ment2k-office
+diff -ruN a/office/rootfs/usr/local/bin/paneless-office b/office/rootfs/usr/local/bin/paneless-office
+--- a/office/rootfs/usr/local/bin/paneless-office
++++ b/office/rootfs/usr/local/bin/paneless-office
 @@ -52,6 +52,10 @@
-   /usr/local/lib/ment2k/office-splash "$app" >/dev/null 2>&1 &
+   /usr/local/lib/paneless/office-splash "$app" >/dev/null 2>&1 &
  fi
  if [ $# -gt 0 ]; then
 +  # Excel opens a .csv at once (comma, UTF-8, first row 1); LibreOffice would ask with its Text Import box

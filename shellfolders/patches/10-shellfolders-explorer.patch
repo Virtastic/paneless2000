@@ -1,5 +1,5 @@
---- a/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py	2026-12-22 11:26:39.530145376 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py	2026-12-22 11:35:59.113923079 -0500
+--- a/explorer/rootfs/usr/lib/paneless-explorer/chrome.py	2026-12-22 11:26:39.530145376 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/chrome.py	2026-12-22 11:35:59.113923079 -0500
 @@ -395,20 +395,27 @@
              entries += [(cu, 3 + d) for d, cu in enumerate(chain[1:])]
          entries.append((ns.NETWORK, 1))
@@ -30,20 +30,20 @@
  
  
  class StatusBar(Gtk.DrawingArea):
---- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 11:26:39.520985097 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 11:35:59.115857733 -0500
+--- a/explorer/rootfs/usr/lib/paneless-explorer/explorer.py	2026-12-22 11:26:39.520985097 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/explorer.py	2026-12-22 11:35:59.115857733 -0500
 @@ -35,6 +35,11 @@
- .ment2k-explorer .ment2k-band { background-color: #d4d0c8; }
- .ment2k-address, .ment2k-address:focus { border: none; box-shadow: none; background: #ffffff; padding: 0 0 0 1px;
+ .paneless-explorer .paneless-band { background-color: #d4d0c8; }
+ .paneless-address, .paneless-address:focus { border: none; box-shadow: none; background: #ffffff; padding: 0 0 0 1px;
      margin: 0; min-height: 16px; outline: none; }
-+menu.ment2k-address-list { background-color: #ffffff; background-image: none; border-image: none; border-style: solid; border-width: 1px; border-color: #000000; padding: 1px; margin: 0; box-shadow: none; }
-+menu.ment2k-address-list menuitem { background-color: #ffffff; background-image: none; border: none; padding: 0 2px; margin: 0; min-height: 17px; }
-+menu.ment2k-address-list menuitem image { opacity: 1; margin: 0; min-width: 16px; min-height: 16px; }
-+menu.ment2k-address-list menuitem label { color: #000000; padding: 0 2px; min-height: 13px; }
-+menu.ment2k-address-list menuitem:hover label { color: #ffffff; background-color: #0a246a; }
- entry.ment2k-rename { border: 1px solid #000000; border-radius: 0; padding: 0 1px; margin: 0; min-height: 13px;
++menu.paneless-address-list { background-color: #ffffff; background-image: none; border-image: none; border-style: solid; border-width: 1px; border-color: #000000; padding: 1px; margin: 0; box-shadow: none; }
++menu.paneless-address-list menuitem { background-color: #ffffff; background-image: none; border: none; padding: 0 2px; margin: 0; min-height: 17px; }
++menu.paneless-address-list menuitem image { opacity: 1; margin: 0; min-width: 16px; min-height: 16px; }
++menu.paneless-address-list menuitem label { color: #000000; padding: 0 2px; min-height: 13px; }
++menu.paneless-address-list menuitem:hover label { color: #ffffff; background-color: #0a246a; }
+ entry.paneless-rename { border: 1px solid #000000; border-radius: 0; padding: 0 1px; margin: 0; min-height: 13px;
      background: #ffffff; box-shadow: none; }
- .ment2k-explorer label.ment2k-plain { padding: 0; }
+ .paneless-explorer label.paneless-plain { padding: 0; }
 @@ -1472,6 +1477,10 @@
  
      def _drop(self, uris, dest, act):
@@ -55,8 +55,8 @@
          if act == int(A.ASK):
              m = Gtk.Menu()
              for label, a, bold in (('_Move Here', 'move', True), ('_Copy Here', 'copy', False),
---- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 10:31:03.997089886 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 11:35:59.117617272 -0500
+--- a/explorer/rootfs/usr/lib/paneless-explorer/views.py	2026-12-22 10:31:03.997089886 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/views.py	2026-12-22 11:35:59.117617272 -0500
 @@ -932,8 +932,8 @@
  
  def choose_action(ctx, dest_uri):

@@ -1,5 +1,5 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/power.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/power.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/power.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/power.py
 @@ -6,6 +6,7 @@
  import shutil
  import sys

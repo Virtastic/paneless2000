@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=FreeCell
+Comment=Plays FreeCell.
+Exec=paneless-freecell
+Icon=aisleriot
+Categories=Game;CardGame;
+X-PANELESS-StartMenu=Programs/Accessories/Games

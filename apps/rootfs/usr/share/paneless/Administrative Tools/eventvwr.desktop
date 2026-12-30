@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Event Viewer
+Comment=Displays monitoring and troubleshooting messages from Windows and other programs.
+Icon=paneless-admin-eventvwr
+Exec=paneless-cpl eventvwr
+Terminal=false
+StartupNotify=true

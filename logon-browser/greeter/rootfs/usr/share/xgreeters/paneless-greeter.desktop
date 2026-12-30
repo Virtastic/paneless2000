@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=PANELESS Windows 2000 Greeter
+Comment=Log On to Windows (Windows 2000 Professional logon dialog)
+Exec=paneless-greeter
+Type=Application
+X-Ubuntu-Gettext-Domain=lightdm

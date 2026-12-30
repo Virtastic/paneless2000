@@ -1,6 +1,6 @@
 # Windows 2000 Setup: every page in the 16 colours of GUI-mode Setup
 
-Appearance only. `setup_engine.py`, `setup-backdrop.py` and `ment2k-setup` are not touched.
+Appearance only. `setup_engine.py`, `setup-backdrop.py` and `paneless-setup` are not touched.
 
 ## What to copy
 `rootfs/` holds complete files. The two `.py` files replace those in `installer/rootfs/` and are based on
@@ -8,33 +8,33 @@ Appearance only. `setup_engine.py`, `setup-backdrop.py` and `ment2k-setup` are n
 
 | File | What |
 |---|---|
-| `usr/local/lib/ment2k/installer/setup-wizard.py` | loads the private theme, draws title bar and frame itself (`Frame`: main window, message boxes, list boxes), 16-colour icons, opens exactly where the Welcome page was |
-| `usr/local/lib/ment2k/installer/setup-welcome.py` | face is exactly #c0c0c0 (was 191,191,191 by rounding; the real screens have 192), white shadow on a greyed X, black inner edge on the default button, buttons 1 px further right, heading in Verdana 17 px without smoothing at 1x, the real wizard picture at 1x |
-| `usr/local/lib/ment2k/installer/make-theme16` | new build step: writes `theme16/` beside itself from `/usr/share/themes/MENT2K/gtk-3.0` |
-| `usr/share/ment2k/installer/wizard16/**` | 10 icons: the CD's own 4-bit drawings (same .ico files as today's 8-bit ones) |
-| `usr/share/ment2k/installer/watermark16-1x.png` | the wizard picture, cut from the real screen in `installer/refs/` |
+| `usr/local/lib/paneless/installer/setup-wizard.py` | loads the private theme, draws title bar and frame itself (`Frame`: main window, message boxes, list boxes), 16-colour icons, opens exactly where the Welcome page was |
+| `usr/local/lib/paneless/installer/setup-welcome.py` | face is exactly #c0c0c0 (was 191,191,191 by rounding; the real screens have 192), white shadow on a greyed X, black inner edge on the default button, buttons 1 px further right, heading in Verdana 17 px without smoothing at 1x, the real wizard picture at 1x |
+| `usr/local/lib/paneless/installer/make-theme16` | new build step: writes `theme16/` beside itself from `/usr/share/themes/PANELESS/gtk-3.0` |
+| `usr/share/paneless/installer/wizard16/**` | 10 icons: the CD's own 4-bit drawings (same .ico files as today's 8-bit ones) |
+| `usr/share/paneless/installer/watermark16-1x.png` | the wizard picture, cut from the real screen in `installer/refs/` |
 
     cp -a qa/round8/setup/rootfs/. installer/rootfs/
 
 ## chroot-setup.sh
 1. In the block `qa/round7/setup: our own Setup pages ...`, after the two `chmod` lines:
 
-       chmod 755 /usr/local/lib/ment2k/installer/make-theme16
-       chmod -R u=rwX,go=rX /usr/share/ment2k/installer/wizard16 /usr/share/ment2k/installer/watermark16-1x.png
+       chmod 755 /usr/local/lib/paneless/installer/make-theme16
+       chmod -R u=rwX,go=rX /usr/share/paneless/installer/wizard16 /usr/share/paneless/installer/watermark16-1x.png
 
-2. Right BEFORE `log "perf: PNG colour profiles, ..."`, because it copies the finished MENT2K theme (after every step that edits it):
+2. Right BEFORE `log "perf: PNG colour profiles, ..."`, because it copies the finished PANELESS theme (after every step that edits it):
 
        log "Windows 2000 Setup: the theme in 16 colours, for Setup only (qa/round8/setup)"
-       /usr/local/lib/ment2k/installer/make-theme16 || echo "  !! setup: no 16-colour theme, Setup keeps the desktop's look"
+       /usr/local/lib/paneless/installer/make-theme16 || echo "  !! setup: no 16-colour theme, Setup keeps the desktop's look"
 
 The log must show `make-theme16: 322 files` (the number changes with the theme) and no `!! setup:`. It needs python3-pil and GTK 3, both in the
-image, takes 1 s, adds 1.4 MB. It also lets GTK read the result: any fault in a style sheet (also one that comes from MENT2K itself) makes
+image, takes 1 s, adds 1.4 MB. It also lets GTK read the result: any fault in a style sheet (also one that comes from PANELESS itself) makes
 it stop and remove `theme16`.
 
 ## When something is missing
 The new look is used only if `theme16/gtk-3.0/gtk.css` and `over.css` load without a fault and `setup-welcome.py` can be loaded; otherwise
-the wizard is as before (marco's title bar, desktop colours; one line "normal look: ..." in `$XDG_RUNTIME_DIR/ment2k-setup-wizard.log` if the
-theme was there but bad). `MENT2K_SETUP_THEME16=/some/dir` points it elsewhere (tests; a folder that does not exist = old look).
+the wizard is as before (marco's title bar, desktop colours; one line "normal look: ..." in `$XDG_RUNTIME_DIR/paneless-setup-wizard.log` if the
+theme was there but bad). `PANELESS_SETUP_THEME16=/some/dir` points it elsewhere (tests; a folder that does not exist = old look).
 The theme is added inside the wizard's process: nothing it starts (wireless window, Help, restart question) inherits it.
 
 ## Tests done
@@ -57,8 +57,8 @@ The theme is added inside the wizard's process: nothing it starts (wireless wind
 
 ## Not tested
 * The real build (chroot-setup.sh with these lines), the Pixelbook, a touch screen or pen on the new title bar.
-* The stock pages after an "Advanced" answer with a real installer; `MENT2K_SETUP_STOCK=1` was only checked by reading (it is handled in
-  `ment2k-setup`, unchanged, before any of these files is used).
+* The stock pages after an "Advanced" answer with a real installer; `PANELESS_SETUP_STOCK=1` was only checked by reading (it is handled in
+  `paneless-setup`, unchanged, before any of these files is used).
 
 ## Still different from the real Setup
 * Text is Tahoma; the real pages use MS Sans Serif (wider letters). Title bar and heading fonts are right; a few letters of the heading are 1 px
@@ -68,5 +68,5 @@ The theme is added inside the wizard's process: nothing it starts (wireless wind
 * A real product-key style page has a line that stops 10 px before the edges and a Cancel button (Microsoft's first pages, not GUI mode's later ones).
 
 Found on the way, older than this change and left alone: "Next >" has no underlined N on the first page until the focus moves, and Back/Next lose it
-after Alt is pressed while copying; MENT2K's scroll bar pattern has a stray dark pixel in every fourth row and column at 2x, and the theme's border round lists
+after Alt is pressed while copying; PANELESS's scroll bar pattern has a stray dark pixel in every fourth row and column at 2x, and the theme's border round lists
 (`assets/frame_inset.png`) is an etched line instead of a sunken edge everywhere on the desktop (both drawn right in `theme16`).

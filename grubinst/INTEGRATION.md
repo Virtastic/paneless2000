@@ -8,7 +8,7 @@ patch -p1 < grubinst/patches/02-grub-cfg-english-only-no-gettext.patch   # recom
 ```
 `patch` does not set the exec bit on the new file. The `chmod 755` line that patch 01 adds to
 chroot-setup.sh does that in the image. If you want it in the tree too, run
-`chmod 755 grub/rootfs/etc/grub.d/00_0ment2k_toplevel`.
+`chmod 755 grub/rootfs/etc/grub.d/00_0paneless_toplevel`.
 build.sh does not change. The ISO is not touched: its lock is gaps2 patch 03. Only files that
 `update-grub` reads on the installed system change.
 
@@ -19,11 +19,11 @@ menu is empty, and GRUB opens `grub>` (`shots/00-before-esc-hammer-grub-shell.pn
 `c` and `e` also opened the shell and the editor.
 
 ## Approach (patch 01)
-1. **`/etc/grub.d/00_0ment2k_toplevel` (new; sorts before `00_header`, checked with the real grub-mkconfig).**
+1. **`/etc/grub.d/00_0paneless_toplevel` (new; sorts before `00_header`, checked with the real grub-mkconfig).**
    It emits this as the first lines of grub.cfg:
    ```
-   if [ -z "${ment2k_toplevel}" ]; then
-   	set ment2k_toplevel=1
+   if [ -z "${paneless_toplevel}" ]; then
+   	set paneless_toplevel=1
    	if [ -n "${config_file}" ]; then normal "${config_file}"; else normal "${prefix}/grub.cfg"; fi
    fi
    ```
@@ -32,24 +32,24 @@ menu is empty, and GRUB opens `grub>` (`shots/00-before-esc-hammer-grub-shell.pn
    recordfail are processed once. The guard is **not exported**. Every `configfile` re-entry (the F8 choices
    and Return to OS Choices Menu) opens a fresh environment and is re-entered at top level too. If `normal`
    fails, the rest of the file runs exactly as before.
-2. **Lock (in `09_ment2k`, only on its success path):** `set superusers="ment2k-locked"` + export. That
+2. **Lock (in `09_paneless`, only on its success path):** `set superusers="paneless-locked"` + export. That
    user has no password, so `c`, `e` and GRUB's empty-menu fallback only reach `Enter username:` → `access
    denied` → back to the menu. `set menuentry_id_option="--unrestricted --id"` + export runs after
    00_header. With it, every Ubuntu-generated entry stays bootable without a login: 10_linux, 30_os-prober,
    30_uefi-firmware, 20_memtest86+ and 35_fwupd all write `$menuentry_id_option` (checked in the installed
    scripts). Our own entries carry `--unrestricted` explicitly.
-3. **F8 menu at top level (`42_ment2k_f8`):** the submenu body ends with
-   `if [ -f "${ntldr_dir}/menu0.cfg" ]; then normal "${ntldr_dir}/menu0.cfg"; fi`. `09_ment2k` writes that
+3. **F8 menu at top level (`42_paneless_f8`):** the submenu body ends with
+   `if [ -f "${ntldr_dir}/menu0.cfg" ]; then normal "${ntldr_dir}/menu0.cfg"; fi`. `09_paneless` writes that
    comment-only file. Why: in GRUB, leaving *any* nested menu while `superusers` is set runs
    `grub_auth_check_authentication()` (`grub_show_menu()`). With only steps 1 and 2, Esc in the F8 menu,
    or during the reload after an F8 choice, gave `Enter username:` (`shots/30-bug-…png`, found in the VM).
    If the file is missing, the old nested submenu is used.
-4. `GRUB_DISABLE_SUBMENU=y` in 90-ment2k.cfg, for the same reason: os-prober's "Advanced options for
+4. `GRUB_DISABLE_SUBMENU=y` in 90-paneless.cfg, for the same reason: os-prober's "Advanced options for
    <other Linux>" submenu would otherwise be a nested menu.
-5. `MENT2K_LOCK=true` in 90-ment2k.cfg. Set it to `false` and run `sudo update-grub` to remove steps 1–3
+5. `PANELESS_LOCK=true` in 90-paneless.cfg. Set it to `false` and run `sudo update-grub` to remove steps 1–3
    (stock behaviour).
 
-Patch 02, `LANG=C` in 90-ment2k.cfg: when `update-grub` runs under `LANG=en_US.UTF-8` (apt kernel
+Patch 02, `LANG=C` in 90-paneless.cfg: when `update-grub` runs under `LANG=en_US.UTF-8` (apt kernel
 updates), it adds `insmod gettext` + `lang=en_US`. `/boot/grub/locale` has no catalog, so every F8 choice
 showed a blank screen for about 10–13 s instead of about 4 s in QEMU. This also happens without patch 01
 (measured on the stock cfg). It only affects grub.cfg generation. The menu is English-only anyway.
@@ -86,18 +86,18 @@ F8 reference), `-03` (after the kernel update), `-04` (the nested-menu auth bug 
   which exists in real NTLDR for this purpose.
 - A user's own `40_custom`/`41_custom` entries need `--unrestricted` or `$menuentry_id_option`. Otherwise
   they ask for a login and can't be booted (os-prober's rare Hurd/multiboot entry has the same problem).
-  Fix: `MENT2K_LOCK=false`.
+  Fix: `PANELESS_LOCK=false`.
 - Each F8 round trip adds one environment level. That costs a few KB and is otherwise harmless.
 - Not tested: Secure Boot enabled (`normal` and `configfile` are built into Ubuntu's signed grubx64.efi
   and are not lockdown-restricted), legacy BIOS (grub.cfg is loaded at top level there, so the
   re-entry just adds one level), and a real dual-boot os-prober run (GRUB_DISABLE_OS_PROBER is
   Ubuntu's default).
-- Fail-safe: if 09_ment2k falls back to the stock menu (no kernel/theme), no lock is emitted. Esc is
+- Fail-safe: if 09_paneless falls back to the stock menu (no kernel/theme), no lock is emitted. Esc is
   still ignored, and `c` gives the normal shell. Nothing in this patch can stop the default entry from
   booting. That entry is explicitly `--unrestricted` and was booted in every test.
 
 ## Found on the way (not fixed here, needs the main session)
-- **The installed system's /etc, /etc/default, /etc/grub.d, /usr, /usr/local, /usr/share/ment2k,
+- **The installed system's /etc, /etc/default, /etc/grub.d, /usr, /usr/local, /usr/share/paneless,
   /usr/share/themes, /opt/thunderbird, /boot/grub/themes/ntldr … are owned by `test:test`**, the first
   user (uid 1000). The chroot-setup `cp -a "$S/<x>/rootfs/." /` copies keep the build host's uid 1000
   and also re-own existing directories. The first account can therefore write /etc/grub.d, which

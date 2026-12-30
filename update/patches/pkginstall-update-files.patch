@@ -1,6 +1,6 @@
-diff --color -ru a/usr/lib/ment2k/pkginstall/helper b/usr/lib/ment2k/pkginstall/helper
---- a/usr/lib/ment2k/pkginstall/helper	2026-12-23 20:32:16.076114116 -0500
-+++ b/usr/lib/ment2k/pkginstall/helper	2026-12-23 20:32:29.963930675 -0500
+diff --color -ru a/usr/lib/paneless/pkginstall/helper b/usr/lib/paneless/pkginstall/helper
+--- a/usr/lib/paneless/pkginstall/helper	2026-12-23 20:32:16.076114116 -0500
++++ b/usr/lib/paneless/pkginstall/helper	2026-12-23 20:32:29.963930675 -0500
 @@ -116,11 +116,13 @@
      shutil.copyfile(path, dst)                    # root-owned copy: _apt can read it, user can't swap it
      os.chmod(dst, 0o644)
@@ -17,9 +17,9 @@ diff --color -ru a/usr/lib/ment2k/pkginstall/helper b/usr/lib/ment2k/pkginstall/
      try:
          os.unlink(dst)
      except OSError:
-diff --color -ru a/usr/local/bin/ment2k-pkgsetup b/usr/local/bin/ment2k-pkgsetup
---- a/usr/local/bin/ment2k-pkgsetup	2026-12-23 20:32:16.076114116 -0500
-+++ b/usr/local/bin/ment2k-pkgsetup	2026-12-23 20:32:29.963533769 -0500
+diff --color -ru a/usr/local/bin/paneless-pkgsetup b/usr/local/bin/paneless-pkgsetup
+--- a/usr/local/bin/paneless-pkgsetup	2026-12-23 20:32:16.076114116 -0500
++++ b/usr/local/bin/paneless-pkgsetup	2026-12-23 20:32:29.963533769 -0500
 @@ -719,6 +719,22 @@
          error_box('Windows Installer', pkg.error)
          pkg.cleanup()
@@ -27,7 +27,7 @@ diff --color -ru a/usr/local/bin/ment2k-pkgsetup b/usr/local/bin/ment2k-pkgsetup
 +    if pkg.id == 'windows-2000-update' and not DRY:      # an update of Windows brings its own wizard (update/): only the password, then that opens
 +        pkg.cleanup()
 +        try:
-+            have, new = int(re.search(r'^RELEASE=(\d+)', open('/usr/share/ment2k/release').read(), re.M).group(1)), int(pkg.version)
++            have, new = int(re.search(r'^RELEASE=(\d+)', open('/usr/share/paneless/release').read(), re.M).group(1)), int(pkg.version)
 +        except (OSError, AttributeError, ValueError):
 +            have, new = 0, 1
 +        if have >= new:

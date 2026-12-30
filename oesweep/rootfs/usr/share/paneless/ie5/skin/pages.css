@@ -1,0 +1,9 @@
+/* Firefox's settings pages where they differ from Thunderbird's (tbpage.css of Outlook Express does the rest) */
+@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+moz-page-nav { display: block !important; width: 156px !important; min-width: 156px !important; background: #fff !important; border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; box-shadow: inset 1px 1px 0 #404040 !important; padding: 2px !important; margin: 8px !important; box-sizing: border-box !important; height: auto !important; min-height: 0 !important; }
+moz-page-nav .page-nav-heading-wrapper, .page-nav-heading-wrapper { display: none !important; }
+moz-page-nav-button:not([hidden], .hidden-category) { display: block !important; height: 17px !important; color: #000 !important; } moz-page-nav-button :is(button, a) { display: block !important; width: 100% !important; height: 17px !important; min-height: 0 !important; padding: 1px 4px !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; color: #000 !important; text-align: left !important; font: 11px/14px "PANELESS Tahoma 11", Tahoma, sans-serif !important; text-decoration: none !important; }
+moz-page-nav-button :is(button, a) * { color: inherit !important; } moz-page-nav-button[selected] :is(button, a), moz-page-nav-button[aria-selected="true"] :is(button, a) { background: #0a246a !important; color: #fff !important; } moz-page-nav-button img, .page-nav-icon { display: none !important; }
+moz-page-nav .page-nav-icon, moz-page-nav-button .page-nav-icon-element { display: none !important; }
+:root, moz-page-nav, :host { --page-nav-collapsed: expanded !important; }
+[hidden], :host([hidden]) { display: none !important; }

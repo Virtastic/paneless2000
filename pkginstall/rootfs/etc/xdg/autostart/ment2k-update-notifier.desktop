@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Automatic Updates
-Comment=Notifies you when updates are ready for your computer
-Exec=/usr/local/bin/ment2k-update-notifier
-OnlyShowIn=XFCE;
-NoDisplay=true
-X-XFCE-Autostart-Override=true

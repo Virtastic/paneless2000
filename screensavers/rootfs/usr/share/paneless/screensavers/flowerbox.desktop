@@ -1,0 +1,14 @@
+[Desktop Entry]
+# PANELESS screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+Type=Application
+Name=3D FlowerBox (OpenGL)
+Comment=A cube that blooms into a spiky flower
+# xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
+Exec=/usr/local/bin/paneless-ssaver flowerbox
+X-Paneless-Id=flowerbox
+X-Paneless-Theme=screensavers-paneless-flowerbox
+X-Paneless-Configure=/usr/local/bin/paneless-ssaver flowerbox /c
+X-Paneless-HasSettings=true
+X-Paneless-Preview=/usr/local/bin/paneless-ssaver flowerbox --preview %w
+X-Paneless-Fullscreen=/usr/local/bin/paneless-ssaver flowerbox /s
+NoDisplay=false

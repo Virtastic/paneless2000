@@ -9,7 +9,7 @@
 #include <windows.h>
 #include <shlwapi.h>
 
-const char stand_in[] __attribute__((used)) = "ment2k-stand-in";   /* apply-look knows its own copies by this */
+const char stand_in[] __attribute__((used)) = "paneless-stand-in";   /* apply-look knows its own copies by this */
 
 typedef LONG (WINAPI *spawn_fn)(char * const argv[], int wait);
 typedef char *(CDECL *unixname_fn)(const WCHAR *);
@@ -42,7 +42,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, WCHAR *cmdline, int show)
 
     if (spawn && unixname) {
         args = CommandLineToArgvW(GetCommandLineW(), &count);
-        argv[n++] = (char *)"/usr/lib/ment2k/wine/run-ours";
+        argv[n++] = (char *)"/usr/lib/paneless/wine/run-ours";
         argv[n++] = (char *)"--wait";
         argv[n] = GetCurrentDirectoryW(MAX_PATH, cwd) ? unixname(cwd) : NULL;
         if (!argv[n]) argv[n] = (char *)"/";

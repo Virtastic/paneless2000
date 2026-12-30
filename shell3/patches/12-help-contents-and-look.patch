@@ -1,5 +1,5 @@
---- a/everyday/rootfs/usr/local/bin/ment2k-help
-+++ b/everyday/rootfs/usr/local/bin/ment2k-help
+--- a/everyday/rootfs/usr/local/bin/paneless-help
++++ b/everyday/rootfs/usr/local/bin/paneless-help
 @@ -315,7 +315,7 @@
  class HelpWindow(Gtk.Window):
      def __init__(self, start="start.htm"):
@@ -47,7 +47,7 @@
  
 @@ -422,7 +422,7 @@
          nb = Gtk.Notebook()
-         nb.get_style_context().add_class("ment2k-help-tabs")
+         nb.get_style_context().add_class("paneless-help-tabs")
          nb.set_margin_start(4)
 -        nb.set_margin_top(4)
 +        nb.set_margin_top(5)
@@ -69,7 +69,7 @@
          tv.set_enable_tree_lines(False)
          tv.set_show_expanders(False)          # hh.exe: books open/close, no [+] boxes
          tv.set_level_indentation(18)
-+        tv.get_style_context().add_class("ment2k-help-tree")
++        tv.get_style_context().add_class("paneless-help-tree")
          col = Gtk.TreeViewColumn()
          r1 = Gtk.CellRendererPixbuf()
          r2 = Gtk.CellRendererText()
@@ -84,8 +84,8 @@
 +        col.set_cell_data_func(r2, text_cell)
          col.pack_start(r1, False)
          col.pack_start(r2, True)
-         if ment2k_crisp is not None:
-             ment2k_crisp.pixbuf_cells(col, r1, 0)
+         if paneless_crisp is not None:
+             paneless_crisp.pixbuf_cells(col, r1, 0)
          else:
              col.add_attribute(r1, "pixbuf", 0)
 -        col.add_attribute(r2, "text", 1)
@@ -115,16 +115,16 @@
          self.tree = tv
          sw = Gtk.ScrolledWindow()
 @@ -735,6 +763,8 @@
- .ment2k-hh-tool:hover { border-color: #ffffff #808080 #808080 #ffffff; }
- .ment2k-hh-tool:active { border-color: #808080 #ffffff #ffffff #808080; }
- .ment2k-hh-tool:disabled label { color: #808080; text-shadow: 1px 1px #ffffff; }
-+treeview.view.ment2k-help-tree:selected, treeview.view.ment2k-help-tree:selected:focus {
+ .paneless-hh-tool:hover { border-color: #ffffff #808080 #808080 #ffffff; }
+ .paneless-hh-tool:active { border-color: #808080 #ffffff #ffffff #808080; }
+ .paneless-hh-tool:disabled label { color: #808080; text-shadow: 1px 1px #ffffff; }
++treeview.view.paneless-help-tree:selected, treeview.view.paneless-help-tree:selected:focus {
 +    background-color: #ffffff; color: #000000; }
- .ment2k-help-topic, .ment2k-help-topic text { background-color: #ffffff; color: #000000; }
+ .paneless-help-topic, .paneless-help-topic text { background-color: #ffffff; color: #000000; }
  """
  
---- a/everyday/rootfs/usr/share/ment2k/help/contents.txt
-+++ b/everyday/rootfs/usr/share/ment2k/help/contents.txt
+--- a/everyday/rootfs/usr/share/paneless/help/contents.txt
++++ b/everyday/rootfs/usr/share/paneless/help/contents.txt
 @@ -6,6 +6,7 @@
    Register Windows 2000|register.htm
  Files and Folders
@@ -168,8 +168,8 @@
 +  Windows keyboard shortcuts|shortcuts.htm
 +  Command Prompt commands|commands.htm
 +  Programs you can start with Run|runcommands.htm
---- a/everyday/rootfs/usr/share/ment2k/help/topics/start.htm
-+++ b/everyday/rootfs/usr/share/ment2k/help/topics/start.htm
+--- a/everyday/rootfs/usr/share/paneless/help/topics/start.htm
++++ b/everyday/rootfs/usr/share/paneless/help/topics/start.htm
 @@ -1,11 +1,11 @@
  <html><head><meta charset="utf-8"><title>Start Here</title><meta name="keywords" content="Start Here;home page;Windows Help"><link rel="stylesheet" href="w2khelp.css"></head>
 -<body class="start"><div class="redbar"></div>
@@ -185,8 +185,8 @@
  <li><a href="https://docs.xubuntu.org/">Information and support on the Web</a></li>
  </ul>
  <p class="copyright">&copy; 1985-1999 Microsoft Corporation.<br>All rights reserved.</p>
---- a/everyday/rootfs/usr/share/ment2k/help/topics/w2khelp.css
-+++ b/everyday/rootfs/usr/share/ment2k/help/topics/w2khelp.css
+--- a/everyday/rootfs/usr/share/paneless/help/topics/w2khelp.css
++++ b/everyday/rootfs/usr/share/paneless/help/topics/w2khelp.css
 @@ -9,12 +9,29 @@
  .note { margin-left: 16px; }
  .related { margin-top: 14px; }

@@ -110,14 +110,14 @@ def run(t, c): return '<a href="run:%s">%s</a>' % (c, t)
 topic('cpltools.htm', 'Control Panel tools', 'Control Panel, tools;settings, changing',
       p('Click a name to open the tool.'),
       '<table class="keys">\n' + '\n'.join('<tr><td>%s</td><td>%s</td></tr>' % (run(a, c), d) for a, c, d in (
-          ('Accessibility Options', 'ment2k-cpl2%20access', 'Makes the keyboard, sound, display, and mouse easier to use.'), ('Add/Remove Hardware', 'ment2k-cpl2%20hdwwiz', 'Finds new devices and solves problems with them.'),
-          ('Add/Remove Programs', 'ment2k-cpl2%20appwiz', 'Installs and removes programs.'), ('Date/Time', 'ment2k-cpl2%20timedate', 'Sets the clock and the time zone.'),
-          ('Display', 'ment2k-cpl2%20display', 'Changes the background, screen saver, colors, and screen size.'), ('Folder Options', 'ment2k-folderoptions', 'Changes how folders look and which program opens a file.'),
-          ('Internet Options', 'ment2k-inetcpl', 'Sets the home page and clears the history.'), ('Keyboard', 'ment2k-cpl%20keyboard', 'Sets the repeat rate, cursor blinking, and input locales.'),
-          ('Mouse', 'ment2k-cpl2%20mouse', 'Sets the buttons, pointers, and speed.'), ('Network and Dial-up Connections', 'ment2k-ncpa', 'Shows and changes your connections.'),
-          ('Power Options', 'ment2k-cpl2%20power', 'Saves energy.'), ('Printers', 'ment2k-cpl2%20printers', 'Adds and manages printers.'), ('Regional Options', 'ment2k-cpl2%20intl', 'Sets number, currency, time, and date formats.'),
-          ('Sounds and Multimedia', 'ment2k-cpl%20sounds', 'Assigns sounds to events and chooses sound devices.'), ('System', 'ment2k-cpl%20system', 'Shows what is in the computer.'),
-          ('Users and Passwords', 'ment2k-cpl2%20users', 'Manages the people who use the computer.'))) + '\n</table>\n', rel('controlpanel.htm'))
+          ('Accessibility Options', 'paneless-cpl2%20access', 'Makes the keyboard, sound, display, and mouse easier to use.'), ('Add/Remove Hardware', 'paneless-cpl2%20hdwwiz', 'Finds new devices and solves problems with them.'),
+          ('Add/Remove Programs', 'paneless-cpl2%20appwiz', 'Installs and removes programs.'), ('Date/Time', 'paneless-cpl2%20timedate', 'Sets the clock and the time zone.'),
+          ('Display', 'paneless-cpl2%20display', 'Changes the background, screen saver, colors, and screen size.'), ('Folder Options', 'paneless-folderoptions', 'Changes how folders look and which program opens a file.'),
+          ('Internet Options', 'paneless-inetcpl', 'Sets the home page and clears the history.'), ('Keyboard', 'paneless-cpl%20keyboard', 'Sets the repeat rate, cursor blinking, and input locales.'),
+          ('Mouse', 'paneless-cpl2%20mouse', 'Sets the buttons, pointers, and speed.'), ('Network and Dial-up Connections', 'paneless-ncpa', 'Shows and changes your connections.'),
+          ('Power Options', 'paneless-cpl2%20power', 'Saves energy.'), ('Printers', 'paneless-cpl2%20printers', 'Adds and manages printers.'), ('Regional Options', 'paneless-cpl2%20intl', 'Sets number, currency, time, and date formats.'),
+          ('Sounds and Multimedia', 'paneless-cpl%20sounds', 'Assigns sounds to events and chooses sound devices.'), ('System', 'paneless-cpl%20system', 'Shows what is in the computer.'),
+          ('Users and Passwords', 'paneless-cpl2%20users', 'Manages the people who use the computer.'))) + '\n</table>\n', rel('controlpanel.htm'))
 # ---- Glossary
 G = [('active window', 'The window you are working in. Its title bar has a different color from the others.'), ('administrator', 'A user who may change the whole computer: install programs, add users, and change settings for everyone.'),
      ('clipboard', 'The place where Windows keeps what you cut or copy until you paste it.'), ('default printer', 'The printer that programs use unless you choose another one.'),

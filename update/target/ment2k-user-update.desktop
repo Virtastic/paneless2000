@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Personal settings after an update
-Exec=/usr/lib/ment2k/update/userstep
-NoDisplay=true
-OnlyShowIn=XFCE;

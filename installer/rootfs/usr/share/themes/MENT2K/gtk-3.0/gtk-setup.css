@@ -1,9 +1,0 @@
-/* MENT2K (installer3/): GTK_THEME=MENT2K:setup, used by ment2k-setup for the installer window only.
-   Same theme without the client-side window border: the window manager draws a normal Win2K frame and
-   caption around it (setup-backdrop.py), so GTK's own raised border would be a second frame inside.
-   If this file is missing GTK falls back to plain MENT2K. */
-@import url("gtk.css");
-
-window.csd > decoration, window.solid-csd > decoration,
-window.csd > decoration:backdrop, window.solid-csd > decoration:backdrop {
-  margin: 0; padding: 0; border: 0 none; border-image: none; border-radius: 0; box-shadow: none; }

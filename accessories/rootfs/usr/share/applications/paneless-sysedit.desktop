@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=System Configuration Editor
+Comment=Changes the settings files of Windows programs
+Exec=paneless-sysedit
+Icon=paneless-sysedit
+Terminal=false
+StartupNotify=true
+StartupWMClass=paneless-sysedit
+NoDisplay=true

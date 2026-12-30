@@ -2,10 +2,10 @@
 """Word's boxes of round 24 (Symbol, Borders and Shading, Columns, Style, Bullets and Numbering, Drop Cap, Table Properties, Footnote and Endnote, Bookmark, Caption, Index and Tables,
 Cross-reference, Envelopes and Labels, Change Case, Background), worked by the keyboard (XTEST), every result asked from the document.
 In a throw-away machine, as the user, with a new Word and nothing else on the screen:
-  ment2k-office winword --writer --norestore --accept='pipe,name=probe;urp'
+  paneless-office winword --writer --norestore --accept='pipe,name=probe;urp'
   word.py [STEP ...]          one line for each check; exit code 1 if one failed
 Steps: menus columns symbol borders style lists dropcap table notes bookmark case caption index reference envelope background saved
-menus: every box opens from its menu, is there within 3 seconds, and Esc changes nothing.  lists: wants Word's own lists (no ~/.config/ment2k/lists.json).  saved: what a .doc keeps
+menus: every box opens from its menu, is there within 3 seconds, and Esc changes nothing.  lists: wants Word's own lists (no ~/.config/paneless/lists.json).  saved: what a .doc keeps
 """
 import ctypes
 import os

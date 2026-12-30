@@ -1,5 +1,5 @@
---- a/cmd/rootfs/usr/local/bin/ment2k-console
-+++ b/cmd/rootfs/usr/local/bin/ment2k-console
+--- a/cmd/rootfs/usr/local/bin/paneless-console
++++ b/cmd/rootfs/usr/local/bin/paneless-console
 @@ -396,6 +396,7 @@
          super().__init__(title=title)
          self.base_title = title

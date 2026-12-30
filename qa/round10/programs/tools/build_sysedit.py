@@ -8,7 +8,7 @@ import sys
 from PIL import Image
 
 H = os.path.dirname(os.path.abspath(__file__))
-OUT = H + '/../rootfs/usr/share/ment2k/cpl2/dlg/sysedit/'
+OUT = H + '/../rootfs/usr/share/paneless/cpl2/dlg/sysedit/'
 d = open(sys.argv[1], 'rb').read()
 ne = struct.unpack_from('<I', d, 0x3c)[0]
 rt = ne + struct.unpack_from('<H', d, ne + 0x24)[0]
@@ -87,10 +87,10 @@ for group in (1, 2):
                 n = s * k
                 b = im if n == 32 else im.resize((n, n), Image.Resampling.NEAREST) if n == 64 else a.resize((n, n), Image.Resampling.NEAREST)
                 if group == 1:
-                    q = H + '/../rootfs/usr/share/icons/Win2K/%dx%d%s/apps/ment2k-sysedit.png' % (s, s, '@2' if k == 2 else '')
+                    q = H + '/../rootfs/usr/share/icons/Win2K/%dx%d%s/apps/paneless-sysedit.png' % (s, s, '@2' if k == 2 else '')
                     os.makedirs(os.path.dirname(q), exist_ok=True)
                     b.save(q, optimize=True)
                 if s < 48:
-                    q = H + '/../rootfs/usr/local/share/ment2k/admintools/icons/%s/sysedit%s.png' % (f, '' if group == 1 else '-file')
+                    q = H + '/../rootfs/usr/local/share/paneless/admintools/icons/%s/sysedit%s.png' % (f, '' if group == 1 else '-file')
                     os.makedirs(os.path.dirname(q), exist_ok=True)
                     b.save(q, optimize=True)

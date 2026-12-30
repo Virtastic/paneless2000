@@ -1,4 +1,4 @@
-"""QA proposal: recolor MENT2K bevel assets to the Win2K 'Windows Standard' palette.
+"""QA proposal: recolor PANELESS bevel assets to the Win2K 'Windows Standard' palette.
 usage: fix_assets.py SRC_ASSETS_DIR OUT_DIR
 - #000000 pixels that sit directly inside a #808080 edge (sunken inner-dark line) -> #404040 (ButtonDkShadow)
 - #000000 pixels on the outer bottom/right edge of raised bevels -> #404040

@@ -1,0 +1,10 @@
+Name: Logon hours of the users
+Default: no
+Priority: 100
+Account-Type: Additional
+Account:
+	[success=3 default=ignore]	pam_succeed_if.so quiet user ingroup sudo
+	[success=2 module_unknown=2 default=ignore]	pam_time.so conffile=/etc/paneless/logon-hours.conf
+	optional	pam_echo.so file=/usr/share/paneless/logon-hours.txt
+	requisite	pam_deny.so
+	optional	pam_permit.so

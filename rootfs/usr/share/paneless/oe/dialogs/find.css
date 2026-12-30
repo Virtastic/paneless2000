@@ -1,0 +1,9 @@
+/* PANELESS: the Find Message window (dialogs/find.mjs) */
+:root.oefind { --font: 11px "PANELESS MS Sans Serif", "MS Sans Serif", Tahoma, sans-serif; --list-art: image-set(url("chrome://paneless-oe/content/skin/art/list.png") 1x, url("chrome://paneless-oe/content/skin/art/list@2.png") 2x); }
+#fm-menu { height: 23px; border: 0; box-shadow: none; } #fm-menu > menubar { flex: 1; } #fm-menu::before, #fm-menu::after { display: none !important; }
+#fm-top { flex: none; position: relative; } #fm-list { flex: 1; min-height: 0; display: flex; padding: 0 2px; } #fm-list > .lv { flex: 1; min-width: 0; } #fm-list[hidden], #fm-stat[hidden] { display: none; }
+.oefind .lvhc.pic { padding: 0; } .oefind .lvhc.pic > span { display: none; } .oefind .lvhc.pic::before { content: ""; display: block; width: 16px; height: 15px; background: var(--list-art) calc(var(--n) * -16px) 0 no-repeat; }
+.oefind .lvt.pic { padding: 0; } .oefind .lvt.pic > * { display: none; } .oefind .lvt.pic.on::before { content: ""; width: 16px; height: 16px; background: var(--list-art) calc(var(--n) * -16px) 0 no-repeat; }
+.oefind .lvi { background-image: var(--list-art); background-position: calc(var(--n, 9) * -16px) 0; } .oefind .lvr.unread .lvl { font-weight: bold; }
+.oefind .lvt:first-child > .lvi { display: none; } .oefind .dtp { position: absolute; }
+/* Columns: check marks; Layout: the original group captions */

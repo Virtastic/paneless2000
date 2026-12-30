@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Windows 2000 first-login setup
+Comment=Applies the Windows 2000 look for this user (runs once)
+Exec=/usr/local/bin/paneless-session-setup
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-XFCE-Autostart-Override=true

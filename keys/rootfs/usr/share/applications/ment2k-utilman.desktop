@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Utility Manager
-Comment=Starts and stops Magnifier and Narrator.
-Exec=ment2k-utilman
-Icon=preferences-desktop-accessibility
-Terminal=false
-NoDisplay=true

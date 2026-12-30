@@ -1,6 +1,6 @@
 # cmd/ - Windows 2000 Command Prompt: integration
 
-The Command Prompt is a dedicated GTK3 + VTE program, `ment2k-console`. It draws its own
+The Command Prompt is a dedicated GTK3 + VTE program, `paneless-console`. It draws its own
 Win2K console chrome: caption, 4 px frame, sunken client edge and classic scrollbar. It has
 no menu bar, toolbar, tabs, info bars or modern right-click menu. Inside it runs a bash
 "cmd mode" that only this window loads. Normal bash, scripts and ssh are not touched.
@@ -9,18 +9,18 @@ no menu bar, toolbar, tabs, info bars or modern right-click menu. Inside it runs
 
 | Path | Mode | What |
 |---|---|---|
-| /usr/local/bin/ment2k-console | 755 | The console window (Python, GTK3, VTE 2.91). `--title`, `--working-directory`, `-x/-e CMD...` |
-| /usr/local/bin/ment2k-cmd | 755 | Start-menu "Command Prompt" (the startmenu replica role `terminal` already calls it). Title "Command Prompt", cwd `%USERPROFILE%` |
+| /usr/local/bin/paneless-console | 755 | The console window (Python, GTK3, VTE 2.91). `--title`, `--working-directory`, `-x/-e CMD...` |
+| /usr/local/bin/paneless-cmd | 755 | Start-menu "Command Prompt" (the startmenu replica role `terminal` already calls it). Title "Command Prompt", cwd `%USERPROFILE%` |
 | /usr/local/bin/cmd, cmd.exe (symlink) | 755 | `cmd [/c|/k] [command]`. On a tty: nested interpreter. Otherwise a window titled `C:\WINNT\System32\cmd.exe` (Run dialog → `cmd`) |
-| /usr/local/lib/ment2k/cmd/cmd-shell | 755 | `bash --rcfile /usr/share/ment2k/cmd/cmdrc -i` |
-| /usr/local/lib/ment2k/cmd/wincmd | 755 | Python helpers that print exact Win2K output: dir, copy, del, move, ren, type, md, rd, attrib, xcopy, find, more, sort, tree, ipconfig, ping, tracert, chkdsk (read-only), date, time, vol, tlist, help |
-| /usr/share/ment2k/cmd/cmdrc | 644 | The cmd-mode bash rc: banner, `C:\...>` prompt, DOS commands, Windows syntax (`cd\`, backslashes, `%VAR%`), "is not recognized" |
-| /usr/local/share/applications/ment2k-cmd.desktop | 644 | "Command Prompt" (Accessories), icon `utilities-terminal` |
-| /usr/local/share/xfce4/helpers/ment2k-cmd.desktop | 644 | exo helper: lets Command Prompt be the preferred TerminalEmulator |
-| /usr/share/fonts/truetype/ment2k/TerminalVector.ttf | 644 | Win2K "Terminal" 8x12 raster font, vector redraw (public domain) |
-| /usr/share/fonts/truetype/ment2k/BigBlue_TerminalPlus.ttf | 644 | Fallback for glyphs TerminalVector lacks (CC BY-SA 4.0) |
-| /usr/share/fonts/truetype/ment2k/MENT2K-MSSansSerif8.ttf | 644 | MS Sans Serif 8 (Wine, LGPL) as pixel outlines, for the console dialogs ("MS Shell Dlg" on Win2K) |
-| /usr/share/doc/ment2k-cmd/* | 644 | Font licences (`copyright`, TerminalVector.txt, BigBlue licence and readme) |
+| /usr/local/lib/paneless/cmd/cmd-shell | 755 | `bash --rcfile /usr/share/paneless/cmd/cmdrc -i` |
+| /usr/local/lib/paneless/cmd/wincmd | 755 | Python helpers that print exact Win2K output: dir, copy, del, move, ren, type, md, rd, attrib, xcopy, find, more, sort, tree, ipconfig, ping, tracert, chkdsk (read-only), date, time, vol, tlist, help |
+| /usr/share/paneless/cmd/cmdrc | 644 | The cmd-mode bash rc: banner, `C:\...>` prompt, DOS commands, Windows syntax (`cd\`, backslashes, `%VAR%`), "is not recognized" |
+| /usr/local/share/applications/paneless-cmd.desktop | 644 | "Command Prompt" (Accessories), icon `utilities-terminal` |
+| /usr/local/share/xfce4/helpers/paneless-cmd.desktop | 644 | exo helper: lets Command Prompt be the preferred TerminalEmulator |
+| /usr/share/fonts/truetype/paneless/TerminalVector.ttf | 644 | Win2K "Terminal" 8x12 raster font, vector redraw (public domain) |
+| /usr/share/fonts/truetype/paneless/BigBlue_TerminalPlus.ttf | 644 | Fallback for glyphs TerminalVector lacks (CC BY-SA 4.0) |
+| /usr/share/fonts/truetype/paneless/PANELESS-MSSansSerif8.ttf | 644 | MS Sans Serif 8 (Wine, LGPL) as pixel outlines, for the console dialogs ("MS Shell Dlg" on Win2K) |
+| /usr/share/doc/paneless-cmd/* | 644 | Font licences (`copyright`, TerminalVector.txt, BigBlue licence and readme) |
 
 The fonts are crisp at 1x and 2x: every outline lies on the pixel grid, and grey-AA renders
 with exactly 2 colours at 11/12 px and 22/24 px.
@@ -32,24 +32,24 @@ with exactly 2 colours at 11/12 px and 22/24 px.
   gir1.2-vte-2.91 python3-gi-cairo gir1.2-pango-1.0 traceroute wmctrl   # cmd/: console window, tracert, tlist titles
 
 # after the rootfs overlay is copied (cmd/rootfs is merged into rootfs/):
-chmod 755 /usr/local/bin/ment2k-console /usr/local/bin/ment2k-cmd /usr/local/bin/cmd \
-          /usr/local/lib/ment2k/cmd/cmd-shell /usr/local/lib/ment2k/cmd/wincmd
+chmod 755 /usr/local/bin/paneless-console /usr/local/bin/paneless-cmd /usr/local/bin/cmd \
+          /usr/local/lib/paneless/cmd/cmd-shell /usr/local/lib/paneless/cmd/wincmd
 ln -sf cmd /usr/local/bin/cmd.exe
-fc-cache -f /usr/share/fonts/truetype/ment2k
+fc-cache -f /usr/share/fonts/truetype/paneless
 ```
 
 `python3-gi`, `gir1.2-gtk-3.0` and `fonts-wine` are already in PKGS. `traceroute` and `wmctrl`
 are optional. Without traceroute, `tracert` prints Win2K's "Unable to contact IP driver" line.
 
-## ment2k-session-setup (per user, first login)
+## paneless-session-setup (per user, first login)
 
 ```bash
 # Command Prompt is the preferred terminal (Thunar "Open Terminal Here", Terminal=true apps)
 mkdir -p ~/.config/xfce4
 if grep -q '^TerminalEmulator=' ~/.config/xfce4/helpers.rc 2>/dev/null; then
-  sed -i 's/^TerminalEmulator=.*/TerminalEmulator=ment2k-cmd/' ~/.config/xfce4/helpers.rc
+  sed -i 's/^TerminalEmulator=.*/TerminalEmulator=paneless-cmd/' ~/.config/xfce4/helpers.rc
 else
-  echo 'TerminalEmulator=ment2k-cmd' >> ~/.config/xfce4/helpers.rc
+  echo 'TerminalEmulator=paneless-cmd' >> ~/.config/xfce4/helpers.rc
 fi
 # Win2K caret/cursor blink rate (530 ms on, 530 ms off)
 xfconf-query -c xsettings -p /Net/CursorBlinkTime --create -t int -s 1060
@@ -83,7 +83,7 @@ xt overlay-scrolling bool false
 xt title-initial string 'Command Prompt'
 xt title-mode string TERMINAL_TITLE_REPLACE
 xt run-custom-command bool true
-xt custom-command string /usr/local/lib/ment2k/cmd/cmd-shell
+xt custom-command string /usr/local/lib/paneless/cmd/cmd-shell
 ```
 
 (xfce4-terminal's palette is in ANSI order. The values above are the Windows console colours
@@ -92,17 +92,17 @@ mapped to it. Its 9 pt TerminalVector is 12 px at 96 dpi.)
 ## Changes needed in other folders (for the main session)
 
 - **branding/**: `/usr/local/share/applications/xfce4-terminal.desktop` (marked "owner: cmd")
-  still runs `xfce4-terminal`. Set `NoDisplay=true` there, because `ment2k-cmd.desktop` is
-  the visible "Command Prompt". Alternatively change its `Exec=` to `ment2k-cmd` and drop
+  still runs `xfce4-terminal`. Set `NoDisplay=true` there, because `paneless-cmd.desktop` is
+  the visible "Command Prompt". Alternatively change its `Exec=` to `paneless-cmd` and drop
   the "Terminal Preferences" action.
-- **startmenu/**: optionally add `"ment2k-cmd.desktop"` at the front of the `W2K_APPS["terminal"]`
-  list. The replica role already runs `ment2k-cmd` when it is on PATH.
+- **startmenu/**: optionally add `"paneless-cmd.desktop"` at the front of the `W2K_APPS["terminal"]`
+  list. The replica role already runs `paneless-cmd` when it is on PATH.
 - **fonts/** (finding): the caption title is drawn with Tahoma Bold 8, and the window compare
-  shows that MENT2K-Tahoma11-Bold differs from real Win2K. Our title is 96 px wide against
+  shows that PANELESS-Tahoma11-Bold differs from real Win2K. Our title is 96 px wide against
   101 px on Win2K, and "C" and "m" have different shapes (`m` is 9 px wide on Win2K, 7 px in
   ours). This affects every marco title bar too. Evidence: `screenshots/compare-window.png`,
   caption row y=7..18.
-- **theme** (finding): the MENT2K GTK radio button's inner ring is black, but Win2K uses 404040.
+- **theme** (finding): the PANELESS GTK radio button's inner ring is black, but Win2K uses 404040.
   Visible in `compare-props-colors.png`.
 
 ## How it behaves (Win2K references in refs/)
@@ -120,7 +120,7 @@ mapped to it. Its 9 pt TerminalVector is 12 px at 96 dpi.)
 - Properties / Defaults: the Options, Font, Layout and Colors tabs on a 370x436 client area
   laid out with the real dialog's pixel positions, followed by "Apply Properties" (300x114).
   Text uses MS Sans Serif, as on Win2K. Settings are stored per title in
-  `~/.config/ment2k/console.ini` (Win2K uses HKCU\Console\<title>).
+  `~/.config/paneless/console.ini` (Win2K uses HKCU\Console\<title>).
 - Alt+Enter toggles full screen. Cursor: underline when Small (25 % of the cell, like Win2K),
   50 % when Medium, block when Large.
 - cmd mode:
@@ -128,7 +128,7 @@ mapped to it. Its 9 pt TerminalVector is 12 px at 96 dpi.)
     Microsoft Corp." (SP builds; RTM showed 1985-1999).
   - Prompt `C:\Documents and Settings\<User>>`, with the blank line before the prompt only
     after a command, as in cmd.
-  - Drive letters come from branding's `/run/ment2k-drives`. C: is `/`.
+  - Drive letters come from branding's `/run/paneless-drives`. C: is `/`.
 - Commands (Win2K output formats): dir (/w /b /s /a /o), cd/chdir, cd\, D:, cls, copy,
   del/erase, move, ren/rename, type, md/mkdir, rd/rmdir (/s /q), ver, vol, echo, set (/a /p),
   path, prompt, title, color, pause, date /t, time /t, attrib, xcopy, more, find, sort, tree,
@@ -136,7 +136,7 @@ mapped to it. Its 9 pt TerminalVector is 12 px at 96 dpi.)
   tlist (Resource Kit-style process list; Win2K has no tasklist/taskkill), start, help,
   exit.
   - edit and notepad open Notepad (mousepad); calc, mspaint, explorer, taskmgr, regedit,
-    winver and others open the MENT2K replicas.
+    winver and others open the PANELESS replicas.
   - Unknown names print "'foo' is not recognized as an internal or external command,
     operable program or batch file." A name that exists on PATH runs (case-insensitive,
     `.exe` stripped). Linux tools that share a name with a DOS command (dir, find, sort,
@@ -166,5 +166,5 @@ mapped to it. Its 9 pt TerminalVector is 12 px at 96 dpi.)
 compare-window, compare-sysmenu, compare-sysmenu-edit (Japanese ref), compare-props-options
 (Japanese ref), compare-props-font, compare-props-layout (Japanese ref), compare-props-colors,
 compare-apply-properties, compare-dir. Also ours-ipconfig.png and ours-help.png.
-Tested without sudo on Xvfb with VTE 0.84, the MENT2K theme and the MENT2K fonts. The cmd-mode
+Tested without sudo on Xvfb with VTE 0.84, the PANELESS theme and the PANELESS fonts. The cmd-mode
 functions were tested in a pty with HOME overridden.

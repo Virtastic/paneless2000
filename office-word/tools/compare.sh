@@ -1,11 +1,11 @@
 #!/bin/bash
-# build office-word/compare-*.png (left: real Word 2000 refs, right: MENT2K Writer shots)
+# build office-word/compare-*.png (left: real Word 2000 refs, right: PANELESS Writer shots)
 cd "$(dirname "$0")/.."; R=refs; S=shots; TMP=$(mktemp -d)
 lab() { magick "$1" -background '#ffffff' -gravity north -splice 0x26 -font DejaVu-Sans -pointsize 16 -fill black -annotate +0+4 "$2" "$3"; }
 pair() { # out leftimg lefttitle rightimg righttitle
   lab "$2" "$3" $TMP/l.png; lab "$4" "$5" $TMP/r.png
   magick $TMP/l.png -gravity east -background "#808080" -splice 12x0 $TMP/l2.png; magick $TMP/l2.png $TMP/r.png -background white -gravity north +append "$1"; echo "$1"; }
-REAL="Real Word 2000 on Windows 2000"; OURS="MENT2K: LibreOffice Writer as Word"
+REAL="Real Word 2000 on Windows 2000"; OURS="PANELESS: LibreOffice Writer as Word"
 # whole window 1x (ref = Word quadrant of the Wikipedia Office 2000 screenshot, 1024 px wide)
 magick $R/wikipedia-office2000-win2000.png -crop 1024x768+0+0 +repage $TMP/refwin.png
 pair compare-window-1x.png $TMP/refwin.png "$REAL (1024x768 quadrant)" $S/w1x-window.png "$OURS, 1x 1024x768"

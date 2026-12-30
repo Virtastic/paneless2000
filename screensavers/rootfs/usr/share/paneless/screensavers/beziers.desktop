@@ -1,0 +1,14 @@
+[Desktop Entry]
+# PANELESS screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+Type=Application
+Name=Beziers
+Comment=Twisting Bezier curves
+# xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
+Exec=/usr/local/bin/paneless-ssaver beziers
+X-Paneless-Id=beziers
+X-Paneless-Theme=screensavers-paneless-beziers
+X-Paneless-Configure=/usr/local/bin/paneless-ssaver beziers /c
+X-Paneless-HasSettings=true
+X-Paneless-Preview=/usr/local/bin/paneless-ssaver beziers --preview %w
+X-Paneless-Fullscreen=/usr/local/bin/paneless-ssaver beziers /s
+NoDisplay=false

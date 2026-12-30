@@ -5,7 +5,7 @@ def sub(f,pairs):
     for o,n in pairs:
         assert s.count(o)==1,(f,o[:70],s.count(o)); s=s.replace(o,n)
     open(b+f,'w').write(s)
-V='explorer/rootfs/usr/lib/ment2k-explorer/views.py'
+V='explorer/rootfs/usr/lib/paneless-explorer/views.py'
 sub(V,[
 # slow second click + Alt/Shift double-click
 ('''        i = self.hit(ev.x, ev.y)
@@ -192,12 +192,12 @@ sub(V,[
         n = self._row_at(ev.y)
 '''),
 ])
-X='explorer/rootfs/usr/lib/ment2k-explorer/explorer.py'
+X='explorer/rootfs/usr/lib/paneless-explorer/explorer.py'
 sub(X,[
 ('''        if k == Gdk.KEY_F6 and not st:
             (self.address.entry if self.view.has_focus() else self.view).grab_focus(); return True
 ''','''        if k == Gdk.KEY_F1 and not st:
-            self.app.run_cmd(['ment2k-help']); return True
+            self.app.run_cmd(['paneless-help']); return True
 '''),
 ('''        if in_entry:
             if k == Gdk.KEY_Escape and focus is self.address.entry:
@@ -224,7 +224,7 @@ sub(X,[
             self.delete_selected(False); return True
 '''),
 ])
-F='explorer/rootfs/usr/lib/ment2k-explorer/fileops.py'
+F='explorer/rootfs/usr/lib/paneless-explorer/fileops.py'
 s=open(b+F).read()
 a=s.index("class Clip:"); e=s.index("        except Exception:\n            return False\n",a)+len("        except Exception:\n            return False\n")
 new='''class Clip:

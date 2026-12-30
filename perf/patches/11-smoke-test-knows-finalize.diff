@@ -26,7 +26,7 @@
 +                    out += a[i:i + n]
 +                i += n
 +            return out == b
-+        run = b"/usr/lib/ment2k/pyrun"
++        run = b"/usr/lib/paneless/pyrun"
 +        return a[:2] == b[:2] == b"#!" and run in b and \
 +            re.sub(rb"(/usr/bin/(env )?)?python3\b", b"@", a) == re.sub(rb"(/usr/bin/(env )?)?python3\b", b"@", b.replace(run, b"@"))
 +

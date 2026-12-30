@@ -7,8 +7,8 @@ There is no 13 or 14.
 ### Merge
 1. `patch -p1` from the project root: `patches/10`, `11`, `12`, `15`, `16`. Each also applies alone. Checked at 11:45 on the tree that
    holds the 11:26 merge; run `tools/drycheck.sh` once more if the tree has changed since.
-2. Copy `shellfolders/rootfs/` over `/` again, at the same place as before. Mode 755: `/usr/local/bin/ment2k-add-printer`,
-   `/usr/lib/ment2k/schedtasks.py`. Refresh the hicolor icon cache.
+2. Copy `shellfolders/rootfs/` over `/` again, at the same place as before. Mode 755: `/usr/local/bin/paneless-add-printer`,
+   `/usr/lib/paneless/schedtasks.py`. Refresh the hicolor icon cache.
 3. **Merge 11 before the next build.** The build copies `shellfolders/rootfs` as it stands, and that folder already holds round 2. Without
    patch 11 Add Printer, printer Properties and Make New Connection would start nothing.
 4. No new package is needed. No polkit rule, sudoers entry or group membership is added.
@@ -16,23 +16,23 @@ There is no 13 or 14.
 ### New files (all under `rootfs/`)
 | File | What it is |
 |---|---|
-| `usr/lib/ment2k/cpl2/wizard97.py` | The Win2K wizard frame (504x386 pages, welcome and header art) that both wizards share |
-| `usr/lib/ment2k/cpl2/addprinter.py` | Add Printer Wizard, and the Add Standard TCP/IP Printer Port Wizard inside it |
-| `usr/lib/ment2k/cpl2/printerprops.py` | Printer Properties, Printing Preferences, Advanced Options |
-| `usr/lib/ment2k/cpl2/printadmin.py` | The CUPS commands (lpinfo, lpadmin, lpoptions, cupsenable, lp) |
-| `usr/lib/ment2k/cpl2/netconwiz.py` | Network Connection Wizard |
-| `usr/lib/ment2k/cpl2/dialer.py` | Connect, Connecting, error window with Redial, wrong password, Connection Complete: templates of rasdlg.dll, errors of mprmsg.dll |
-| `usr/lib/ment2k/cpl2/netconns.py` | NetworkManager over D-Bus, with the secret agent for the typed password |
-| `usr/local/bin/ment2k-add-printer` | What the Print dialog's Add Printer icon looks for |
-| `hicolor/*/apps/ment2k-conn-dial*.png` | Connection icons (16 and 32 px, 1x and 2x), our own drawings |
+| `usr/lib/paneless/cpl2/wizard97.py` | The Win2K wizard frame (504x386 pages, welcome and header art) that both wizards share |
+| `usr/lib/paneless/cpl2/addprinter.py` | Add Printer Wizard, and the Add Standard TCP/IP Printer Port Wizard inside it |
+| `usr/lib/paneless/cpl2/printerprops.py` | Printer Properties, Printing Preferences, Advanced Options |
+| `usr/lib/paneless/cpl2/printadmin.py` | The CUPS commands (lpinfo, lpadmin, lpoptions, cupsenable, lp) |
+| `usr/lib/paneless/cpl2/netconwiz.py` | Network Connection Wizard |
+| `usr/lib/paneless/cpl2/dialer.py` | Connect, Connecting, error window with Redial, wrong password, Connection Complete: templates of rasdlg.dll, errors of mprmsg.dll |
+| `usr/lib/paneless/cpl2/netconns.py` | NetworkManager over D-Bus, with the secret agent for the typed password |
+| `usr/local/bin/paneless-add-printer` | What the Print dialog's Add Printer icon looks for |
+| `hicolor/*/apps/paneless-conn-dial*.png` | Connection icons (16 and 32 px, 1x and 2x), our own drawings |
 
-Changed in `rootfs/`: `cpl2/cupsinfo.py`, `cpl2/fontinfo.py`, `ment2k-explorer/shellfolders.py`, `Shell Folders/Fonts/.ment2k-folder.json`.
+Changed in `rootfs/`: `cpl2/cupsinfo.py`, `cpl2/fontinfo.py`, `paneless-explorer/shellfolders.py`, `Shell Folders/Fonts/.paneless-folder.json`.
 
 ### Patches
 - **10 explorer**: white Address list with icons and tree indents; a font file can be dropped on the Fonts folder.
-- **11 cpl2**: `ment2k-cpl2 addprinter | printerprops QUEUE [TAB] | printerprefs QUEUE | netwizard | netconnect UUID`, with a table of
+- **11 cpl2**: `paneless-cpl2 addprinter | printerprops QUEUE [TAB] | printerprefs QUEUE | netwizard | netconnect UUID`, with a table of
   the modern program to start when one of them cannot load.
-- **12 network**: Make New Connection and `ment2k-connect-wizard` (when there is no Wi-Fi card) open the wizard.
+- **12 network**: Make New Connection and `paneless-connect-wizard` (when there is no Wi-Fi card) open the wizard.
 - **15 everyday**: the help page's link opens the Network folder, not nm-connection-editor.
 - **16 filedlg**: Page Setup > Printer > Properties opens Printing Preferences of that printer.
 
@@ -57,7 +57,7 @@ and `-2x.png` (`tools/compare2.sh`).
   saved password, unreachable server, refused creation; connect, disconnect, rename, delete, desktop shortcut.
 - Fallbacks: with a broken module each of the five commands started the modern tool; without NetworkManager too.
 - After the 11:26 merge everything was photographed again on that tree (with `shell3/rootfs`), and the five fallbacks were repeated.
-  Keyboard, System's dialogs, Add Fonts and the task wizard still start through the changed `ment2k-cpl2`. Mouse does not start in this
+  Keyboard, System's dialogs, Add Fonts and the task wizard still start through the changed `paneless-cpl2`. Mouse does not start in this
   harness ("constructor returned NULL" in `w2kdlg.py`), and it fails the same way without patch 11: check it in the VM.
 - Windows opened from the Printers folder by a real double-click get the focus.
 - Fonts: a good file is copied to `~/.local/share/fonts` and its icon appears at once; a second drop and a broken file give a message.
@@ -90,25 +90,25 @@ Checked against the tree of 2026-12-22 10:25, which already holds QA round 4 pat
 1. Apply `patches/01`-`06` with `patch -p1` from the project root, in order (each also applies alone). There is no 07 or 08: the
    menu colour fix that was in 08 is in the tree already (fidelity4, QA 11).
 2. Copy `shellfolders/rootfs/` over `/` AFTER explorer, cpl2, network, apps, startmenu and everyday. Keep mode 755 on
-   `/usr/lib/ment2k/schedtasks.py` (task units run it).
+   `/usr/lib/paneless/schedtasks.py` (task units run it).
 3. New icons in hicolor: refresh the icon cache as for the other folders.
 4. Patch and rootfs belong together: 01 without the rootfs shows no new folders, and every command keeps its old window.
 
 `tools/drycheck.sh [--ours-first] PATCH...` repeats the dry-run in a new directory. State at 10:25:
 - Already in the tree (reverse dry-run clean), and ours apply on top: inetcpl 02, keys 02/03, perf 10, wine 05.
 - Still waiting, clean before or after ours: futureapps 01, perf 03, shell3 01/04/06/08/09/11, winupdate 01/02.
-- Not ours, but they fail on each other: futureapps 01 then shell3 01 (ment2k-startmenu); shell3 08 then winupdate 01 (ment2k-cpl2).
+- Not ours, but they fail on each other: futureapps 01 then shell3 01 (paneless-startmenu); shell3 08 then winupdate 01 (paneless-cpl2).
 
 ## How it works
-- `/usr/share/ment2k/Shell Folders/<name>/.ment2k-folder.json` registers a folder: `shell:printers`, `shell:ncpa`, `shell:fonts`,
-  `shell:tasks`, its web-view text, aliases, class id and `fallback_exec`. `ment2k-explorer/shellfolders.py` holds the providers.
+- `/usr/share/paneless/Shell Folders/<name>/.paneless-folder.json` registers a folder: `shell:printers`, `shell:ncpa`, `shell:fonts`,
+  `shell:tasks`, its web-view text, aliases, class id and `fallback_exec`. `paneless-explorer/shellfolders.py` holds the providers.
 - If a provider cannot load, Explorer starts `fallback_exec` (the old window, `--window`).
-- `ment2k-cpl2 printers|fonts`, `ment2k-ncpa`, `ment2k-cpl schedtasks` hand over to Explorer; `--window` gives the old window.
-- Recycle Bin: `/usr/lib/ment2k/recyclebin.py`, an inotify watch inside the running `ment2k-tray`. No new resident process, no polling.
+- `paneless-cpl2 printers|fonts`, `paneless-ncpa`, `paneless-cpl schedtasks` hand over to Explorer; `--window` gives the old window.
+- Recycle Bin: `/usr/lib/paneless/recyclebin.py`, an inotify watch inside the running `paneless-tray`. No new resident process, no polling.
   It rewrites `Icon=` in the user's `Recycle Bin.desktop` and sets the xfdesktop checksum. Explorer windows listen themselves.
-- Scheduled Tasks: `/usr/lib/ment2k/schedtasks.py` keeps tasks as systemd user timers `ment2k-task-*` in `~/.config/systemd/user`.
+- Scheduled Tasks: `/usr/lib/paneless/schedtasks.py` keeps tasks as systemd user timers `paneless-task-*` in `~/.config/systemd/user`.
   View > Show System Tasks lists systemd's own timers, read-only.
-- Add/Remove Hardware: `ment2k-cpl hdwwiz` (`cpl2/hdwwiz.py`); Finish opens Device Manager.
+- Add/Remove Hardware: `paneless-cpl hdwwiz` (`cpl2/hdwwiz.py`); Finish opens Device Manager.
 
 ## Also in patch 01 (small Explorer fixes)
 - Read-only files are asked about with Win2K's wording; several files get Yes / Yes to All / No / Cancel.
@@ -117,7 +117,7 @@ Checked against the tree of 2026-12-22 10:25, which already holds QA round 4 pat
 - Empty files get the icon and type of their extension.
 - Explorer's Desktop view no longer lists My Computer, My Documents, My Network Places and Recycle Bin twice.
 
-## Tested in the harness only (Xvfb, Ubuntu 26.04 userland, marco, MENT2K theme)
+## Tested in the harness only (Xvfb, Ubuntu 26.04 userland, marco, PANELESS theme)
 CUPS, systemctl, NetworkManager and drives were stand-ins (`tools/fakecups`, network/'s own mock, `tools/fakedrives`).
 - Scale 1 and scale 2: every folder, both wizards' first pages, a task's Schedule page, font viewer (`shots/after`, `shots/after-2x`).
 - 25 entry-point runs opened the right window (commands, aliases, class id, `C:\WINNT\Fonts`, Run: "control printers", ncpa.cpl, ...).
@@ -134,7 +134,7 @@ CUPS, systemctl, NetworkManager and drives were stand-ins (`tools/fakecups`, net
 - The task sheet's Task and Settings pages were changed last and seen at scale 1 only.
 
 Testing Network: Explorer is already running after login (D-Bus) and keeps its own environment. Without NetworkManager and without
-`MENT2K_NET_MOCK=1` in THAT process, the old window opens; that is the fallback working. End `explorer.py` in the harness first.
+`PANELESS_NET_MOCK=1` in THAT process, the old window opens; that is the fallback working. End `explorer.py` in the harness first.
 
 ## Not tested
 Real CUPS, NetworkManager, udisks/GVfs drives and a running systemd user session; the wizard's eject page with a real drive; clicking the

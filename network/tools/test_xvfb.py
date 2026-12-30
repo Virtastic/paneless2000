@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Headless screenshots of the MENT2K network/Bluetooth tools.
+"""Headless screenshots of the PANELESS network/Bluetooth tools.
 
 usage: <venv>/bin/python -I tools/test_xvfb.py <network dir> [mock|real] [scale] [display]
 
-  mock : MENT2K_NET_MOCK=1, fake adapters/networks/devices (every dialog, pairing flow)
-  real : this host's NetworkManager + BlueZ over the system bus, MENT2K_NET_READONLY=1
+  mock : PANELESS_NET_MOCK=1, fake adapters/networks/devices (every dialog, pairing flow)
+  real : this host's NetworkManager + BlueZ over the system bus, PANELESS_NET_READONLY=1
          (lists only: no connect/disconnect/scan/radio/pair calls are made)
 
 Starts Xvfb (default :97; :99 is held by a stale root lock on the test host), the build tree's marco with Redmond97 Millennium frames if it
@@ -23,8 +23,8 @@ MODE = sys.argv[2] if len(sys.argv) > 2 else 'mock'
 SCALE = int(sys.argv[3]) if len(sys.argv) > 3 else 1
 DISP = sys.argv[4] if len(sys.argv) > 4 else ':97'   # :99 has a stale root-owned lock here
 WS = os.path.dirname(NET)
-T = '/tmp/ment2k-scratch/netenv'
-UPPER = '/var/tmp/ment2k-build/upper'
+T = '/tmp/paneless-scratch/netenv'
+UPPER = '/var/tmp/paneless-build/upper'
 OUT = os.path.join(NET, 'screenshots')
 W, H = 1024 * SCALE, 768 * SCALE
 BIN = os.path.join(NET, 'rootfs/usr/local/bin')
@@ -43,10 +43,10 @@ def setup():
         os.symlink(src, dst)
     link(os.path.join(WS, 'icons/theme/Win2K'), 'share/icons/Win2K')
     link(UPPER + '/usr/share/icons/Idk2k', 'share/icons/Idk2k')
-    link(UPPER + '/usr/share/themes/MENT2K', 'share/themes/MENT2K')
+    link(UPPER + '/usr/share/themes/PANELESS', 'share/themes/PANELESS')
     link(UPPER + '/usr/share/themes/Redmond97 Millennium', 'share/themes/Redmond97 Millennium')
     open(os.path.join(T, 'config/gtk-3.0/settings.ini'), 'w').write(
-        '[Settings]\ngtk-theme-name=MENT2K\ngtk-icon-theme-name=Win2K\ngtk-font-name=Tahoma 8\n'
+        '[Settings]\ngtk-theme-name=PANELESS\ngtk-icon-theme-name=Win2K\ngtk-font-name=Tahoma 8\n'
         'gtk-xft-antialias=0\ngtk-xft-hinting=1\ngtk-xft-hintstyle=hintfull\n')
     open(os.path.join(T, 'fonts.conf'), 'w').write(
         '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>'
@@ -67,13 +67,13 @@ def setup():
         'XDG_CURRENT_DESKTOP': 'XFCE', 'FONTCONFIG_FILE': os.path.join(T, 'fonts.conf'),
         'GDK_BACKEND': 'x11', 'GDK_SCALE': str(SCALE), 'NO_AT_BRIDGE': '1', 'LANG': 'C.UTF-8',
         'GSETTINGS_BACKEND': 'keyfile',
-        'MENT2K_NET_SHARE': os.path.join(NET, 'rootfs/usr/share/ment2k/network'),
+        'PANELESS_NET_SHARE': os.path.join(NET, 'rootfs/usr/share/paneless/network'),
         'PATH': BIN + ':/usr/bin:/bin',
     }
     if MODE == 'mock':
-        env['MENT2K_NET_MOCK'] = '1'
+        env['PANELESS_NET_MOCK'] = '1'
     else:
-        env['MENT2K_NET_READONLY'] = '1'
+        env['PANELESS_NET_READONLY'] = '1'
         env['DBUS_SYSTEM_BUS_ADDRESS'] = 'unix:path=/run/dbus/system_bus_socket'
     return env
 
@@ -146,8 +146,8 @@ def inner(env):
     if os.path.exists(UPPER + '/usr/bin/marco'):
         extra = os.path.join(T, 'marcolibs')
         os.makedirs(extra, exist_ok=True)
-        dirs = [d for d in (os.environ.get('MENT2K_EXTRA_LIBS', ''),
-                            '/var/tmp/ment2k-apps-work/full/usr/lib/x86_64-linux-gnu',
+        dirs = [d for d in (os.environ.get('PANELESS_EXTRA_LIBS', ''),
+                            '/var/tmp/paneless-apps-work/full/usr/lib/x86_64-linux-gnu',
                             os.path.join(os.path.dirname(T), 'sysroot/usr/lib/x86_64-linux-gnu')) if d]
         for lib in ('libstartup-notification-1.so.0', 'libXRes.so.1', 'libgtop-2.0.so.11',
                     'libXpresent.so.1'):
@@ -174,7 +174,7 @@ def inner(env):
     S = SCALE
     try:
         # ---- tray (demo strip with the same icons/tooltips/menus as the StatusIcons)
-        start(os.path.join(BIN, 'ment2k-nettray'), '--demo')
+        start(os.path.join(BIN, 'paneless-nettray'), '--demo')
         time.sleep(2.5)
         # icons sit at the right end: [..., net icons, bt icon] [clock]
         xdo('mousemove', W - 95 * S, H - 14 * S)
@@ -207,7 +207,7 @@ def inner(env):
         time.sleep(0.3)
 
         # ---- folder
-        start(os.path.join(BIN, 'ment2k-ncpa'))
+        start(os.path.join(BIN, 'paneless-ncpa'))
         w = wid('Network and Dial-up Connections')
         if w:
             xdo('windowmove', w, 20 * S, 20 * S)
@@ -228,7 +228,7 @@ def inner(env):
 
         # ---- status
         a = 'wlan0'
-        start(os.path.join(BIN, 'ment2k-netstatus'), a)
+        start(os.path.join(BIN, 'paneless-netstatus'), a)
         w = wid('Wireless Network Connection Status')
         if w:
             time.sleep(1.5)
@@ -239,7 +239,7 @@ def inner(env):
             close(w)
 
         # ---- wireless chooser
-        start(os.path.join(BIN, 'ment2k-wireless'))
+        start(os.path.join(BIN, 'paneless-wireless'))
         w = wid('Connect to Wireless Network')
         if w:
             time.sleep(1.0)
@@ -257,7 +257,7 @@ def inner(env):
             close(w)
 
         # ---- Bluetooth
-        start(os.path.join(BIN, 'ment2k-bluetooth'))
+        start(os.path.join(BIN, 'paneless-bluetooth'))
         w = wid('Bluetooth Devices')
         if w:
             time.sleep(1.0)
@@ -267,7 +267,7 @@ def inner(env):
             xdo('key', 'ctrl+Page_Down')
             shot('bt-hardware', w)
             close(w)
-        start(os.path.join(BIN, 'ment2k-bluetooth'), '--add')
+        start(os.path.join(BIN, 'paneless-bluetooth'), '--add')
         w = wid('Add Bluetooth Device Wizard')
         if w:
             time.sleep(1.0)

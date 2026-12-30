@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""MENT2K-Office combo-box drop-down button: 13x17 Win2K raised button with a 5x3 black arrow
+"""PANELESS-Office combo-box drop-down button: 13x17 Win2K raised button with a 5x3 black arrow
 (pressed: 1 px shadow frame, arrow 1 px down-right), plus exact pixel-doubled @2 versions.
-Writes rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/assets/office-combo-button{,-pressed}{,@2}.png"""
+Writes rootfs/usr/share/themes/PANELESS-Office/gtk-3.0/assets/office-combo-button{,-pressed}{,@2}.png"""
 import os
 from PIL import Image
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/assets")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "rootfs/usr/share/themes/PANELESS-Office/gtk-3.0/assets")
 FACE, LIGHT, HILITE, SHADOW, DKSHADOW, BLACK = (212, 208, 200), (212, 208, 200), (255, 255, 255), (128, 128, 128), (64, 64, 64), (0, 0, 0)
 W, H = 13, 17
 

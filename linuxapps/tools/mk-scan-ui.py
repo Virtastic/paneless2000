@@ -3,7 +3,7 @@
 The program looks its controls up by name and type (libadwaita rows, switches, joined buttons). They all stay, in a box that is never shown;
 the controls one sees are plain GTK ones tied to them in both directions, so the program's own code reads and stores every setting."""
 import os
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../rootfs/usr/share/ment2k/linuxapps/overlays/simple-scan/")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../rootfs/usr/share/paneless/linuxapps/overlays/simple-scan/")
 def P(n, v, tr=False, **a):
     return f'<property name="{n}"{" translatable=" + chr(34) + "yes" + chr(34) if tr else ""}' + "".join(f' {k.replace("_", "-")}="{x}"' for k, x in a.items()) + (f">{v}</property>" if v is not None else "/>")
 def B(n, src, prop, both=True): return P(n, None, bind_source=src, bind_property=prop, bind_flags="sync-create|bidirectional" if both else "sync-create")
@@ -14,10 +14,10 @@ def STYLE(*c): return "<style>" + "".join(f'<class name="{x}"/>' for x in c) + "
 def LABEL(t, target=None, w=0, extra=""):
     return O("GtkLabel", P("label", t, True), P("use-underline", 1), P("xalign", 0), P("mnemonic-widget", target) if target else "", P("width-request", w) if w else "", extra)
 def GROUP(title, *rows):
-    return O("GtkFrame", P("label", title, True), STYLE("ment2k-group"), P("child", BOX(*rows, v=True, sp=7, extra="".join(P("margin-" + s, m) for s, m in (("start", 9), ("end", 9), ("top", 5), ("bottom", 9))))))
+    return O("GtkFrame", P("label", title, True), STYLE("paneless-group"), P("child", BOX(*rows, v=True, sp=7, extra="".join(P("margin-" + s, m) for s, m in (("start", 9), ("end", 9), ("top", 5), ("bottom", 9))))))
 def HIDDEN(*w): return O("GtkBox", P("visible", 0), C(*w))
 def BUTTONS(*w): return BOX(*w, extra=P("halign", "end"))
-def BUTTON(t, *x, id=None): return O("GtkButton", P("label", t, True), P("use-underline", 1), STYLE("ment2k-push"), *x, id=id)
+def BUTTON(t, *x, id=None): return O("GtkButton", P("label", t, True), P("use-underline", 1), STYLE("paneless-push"), *x, id=id)
 CLOSE = P("action-name", "window.close")
 def FILE(name, *body):
     open(OUT + name, "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<!-- made by linuxapps/tools/mk-scan-ui.py -->\n<interface><requires lib="gtk" version="4.0"/><requires lib="libadwaita" version="1.0"/>\n' + "\n".join(body) + "\n</interface>\n")
@@ -26,7 +26,7 @@ def MARGIN(m): return "".join(P("margin-" + s, m) for s in ("start", "end", "top
 
 # --- Options ---
 def ADJ(id, lo, hi, v=None): return O("GtkAdjustment", P("lower", lo), P("upper", hi), P("value", v) if v else "", P("step-increment", 1), P("page-increment", 10), id=id)
-# tied together by libment2k-gtk4app.so when the window opens: a binding made here runs while the program fills its lists, and GTK dies of that
+# tied together by libpaneless-gtk4app.so when the window opens: a binding made here runs while the program fills its lists, and GTK dies of that
 def combo(t, row): return BOX(LABEL(t, "v_" + row, 122), O("GtkDropDown", P("hexpand", 1), P("name", "v_" + row), id="v_" + row))
 def radios(t, ids, extra=""):
     first = "v_" + ids[0][0]

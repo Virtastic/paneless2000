@@ -1,7 +1,7 @@
 # function	state	proof
 +vdm: Text follows the command directly (debug, then edlin)	works	pty: 25 and 40 rows with 0-60 lines before; real window default, scrolled up, maximized, shrunk to 12 rows at 1x, default at 2x; pictures looked at
 +vdm: Window smaller than 25 lines grows to 25	works	real window, 1x
-+vdm: Open With for an MS-DOS program	works	EDIT on a file with a long name, from the submenu and by ment2k-wine; the dialog's Other box adds it and passes the right command (log); its OK not repeated after the fix. The dialog's list does not keep the program, the submenu does
++vdm: Open With for an MS-DOS program	works	EDIT on a file with a long name, from the submenu and by paneless-wine; the dialog's Other box adds it and passes the right command (log); its OK not repeated after the fix. The dialog's list does not keep the program, the submenu does
 +vdm: Run minimized	works	text and graphics programs, taskbar button
 +vdm: EMS and XMS sizes of the Memory page	works	MEM.EXE with 6 .pif files, own allocation test
 +vdm: Always suspend	works	processor use falls to 2 %, graphics and text

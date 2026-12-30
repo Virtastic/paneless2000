@@ -1,6 +1,6 @@
 #!/bin/bash
 # shot1 NAME "Window Title" cmd... : launch alone, grab, kill
-cd /var/tmp/ment2k-hidpi2
+cd /var/tmp/paneless-hidpi2
 n=$1; t=$2; shift 2
 (DISP=:61 bin/run "$@" > app.log 2>&1 &)
 sleep ${WAIT:-5}

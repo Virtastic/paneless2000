@@ -3,7 +3,7 @@ TREE: the folder with the parts (…/rootfs of this delivery); another one, for 
 import contextlib, importlib.machinery, importlib.util, io, json, os, re, shutil, subprocess, sys, tempfile, types, unittest
 sys.dont_write_bytecode = True
 TREE = os.environ.get('TREE') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rootfs')
-LIB, LIBEXEC, CPL = 'shellnet/rootfs/usr/local/lib/ment2k/ras/', 'shellnet/rootfs/usr/local/libexec/', 'shellfolders/rootfs/usr/lib/ment2k/cpl2/'
+LIB, LIBEXEC, CPL = 'shellnet/rootfs/usr/local/lib/paneless/ras/', 'shellnet/rootfs/usr/local/libexec/', 'shellfolders/rootfs/usr/lib/paneless/cpl2/'
 
 
 def path(rel):
@@ -19,13 +19,13 @@ def load(name, rel):
 
 
 class Case(unittest.TestCase):
-    """rascore, ment2k-rasd and the helper with every file in a folder of the test's own"""
+    """rascore, paneless-rasd and the helper with every file in a folder of the test's own"""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix='vpntest-')
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        self.ras, self.d = load('rascore', LIB + 'rascore.py'), load('rasd', LIBEXEC + 'ment2k-rasd')
-        self.helper = load('rashelper', LIBEXEC + 'ment2k-ras-helper')
+        self.ras, self.d = load('rascore', LIB + 'rascore.py'), load('rasd', LIBEXEC + 'paneless-rasd')
+        self.helper = load('rashelper', LIBEXEC + 'paneless-ras-helper')
         r, t = self.ras, self.tmp
         r.RUN, r.SWAN, r.CONF, r.SECRET = t + '/run', t + '/swan', t + '/incoming.json', t + '/secret'
         r.CALLERS, r.HASHES, r.TRIES, r.ACCOUNTS = r.RUN + '/callers', r.SECRET + '/passwords.json', r.SECRET + '/tries.json', t + '/none'

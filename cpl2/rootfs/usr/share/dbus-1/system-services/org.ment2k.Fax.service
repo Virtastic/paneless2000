@@ -1,5 +1,0 @@
-[D-BUS Service]
-Name=org.ment2k.Fax
-Exec=/bin/false
-User=uucp
-SystemdService=ment2k-fax.service

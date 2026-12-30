@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Solitaire
-Comment=Plays Solitaire.
-Exec=ment2k-sol
-Icon=sgt-solo
-Categories=Game;CardGame;
-X-MENT2K-StartMenu=Programs/Accessories/Games

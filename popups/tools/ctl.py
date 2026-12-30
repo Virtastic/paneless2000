@@ -2,7 +2,7 @@
 """ctl.py batt PCT STATE LEVEL | ac 0|1 | lid 0|1 | add usb|cd [0|1] | rm usb|cd | smart 0|1 | veto 0|1 | sleep 0|1   (drives mock_system.py)
 STATE 1 charging 2 discharging 4 full; LEVEL (WarningLevel) 1 none 2 discharging 3 low 4 critical 5 action"""
 import sys, dbus
-b = dbus.SystemBus(); m = dbus.Interface(b.get_object('org.ment2k.Mock', '/org/ment2k/Mock'), 'org.ment2k.Mock')
+b = dbus.SystemBus(); m = dbus.Interface(b.get_object('org.paneless.Mock', '/org/paneless/Mock'), 'org.paneless.Mock')
 U = 'org.freedesktop.UPower'; D = '/org/freedesktop/UPower/devices/'; a = sys.argv[1:]
 if a[0] == 'batt':
     for d in ('battery_BAT0', 'DisplayDevice'):

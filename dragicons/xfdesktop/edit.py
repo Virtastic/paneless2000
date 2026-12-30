@@ -576,7 +576,7 @@ place_dropped_files(XfdesktopIconView *icon_view, GFile *folder, GList *files, g
     gint *xs = g_new0(gint, n), *ys = g_new0(gint, n);
     gboolean *exact = g_new0(gboolean, n);
     GHashTable *offsets = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
-    gchar *path = g_build_filename(g_get_user_runtime_dir(), "ment2k-drag-offsets", NULL), *text = NULL;
+    gchar *path = g_build_filename(g_get_user_runtime_dir(), "paneless-drag-offsets", NULL), *text = NULL;
     if (g_file_get_contents(path, &text, NULL, NULL)) {
         // one line per file: distance of its icon from the pointer, address
         gchar **lines = g_strsplit(text, "\\n", -1);
@@ -730,7 +730,7 @@ r('''static GdkDragAction
 select_drag_action(MonitorData *mdata, GdkDragContext *context, GList *src_files, guint time_, gboolean do_ask) {
     GFile *dest_file = xfdesktop_file_icon_peek_file(mdata->fmanager->icon_on_drop_dest);
     GFileInfo *dest_file_info = xfdesktop_file_icon_peek_file_info(mdata->fmanager->icon_on_drop_dest);
-''','''/* The word or path after "ment2k-explorer" in the command of a .desktop file, else NULL. */
+''','''/* The word or path after "paneless-explorer" in the command of a .desktop file, else NULL. */
 static gchar *
 explorer_argument(GFile *file) {
     const gchar *path = file != NULL ? g_file_peek_path(file) : NULL;
@@ -746,7 +746,7 @@ explorer_argument(GFile *file) {
             exec = g_key_file_get_string(key, G_KEY_FILE_DESKTOP_GROUP, G_KEY_FILE_DESKTOP_KEY_EXEC, NULL);
         }
         if (exec != NULL && g_shell_parse_argv(exec, &argc, &argv, NULL)
-            && argc == 2 && g_strcmp0(argv[0], "ment2k-explorer") == 0)
+            && argc == 2 && g_strcmp0(argv[0], "paneless-explorer") == 0)
         {
             result = g_strdup(argv[1]);
         }
@@ -979,7 +979,7 @@ open(f,'w').write(s)
 f='src/src/xfdesktop-regular-file-icon.c'; s=open(f).read()
 i=s.index("    /* load the unreadable emblem if necessary */"); j=s.index("    return gicon;\n}",i)
 s=s[:i]+'''    if (is_shortcut(regular_icon)) {
-        g_object_set_data(G_OBJECT(gicon), "ment2k-shortcut", GINT_TO_POINTER(1));
+        g_object_set_data(G_OBJECT(gicon), "paneless-shortcut", GINT_TO_POINTER(1));
     }
 
 '''+s[j:]
@@ -1000,8 +1000,8 @@ is_shortcut(XfdesktopRegularFileIcon *regular_icon) {
     if (g_key_file_load_from_file(key, path, G_KEY_FILE_NONE, NULL)) {
         exec = g_key_file_get_string(key, G_KEY_FILE_DESKTOP_GROUP, G_KEY_FILE_DESKTOP_KEY_EXEC, NULL);
     }
-    gboolean own = g_strcmp0(exec, "ment2k-explorer recycle") == 0 || g_strcmp0(exec, "ment2k-explorer mydocs") == 0
-        || g_strcmp0(exec, "ment2k-explorer network") == 0 || g_strcmp0(exec, "ment2k-explorer mycomputer") == 0;
+    gboolean own = g_strcmp0(exec, "paneless-explorer recycle") == 0 || g_strcmp0(exec, "paneless-explorer mydocs") == 0
+        || g_strcmp0(exec, "paneless-explorer network") == 0 || g_strcmp0(exec, "paneless-explorer mycomputer") == 0;
     g_free(exec);
     g_key_file_unref(key);
     return !own;
@@ -1013,10 +1013,10 @@ xfdesktop_regular_file_icon_get_gicon(XfdesktopFileIcon *icon)
 open(f,'w').write(s)
 f='src/src/xfdesktop-icon-view.c'; s=open(f).read()
 r('''                    if (G_LIKELY(pix != NULL)) {
-                        if (icon_view->icon_opacity_column != -1) {''','''                    if (pix != NULL && g_object_get_data(G_OBJECT(icon), "ment2k-shortcut") != NULL) {
+                        if (icon_view->icon_opacity_column != -1) {''','''                    if (pix != NULL && g_object_get_data(G_OBJECT(icon), "paneless-shortcut") != NULL) {
                         static GdkPixbuf *arrow = NULL;
                         if (arrow == NULL) {
-                            arrow = gdk_pixbuf_new_from_file("/usr/share/ment2k/overlays/link-32.png", NULL);
+                            arrow = gdk_pixbuf_new_from_file("/usr/share/paneless/overlays/link-32.png", NULL);
                         }
                         gint side = 32 * scale_factor, width = gdk_pixbuf_get_width(pix), height = gdk_pixbuf_get_height(pix);
                         if (arrow != NULL && width >= 11 * scale_factor && height >= 11 * scale_factor) {

@@ -1,5 +1,5 @@
---- a/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/chrome.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/chrome.py
 @@ -551,8 +551,9 @@
          if self.gicon is not None:
              D.paint_icon(cr, D.icon_surface(self.gicon, 32, scale), 12, 11, size=32)
@@ -12,10 +12,10 @@
          tw = max(40, RE - 13)
          lo, th = D.title_layout(self, self.title, tw)
          D.draw_title(cr, lo, 12, 48)
---- a/explorer/rootfs/usr/lib/ment2k-explorer/w2kdraw.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/w2kdraw.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/w2kdraw.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/w2kdraw.py
 @@ -1,5 +1,5 @@
- # MENT2K Explorer - Windows 2000 drawing primitives (system colours, 3D edges, icons, text)
+ # PANELESS Explorer - Windows 2000 drawing primitives (system colours, 3D edges, icons, text)
 -import os, math
 +import os, math, re
  import gi

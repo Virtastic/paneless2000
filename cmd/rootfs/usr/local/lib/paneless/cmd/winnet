@@ -1,0 +1,1838 @@
+#!/usr/bin/python3 -I
+# winnet - NETSTAT, NET, ASSOC and FTYPE of the Command Prompt, called like wincmd: winnet <command> [args...]
+#
+# Windows 2000's own texts and layouts (message tables of netstat.exe, cmd.exe and netmsg.dll; net.hlp) over what is really there: the
+# kernel's socket tables and counters, systemd, the accounts, the mapped drives and the desktop's file associations.
+# NET START/STOP and NET USE change things for real; accounts are changed in Control Panel, which asks for the password.
+import importlib.machinery
+import importlib.util
+import json
+import os
+import pwd
+import grp
+import re
+import socket
+import struct
+import subprocess
+import sys
+import time
+
+import paneless_region as region
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+_l = importlib.machinery.SourceFileLoader("wincmd", os.path.join(HERE, "wincmd"))
+_s = importlib.util.spec_from_loader("wincmd", _l)
+sys.dont_write_bytecode = True
+W = importlib.util.module_from_spec(_s)
+_l.exec_module(W)
+out, err, run = W.out, W.err, W.run
+SHARE = os.environ.get("PANELESS_CMD_SHARE", "/usr/share/paneless/cmd")
+RULE = "-" * 79
+SYSERR = {2: "The system cannot find the file specified.", 5: "Access is denied.", 50: "The network request is not supported.", 53: "The network path was not found.",
+          67: "The network name cannot be found.", 85: "The local device name is already in use.", 86: "The specified network password is not correct.",
+          87: "The parameter is incorrect.", 1219: "The credentials supplied conflict with an existing set of credentials.",
+          1326: "Logon failure: unknown user name or bad password."}
+
+
+# ---- NETSTAT ----------------------------------------------------------------------------
+STATES = {1: "ESTABLISHED", 2: "SYN_SENT", 3: "SYN_RECEIVED", 4: "FIN_WAIT_1", 5: "FIN_WAIT_2", 6: "TIME_WAIT", 7: "CLOSED", 8: "CLOSE_WAIT",
+          9: "LAST_ACK", 10: "LISTENING", 11: "CLOSING", 12: "SYN_RECEIVED"}
+NETSTAT_HELP = """
+Displays protocol statistics and current TCP/IP network connections.
+
+NETSTAT [-a] [-e] [-n] [-s] [-p proto] [-r] [interval]
+
+  -a            Displays all connections and listening ports.
+  -e            Displays Ethernet statistics. This may be combined with the -s
+                option.
+  -n            Displays addresses and port numbers in numerical form.
+  -p proto      Shows connections for the protocol specified by proto; proto
+                may be TCP or UDP.  If used with the -s option to display
+                per-protocol statistics, proto may be TCP, UDP, or IP.
+  -r            Displays the routing table.
+  -s            Displays per-protocol statistics.  By default, statistics are
+                shown for TCP, UDP and IP; the -p option may be used to specify
+                a subset of the default.
+  interval      Redisplays selected statistics, pausing interval seconds
+                between each display.  Press CTRL+C to stop redisplaying
+                statistics.  If omitted, netstat will print the current
+                configuration information once.
+"""
+
+
+def sockets(proto):
+    """(local ip, port, remote ip, port, state) of IPv4 sockets; those of IPv6 that carry IPv4 too, as Windows 2000 knew no other."""
+    res = []
+    for f, six in (("/proc/net/" + proto, False), ("/proc/net/%s6" % proto, True)):
+        try:
+            rows = open(f).read().splitlines()[1:]
+        except OSError:
+            continue
+        for r in rows:
+            c = r.split()
+            ends = []
+            for a in c[1:3]:
+                h, p = a.split(":")
+                b = b"".join(struct.pack("=I", int(h[i:i + 8], 16)) for i in range(0, len(h), 8))
+                if six:
+                    if b == bytes(16):
+                        b = bytes(4)
+                    elif b[:12] == bytes(10) + b"\xff\xff":
+                        b = b[12:]
+                    else:
+                        b = None
+                ends += [socket.inet_ntoa(b) if b else None, int(p, 16)]
+            if None not in ends:
+                res.append(tuple(ends) + (int(c[3], 16),))
+    seen = []
+    for r in res:
+        if r not in seen:
+            seen.append(r)
+    return sorted(seen, key=lambda r: (r[4] != 10, r[1], r[3]))
+
+
+_names = {}
+
+
+def host(ip):
+    if ip not in _names:
+        me = socket.gethostname().split(".")[0]
+        if ip == "0.0.0.0" or ip.startswith("127.") or ip in _own():
+            _names[ip] = me
+        else:
+            try:
+                socket.setdefaulttimeout(3)
+                n = socket.gethostbyaddr(ip)[0]
+                _names[ip] = ip if n[0] == "_" else n
+            except OSError:
+                _names[ip] = ip
+    return _names[ip]
+
+
+def _own():
+    if "own" not in _names:
+        _names["own"] = {i.get("local") for a in W.adapters()[0] for i in a.get("addr_info", [])}
+    return _names["own"]
+
+
+def endpoint(ip, port, proto, num):
+    if num:
+        return "%s:%d" % (ip, port)
+    try:
+        svc = socket.getservbyport(port, proto)
+    except OSError:
+        svc = str(port)
+    return "%s:%s" % (host(ip), svc if port else "0")
+
+
+def connections(every, num, only):
+    out("\nActive Connections\n\n  Proto  Local Address          Foreign Address        State")
+    for proto in ("tcp", "udp"):
+        if only and only != proto:
+            continue
+        for lip, lp, rip, rp, st in sockets(proto):
+            if proto == "udp":
+                if every:
+                    out("  %-5s  %-21s  %-21s  " % ("UDP", endpoint(lip, lp, proto, num), "*:*"))
+            elif every or st != 10:
+                far = "%s:0" % (rip if num else host(rip)) if st == 10 else endpoint(rip, rp, proto, num)
+                out("  %-5s  %-21s  %-21s  %s" % ("TCP", endpoint(lip, lp, proto, num), far, STATES.get(st, "")))
+
+
+def counters():
+    d = {}
+    for f in ("/proc/net/snmp", "/proc/net/netstat"):
+        try:
+            rows = open(f).read().splitlines()
+        except OSError:
+            continue
+        for k, v in zip(rows[::2], rows[1::2]):
+            d.setdefault(k.split(":")[0], {}).update(zip(k.split()[1:], (int(x) for x in v.split()[1:])))
+    return d
+
+
+def ethernet():
+    t = [0] * 10
+    try:
+        rows = open("/proc/net/dev").read().splitlines()[2:]
+    except OSError:
+        rows = []
+    for r in rows:
+        n, v = r.split(":", 1)
+        if n.strip() == "lo":
+            continue
+        v = [int(x) for x in v.split()]
+        for i, x in enumerate((v[0], v[8], v[1] - v[7], v[9], v[7], 0, v[3], v[11], v[2], v[10])):
+            t[i] += x
+    out("Interface Statistics\n\n                           Received            Sent\n")
+    for i, n in enumerate(("Bytes", "Unicast packets", "Non-unicast packets", "Discards", "Errors")):
+        out("%-20s %14d  %14d" % (n, t[2 * i] % 2 ** 32, t[2 * i + 1] % 2 ** 32))
+    out("%-20s %14d" % ("Unknown protocols", 0))
+
+
+def statistics(only):
+    c = counters()
+    g = lambda p, k: c.get(p, {}).get(k, 0)
+    if only in (None, "ip"):
+        out("\nIP Statistics\n")
+        for n, k in (("Packets Received", "InReceives"), ("Received Header Errors", "InHdrErrors"), ("Received Address Errors", "InAddrErrors"),
+                     ("Datagrams Forwarded", "ForwDatagrams"), ("Unknown Protocols Received", "InUnknownProtos"), ("Received Packets Discarded", "InDiscards"),
+                     ("Received Packets Delivered", "InDelivers"), ("Output Requests", "OutRequests"), ("Routing Discards", None),
+                     ("Discarded Output Packets", "OutDiscards"), ("Output Packet No Route", "OutNoRoutes"), ("Reassembly Required", "ReasmReqds"),
+                     ("Reassembly Successful", "ReasmOKs"), ("Reassembly Failures", "ReasmFails"), ("Datagrams Successfully Fragmented", "FragOKs"),
+                     ("Datagrams Failing Fragmentation", "FragFails"), ("Fragments Created", "FragCreates")):
+            out("  %-34s = %d" % (n, g("Ip", k)))
+    if only in (None, "icmp"):
+        out("\nICMP Statistics\n\n                            Received    Sent")
+        for n, k in (("Messages", "Msgs"), ("Errors", "Errors"), ("Destination Unreachable", "DestUnreachs"), ("Time Exceeded", "TimeExcds"),
+                     ("Parameter Problems", "ParmProbs"), ("Source Quenches", "SrcQuenchs"), ("Redirects", "Redirects"), ("Echos", "Echos"),
+                     ("Echo Replies", "EchoReps"), ("Timestamps", "Timestamps"), ("Timestamp Replies", "TimestampReps"),
+                     ("Address Masks", "AddrMasks"), ("Address Mask Replies", "AddrMaskReps")):
+            out("  %-24s  %-10d  %-10d" % (n, g("Icmp", "In" + k), g("Icmp", "Out" + k)))
+    if only in (None, "tcp"):
+        out("\nTCP Statistics\n")
+        for n, k in (("Active Opens", "ActiveOpens"), ("Passive Opens", "PassiveOpens"), ("Failed Connection Attempts", "AttemptFails"),
+                     ("Reset Connections", "EstabResets"), ("Current Connections", "CurrEstab"), ("Segments Received", "InSegs"),
+                     ("Segments Sent", "OutSegs"), ("Segments Retransmitted", "RetransSegs")):
+            out("  %-35s = %d" % (n, g("Tcp", k)))
+    if only in (None, "udp"):
+        out("\nUDP Statistics\n")
+        for n, k in (("Datagrams Received", "InDatagrams"), ("No Ports", "NoPorts"), ("Receive Errors", "InErrors"), ("Datagrams Sent", "OutDatagrams")):
+            out("  %-21s = %d" % (n, g("Udp", k)))
+
+
+def routes():
+    """route.exe print, which netstat -r starts"""
+    ads, gws = W.adapters()
+    eq = "=" * 75
+    out("\nRoute Table\n" + eq + "\nInterface List")
+    out("0x1 ........................... MS TCP Loopback interface")
+    addr = {"lo": "127.0.0.1"}
+    for a in ads:
+        mac = " ".join(a.get("address", "").split(":"))
+        out("0x%x ...%s ...... %s" % (a.get("ifindex", 2), mac, W.describe(a["ifname"])))
+        v4 = [i for i in a.get("addr_info", []) if i.get("family") == "inet"]
+        if v4:
+            addr[a["ifname"]] = v4[0]["local"]
+    out(eq + "\n" + eq + "\nActive Routes:")
+    out("Network Destination        Netmask          Gateway       Interface  Metric")
+    rows = []
+    try:
+        data = json.loads(run(["ip", "-j", "-4", "route", "show", "table", "all"]) or "[]")
+    except ValueError:
+        data = []
+    for r in data:
+        dev, dst = r.get("dev"), r.get("dst", "")
+        if dev not in addr:
+            continue
+        ip, _, n = ("0.0.0.0/0" if dst == "default" else dst).partition("/")
+        local = r.get("type") in ("local", "broadcast")
+        rows.append((ip, W.prefix_to_mask(int(n or 32)), r.get("gateway") or ("127.0.0.1" if local and r["type"] == "local" else addr[dev]),
+                     "127.0.0.1" if r.get("type") == "local" else addr[dev], 1))
+    for r in sorted(set(rows), key=lambda r: (tuple(int(x) for x in r[0].split(".")), r[1])):
+        out("%17s  %15s  %15s %15s  %6d" % r)
+    d = [g for g in gws.values()]
+    if d:
+        out("Default Gateway:  %15s" % d[0])
+    out(eq)
+    say_lasting()
+
+
+def lasting_routes():
+    """[(connection, destination/bits, gateway, as NetworkManager writes it)] of ROUTE -P: kept with the connections"""
+    res = []
+    for con in run(["nmcli", "-g", "UUID", "connection", "show", "--active"]).split():
+        for t in run(["nmcli", "-e", "no", "-g", "ipv4.routes", "connection", "show", "uuid", con]).replace(";", ",").split(","):
+            p = t.replace("{", " ").replace("}", " ").replace("ip =", "").replace("nh =", "").split()
+            if len(p) >= 2 and re.fullmatch(r"[\d.]+(/\d+)?", p[0]) and W.is_ip(p[1]):
+                res.append((con, p[0] if "/" in p[0] else p[0] + "/32", p[1], t.strip()))
+    return res
+
+
+def say_lasting(which=lambda d: True):
+    rows = [(n.split("/")[0], W.prefix_to_mask(int(n.split("/")[1])), g) for _c, n, g, _t in lasting_routes() if which(n.split("/")[0])]
+    out("Persistent Routes:" + ("\n  Network Address          Netmask  Gateway Address  Metric" if rows else "\n  None"))
+    for d, m, g in sorted(set(rows)):
+        out("%17s  %15s  %15s  %6d" % (d, m, g, 1))
+
+
+def cmd_netstat(args):
+    fl, only, every, i = set(), None, None, 0
+    while i < len(args):
+        a = args[i].lower()
+        if a in ("/?", "-?", "/h", "-h"):
+            out(NETSTAT_HELP)
+            return 0
+        if a.isdigit():
+            every = max(1, int(a))
+        elif a in ("-p", "/p") and i + 1 < len(args):
+            i += 1
+            only = args[i].lower()
+            if only not in ("tcp", "udp", "ip", "icmp"):
+                out(NETSTAT_HELP)
+                return 1
+        elif re.match(r"^[-/][aensr]+$", a):
+            fl |= set(a[1:])
+        else:
+            out(NETSTAT_HELP)
+            return 1
+        i += 1
+    while True:
+        if "r" in fl:
+            routes()
+        if "e" in fl:
+            ethernet()
+        if "s" in fl:
+            statistics(only)
+        if not fl & set("res") or "s" in fl and "a" in fl:
+            connections("a" in fl, "n" in fl, only)
+        if not every:
+            return 0
+        sys.stdout.flush()
+        time.sleep(every)
+
+
+# ---- NET --------------------------------------------------------------------------------
+_msgs = {}
+
+
+def msg(n, *a):
+    if not _msgs:
+        try:
+            for l in open(os.path.join(SHARE, "netmsg.txt"), encoding="utf-8"):
+                k, t = l.rstrip("\n").split("\t", 1)
+                _msgs[int(k)] = re.sub(r"\\(.)", lambda m: "\n" if m.group(1) == "n" else m.group(1), t)
+        except (OSError, ValueError):
+            pass
+    t = _msgs.get(n)
+    if t is None:
+        return None
+    for i, v in enumerate(a, 1):
+        t = t.replace("%%%d" % i, str(v))
+    return t.split("%0")[0].rstrip("\n")
+
+
+def done():
+    out(msg(3500) + "\n")
+    return 0
+
+
+def fail(n, *a, more=True):
+    err(msg(n, *a) + "\n")
+    if more:
+        err(msg(3514, n) + "\n")
+    return 2
+
+
+def syserr(n):
+    err(msg(3502, n) + "\n\n" + SYSERR[n] + "\n")
+    return 2
+
+
+def me():
+    return socket.gethostname().split(".")[0].upper()
+
+
+def topics():
+    """net.hlp: {"NET USER": [syntax lines, help lines]}, in its order. ".n name", ":n syntax", "#n help"."""
+    res, path, cur = {}, [], None
+    try:
+        lines = open(os.path.join(SHARE, "net.hlp"), encoding="utf-8").read().split("\n")
+    except OSError:
+        return res
+    for l in lines:
+        m = re.match(r"^\.(\d)\s*(.*?)\s*$", l)
+        if m:
+            path = path[:int(m.group(1)) - 1] + [m.group(2).upper()]
+            res.setdefault(" ".join(path), [None, None])
+            cur = None
+            continue
+        m = re.match(r"^([:#])(\d)(.*)$", l)
+        if m:
+            path = path[:int(m.group(2))]
+            t = res.get(" ".join(path))
+            if t is None:
+                cur = None
+                continue
+            cur = [m.group(3)[1:]] if m.group(3).strip() else []
+            t[m.group(1) == "#"] = cur
+            continue
+        if l.startswith("$"):
+            cur = None
+        elif cur is not None:
+            cur.append(l[3:] if not l[:3].strip() else l)
+    return res
+
+
+def syntax(name, T):
+    s = [l.rstrip() for l in T[name][0] or []]
+    while s and not s[-1]:
+        s.pop()
+    if name in ("SERVICES", "SYNTAX", "NAMES"):
+        return s
+    if any(s):
+        while not s[0]:
+            s.pop(0)
+        n = len(name) + 1
+        return [name + " " + (s[0][n:] if not s[0][:n].strip() else s[0].lstrip())] + s[1:]
+    subs = [k[len(name) + 1:] for k in T if k.startswith(name + " ") and " " not in k[len(name) + 1:]]
+    if not subs:
+        return [name]
+    res, line, pad = [], name + " [", " " * (len(name) + 3)
+    for i, x in enumerate(subs):
+        w = " " + x + (" |" if i < len(subs) - 1 else " ]")
+        if len(line + w) > 71:
+            res.append(line)
+            line = pad[:-1]
+        line += w
+    return res + [line]
+
+
+ALIAS = {"USERS": "USER", "GROUPS": "GROUP", "FILES": "FILE", "SESSIONS": "SESSION", "SESS": "SESSION", "STATS": "STATISTICS", "CONT": "CONTINUE"}
+
+
+def net_syntax(words, full=False, to=out):
+    T = topics()
+    w = [ALIAS.get(x.upper(), x.upper()) for x in words]
+    name = " ".join(w)
+    if name not in ("SERVICES", "SYNTAX", "NAMES"):
+        name = ("NET " + name).strip()
+    while name not in T and " " in name:
+        name = name.rsplit(" ", 1)[0]
+    if name not in T:
+        return fail(3710)
+    lines = []
+    if name not in ("SERVICES", "SYNTAX", "NAMES"):
+        lines += [msg(4381), "", ""]
+    lines += syntax(name, T) + [""]
+    if full:
+        h = T[name][1] or []
+        lines += h if not lines or not h or h[0] else h[1:]
+    for l in lines:
+        to(l.rstrip())
+    return 0 if to is out else 1
+
+
+def table(items):
+    row = ""
+    for i, x in enumerate(items):
+        row += "%-25s" % x
+        if i % 3 == 2:
+            out(row.rstrip())
+            row = ""
+    if row:
+        out(row.rstrip())
+
+
+def people():
+    return sorted((p for p in pwd.getpwall() if 1000 <= p.pw_uid < 60000 and "subiquity" not in p.pw_shell), key=lambda p: p.pw_name)
+
+
+def admins():
+    try:
+        g = grp.getgrnam("sudo")
+    except KeyError:
+        return []
+    return sorted(set(g.gr_mem) | {p.pw_name for p in people() if p.pw_gid == g.gr_gid})
+
+
+def group_names():
+    try:
+        with open("/usr/share/paneless/groups.tsv", encoding="utf-8") as f:
+            return {l.split("\t")[0]: l.split("\t")[1] for l in f if l.count("\t") == 2 and l[0] != "#"}
+    except OSError:
+        return {"sudo": "Administrators", "users": "Users"}
+
+
+def groups():
+    """{name: (comment, members)}: the groups Local Users and Groups shows, under the same names"""
+    res = {}
+    try:
+        rows = [l.rstrip("\n").split("\t") for l in open("/usr/share/paneless/groups.tsv", encoding="utf-8") if l.count("\t") == 2 and l[0] != "#"]
+    except OSError:
+        rows = [["sudo", "Administrators", "Administrators have complete and unrestricted access to the computer"], ["users", "Users", ""]]
+    known = {r[0] for r in rows}
+    for g in sorted(grp.getgrall(), key=lambda g: g.gr_name):
+        if 1000 <= g.gr_gid < 60000 and g.gr_name not in known and g.gr_name not in {p.pw_name for p in people()} | {"installer", "hardinfo2"}:
+            rows.append([g.gr_name, g.gr_name, ""])
+    for n, name, text in rows:
+        try:
+            m = grp.getgrnam(n).gr_mem
+        except KeyError:
+            continue
+        m = [x for x in m if x != "installer"]
+        res[name] = (text, [x for x in admins() if x != "installer"] if n == "sudo" else [p.pw_name for p in people()] if n == "users" else sorted(m))
+    return dict(sorted(res.items(), key=lambda x: x[0].lower()))
+
+
+def given(group):
+    """the accounts of the domain that the administrator put into a group of this computer"""
+    try:
+        with open("/var/lib/paneless/domain/access.json") as f:
+            return sorted(n for n, x in json.load(f)["accounts"].items() if group in map(lambda y: group_names().get(y, y), x["groups"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def pair(label, value="", width=29):
+    out(("%-*s%s" % (width, label, value)).rstrip())
+
+
+def day(n):
+    if n is None or n < 0:
+        return None
+    return region.stamp(n)
+
+
+def elsewhere():
+    err("To add, change or remove accounts, use Users and Passwords in Control Panel.\n")
+    return 2
+
+
+HELPER = "/usr/local/libexec/paneless-lusrmgr-helper"         # of Local Users and Groups: asks for the password every time
+
+
+def change(req):
+    """One change of the accounts, done by the same helper as in Computer Management -> exit code"""
+    if not os.path.exists(HELPER):
+        return elsewhere()
+    p = subprocess.run(["pkexec", "--disable-internal-agent", HELPER], input=json.dumps(req), capture_output=True, text=True, env=dict(os.environ, LC_ALL="C.UTF-8"))
+    if p.returncode == 0:
+        return done()
+    t = (p.stderr or p.stdout).strip()
+    n = {"The account already exists.": 2224, "The user name could not be found.": 2221, "The group name could not be found.": 2220, "The group already exists.": 2223,
+         msg(2245).strip(): 2245, msg(2246).strip(): 2246}.get(t)
+    if n:
+        return fail(n)
+    if p.returncode in (126, 127) or not t:
+        return syserr(5)
+    err(t + "\n")                                              # why the helper refuses: last administrator, own account ...
+    return 2
+
+
+def new_password(v):
+    """* asks twice, without showing it"""
+    if v != "*":
+        return v
+    import getpass
+    while True:
+        try:
+            x = getpass.getpass(msg(4358).rstrip() + " ")
+            if getpass.getpass(msg(4361).rstrip() + " ") == x:
+                return x
+        except EOFError:
+            return None
+        out(msg(3728))
+
+
+USER_OPTS = ("active", "add", "comment", "countrycode", "delete", "expires", "fullname", "homedir", "homedirreq", "passwordchg", "passwordreq",
+             "profilepath", "random", "scriptpath", "times", "usercomment", "workstations")
+AS_IT_IS = {"countrycode": ("0", "00", "000"), "homedirreq": ("no", "yes"), "passwordreq": ("yes",), "profilepath": ("",), "usercomment": ("",), "workstations": ("", "*")}       # the only values these have on this computer
+
+
+def user_options(opts):
+    """/NAME[:value], shortened as net.exe allows it -> {name: value or True}, or None after the message"""
+    o = {}
+    for x in opts:
+        k, c, v = x[1:].partition(":")
+        fit = [n for n in USER_OPTS if n == k.lower()] or [n for n in USER_OPTS if k and n.startswith(k.lower())]
+        if len(fit) != 1:
+            fail(3507 if fit else 3506, x.partition(":")[0].upper())
+            return None
+        n, v = fit[0], v.strip('"') if c else True
+        if n in ("active", "passwordchg", "passwordreq", "homedirreq"):
+            v = {"y": "yes", "n": "no"}.get(str(v).lower(), str(v).lower())
+        if n == "expires" and v is not True:
+            d = region.parse_date(v, 2079) if v.lower() != "never" else ()
+            if d is None:
+                fail(3767)
+                return None
+            v = "%04d-%02d-%02d" % d if d else "never"
+        if v is True and n not in ("add", "delete", "random", "profilepath", "workstations") or n in ("active", "passwordchg", "passwordreq", "homedirreq") and v not in ("yes", "no"):
+            fail(3952, "/" + n.upper())
+            return None
+        if n == "times":
+            v = logon_times(v)
+            if v is None:
+                return None
+        if n in AS_IT_IS:
+            if ("" if v is True else v.lower()) not in AS_IT_IS[n]:
+                err("The option /%s has only its standard value on this computer.\n" % n.upper())
+                return None
+            continue
+        o[n] = v
+    return o
+
+
+def policy_part():
+    """security/logonhours.py: logon hours and logon scripts, or None where it is not installed"""
+    if "/usr/local/lib/paneless/security" not in sys.path:
+        sys.path.append("/usr/local/lib/paneless/security")
+    try:
+        import logonhours
+        return logonhours
+    except (ImportError, OSError):
+        return None
+
+
+DAY_WORDS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
+DAY_SHORT = {"su": 0, "m": 1, "t": 2, "w": 3, "th": 4, "f": 5, "s": 6, "sa": 6}
+
+
+def logon_times(text):
+    """M-F,8am-5pm;Sa,9-12 -> seven numbers with a bit for each hour, Sunday first; None after the message"""
+    if text.lower() == "all":
+        return [0xFFFFFF] * 7
+    res = [0] * 7
+
+    def day_of(w):
+        n = DAY_SHORT.get(w)
+        return n if n is not None else next((i for i, d in enumerate(DAY_WORDS) if len(w) > 1 and d.startswith(w)), None)
+
+    def hour_of(w):
+        """(hour, was it with am or pm), None after the message"""
+        m = re.match(r"(\d{1,2})(?::(\d\d))?\s*(\S*)$", w)
+        if not m:
+            return fail(3762, w) and None
+        h, half = int(m.group(1)), m.group(3).replace(".", "")
+        if m.group(2) and int(m.group(2)):
+            return fail(3764) and None
+        if half and half not in ("am", "pm", "a", "p"):
+            return fail(3766, m.group(3)) and None
+        if half and not 1 <= h <= 12 or h > 24:
+            return fail(3762, w) and None
+        return (h % 12 + (12 if half[0] == "p" else 0), True) if half else (h, False)
+    for part in text.lower().split(";") if text else ():
+        days, bits, kinds = set(), 0, set()
+        for w in (x.strip() for x in part.split(",")):
+            a, dash, b = (x.strip() for x in w.partition("-"))
+            if re.match(r"\d", a):
+                x, y = hour_of(a), None
+                if x is not None:
+                    y = hour_of(b) if dash else (x[0] + 1, x[1])
+                if x is None or y is None:
+                    return None
+                kinds |= {x[1], y[1]} if dash else {x[1]}
+                if len(kinds) > 1:
+                    return fail(3765) and None
+                end = y[0] or 24
+                if end <= x[0]:
+                    return fail(3761) and None
+                bits |= sum(1 << h for h in range(x[0], end))
+            else:
+                x, y = day_of(a), day_of(b) if dash else None
+                if x is None or dash and y is None:
+                    return fail(3760, a if x is None else b) and None
+                while True:
+                    days.add(x)
+                    if y is None or x == y:
+                        break
+                    x = (x + 1) % 7
+        if not days or not bits:
+            return fail(3769 if days else 3768) and None
+        for d in days:
+            res[d] |= bits
+    return res
+
+
+def user_change(names, opts):
+    o = user_options(opts)
+    if o is None:
+        return 2
+    if not names or len(names) > 2 or "add" in o and "delete" in o:
+        return net_syntax(["USER"], to=err)
+    n = names[0]
+    told = None
+    if o.pop("random", None):
+        import secrets
+        told = "".join(secrets.choice("abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+        names = [n, told]
+    u = next((p for p in people() if p.pw_name.lower() == n.lower()), None)
+    if u is None and "add" not in o:
+        return fail(2221)
+    if "delete" in o:
+        return change({"do": "user-delete", "name": u.pw_name})
+    pw = new_password(names[1]) if len(names) > 1 else None
+    if (pw is not None or "add" in o or len(names) > 1) and len(pw or "") < 6:
+        return fail(2245)
+    if "add" in o:
+        if "homedir" in o:
+            err("The home folder of a new user is C:\\home\\%s. It can be moved when the account has been created.\n" % n.lower())
+            return 2
+        more = after(n.lower(), o)
+        r = change({"do": "user-add", "name": n.lower(), "full": o.get("fullname", ""), "desc": o.get("comment", ""), "password": pw,
+                    "fixed": o.get("passwordchg") == "no", "disabled": o.get("active") == "no", "expires": o.get("expires")})
+        if more and not r:                                      # the account has to be there first: a second question
+            r = change({"do": "several", "jobs": more})
+    else:                                                       # everything in one go: the password question comes once
+        f, jobs = u.pw_gecos.split(",") + [""] * 5, []
+        if {"active", "fullname", "comment", "passwordchg", "expires"} & set(o):
+            jobs.append({"do": "user-set", "name": u.pw_name, "full": o.get("fullname", f[0]), "desc": o.get("comment", f[4]),
+                         "fixed": o["passwordchg"] == "no" if "passwordchg" in o else None, "disabled": o["active"] == "no" if "active" in o else locked(u),
+                         "expires": o.get("expires")})
+        if pw is not None:
+            if "/usr/lib/paneless" not in sys.path:
+                sys.path.append("/usr/lib/paneless")
+            import efs
+            lost = efs.locked_out(u.pw_name)
+            if lost and W.ask(lost.replace("\n\n", "\n") + " (Y/N) [N]: ", "YN") != "Y":
+                return 1
+            jobs.append({"do": "user-password", "name": u.pw_name, "password": pw})
+        if "homedir" in o and W.unixpath(o["homedir"]) != u.pw_dir:
+            jobs.append({"do": "user-home", "name": u.pw_name, "home": (W.unixpath(o["homedir"]) or "").rstrip("/")})
+        jobs += after(u.pw_name, o)
+        r = change({"do": "several", "jobs": jobs}) if jobs else done()
+    if told and not r:                                          # told only when it was really set
+        out(msg(3968, n, told) + "\n")
+    return r
+
+
+def after(n, o):
+    jobs = [{"do": "user-script", "name": n, "script": o["scriptpath"].replace("/", "\\")}] if "scriptpath" in o else []
+    return jobs + ([{"do": "user-hours", "name": n, "hours": o["times"]}] if "times" in o else [])
+
+
+def show_hours(L, v):
+    """The lines of "Logon hours allowed" """
+    if v == L.ALWAYS:
+        return [msg(4433)]
+    clock = lambda h: "12:00 AM" if h in (0, 24) else "%d:00 %s" % (h % 12 or 12, "PM" if h >= 12 else "AM")
+    res = [(v[i], msg(4385 + i)) for i in range(7) if v[i]]
+    if len(res) == 7 and len({b for b, _n in res}) == 1:
+        res = [(res[0][0], None)]
+    return [msg(4435, clock(a), clock(b)) if n is None else "%s %s - %s" % (n, clock(a), clock(b)) for bits, n in res for a, b in L.ranges(bits)] or [msg(4434)]
+
+
+def locked(u):
+    r = run(["busctl", "call", "--json=short", "org.freedesktop.Accounts", "/org/freedesktop/Accounts", "org.freedesktop.Accounts", "FindUserById", "x", str(u.pw_uid)])
+    try:
+        path = json.loads(r)["data"][0]
+        return json.loads(run(["busctl", "get-property", "--json=short", "org.freedesktop.Accounts", path, "org.freedesktop.Accounts.User", "Locked"]))["data"] is True
+    except (ValueError, KeyError, IndexError, TypeError):
+        return False
+
+
+def net_user(a):
+    names = [x for x in a if not x.startswith("/")]
+    opts = [x for x in a if x.startswith("/") and x.lower() != "/domain"]
+    if opts or len(names) > 1:
+        return user_change(names, opts)
+    if not names:
+        out("\n" + msg(4380, me()) + "\n\n" + RULE)
+        table(["Administrator"] + [p.pw_name for p in people()])
+        return done()
+    u = next((p for p in people() if p.pw_name.lower() == names[0].lower()), None)
+    if not u:
+        return fail(2221)
+    ch = {}
+    for l in run(["chage", "-l", u.pw_name]).splitlines():      # allowed for one's own account only
+        k, _, v = l.partition(":")
+        ch[k.strip()] = v.strip()
+
+    def when(k):
+        v = ch.get(k, "")
+        try:                                                    # chage writes "Dec 25, 2026"
+            return region.short_date(time.mktime(time.strptime(v, "%b %d, %Y")))
+        except ValueError:
+            return "Never" if v.lower() == "never" else v or "(unknown)"
+    full, _, rest = u.pw_gecos.partition(",")
+    note = (u.pw_gecos.split(",") + [""] * 5)[4]
+    pair("User name", u.pw_name)
+    pair("Full Name", full)
+    pair("Comment", note)
+    pair("User's comment")
+    pair("Country code", "000 (System Default)")
+    pair("Account active", "No" if u.pw_shell.endswith(("nologin", "/false")) or locked(u) else "Yes")
+    pair("Account expires", when("Account expires"))
+    out()
+    pair("Password last set", when("Last password change"))
+    pair("Password expires", when("Password expires"))
+    fixed = ch.get("Minimum number of days between password change", "") == "99999"
+    pair("Password changeable", "Never" if fixed else when("Last password change"))
+    pair("Password required", "Yes")
+    pair("User may change password", "No" if fixed else "Yes" if ch else "(unknown)")
+    out()
+    pair("Workstations allowed", "All")
+    L = policy_part()
+    pair("Logon script", L.script(u.pw_name) if L else "")
+    pair("User profile")
+    pair("Home directory", W.winpath(u.pw_dir))
+    pair("Last logon", last_logon(u) or "Never")
+    out()
+    for i, t in enumerate(show_hours(L, L.hours(u.pw_name)) if L else ["All"]):
+        pair("" if i else "Logon hours allowed", t)
+    out()
+    g = [n for n, (_c, m) in groups().items() if u.pw_name in m]
+    for i in range(0, max(1, len(g)), 2):
+        pair("Local Group Memberships" if not i else "", "".join("%-21s" % ("*" + x) for x in g[i:i + 2]).rstrip())
+    pair("Global Group memberships", "*None")
+    return done()
+
+
+def last_logon(u):
+    found = []
+    for x in run(["loginctl", "list-sessions", "--no-legend"]).splitlines():
+        w = x.split()
+        if len(w) > 2 and w[2] == u.pw_name:
+            p = dict(l.split("=", 1) for l in run(["loginctl", "show-session", w[0], "-p", "Class", "-p", "TimestampMonotonic"]).splitlines() if "=" in l)
+            if p.get("Class") == "user" and p.get("TimestampMonotonic", "").isdigit():
+                found.append(int(p["TimestampMonotonic"]) / 1e6)
+    return day(int(time.time() - time.monotonic() + max(found))) if found else None
+
+
+def net_localgroup(a):
+    names = [x for x in a if not x.startswith("/")]
+    G = groups()
+    opts = [x.lower() for x in a if x.startswith("/") and x.lower() != "/domain"]
+    if len(names) > 1 or opts:
+        add, rem = "/add" in opts, "/delete" in opts or "/del" in opts
+        if not names or add == rem:
+            return net_syntax(["LOCALGROUP"], to=err)
+        g = next((g for g in G if g.lower() == names[0].lower()), None)
+        if g is None and not (add and len(names) == 1):
+            err(msg(3502, 1376) + "\n\nThe specified local group does not exist.\n")
+            return 2
+        real = {v: k for k, v in group_names().items()}.get(g, g)
+        if len(names) == 1:
+            return change({"do": "group-add", "name": names[0].lower()}) if add else change({"do": "group-delete", "name": real})
+        us = []
+        for n in names[1:]:
+            u = next((p.pw_name for p in people() if p.pw_name.lower() == n.split("\\")[-1].lower()), None)
+            if u is None:
+                return fail(3780, n)
+            if (u in G[g][1]) == add:
+                err(msg(3502, 1378 if add else 1377) + "\n\n" + ("The specified account name is already a member of the local group." if add else
+                    "The specified account name is not a member of the local group.") + "\n")
+                return 2
+            us.append([u, real])
+        return change({"do": "members", "add" if add else "remove": us})
+    if not names:
+        out("\n" + msg(4405, me()) + "\n\n" + RULE)
+        for g in G:
+            out("*" + g)
+        return done()
+    g = next((g for g in G if g.lower() == names[0].lower()), None)
+    if not g:
+        err(msg(3502, 1376) + "\n\nThe specified local group does not exist.\n")
+        return 2
+    pair("Alias name", g, 15)
+    pair("Comment", G[g][0], 15)
+    out("\nMembers\n\n" + RULE)
+    for n in [x for x in G[g][1] if "\\" not in x] + given(g):
+        out(n)
+    return done()
+
+
+def names():
+    """svcnames.py: what Administrative Tools > Services calls each service"""
+    if "svc" not in _names:
+        l = importlib.machinery.SourceFileLoader("svcnames", os.environ.get("PANELESS_SVCNAMES", "/usr/local/lib/paneless/admintools/svcnames.py"))
+        m = importlib.util.module_from_spec(importlib.util.spec_from_loader("svcnames", l))
+        l.exec_module(m)
+        _names["svc"] = m
+    return _names["svc"]
+
+
+def units(what, *names):
+    try:
+        return json.loads(run(["systemctl"] + ["--user"] * bool(names) + [what, "--type=service", "-o", "json", "--no-pager"] + ["--all"] * (what == "list-units") + list(names), 10) or "[]")
+    except ValueError:
+        return []
+
+
+def services(running=True):
+    """{unit: (name, service name)}; those of the session of the person who is logged on, too"""
+    res = {}
+    for u in units("list-units") + units("list-units", *(n + ".service" for n in names().SESSION)):
+        n = u["unit"][:-8]
+        if u.get("load") == "loaded" and (not running or u.get("active") in ("active", "reloading")):
+            known = names().lookup(n)
+            res[n] = (known[0], known[1]) if known else (u.get("description") or n, n)
+    return res
+
+
+def find_service(name):
+    k = name.lower()
+    for n, (d, short) in services(False).items():
+        if k in (n.lower(), d.lower(), short.lower()):
+            return n, d
+    # one that is switched off and does not run is not in that list (Windows Time after the clock was set by hand)
+    for u in units("list-unit-files") + units("list-unit-files", *(n + ".service" for n in names().SESSION)):
+        n = u["unit_file"][:-8]
+        known = names().lookup(n)
+        if not n.endswith("@") and k in (n.lower(),) + (tuple(x.lower() for x in known[:2]) if known else ()):
+            return n, known[0] if known else n
+    return None, None
+
+
+def listed():
+    """The names of the started services that Administrative Tools > Services shows"""
+    on, svc = services(), names()
+    new = [n for n in on if not svc.lookup(n)]                  # brought by programs: what they are says the system
+    kinds = {}
+    for part in run(["systemctl", "show", "-p", "Id,Type,UnitFileState", "--"] + [n + ".service" for n in new], 10).split("\n\n") if new else []:
+        p = dict(l.split("=", 1) for l in part.splitlines() if "=" in l)
+        kinds[p.get("Id", "")[:-8]] = p.get("Type", ""), p.get("UnitFileState", "")
+    return {d for n, (d, _s) in on.items() if svc.listed(n, *kinds.get(n, ()))}
+
+
+def net_start(a):
+    if not a:
+        out(msg(3520) + "\n")
+        for d in sorted(listed(), key=str.lower):
+            out("   " + d)
+        out()
+        return done()
+    return control(" ".join(a), True)
+
+
+def control(name, start):
+    n, d = find_service(name)
+    if not n:
+        return fail(2185)
+    on = n in services()
+    if start and on:
+        return fail(2182)
+    if not start and not on:
+        return fail(3521, d)
+    if n in ("lightdm", "dbus", "systemd-logind", "systemd-journald", "polkit", "systemd-udevd") or n.startswith("user@"):
+        return fail(2191)
+    sys.stdout.write(msg(3522 if start else 3527, d) + ".")
+    sys.stdout.flush()
+    r = subprocess.run(["systemctl"] + ["--user"] * (n in names().SESSION) + ["start" if start else "stop", n + ".service"], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    out()
+    if r.returncode:
+        if re.search(r"auth|denied|dismiss|polkit", r.stderr, re.I):
+            return syserr(5)
+        return fail(3523 if start else 3528, d)
+    out(msg(3524 if start else 3529, d) + "\n")
+    return 0
+
+
+def net_stop(a):
+    if not a:
+        return net_syntax(["STOP"], to=err)
+    return control(" ".join(a), False)
+
+
+def drives_file():
+    m = importlib.machinery.SourceFileLoader("netdrives", "/usr/lib/paneless-explorer/netdrives.py")
+    s = importlib.util.spec_from_loader("netdrives", m)
+    x = importlib.util.module_from_spec(s)
+    try:
+        m.exec_module(x)
+    except (OSError, SyntaxError):
+        return None
+    return x
+
+
+def mounted():
+    return re.findall(r"-> (smb://\S+|dav\S+)", run(["gio", "mount", "-l"]))
+
+
+def there(host):
+    """The other computer has an address: by DNS, or it answers to its Windows name on the local network"""
+    if W.is_ip(host) or W.resolve4(W.real_name(host)):
+        return True
+    if len(host) > 15:
+        return False
+    n = "".join(chr(65 + (c >> 4)) + chr(65 + (c & 15)) for c in host.upper().encode("latin-1", "replace").ljust(15) + b"\x20")
+    q = struct.pack(">HHHHHH", os.getpid() & 0xFFFF, 0x0110, 1, 0, 0, 0) + bytes([32]) + n.encode() + b"\0" + struct.pack(">HH", 32, 1)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        s.settimeout(0.7)
+        for _ in range(2):
+            try:
+                s.sendto(q, ("255.255.255.255", 137))
+                if s.recvfrom(1024)[0][:2] == q[:2]:
+                    return True
+            except OSError:
+                continue
+    return False
+
+
+def mount_share(uri, user=None, dom="", pw=""):
+    """Connects a share -> 0 or the number of the system error. The password goes over a pipe."""
+    env = dict(os.environ, LC_ALL="C", LANGUAGE="C")
+    if user is None:
+        r = subprocess.run(["gio", "mount", "-a", uri], stdin=subprocess.DEVNULL, capture_output=True, text=True, env=env)
+    else:
+        r = subprocess.run(["gio", "mount", uri], input="%s\n%s\n%s\n" % (user, dom or "WORKGROUP", pw), capture_output=True, text=True, env=env)
+    if not r.returncode or "already mounted" in r.stderr.lower():
+        return 0
+    return W.net_problem(r.stderr)[0]
+
+
+KEPT = os.path.join(os.path.expanduser("~"), ".config", "paneless", "net-use.json")      # {"persistent": false}: the setting used last
+
+
+def lasting(new=None):
+    """Are new connections remembered?  new: from now on"""
+    if new is not None:
+        os.makedirs(os.path.dirname(KEPT), exist_ok=True)
+        with open(KEPT + ".new", "w") as f:
+            json.dump({"persistent": new}, f)
+        os.replace(KEPT + ".new", KEPT)
+        return new
+    try:
+        with open(KEPT) as f:
+            return json.load(f).get("persistent") is not False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def home_share():
+    """The home folder of the account that is logged on -> its UNC name; None after the message"""
+    far = {}
+    if "\\" in W.ACCOUNT:
+        try:
+            with open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), "paneless-domain.json")) as f:
+                far = json.load(f)
+        except (OSError, ValueError):
+            fail(3915)
+            return None
+    h = far.get("homeDirectory", "") if far or "\\" in W.ACCOUNT else W.winpath(W.HOME)
+    if not h:
+        fail(3916)
+    elif not re.match(r"^\\\\[^\\]+\\[^\\]+", h):
+        fail(3917, h)
+    else:
+        return h
+    return None
+
+
+def net_use(a):
+    nd = drives_file()
+    ds = nd.load()["drives"] if nd else []
+    live = mounted()
+    up = (lambda u: nd.norm(u) in {nd.norm(x) for x in live}) if nd else (lambda u: False)
+    names = [x for x in a if not x.startswith("/")]
+    opts = [x.lower() for x in a if x.startswith("/")]
+    for x in opts:                                              # shortened as net.exe allows it
+        if not any(n.startswith(x.partition(":")[0]) and len(x) > 1 for n in ("/delete", "/persistent", "/user", "/home", "/yes", "/no", "/savecred")):
+            return fail(3506, x.partition(":")[0].upper())
+    keep = next((x.partition(":")[2] for x in opts if x.startswith("/p")), None)
+    if keep is not None:
+        if keep not in ("yes", "no", "y", "n"):
+            return fail(3952, "/PERSISTENT")
+        lasting(keep[0] == "y")
+        if not names:
+            return done()
+    if a and not names:
+        return net_syntax(["USE"], to=err)
+    if any(x.startswith("/h") for x in opts):
+        if len(names) > 2 or not re.match(r"^([a-zA-Z]:|\*)$", names[0]):
+            return net_syntax(["USE"], to=err)
+        h = home_share()
+        if h is None:
+            return 2
+        parts = h.lstrip("\\").split("\\", 2)
+        share, below = "\\\\" + "\\".join(parts[:2]), parts[2] if len(parts) > 2 else ""
+        n = net_use([names[0], share] + names[1:])
+        if not n and names[0] != "*":
+            out(msg(3918, names[0].upper(), share, share, below) + "\n")
+        return n
+    if not a:
+        out(msg(3676 if lasting() else 3677) + "\n")
+        rows = [("OK" if up(d["uri"]) else "Unavailable", d["letter"] + ":", nd.unc(d["uri"])) for d in ds]
+        rows += [("OK", "", nd.unc(u)) for u in live if nd and not nd.for_uri(u, ds)]
+        if not rows:
+            out(msg(3683) + "\n")
+            return 0
+        out("\n" + msg(4714) + "\n\n" + RULE)
+        for s, l, r in rows:
+            if len(r) > 25:
+                out("%-12s %-9s %s" % (s, l, r))
+                out(" " * 49 + "Microsoft Windows Network")
+            else:
+                out("%-12s %-9s %-25s Microsoft Windows Network" % (s, l, r))
+        return done()
+    let = names[0].upper() if re.match(r"^[a-zA-Z]:$", names[0]) else None if names else None
+    d = next((x for x in ds if let and x["letter"] + ":" == let), None)
+    if any(x.startswith("/d") for x in opts):
+        uri = d["uri"] if d else W.smb_uri(names[0]) if names and names[0].startswith("\\\\") else None
+        if not uri or not d and not up(uri):
+            return fail(2250)
+        if up(uri):
+            u = next(x for x in live if nd.norm(x) == nd.norm(uri))
+            if subprocess.run(["gio", "mount", "-u", u], stdin=subprocess.DEVNULL, capture_output=True).returncode:
+                return fail(3691, names[0])
+        if d:
+            st = nd.load()
+            st["drives"] = [x for x in st["drives"] if x["letter"] != d["letter"]]
+            nd.save(st)
+        out(msg(4650, names[0]) + "\n")
+        return 0
+    share = next((x for x in names if x.startswith("\\\\")), None)
+    if not share and d:
+        pair("Local name", let, 19)
+        pair("Remote name", nd.unc(d["uri"]), 19)
+        pair("Resource type", "Disk", 19)
+        pair("Status", "OK" if up(d["uri"]) else "Disconnected", 19)
+        return done()
+    if not share:
+        return fail(2250)
+    if not re.match(r"^\\\\[^\\]+\\[^\\]+", share):
+        return syserr(67)
+    used = {x["letter"] for x in ds} | {k[0] for k in W.drives()}
+    if names[0] == "*":
+        let = next((c + ":" for c in "ZYXWVUTSRQPONMLKJIHGFE" if c not in used), None)
+        if not let:
+            return fail(3920)
+    elif let and let[0] in used:
+        return syserr(85)
+    uri = W.smb_uri(share)
+    if not up(uri):
+        if not there(share[2:].split("\\")[0]):
+            return syserr(53)
+        pw = next((x for x in names if x != names[0] and x != share), None) if names[0] != share else next(iter(names[1:]), None)
+        user = next((x[6:] for x in a if x.lower().startswith("/user:")), None)
+        if pw == "*":
+            import getpass
+            pw = getpass.getpass("Type the password for %s: " % share)
+        if pw is not None or user:                          # as typed; it goes over a pipe, never on a command line
+            dom, _b, u = (user or W.USER).rpartition("\\")
+            if pw is None:
+                import getpass
+                pw = getpass.getpass("Type the password for %s: " % share)
+            n = mount_share(uri, u, dom, pw)
+        else:
+            n = mount_share(uri)                            # without a password first
+            if n == 1326 and sys.stdin.isatty():
+                import getpass
+                out(msg(3723, share))
+                u = input("Enter the user name for '%s': " % share[2:].split("\\")[0]).strip()
+                dom, _b, u = u.rpartition("\\")
+                n = mount_share(uri, u or W.USER, dom, getpass.getpass(msg(4357, share[2:].split("\\")[0])))
+        if n:
+            return syserr(n)
+    if let and nd:
+        st = nd.load()
+        st["drives"].append({"letter": let[0], "uri": uri, "user": "", "reconnect": lasting()})
+        nd.save(st)
+    if names[0] == "*":
+        out(msg(3919, let, share) + "\n")
+    return done()
+
+
+def net_view(a):
+    names = [x for x in a if not x.startswith("/")]
+    if names:
+        srv = names[0].strip("\\")
+        if srv.startswith("-") or not there(srv):
+            return syserr(53)
+        r = subprocess.run(["smbclient", "-N", "-g", "-L", W.real_name(srv)], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
+        rows = [l.split("|") for l in r.stdout.splitlines() if re.match(r"(Disk|Printer)\|", l)]
+        if r.returncode and not rows:
+            return syserr(5 if "DENIED" in r.stdout + r.stderr or "LOGON" in r.stdout + r.stderr else 53)
+        rows = sorted(x for x in rows if not x[1].endswith("$"))
+        if not rows:
+            out(msg(3683) + "\n")
+            return 0
+        out(msg(4705, "\\\\" + srv.upper()) + "\n\n\n" + msg(4701) + "\n\n" + RULE)
+        for kind, name, note in ((x + ["", ""])[:3] for x in rows):
+            out(("%-12s %-12s %-8s %s" % (name, "Disk" if kind == "Disk" else "Print", "", note)).rstrip())
+        return done()
+    seen = []
+    for u in ("smb:///", "network:///"):
+        try:
+            o = subprocess.run(["gio", "list", "-a", "standard::display-name", u], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=12).stdout
+        except subprocess.TimeoutExpired:
+            continue
+        for l in o.splitlines():
+            m = re.search(r"display-name=(.*)$", l)
+            n = (m.group(1) if m else l.split("\t")[0]).strip()
+            if n and n.lower() not in ("windows network", "workgroup") and n.upper() not in seen:
+                seen.append(n.upper())
+    if not seen:
+        out(msg(3683) + "\n")
+        return 0
+    out(msg(4700) + "\n" + RULE)
+    for n in sorted(seen):
+        out("\\\\" + n)
+    return done()
+
+
+ACCOUNT_OPTS = {"minpwlen": "min_len", "maxpwage": "max_age", "minpwage": "min_age", "uniquepw": "history",       # net help accounts
+                "lockoutthreshold": "threshold", "lockoutduration": "duration", "lockoutwindow": "reset"}
+
+
+def net_accounts(a):
+    """The policies of Local Security Policy > Account Policies, read and written by the same module"""
+    sys.path.append("/usr/local/lib/paneless/security")
+    import acctpolicy as P
+    now, new = P.read(), {}
+    for x in a:
+        k, _, v = x[1:].lower().partition(":")
+        fit = [n for n in (*ACCOUNT_OPTS, "forcelogoff", "domain", "sync") if n == k] or [n for n in (*ACCOUNT_OPTS, "forcelogoff", "domain", "sync") if k and n.startswith(k)]
+        if x[:1] != "/":
+            return net_syntax(["ACCOUNTS"], to=err)
+        if len(fit) != 1:
+            return fail(3507 if fit else 3506, x.partition(":")[0].upper())
+        k = fit[0]
+        if k == "sync":
+            return fail(2106)
+        if k == "domain":
+            continue
+        if k == "forcelogoff":                                  # there are no logon hours here that could end
+            if v != "no":
+                return fail(3952, "/FORCELOGOFF")
+            continue
+        key = ACCOUNT_OPTS[k]
+        lo, hi, _std = P.RANGE[key]
+        n = 0 if k == "maxpwage" and v == "unlimited" else int(v) if re.fullmatch(r"[0-9]{1,5}", v) else -1
+        if k == "maxpwage" and v != "unlimited" and n == 0 or not (0 if k == "minpwlen" else lo) <= n <= hi:
+            return fail(3952, "/" + k.upper())
+        if n < lo:
+            err("A password on this computer has at least %d characters.\n" % lo)
+            return 2
+        new[key] = n
+    if new:
+        for key in ("threshold", "duration", "reset"):          # 30 minutes come with the threshold, as in the console
+            if key in new:
+                for k, v in P.suggest({**now, **new, **({"threshold": now["threshold"]} if key == "threshold" else {})}, key, new[key]).items():
+                    if k != "threshold":
+                        new.setdefault(k, v)
+        both = {**now, **new}
+        if not both["threshold"] and ("duration" in new or "reset" in new) and "threshold" not in new:
+            err("Accounts are not locked out on this computer. Set /LOCKOUTTHRESHOLD first.\n")
+            return 2
+        if both["max_age"] and both["min_age"] >= both["max_age"]:
+            return fail(3952, "/MINPWAGE" if "min_age" in new else "/MAXPWAGE")
+        if both["threshold"] and both["duration"] and both["reset"] > both["duration"]:
+            return fail(3952, "/LOCKOUTWINDOW" if "reset" in new else "/LOCKOUTDURATION")
+        return change({"do": "policy", "values": new})
+    if a and any(x.lower().startswith("/f") for x in a):
+        return done()
+    for k, v in ((4570, "Never"), (4572, now["min_age"]), (4573, now["max_age"] or "Unlimited"), (4574, now["min_len"]), (4575, now["history"] or "None"),
+                 (4578, now["threshold"] or "Never"), (4579, 30 if now["duration"] is None else now["duration"] or "Never"), (4580, now["reset"] or 30),
+                 (4576, "WORKSTATION")):
+        pair(msg(k).strip(), str(v), 54)
+    return done()
+
+
+COM = {"charcount": 65535, "chartime": 65535000, "charwait": 65535}
+
+
+def net_config(a):
+    if not a:
+        out(msg(4378) + "\n\n   Server\n   Workstation\n")
+        return done()
+    if a[0].lower() in ("server", "srv", "svr"):
+        return config_server(a)
+    if a[0].lower() not in ("workstation", "redirector", "rdr", "work", "wksta"):
+        return fail(3805)
+    for x in a[1:]:                                             # they are about LAN Manager's shared serial ports, which are not here
+        k, _, v = x[1:].lower().partition(":")
+        fit = [n for n in COM if k and n.startswith(k)] if x[:1] == "/" else []
+        if not fit:
+            return fail(3506, x.partition(":")[0].upper())
+        if len(fit) > 1:
+            return fail(3507, x.partition(":")[0].upper())
+        if not v.isdigit() or int(v) > COM[fit[0]]:
+            return fail(3952, "/" + fit[0].upper())
+        return syserr(50)
+    ads, _ = W.adapters()
+    fqdn = socket.getfqdn()
+    pair("Computer name", "\\\\" + me(), 37)
+    pair("Full Computer name", fqdn if fqdn.lower().startswith(me().lower()) else me().lower(), 37)
+    pair("User name", W.USER, 37)
+    out()
+    pair("Workstation active on", "", 37)
+    for x in ads:
+        out("\tNetBT_Tcpip_%s (%s)" % (x["ifname"].upper(), x.get("address", "").replace(":", "").upper()))
+    out()
+    pair("Software version", "Windows 2000", 37)
+    out()
+    member = domain_part("member", [])
+    pair("Workstation domain", member["domain"] if member else "WORKGROUP", 37)
+    if member:
+        pair("Workstation Domain DNS Name", member["realm"], 37)
+    pair("Logon domain", W.ACCOUNT.rpartition("\\")[0] or me(), 37)
+    return done()
+
+
+def net_helpmsg(a):
+    if len(a) != 1:
+        return net_syntax(["HELPMSG"], to=err)
+    try:
+        n = int(re.sub(r"^NET", "", a[0], flags=re.I))
+    except ValueError:
+        return fail(3871, a[0], more=False)
+    t = SYSERR.get(n) or msg(n)
+    if not t:
+        return fail(3871, a[0], more=False)
+    out("\n" + t + "\n")
+    if n in SYSERR:
+        return 0
+    more = msg(n + 10000) if n + 10000 in _msgs else None      # EXPLANATION and ACTION, where netmsg.dll has them
+    if more:
+        out(more + "\n")
+    return 0
+
+
+def net_none(_a):
+    out(msg(3683) + "\n")
+    return 0
+
+
+# ---- the shares of this computer: the list and the helper of the Sharing page of a folder ----------------
+SHARES = "/etc/samba/shares.json"
+SHARE_HELPER = "/usr/local/libexec/paneless-share-helper"
+
+
+def shares():
+    """The Server service is there with the Sharing page and Samba -> list; None without them"""
+    if not (os.path.exists(SHARE_HELPER) and os.path.exists("/usr/sbin/smbd")):
+        return None
+    try:
+        with open(SHARES, encoding="utf-8") as f:
+            return json.load(f).get("shares", [])
+    except (OSError, ValueError):
+        return []
+
+
+def sharing(req):
+    """One request to the helper, which asks for the password -> (ok, its answer)"""
+    p = subprocess.run(["pkexec", "--disable-internal-agent", SHARE_HELPER], input=json.dumps(req), capture_output=True, text=True, env=dict(os.environ, LC_ALL="C.UTF-8"))
+    return p.returncode == 0, p.stdout if p.returncode == 0 else "" if p.returncode in (126, 127) else (p.stderr or p.stdout).strip()
+
+
+def refused(t):
+    if not t:
+        return syserr(5)
+    err(t + "\n")
+    return 2
+
+
+def net_share(a):
+    L = shares()
+    if L is None:
+        return net_none(a) if not a else fail(2114)
+    names = [x for x in a if not x.startswith("/")]
+    o = {k.lower(): v for k, _c, v in (x[1:].partition(":") for x in a if x.startswith("/"))}
+    if len(names) > 1 or set(o) - {"users", "unlimited", "remark", "delete", "del", "cache"}:
+        return net_syntax(["SHARE"], to=err)
+    if not names:
+        if o:
+            return net_syntax(["SHARE"], to=err)
+        out("\n" + msg(4730) + "\n\n" + RULE)
+        for x in sorted(L, key=lambda x: x["name"].lower()):
+            w = W.winpath(x["path"])
+            n = x["name"]
+            out(n if len(n) > 12 else "%-12s %-31s %s" % (n, w, x["comment"]) if len(w) < 32 else "%-12s %s\n%45s%s" % (n, w, "", x["comment"]))
+            if len(n) > 12:
+                out("%-12s %-31s %s" % ("", w, x["comment"]))
+        return done()
+    n, eq, path = names[0].partition("=")
+    s = next((x for x in L if x["name"].lower() == n.lower() or not eq and re.match(r"[A-Za-z]:", n) and x["path"] == W.unixpath(n)), None)
+    if "delete" in o or "del" in o:
+        if s is None:
+            return fail(2310)
+        ok, t = sharing({"do": "share-delete", "name": s["name"]})
+        if not ok:
+            return refused(t)
+        out("\n%s was deleted successfully.\n" % s["name"])
+        return 0
+    if s is None and not eq:
+        return fail(2310)
+    if not eq and not o:
+        pair(msg(4731), s["name"], 18)
+        pair(msg(4339), W.winpath(s["path"]), 18)
+        pair(msg(4334), s["comment"], 18)
+        pair(msg(4735), s["limit"] or msg(4736), 18)
+        pair(msg(4737), "", 18)
+        return done()
+    if eq and s is not None:
+        return fail(2118)
+    if "users" in o and not re.fullmatch(r"[1-9]\d{0,5}", o["users"]):
+        return fail(3952, "/USERS") if 3952 in _msgs else net_syntax(["SHARE"], to=err)
+    cache = {"manual": "manual", "automatic": "documents", "documents": "documents", "programs": "programs", "no": "disable", "none": "disable"}.get(o.get("cache", "manual").lower())
+    if cache is None or eq and not re.match(r"[A-Za-z]:[\\/]", path):
+        return net_syntax(["SHARE"], to=err)
+    new = dict(s) if s else {"name": n, "path": W.unixpath(path), "comment": "", "limit": 0, "cache": "manual", "access": [["Everyone", "allow", "full"]]}
+    if eq and not os.path.isdir(new["path"]):
+        return fail(2116)
+    new.update({"limit": 0} if "unlimited" in o else {"limit": int(o["users"])} if "users" in o else {})
+    new.update({"comment": o["remark"]} if "remark" in o else {})
+    new.update({"cache": cache} if "cache" in o else {})
+    ok, t = sharing(dict(new, do="share-set", old=s["name"] if s else None))
+    if not ok:
+        return refused(t)
+    out(msg(4656, new["name"]) + "\n" if s is None else msg(3500) + "\n")
+    return 0
+
+
+def status():
+    ok, t = sharing({"do": "status"})
+    try:
+        return json.loads(t) if ok else None
+    except ValueError:
+        return {}
+
+
+def ago(t):
+    import datetime
+    try:
+        s = max(0, int(time.time() - datetime.datetime.fromisoformat(str(t).replace("Z", "+00:00")).timestamp()))
+    except ValueError:
+        return ""
+    return "%02d:%02d:%02d" % (s // 3600, s % 3600 // 60, s % 60)
+
+
+def rows(d, k):
+    v = d.get(k)
+    return list(v.values()) if isinstance(v, dict) else []
+
+
+def net_session(a):
+    if not shares():
+        return net_none(a)
+    d = status()
+    if d is None:
+        return syserr(5)
+    names = [x[2:] for x in a if x.startswith("\\\\")]
+    L = [x for x in rows(d, "sessions") if not names or names[0].lower() in (str(x.get("hostname", "")).lower(), str(x.get("remote_machine", "")).lower())]
+    if any(x.lower() in ("/delete", "/del") for x in a):
+        if not L:
+            return fail(2312) if names else net_none(a)
+        if not names and yes_no(msg(3685) if 3685 in _msgs else "Do you want to continue this operation?") is False:
+            return 2
+        for x in L:
+            ok, t = sharing({"do": "close", "pid": int(x["server_id"]["pid"])})
+            if not ok:
+                return refused(t)
+        return done()
+    if not L:
+        return fail(2312) if names else net_none(a)
+    use = [str(f.get("server_id", {}).get("pid")) for o in rows(d, "open_files") for f in rows(o, "opens")]
+    out("\n" + msg(4750) + "\n" + RULE)
+    for x in L:
+        out("%-22s %-20s %-17s %5d %s" % ("\\\\" + str(x.get("remote_machine", "")), str(x.get("username", ""))[:20], str(x.get("session_dialect", ""))[:17],
+                                        use.count(str(x.get("server_id", {}).get("pid"))), ago(x.get("auth_time", ""))))
+    return done()
+
+
+def yes_no(t):
+    sys.stdout.write("\n" + t + " " + msg(4340) + ": ")
+    sys.stdout.flush()
+    l = sys.stdin.readline()
+    return bool(l) and l.strip().upper() in ("", "Y", "YES")
+
+
+def net_file(a):
+    if not shares():
+        return net_none(a)
+    if a:
+        return fail(2314) if len(a) == 1 else syserr(50)          # one open file cannot be closed alone; NET SESSION /DELETE can
+    d = status()
+    if d is None:
+        return syserr(5)
+    L = [(o, f) for o in rows(d, "open_files") for f in rows(o, "opens")]
+    if not L:
+        return net_none(a)
+    who = {str(x.get("server_id", {}).get("pid")): x.get("username", "") for x in rows(d, "sessions")}
+    out("\n" + msg(4740) + "\n" + RULE)
+    for i, (o, f) in enumerate(L, 1):
+        q = W.winpath(os.path.join(o.get("service_path", ""), o.get("filename", "")))
+        out("%-10d %-39s %-20s %d" % (i, q if len(q) < 40 else q[:18] + "..." + q[-18:], str(who.get(str(f.get("server_id", {}).get("pid")), ""))[:20], 0))
+    return done()
+
+
+def config_server(a):
+    L = shares()
+    if L is None:
+        return fail(3805)
+    jobs = []
+    for x in a[1:]:
+        k, c, v = x[1:].partition(":")
+        fit = [n for n in ("autodisconnect", "srvcomment", "hidden") if k and n.startswith(k.lower())] if x[:1] == "/" else []
+        if not fit:
+            return fail(3506, x.partition(":")[0].upper())
+        k, v = fit[0], v.strip('"')
+        if k == "autodisconnect" and re.fullmatch(r"-1|\d{1,5}", v) and int(v) < 65536:
+            jobs.append({"do": "security", "key": "idle", "value": max(0, int(v))})
+        elif k == "srvcomment" and c and len(v) < 49 and "%" not in v and not re.search(r"[\x00-\x1f]", v) and v == v.strip() and not v.endswith("\\"):
+            jobs.append({"do": "security", "key": "comment", "value": v})
+        elif k == "hidden" and v.lower() in ("yes", "no", "y", "n"):
+            jobs.append({"do": "security", "key": "hidden", "value": v[0].lower() == "y"})
+        else:
+            return fail(3952, "/" + k.upper())
+    if jobs:
+        ok, t = sharing({"do": "many", "jobs": jobs})
+        return done() if ok else refused(t)
+    now = lambda k: ((run(["testparm", "-s", "--parameter-name=" + k], 10) or "").strip().splitlines() or [""])[-1].strip()
+    pair(msg(4481), "\\\\" + me(), 37)
+    pair(msg(4482), now("server string"), 37)
+    out()
+    pair(msg(4484), "Windows 2000", 37)
+    pair(msg(4489), "", 37)
+    for x in W.adapters()[0]:
+        out("\tNetBT_Tcpip_%s (%s)" % (x["ifname"].upper(), x.get("address", "").replace(":", "").upper()))
+    out()
+    pair(msg(4492), msg(4300 if now("multicast dns register").lower() == "no" else 4301), 37)
+    pair(msg(4506), msg(4306), 37)
+    pair(msg(4510), "16384", 37)                                    # smb.conf(5): max open files
+    out()
+    idle = now("deadtime")
+    pair(msg(4520), idle if idle.isdigit() and int(idle) else "Unlimited", 37)
+    return done()
+
+
+def messenger():
+    """/usr/lib/paneless/w2kmsg.py: the messages of the service Messenger"""
+    if "/usr/lib/paneless" not in sys.path:
+        sys.path.append("/usr/lib/paneless")
+    import w2kmsg
+    return w2kmsg
+
+
+def net_name(a):
+    """the names this computer gets messages under. Names of one's own last until the service stops, as in Windows"""
+    names = [x for x in a if not x.startswith("/")]
+    flags = [x.lower() for x in a if x.startswith("/")]
+    if len(names) > 1 or len(flags) > 1 or flags and flags[0] not in ("/add", "/delete") or flags and not names:
+        return net_syntax(["NAME"], to=err)
+    m = messenger()
+    here = m.local({"do": "names"})
+    if here is None:
+        return fail(2284)
+    if not names:
+        out("\nName\n" + RULE + "\n" + "\n".join([me(), W.USER.upper()] + sorted(here["mine"])))
+        return done()
+    n = names[0].upper()
+    r = m.local({"do": "delete" if flags == ["/delete"] else "add", "name": n}) or {"answer": 2284}
+    if r["answer"]:
+        return fail(r["answer"])
+    if flags == ["/delete"]:
+        out("%s was deleted successfully.\n" % n)
+    else:
+        out(msg(4654, n) + "\n")
+    return 0
+
+
+def net_send(a):
+    if len(a) < 2:
+        return net_syntax(["SEND"], to=err)
+    m, to, text = messenger(), a[0], " ".join(a[1:]).replace("\x14", "\n")
+    low = to.lower()
+    if low == "*" or low == "/domain" or low.startswith("/domain:"):
+        group = to.partition(":")[2] or workgroup()
+        cut = m.send_all(group, text, me())
+        if cut is None:
+            return fail(3722, group)
+        if cut:
+            err(msg(2289) + "\n")
+        out(msg(4665, group.upper()) + "\n")
+        return 0
+    if low == "/users":
+        d = status()
+        if d is None:
+            return syserr(5)
+        L = sorted({str(x.get("hostname") or x.get("remote_machine", "")).lstrip("\\") for x in rows(d, "sessions")} - {""})
+        if not L:
+            out(msg(3683) + "\n")
+            return 0
+        bad = [x for x in L if m.send(x, text, me())]
+        for x in bad:
+            err(msg(3722, x) + "\n")
+        if len(bad) < len(L):
+            out(msg(4666) + "\n")
+        return 2 if bad else 0
+    if to.startswith("/"):
+        return net_syntax(["SEND"], to=err)
+    r = m.send(to, text, me())
+    if r:
+        err(msg(3722, to.upper()) + "\n")
+        return fail(r)
+    out(msg(4652, to.upper()) + "\n")
+    return 0
+
+
+def workgroup():
+    r = run(["testparm", "-s", "--parameter-name=workgroup"], 10)
+    return (r or "").strip().splitlines()[-1] if (r or "").strip() else "WORKGROUP"
+
+
+SNTP = "/etc/chrony/sources.d/paneless-sntp.sources"
+TOOLS_HELPER = "/usr/local/libexec/paneless-cmdtools-helper"
+
+
+def helper(word, req):
+    """One request to paneless-cmdtools-helper, which asks for the password -> (exit code, what it says)"""
+    p = subprocess.run(["pkexec", "--disable-internal-agent", TOOLS_HELPER, word], input=json.dumps(req), capture_output=True, text=True, env=dict(os.environ, LC_ALL="C.UTF-8"))
+    return p.returncode, (p.stderr or p.stdout).strip()
+
+
+def sntp_servers():
+    """What NET TIME /SETSNTP has set"""
+    try:
+        with open(SNTP) as f:
+            return re.findall(r"(?m)^server (\S+)", f.read())
+    except OSError:
+        return []
+
+
+def far_clock(host):
+    """The time of another computer with File and Printer Sharing (Samba's own NET), or None"""
+    p = subprocess.run(["/usr/bin/net", "time", "-S", W.real_name(host)], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=40, env=dict(os.environ, LC_ALL="C"))
+    for l in p.stdout.splitlines():
+        try:
+            return time.mktime(time.strptime(l.strip()))        # Tue Dec 29 11:34:49 2026
+        except ValueError:
+            continue
+    return None
+
+
+def net_time(a):
+    opts = [x for x in a if x.startswith("/")]
+    srv = next((x for x in a if x.startswith("\\\\")), None)
+    kinds, value = [], ""
+    for x in opts:
+        k, c, v = x[1:].partition(":")
+        fit = [n for n in ("domain", "rtsdomain", "set", "querysntp", "setsntp") if n == k.lower()] or [n for n in ("domain", "rtsdomain", "querysntp", "setsntp", "set") if k and n.startswith(k.lower())]
+        if len(fit) != 1:
+            return fail(3507 if fit else 3506, x.partition(":")[0].upper())
+        kinds.append(fit[0])
+        value = v.strip('"') if fit[0] == "setsntp" else value
+    if [x for x in a if not x.startswith("/") and x != srv]:
+        return net_syntax(["TIME"], to=err)
+    here = srv is None or srv[2:].upper() in (me(), "LOCALHOST")
+    if "querysntp" in kinds or "setsntp" in kinds:
+        if not here:
+            return syserr(5 if there(srv[2:]) else 53)
+        if "setsntp" in kinds:
+            L = re.split(r"[\s,]+", value.strip()) if value.strip() else []
+            if len(L) > 8 or not all(re.fullmatch(r"[A-Za-z0-9.:-]{1,253}", x) and x[0] not in ".-" for x in L):
+                return fail(3952, "/SETSNTP")
+            rc, t = helper("sntp", {"servers": L})
+            if rc:
+                return syserr(5) if rc in (126, 127) or not t else err(t + "\n") or 2
+            return done()
+        L = sntp_servers()
+        if L:
+            out(msg(3935, " ".join(L)) + "\n")
+            return done()
+        r = subprocess.run(["chronyc", "-n", "-c", "sources"], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout
+        ips = [l.split(",")[2] for l in r.splitlines() if l.count(",") > 3 and l[0] == "^"]
+        out(msg(3937, ",".join(ips)) + "\n" if ips else msg(3936) + "\n")
+        return done()
+    if srv is None:
+        return fail(3912)
+    if here:
+        out(msg(3910, srv.upper(), region.stamp(time.localtime())) + "\n")
+        return done()
+    if srv[2:].startswith("-") or not there(srv[2:]):
+        return syserr(53)
+    t = far_clock(srv[2:])
+    if t is None:
+        return syserr(53)
+    out(msg(3910, srv.upper(), region.stamp(time.localtime(t))) + "\n")
+    if "set" in kinds:
+        if "/yes" not in [x.lower() for x in a] and not yes_no(msg(3911, region.stamp(time.localtime()), srv.upper(), "").rstrip(" :")):
+            return 2
+        if "NTP=yes" in run(["timedatectl", "show", "-p", "NTP"]):
+            err("The Windows Time service sets the clock of this computer from its time servers.\nUse NET TIME /SETSNTP to choose another one.\n")
+            return 2
+        p = subprocess.run(["timedatectl", "set-time", time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t))], stdin=subprocess.DEVNULL, capture_output=True)
+        if p.returncode:
+            return syserr(5)
+    return done()
+
+
+def net_statistics(a):
+    if not a:
+        out(msg(4379) + "\n\n   Workstation\n")
+        return done()
+    if a[0].lower() not in ("workstation", "work", "wksta", "redirector", "rdr"):
+        return fail(3805) if a[0].lower() in ("server", "srv", "svr") else net_syntax(["STATISTICS"], to=err)
+    rx = tx = bad = 0
+    for l in open("/proc/net/dev"):                       # everything since the computer started; the loopback does not count
+        k, c, v = l.partition(":")
+        if c and k.strip() != "lo":
+            v = v.split()
+            rx, tx, bad = rx + int(v[0]), tx + int(v[8]), bad + int(v[2]) + int(v[10])
+    with open("/proc/uptime") as f:
+        b = time.localtime(time.time() - float(f.read().split()[0]))
+    out(msg(4623, me()) + "\n\n")
+    out(msg(4625, region.stamp(b)) + "\n\n")
+    for n, v in ((4630, rx), (4632, tx), (4638, bad)):
+        out("  %-44s %s" % (msg(n), v))
+    out()
+    return done()
+
+
+def net_print(a):
+    """NET PRINT \\\\computer\\printer, [\\\\computer] job /HOLD /RELEASE /DELETE: the queues of CUPS"""
+    srv = next((x for x in a if x.startswith("\\\\")), None)
+    num = next((x for x in a if x.isdigit()), None)
+    if srv is None and num is None:
+        return net_syntax(["PRINT"], to=err)
+    host, _s, share = (srv or "\\\\" + me())[2:].partition("\\")
+    if host.upper() not in (me(), "LOCALHOST"):
+        return syserr(53)
+    env = dict(os.environ, LC_ALL="C.UTF-8")
+    lp = lambda *c: subprocess.run(c, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=env)
+    jobs = []
+    for l in lp("lpstat", "-o").stdout.splitlines():
+        m = re.match(r"(\S+)-(\d+)\s+(\S+)\s+(\d+)", l)
+        if m:
+            jobs.append(m.groups())
+    if num:
+        j = next((j for j in jobs if j[1] == num), None)
+        if j is None:
+            return fail(2151)
+        k = next((x.lower() for x in a if x.startswith("/")), "")
+        c = {"/delete": ["cancel"], "/hold": ["lp", "-H", "hold", "-i"], "/release": ["lp", "-H", "resume", "-i"]}.get(k)
+        if c:
+            return done() if lp(*c, "%s-%s" % (j[0], j[1])).returncode == 0 else syserr(5)
+        for n, v in ((4841, j[1]), (4816, msg(4846)), (4815, j[3]), (4842, j[2])):
+            pair(msg(n), v)
+        return done()
+    qs = [l.strip() for l in lp("lpstat", "-e").stdout.splitlines() if l.strip()]
+    qs = [q for q in qs if not share or q.lower() == share.lower()]
+    if share and not qs:
+        return fail(2150)
+    off = set(re.findall(r"(?m)^printer (\S+) disabled", lp("lpstat", "-p").stdout))
+    out("\n" + "Printers at \\\\" + me() + "\n\n" + msg(4810) + "\n" + RULE)
+    for q in qs:
+        mine = [j for j in jobs if j[0] == q]
+        out("%-20s %4d %s %21s" % (q[:20] + " " + msg(4336), len(mine), msg(4811), "*%s*" % msg(4827 if q in off else 4826)))
+        for i, j in enumerate(mine):
+            out("     %-20s %8s    %8s        %s" % (j[2][:20], j[1], j[3], msg(4846) if i or q in off else msg(4854)))
+    return done()
+
+
+NET = {"user": net_user, "localgroup": net_localgroup, "start": net_start, "stop": net_stop, "use": net_use, "view": net_view,
+       "accounts": net_accounts, "config": net_config, "helpmsg": net_helpmsg, "share": net_share, "session": net_session, "file": net_file, "name": net_name,
+       "group": lambda a: fail(3515), "computer": lambda a: fail(3515), "time": net_time,
+       "send": net_send,
+       "pause": lambda a: fail(2191) if a else net_syntax(["PAUSE"], to=err), "continue": lambda a: fail(2191) if a else net_syntax(["CONTINUE"], to=err),
+       "statistics": net_statistics,
+       "print": net_print}
+
+
+def domain_part(name, a):
+    """domain/domainnet.py answers what is asked of a domain -> exit code, None: it is about this computer"""
+    try:
+        import types
+        sys.path.append("/usr/local/lib/paneless/domain")
+        import domainnet
+    except ImportError:
+        return None
+    return domainnet.answer(types.SimpleNamespace(**globals()), name, a)
+
+
+def cmd_net(args):
+    low = [x.lower() for x in args]
+    if not args:
+        return net_syntax([], to=err)
+    if low[0] in ("/?", "-?"):
+        return net_syntax([])
+    if low[0] in ("help", "/help"):
+        return net_syntax(args[1:] or ["HELP"], full=True)
+    name = ALIAS.get(args[0].upper(), args[0].upper()).lower()
+    words = [x for x in args if not x.startswith("/")]
+    if "/help" in low:
+        return net_syntax(words, full=True)
+    if "/?" in low:
+        return net_syntax(words)
+    if name not in NET:
+        return net_syntax([], to=err)
+    far = domain_part(name, args[1:])                           # /domain, and members of this computer's groups that belong to a domain
+    if far is not None:
+        return far
+    return NET[name](args[1:])
+
+
+# ---- ASSOC, FTYPE -----------------------------------------------------------------------
+# the names Windows 2000 gives its file types; the program is the one that really opens the file here
+TYPES = {".txt": "txtfile", ".log": "txtfile", ".ini": "inifile", ".inf": "inffile", ".bat": "batfile", ".cmd": "cmdfile", ".com": "comfile", ".exe": "exefile",
+         ".msi": "Msi.Package", ".reg": "regfile", ".bmp": "Paint.Picture", ".gif": "giffile", ".jpg": "jpegfile", ".jpeg": "jpegfile", ".jpe": "jpegfile",
+         ".png": "pngfile", ".tif": "TIFImage.Document", ".tiff": "TIFImage.Document", ".htm": "htmlfile", ".html": "htmlfile", ".xml": "xmlfile",
+         ".wav": "SoundRec", ".mp3": "mp3file", ".mid": "midfile", ".avi": "AVIFile", ".mpg": "mpegfile", ".mpeg": "mpegfile", ".asf": "ASFFile",
+         ".doc": "Word.Document.8", ".dot": "Word.Template.8", ".rtf": "Word.RTF.8", ".xls": "Excel.Sheet.8", ".csv": "Excel.CSV", ".ppt": "PowerPoint.Show.8",
+         ".pps": "PowerPoint.SlideShow.8", ".eml": "Microsoft Internet Mail Message", ".url": "InternetShortcut", ".lnk": "lnkfile", ".zip": "WinZip",
+         ".ttf": "ttffile", ".pdf": "AcroExch.Document", ".docx": "Word.Document.12", ".xlsx": "Excel.Sheet.12", ".pptx": "PowerPoint.Show.12",
+         ".js": "JSFile", ".vcf": "vcard_wab_auto_file", ".tar": "tar_auto_file", ".gz": "gz_auto_file", ".mp4": "mp4_auto_file", ".wmv": "WMVFile", ".wma": "WMAFile"}
+SELF = {"batfile": '"%1" %*', "cmdfile": '"%1" %*', "comfile": '"%1" %*', "exefile": '"%1" %*', "Msi.Package": '"%SystemRoot%\\System32\\msiexec.exe" /i "%1" %*',
+        "regfile": 'regedit.exe "%1"', "InternetShortcut": 'rundll32.exe shdocvw.dll,OpenURL %l', "inffile": "%SystemRoot%\\System32\\NOTEPAD.EXE %1"}
+PROGRAMS = {"notepad": "%SystemRoot%\\system32\\NOTEPAD.EXE %1", "wordpad": '"C:\\Program Files\\Windows NT\\Accessories\\WORDPAD.EXE" "%1"',
+            "mspaint": '"%SystemRoot%\\System32\\mspaint.exe" "%1"', "mplayer2": '"C:\\Program Files\\Windows Media Player\\mplayer2.exe" /Play "%L"',
+            "sndrec32": '"%SystemRoot%\\System32\\sndrec32.exe" "%1"', "ristretto": '"C:\\Program Files\\Windows NT\\Accessories\\ImageVue\\KodakImg.exe" "%1"',
+            "imaging": '"C:\\Program Files\\Windows NT\\Accessories\\ImageVue\\KodakImg.exe" "%1"', "firefox": '"C:\\Program Files\\Internet Explorer\\iexplore.exe" -nohome',
+            "thunderbird": '"C:\\Program Files\\Outlook Express\\msimn.exe" /eml:%1', "outlook-express": '"C:\\Program Files\\Outlook Express\\msimn.exe" /eml:%1',
+            "writer": '"C:\\Program Files\\Microsoft Office\\Office\\WINWORD.EXE" /n /dde', "calc": '"C:\\Program Files\\Microsoft Office\\Office\\EXCEL.EXE" /e',
+            "impress": '"C:\\Program Files\\Microsoft Office\\Office\\POWERPNT.EXE" "%1"'}
+
+
+def registered():
+    """types that Windows programs registered: they stand in the same list as ours"""
+    p = "/usr/lib/paneless/wine/wine-types.py"
+    if not os.path.exists(p) or not os.path.exists(os.path.expanduser("~/.wine/system.reg")):
+        return
+    try:
+        text = subprocess.run([p, "assoc"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return
+    for line in text.decode("utf-8", "replace").splitlines():
+        w = line.split("\t")
+        if len(w) == 3:
+            TYPES[w[0]] = w[1]
+            if w[2]:
+                SELF[w[1]] = w[2]
+
+
+def opener(ext, ct=None):
+    try:
+        import gi
+        gi.require_version("Gio", "2.0")
+        from gi.repository import Gio
+    except (ImportError, ValueError):
+        return None
+    ct = ct or Gio.content_type_guess("x" + ext, None)[0]
+    a = Gio.AppInfo.get_default_for_type(ct, False)
+    if not a:
+        return None
+    words = [w for w in (a.get_commandline() or "").split() if not w.startswith("%")]
+    m = re.search(r"--(writer|calc|impress)\b", " ".join(words))
+    base = m.group(1) if m else re.sub(r"^paneless-", "", os.path.basename((words or [""])[0].strip('"')))
+    if base == "office" and len(words) > 1:
+        base = {"word": "writer", "excel": "calc", "powerpoint": "impress"}.get(words[1], base)
+    if base in PROGRAMS:
+        return PROGRAMS[base]
+    path = W.shutil.which((words or [""])[0].strip('"')) if words else None
+    return '"%s" "%%1"' % ("C:\\WINNT\\system32\\%s.exe" % base if not path or path.startswith("/usr") else W.winpath(path)) if base else None
+
+
+def store(word, args):
+    """typestore.py: the store of Folder Options > File Types, in a process of its own"""
+    sys.stdout.flush()
+    return subprocess.run([sys.executable, "-I", os.path.join(HERE, "typestore.py"), word, " ".join(args).strip()], stdin=subprocess.DEVNULL).returncode
+
+
+def cmd_assoc(args):
+    return store("assoc", args)
+
+
+def cmd_ftype(args):
+    return store("ftype", args)
+
+
+COMMANDS = {"netstat": cmd_netstat, "net": cmd_net, "net1": cmd_net, "assoc": cmd_assoc, "ftype": cmd_ftype}
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
+        return 2
+    try:
+        return COMMANDS[sys.argv[1]](sys.argv[2:]) or 0
+    except KeyboardInterrupt:
+        out("^C")
+        return 1
+    except BrokenPipeError:
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

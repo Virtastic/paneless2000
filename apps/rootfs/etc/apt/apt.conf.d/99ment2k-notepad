@@ -1,3 +1,0 @@
-// MENT2K: re-apply the "Untitled - Notepad" title patch to libmousepad after
-// every dpkg run (a mousepad upgrade restores the original library).
-DPkg::Post-Invoke { "if [ -x /usr/local/sbin/ment2k-notepad-patch ]; then /usr/local/sbin/ment2k-notepad-patch --quiet || true; fi"; };

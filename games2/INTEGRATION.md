@@ -15,9 +15,9 @@ Nothing here is applied. All three patches dry-run clean, one by one and togethe
   "Window has _NET_WM_PID 2", with no XRes PID. The old marco set `_NET_WM_VISIBLE_NAME = "sandboxed (as nobody)"`
   (nobody instead of superuser only because marco itself ran in a user namespace). The patched marco sets none, and
   the title stays plain. The same client without a sandbox is unaffected either way.
-- **Fix:** `games2/marco/1003_ment2k-no-owner-title-suffix.patch` drops the "(as ...)" and "(on host)" suffixes. Windows 2000 never
+- **Fix:** `games2/marco/1003_paneless-no-owner-title-suffix.patch` drops the "(as ...)" and "(on host)" suffixes. Windows 2000 never
   shows them, so this is also the exact behaviour.
-  - `games2/marco/build-marco.sh` is wmpolish's script plus patch 1003, versioned `1.26.2-4.1build1+ment2k3`.
+  - `games2/marco/build-marco.sh` is wmpolish's script plus patch 1003, versioned `1.26.2-4.1build1+paneless3`.
   - `games2/marco/debs/` holds the debs built from it (unprivileged, bwrap, SKIP_APT=1 FAKEROOT=1, like wmpolish). `SHA256SUMS` is included.
 - **Patch 01** (`01-marco-no-as-superuser-caption.diff`):
   - `chroot-setup.sh` installs `games2/marco/debs/*.deb` instead of `wmpolish/debs`.
@@ -38,9 +38,9 @@ Nothing here is applied. All three patches dry-run clean, one by one and togethe
 - Patch 03 updates `games/icons/SOURCES.md` with the new rows.
 - Contact sheet: `screenshots/icons-new.png`. Caveat: the pixels could not be compared with original exes, because no game data was used.
 
-## 3. Launcher / import review: patch 02 (`games/ment2k-game`, `games/ment2k-games-install`, `games/README.md`)
+## 3. Launcher / import review: patch 02 (`games/paneless-game`, `games/paneless-games-install`, `games/README.md`)
 **Win2K fidelity**
-- **Open / Browse for Folder:** the real Win2K common dialogs from filedlg/ (`ment2k-filedlg --mode open|folder`), titled
+- **Open / Browse for Folder:** the real Win2K common dialogs from filedlg/ (`paneless-filedlg --mode open|folder`), titled
   "Open" and "Browse for Folder", with a "Files of type" filter. yad/zenity are the fallback, now with Win2K button order
   (Open|OK before Cancel; it was Cancel, Open). Verified in the harness: `screenshots/setup-open-win2k-dialog.png`.
 - **Caption buttons:** the Setup dialog, message boxes and Yes/No questions get only X, like Win2K. This fixes "yad info dialogs show a
@@ -71,9 +71,9 @@ Nothing here is applied. All three patches dry-run clean, one by one and togethe
 | a data file (DIABDAT.MPQ, DOOM.WAD...) | its folder |
 | missing file / cancel | message / back to the list; temp folders always removed (trap) |
 - Installer BASE gains `bchunk unzip x11-utils`. All three are in resolute main/universe. If one is missing, the one-by-one retry reports it.
-- Game Wine prefixes stay separate (`~/.local/share/ment2k-games/wine/<id>`, plus `_gogsetup`). `WINEPREFIX` is always
-  explicit, so there is no clash with wine/'s per-user prefix or its `ment2k-wine` wrapper.
-  - Optional: if winelook's `/usr/lib/ment2k/wine/apply-look` is present, it could also be run on a new game prefix,
+- Game Wine prefixes stay separate (`~/.local/share/paneless-games/wine/<id>`, plus `_gogsetup`). `WINEPREFIX` is always
+  explicit, so there is no clash with wine/'s per-user prefix or its `paneless-wine` wrapper.
+  - Optional: if winelook's `/usr/lib/paneless/wine/apply-look` is present, it could also be run on a new game prefix,
     so CD installers look like Win2K. This is not done here.
 
 ## 4. `USER-GUIDE.txt`
@@ -81,9 +81,9 @@ Per game: what to import, where it goes, and which engine runs it. It can go int
 
 ## Tests run
 - `bash -n` on all changed scripts. shellcheck is not on the host.
-- `MENT2K_TEST_ANSWERS` runs with fake fixtures (fake files only, no game data). Every case in the table passes: files land in
+- `PANELESS_TEST_ANSWERS` runs with fake fixtures (fake files only, no game data). Every case in the table passes: files land in
   `~/Games/<Genre>/<Game>` and no `import-*` temp is left. The missing-tool paths were checked with bchunk and unshield absent.
-- Xvfb + marco +ment2k3 + MENT2K theme + Ubuntu's yad 7.2 (extracted, not installed): the Setup list, then the Win2K Open
+- Xvfb + marco +paneless3 + PANELESS theme + Ubuntu's yad 7.2 (extracted, not installed): the Setup list, then the Win2K Open
   dialog, then a double-clicked .iso. DIABDAT.MPQ was imported and the launch continued.
 - No VM was used, because host RAM was tight. Not tested: a real GOG installer or CD, `unshield`/`bchunk` on real images, and the
   Flatpak title on the installed image (the mechanism was reproduced on the host instead).

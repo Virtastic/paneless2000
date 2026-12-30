@@ -1,10 +1,10 @@
 #!/bin/bash
 # linuxapps test harness: Xvfb (-displayfd, never an existing display) + the real image userland:
-# overlay (bwrap, tmpfs upper) of the extracted 26.04 rootfs and the MENT2K layer from the ISO, with the image's own
+# overlay (bwrap, tmpfs upper) of the extracted 26.04 rootfs and the PANELESS layer from the ISO, with the image's own
 # Xsession.d environment, marco, xfsettingsd and a private D-Bus session. Nothing on the host is written except $T.
 # usage: NAME=x [NEW=1] [RES=WxH] tools/run.sh start [scale] | cmd 'shell line' | shot out.png | win 'title' out.png | x CMD... | log | stop
 #   NEW=1 lays linuxapps/rootfs over the image, as chroot-setup.sh does.
-S=/tmp/ment2k-scratch
+S=/tmp/paneless-scratch
 FULL=$S/tf/full; LAYER=$S/la/layer
 NAME=${NAME:-la}; T=$S/la/t-$NAME
 FD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

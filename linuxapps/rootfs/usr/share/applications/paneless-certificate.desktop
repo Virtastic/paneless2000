@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Crypto Shell Extensions
+Exec=paneless-cpl2 certificate %f
+Icon=application-certificate
+NoDisplay=true
+Terminal=false
+MimeType=application/pkix-cert;application/pkix-cert+pem;application/x-x509-ca-cert;application/x-pem-file;application/pkcs7-mime;application/pkcs7-mime+pem;application/x-pkcs7-certificates;application/x-pkcs12;

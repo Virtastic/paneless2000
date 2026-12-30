@@ -1,0 +1,14 @@
+[Desktop Entry]
+# PANELESS screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+Type=Application
+Name=Default Screen Saver
+Comment=A blank screen
+# xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
+Exec=/usr/local/bin/paneless-ssaver blank
+X-Paneless-Id=blank
+X-Paneless-Theme=screensavers-paneless-blank
+X-Paneless-Configure=/usr/local/bin/paneless-ssaver blank /c
+X-Paneless-HasSettings=false
+X-Paneless-Preview=/usr/local/bin/paneless-ssaver blank --preview %w
+X-Paneless-Fullscreen=/usr/local/bin/paneless-ssaver blank /s
+NoDisplay=false

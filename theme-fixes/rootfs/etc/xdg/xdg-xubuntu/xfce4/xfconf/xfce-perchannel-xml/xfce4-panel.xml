@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- MENT2K (theme-fixes): the Windows 2000 taskbar as the system default, so a new session starts
-     with it (no stock Xubuntu panel flash). Converted from MENT2K.tar.bz2 (xfce4-panel-profiles) with
+<!-- PANELESS (theme-fixes): the Windows 2000 taskbar as the system default, so a new session starts
+     with it (no stock Xubuntu panel flash). Converted from PANELESS.tar.bz2 (xfce4-panel-profiles) with
      the later per-user edits folded in: startmenu/ (plugin-5 whiskermenu -> launcher "Start"),
      everyday/ (no pulseaudio / power-manager plugins), clock "%-I:%M %p", and Win2K Quick Launch
      order: Show Desktop, Launch Internet Explorer Browser, Launch Outlook Express.
@@ -38,7 +38,7 @@
   <property name="plugins" type="empty">
     <property name="plugin-5" type="string" value="launcher">
       <property name="items" type="array">
-        <value type="string" value="ment2k-startmenu.desktop"/>
+        <value type="string" value="paneless-startmenu.desktop"/>
       </property>
       <property name="show-label" type="bool" value="true"/>
       <property name="disable-tooltips" type="bool" value="false"/>
@@ -46,12 +46,12 @@
     <property name="plugin-9" type="string" value="showdesktop"/>
     <property name="plugin-14" type="string" value="launcher">
       <property name="items" type="array">
-        <value type="string" value="ment2k-ql-iexplore.desktop"/>
+        <value type="string" value="paneless-ql-iexplore.desktop"/>
       </property>
     </property>
     <property name="plugin-17" type="string" value="launcher">
       <property name="items" type="array">
-        <value type="string" value="ment2k-ql-msimn.desktop"/>
+        <value type="string" value="paneless-ql-msimn.desktop"/>
       </property>
     </property>
     <property name="plugin-3" type="string" value="tasklist">
@@ -81,7 +81,7 @@
       <property name="known-legacy-items" type="array">
         <value type="string" value="power meter"/>
         <value type="string" value="unplug or eject hardware"/>
-        <value type="string" value="ment2k-tray"/>
+        <value type="string" value="paneless-tray"/>
         <value type="string" value="volume"/>
         <value type="string" value="local area connection"/>
         <value type="string" value="local area connection 2"/>
@@ -90,7 +90,7 @@
         <value type="string" value="wireless network connection 2"/>
         <value type="string" value="bluetooth devices"/>
         <value type="string" value="automatic updates"/>
-        <value type="string" value="ment2k-update-notifier"/>
+        <value type="string" value="paneless-update-notifier"/>
         <value type="string" value="polkit-mate-authentication-agent-1"/>
         <value type="string" value="update-notifier"/>
         <value type="string" value="network"/>

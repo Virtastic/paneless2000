@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Insert ClipArt in Word, Excel and an opened chart, LibreOffice's sidebar that stays away, and Office's Help windows, worked by the keyboard (XTEST) and asked
 from the document.  In a throw-away machine, as the user, one program at a time, new and with nothing else on the screen:
-  ment2k-office winword --writer --norestore --accept='pipe,name=probe;urp'        (excel --calc, powerpnt --impress)
+  paneless-office winword --writer --norestore --accept='pipe,name=probe;urp'        (excel --calc, powerpnt --impress)
   clipart-help.py [STEP ...]       one line for each check; exit code 1 if one failed; about a minute for each program
 Steps: Word: clips closed map_ help fields equation    Excel: clips closed chart help    PowerPoint: closed newslide help
 """

@@ -1,5 +1,5 @@
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/sndrec32.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/sndrec32.py
 @@ -351,7 +351,6 @@
                                self.pos * Gst.SECOND // self.snd.rate)
          self.pipe.set_state(Gst.State.PLAYING)
@@ -55,8 +55,8 @@
                  return False
          old, lossy = self.path, self.snd.lossy
          self.path, self.snd.lossy = fn, False
---- a/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/sndwave.py
-+++ b/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/sndwave.py
+--- a/accessories2/rootfs/usr/lib/paneless-accessories/w2k/sndwave.py
++++ b/accessories2/rootfs/usr/lib/paneless-accessories/w2k/sndwave.py
 @@ -1,4 +1,5 @@
  """Sound Recorder's sound: PCM samples with their own format (no GTK, no audio device; tests in accessories2/tools)."""
 +import errno

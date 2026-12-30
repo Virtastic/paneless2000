@@ -1,0 +1,5 @@
+#!/bin/sh
+# Ctrl+Shift+Esc: Windows 2000 Task Manager (a second start raises the running one).
+L=${PANELESS_SECURITY_LIB:-/usr/local/lib/paneless/security}
+[ ! -s /etc/paneless/policies.json ] && [ ! -e "/etc/paneless/policies.d/$(id -u)" ] || /usr/local/lib/paneless/policy.py DisableTaskMgr || exit 1
+exec python3 "$L/taskmgr.py" "$@"

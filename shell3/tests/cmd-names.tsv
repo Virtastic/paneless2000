@@ -1,83 +1,83 @@
-ok	calc	ment2k-calc
-ok	CALC	ment2k-calc
-ok	start calc	ment2k-calc
-ok	calc.exe	ment2k-calc
-ok	charmap	ment2k-charmap
-ok	CHARMAP	ment2k-charmap
-ok	start charmap	ment2k-charmap
-ok	charmap.exe	ment2k-charmap
-ok	edit	ment2k-notepad
-ok	EDIT	ment2k-notepad
-ok	start edit	ment2k-notepad
-ok	edit.exe	ment2k-notepad
+ok	calc	paneless-calc
+ok	CALC	paneless-calc
+ok	start calc	paneless-calc
+ok	calc.exe	paneless-calc
+ok	charmap	paneless-charmap
+ok	CHARMAP	paneless-charmap
+ok	start charmap	paneless-charmap
+ok	charmap.exe	paneless-charmap
+ok	edit	paneless-notepad
+ok	EDIT	paneless-notepad
+ok	start edit	paneless-notepad
+ok	edit.exe	paneless-notepad
 ok	kodakimg	ristretto
 ok	KODAKIMG	ristretto
 ok	start kodakimg	ristretto
 ok	kodakimg.exe	ristretto
-ok	mspaint	ment2k-mspaint
-ok	MSPAINT	ment2k-mspaint
-ok	start mspaint	ment2k-mspaint
-ok	mspaint.exe	ment2k-mspaint
-ok	notepad	ment2k-notepad
-ok	NOTEPAD	ment2k-notepad
-ok	start notepad	ment2k-notepad
-ok	notepad.exe	ment2k-notepad
-ok	pbrush	ment2k-mspaint
-ok	PBRUSH	ment2k-mspaint
-ok	start pbrush	ment2k-mspaint
-ok	pbrush.exe	ment2k-mspaint
-ok	wordpad	ment2k-wordpad
-ok	WORDPAD	ment2k-wordpad
-ok	start wordpad	ment2k-wordpad
-ok	wordpad.exe	ment2k-wordpad
-ok	write	ment2k-wordpad
-ok	WRITE	ment2k-wordpad
-ok	start write	ment2k-wordpad
-ok	write.exe	ment2k-wordpad
-ok	freecell	ment2k-freecell
-ok	FREECELL	ment2k-freecell
-ok	start freecell	ment2k-freecell
-ok	freecell.exe	ment2k-freecell
+ok	mspaint	paneless-mspaint
+ok	MSPAINT	paneless-mspaint
+ok	start mspaint	paneless-mspaint
+ok	mspaint.exe	paneless-mspaint
+ok	notepad	paneless-notepad
+ok	NOTEPAD	paneless-notepad
+ok	start notepad	paneless-notepad
+ok	notepad.exe	paneless-notepad
+ok	pbrush	paneless-mspaint
+ok	PBRUSH	paneless-mspaint
+ok	start pbrush	paneless-mspaint
+ok	pbrush.exe	paneless-mspaint
+ok	wordpad	paneless-wordpad
+ok	WORDPAD	paneless-wordpad
+ok	start wordpad	paneless-wordpad
+ok	wordpad.exe	paneless-wordpad
+ok	write	paneless-wordpad
+ok	WRITE	paneless-wordpad
+ok	start write	paneless-wordpad
+ok	write.exe	paneless-wordpad
+ok	freecell	paneless-freecell
+ok	FREECELL	paneless-freecell
+ok	start freecell	paneless-freecell
+ok	freecell.exe	paneless-freecell
 ok	pinball	(not found)
 ok	PINBALL	(not found)
 ok	start pinball	(not found)
 ok	pinball.exe	(not found)
-ok	sol	ment2k-sol
-ok	SOL	ment2k-sol
-ok	start sol	ment2k-sol
-ok	sol.exe	ment2k-sol
-ok	winmine	ment2k-winmine
-ok	WINMINE	ment2k-winmine
-ok	start winmine	ment2k-winmine
-ok	winmine.exe	ment2k-winmine
-ok	mplay32	ment2k-mplayer2
-ok	MPLAY32	ment2k-mplayer2
-ok	start mplay32	ment2k-mplayer2
-ok	mplay32.exe	ment2k-mplayer2
-ok	mplayer	ment2k-mplayer2
-ok	MPLAYER	ment2k-mplayer2
-ok	start mplayer	ment2k-mplayer2
-ok	mplayer.exe	ment2k-mplayer2
-ok	mplayer2	ment2k-mplayer2
-ok	MPLAYER2	ment2k-mplayer2
-ok	start mplayer2	ment2k-mplayer2
-ok	mplayer2.exe	ment2k-mplayer2
-ok	sndrec32	ment2k-sndrec32
-ok	SNDREC32	ment2k-sndrec32
-ok	start sndrec32	ment2k-sndrec32
-ok	sndrec32.exe	ment2k-sndrec32
+ok	sol	paneless-sol
+ok	SOL	paneless-sol
+ok	start sol	paneless-sol
+ok	sol.exe	paneless-sol
+ok	winmine	paneless-winmine
+ok	WINMINE	paneless-winmine
+ok	start winmine	paneless-winmine
+ok	winmine.exe	paneless-winmine
+ok	mplay32	paneless-mplayer2
+ok	MPLAY32	paneless-mplayer2
+ok	start mplay32	paneless-mplayer2
+ok	mplay32.exe	paneless-mplayer2
+ok	mplayer	paneless-mplayer2
+ok	MPLAYER	paneless-mplayer2
+ok	start mplayer	paneless-mplayer2
+ok	mplayer.exe	paneless-mplayer2
+ok	mplayer2	paneless-mplayer2
+ok	MPLAYER2	paneless-mplayer2
+ok	start mplayer2	paneless-mplayer2
+ok	mplayer2.exe	paneless-mplayer2
+ok	sndrec32	paneless-sndrec32
+ok	SNDREC32	paneless-sndrec32
+ok	start sndrec32	paneless-sndrec32
+ok	sndrec32.exe	paneless-sndrec32
 ok	cdplayer	(not found)
 ok	CDPLAYER	(not found)
 ok	start cdplayer	(not found)
 ok	cdplayer.exe	(not found)
-ok	sndvol32	ment2k-tray --mixer
-ok	SNDVOL32	ment2k-tray --mixer
-ok	start sndvol32	ment2k-tray --mixer
-ok	sndvol32.exe	ment2k-tray --mixer
-ok	magnify	ment2k-magnify
-ok	MAGNIFY	ment2k-magnify
-ok	start magnify	ment2k-magnify
-ok	magnify.exe	ment2k-magnify
+ok	sndvol32	paneless-tray --mixer
+ok	SNDVOL32	paneless-tray --mixer
+ok	start sndvol32	paneless-tray --mixer
+ok	sndvol32.exe	paneless-tray --mixer
+ok	magnify	paneless-magnify
+ok	MAGNIFY	paneless-magnify
+ok	start magnify	paneless-magnify
+ok	magnify.exe	paneless-magnify
 ok	narrator	orca
 ok	NARRATOR	orca
 ok	start narrator	orca
@@ -86,38 +86,38 @@ ok	osk	onboard
 ok	OSK	onboard
 ok	start osk	onboard
 ok	osk.exe	onboard
-ok	utilman	ment2k-utilman
-ok	UTILMAN	ment2k-utilman
-ok	start utilman	ment2k-utilman
-ok	utilman.exe	ment2k-utilman
-ok	cleanmgr	ment2k-cleanmgr
-ok	CLEANMGR	ment2k-cleanmgr
-ok	start cleanmgr	ment2k-cleanmgr
-ok	cleanmgr.exe	ment2k-cleanmgr
-ok	control	ment2k-control-panel
-ok	CONTROL	ment2k-control-panel
-ok	start control	ment2k-control-panel
-ok	control.exe	ment2k-control-panel
-ok	explorer	ment2k-explorer
-ok	EXPLORER	ment2k-explorer
-ok	start explorer	ment2k-explorer
-ok	explorer.exe	ment2k-explorer
-ok	hh	ment2k-help
-ok	HH	ment2k-help
-ok	start hh	ment2k-help
-ok	hh.exe	ment2k-help
+ok	utilman	paneless-utilman
+ok	UTILMAN	paneless-utilman
+ok	start utilman	paneless-utilman
+ok	utilman.exe	paneless-utilman
+ok	cleanmgr	paneless-cleanmgr
+ok	CLEANMGR	paneless-cleanmgr
+ok	start cleanmgr	paneless-cleanmgr
+ok	cleanmgr.exe	paneless-cleanmgr
+ok	control	paneless-control-panel
+ok	CONTROL	paneless-control-panel
+ok	start control	paneless-control-panel
+ok	control.exe	paneless-control-panel
+ok	explorer	paneless-explorer
+ok	EXPLORER	paneless-explorer
+ok	start explorer	paneless-explorer
+ok	explorer.exe	paneless-explorer
+ok	hh	paneless-help
+ok	HH	paneless-help
+ok	start hh	paneless-help
+ok	hh.exe	paneless-help
 ok	msinfo32	msinfo32
 ok	MSINFO32	msinfo32
 ok	start msinfo32	msinfo32
 ok	msinfo32.exe	msinfo32
-ok	ntbackup	ment2k-ntbackup
-ok	NTBACKUP	ment2k-ntbackup
-ok	start ntbackup	ment2k-ntbackup
-ok	ntbackup.exe	ment2k-ntbackup
-ok	perfmon	ment2k-cpl perfmon
-ok	PERFMON	ment2k-cpl perfmon
-ok	start perfmon	ment2k-cpl perfmon
-ok	perfmon.exe	ment2k-cpl perfmon
+ok	ntbackup	paneless-ntbackup
+ok	NTBACKUP	paneless-ntbackup
+ok	start ntbackup	paneless-ntbackup
+ok	ntbackup.exe	paneless-ntbackup
+ok	perfmon	paneless-cpl perfmon
+ok	PERFMON	paneless-cpl perfmon
+ok	start perfmon	paneless-cpl perfmon
+ok	perfmon.exe	paneless-cpl perfmon
 ok	regedit	regedit
 ok	REGEDIT	regedit
 ok	start regedit	regedit
@@ -126,14 +126,14 @@ ok	regedt32	regedt32
 ok	REGEDT32	regedt32
 ok	start regedt32	regedt32
 ok	regedt32.exe	regedt32
-ok	taskmgr	ment2k-taskmgr
-ok	TASKMGR	ment2k-taskmgr
-ok	start taskmgr	ment2k-taskmgr
-ok	taskmgr.exe	ment2k-taskmgr
-ok	winhlp32	ment2k-help
-ok	WINHLP32	ment2k-help
-ok	start winhlp32	ment2k-help
-ok	winhlp32.exe	ment2k-help
+ok	taskmgr	paneless-taskmgr
+ok	TASKMGR	paneless-taskmgr
+ok	start taskmgr	paneless-taskmgr
+ok	taskmgr.exe	paneless-taskmgr
+ok	winhlp32	paneless-help
+ok	WINHLP32	paneless-help
+ok	start winhlp32	paneless-help
+ok	winhlp32.exe	paneless-help
 ok	winmsd	winmsd
 ok	WINMSD	winmsd
 ok	start winmsd	winmsd
@@ -150,35 +150,35 @@ ok	iexplore	firefox
 ok	IEXPLORE	firefox
 ok	start iexplore	firefox
 ok	iexplore.exe	firefox
-ok	msimn	ment2k-outlook-express
-ok	MSIMN	ment2k-outlook-express
-ok	start msimn	ment2k-outlook-express
-ok	msimn.exe	ment2k-outlook-express
-ok	wupdmgr	ment2k-windowsupdate
-ok	WUPDMGR	ment2k-windowsupdate
-ok	start wupdmgr	ment2k-windowsupdate
-ok	wupdmgr.exe	ment2k-windowsupdate
-ok	excel	ment2k-office excel
-ok	EXCEL	ment2k-office excel
-ok	start excel	ment2k-office excel
-ok	excel.exe	ment2k-office excel
-ok	powerpnt	ment2k-office powerpoint
-ok	POWERPNT	ment2k-office powerpoint
-ok	start powerpnt	ment2k-office powerpoint
-ok	powerpnt.exe	ment2k-office powerpoint
-ok	winword	ment2k-office word
-ok	WINWORD	ment2k-office word
-ok	start winword	ment2k-office word
-ok	winword.exe	ment2k-office word
+ok	msimn	paneless-outlook-express
+ok	MSIMN	paneless-outlook-express
+ok	start msimn	paneless-outlook-express
+ok	msimn.exe	paneless-outlook-express
+ok	wupdmgr	paneless-windowsupdate
+ok	WUPDMGR	paneless-windowsupdate
+ok	start wupdmgr	paneless-windowsupdate
+ok	wupdmgr.exe	paneless-windowsupdate
+ok	excel	paneless-office excel
+ok	EXCEL	paneless-office excel
+ok	start excel	paneless-office excel
+ok	excel.exe	paneless-office excel
+ok	powerpnt	paneless-office powerpoint
+ok	POWERPNT	paneless-office powerpoint
+ok	start powerpnt	paneless-office powerpoint
+ok	powerpnt.exe	paneless-office powerpoint
+ok	winword	paneless-office word
+ok	WINWORD	paneless-office word
+ok	start winword	paneless-office word
+ok	winword.exe	paneless-office word
 ok	compmgmt.msc	compmgmt
 ok	COMPMGMT.MSC	compmgmt
 ok	start compmgmt.msc	compmgmt
 ok	devmgmt.msc	devmgmt
 ok	DEVMGMT.MSC	devmgmt
 ok	start devmgmt.msc	devmgmt
-ok	dfrg.msc	ment2k-dfrg
-ok	DFRG.MSC	ment2k-dfrg
-ok	start dfrg.msc	ment2k-dfrg
+ok	dfrg.msc	paneless-dfrg
+ok	DFRG.MSC	paneless-dfrg
+ok	start dfrg.msc	paneless-dfrg
 ok	diskmgmt.msc	diskmgmt
 ok	DISKMGMT.MSC	diskmgmt
 ok	start diskmgmt.msc	diskmgmt
@@ -189,129 +189,129 @@ ok	eventvwr.exe	eventvwr
 ok	eventvwr.msc	eventvwr
 ok	EVENTVWR.MSC	eventvwr
 ok	start eventvwr.msc	eventvwr
-ok	fsmgmt.msc	/usr/local/lib/ment2k/admintools/console.py fsmgmt
-ok	FSMGMT.MSC	/usr/local/lib/ment2k/admintools/console.py fsmgmt
-ok	start fsmgmt.msc	/usr/local/lib/ment2k/admintools/console.py fsmgmt
-ok	lusrmgr.msc	/usr/local/lib/ment2k/admintools/console.py lusrmgr
-ok	LUSRMGR.MSC	/usr/local/lib/ment2k/admintools/console.py lusrmgr
-ok	start lusrmgr.msc	/usr/local/lib/ment2k/admintools/console.py lusrmgr
-ok	perfmon.msc	ment2k-cpl perfmon
-ok	PERFMON.MSC	ment2k-cpl perfmon
-ok	start perfmon.msc	ment2k-cpl perfmon
+ok	fsmgmt.msc	/usr/local/lib/paneless/admintools/console.py fsmgmt
+ok	FSMGMT.MSC	/usr/local/lib/paneless/admintools/console.py fsmgmt
+ok	start fsmgmt.msc	/usr/local/lib/paneless/admintools/console.py fsmgmt
+ok	lusrmgr.msc	/usr/local/lib/paneless/admintools/console.py lusrmgr
+ok	LUSRMGR.MSC	/usr/local/lib/paneless/admintools/console.py lusrmgr
+ok	start lusrmgr.msc	/usr/local/lib/paneless/admintools/console.py lusrmgr
+ok	perfmon.msc	paneless-cpl perfmon
+ok	PERFMON.MSC	paneless-cpl perfmon
+ok	start perfmon.msc	paneless-cpl perfmon
 ok	services.msc	services
 ok	SERVICES.MSC	services
 ok	start services.msc	services
-ok	access.cpl	ment2k-cpl2 access
-ok	ACCESS.CPL	ment2k-cpl2 access
-ok	start access.cpl	ment2k-cpl2 access
-ok	appwiz.cpl	ment2k-cpl2 appwiz
-ok	APPWIZ.CPL	ment2k-cpl2 appwiz
-ok	start appwiz.cpl	ment2k-cpl2 appwiz
-ok	desk.cpl	ment2k-cpl2 display
-ok	DESK.CPL	ment2k-cpl2 display
-ok	start desk.cpl	ment2k-cpl2 display
-ok	hdwwiz	ment2k-cpl hdwwiz
-ok	HDWWIZ	ment2k-cpl hdwwiz
-ok	start hdwwiz	ment2k-cpl hdwwiz
-ok	hdwwiz.exe	ment2k-cpl hdwwiz
-ok	hdwwiz.cpl	ment2k-cpl hdwwiz
-ok	HDWWIZ.CPL	ment2k-cpl hdwwiz
-ok	start hdwwiz.cpl	ment2k-cpl hdwwiz
-ok	inetcpl.cpl	ment2k-inetcpl
-ok	INETCPL.CPL	ment2k-inetcpl
-ok	start inetcpl.cpl	ment2k-inetcpl
-ok	intl.cpl	ment2k-cpl2 intl
-ok	INTL.CPL	ment2k-cpl2 intl
-ok	start intl.cpl	ment2k-cpl2 intl
-ok	joy.cpl	ment2k-cpl joy
-ok	JOY.CPL	ment2k-cpl joy
-ok	start joy.cpl	ment2k-cpl joy
-ok	main.cpl	ment2k-cpl2 mouse
-ok	MAIN.CPL	ment2k-cpl2 mouse
-ok	start main.cpl	ment2k-cpl2 mouse
-ok	mmsys.cpl	ment2k-cpl sounds
-ok	MMSYS.CPL	ment2k-cpl sounds
-ok	start mmsys.cpl	ment2k-cpl sounds
-ok	ncpa.cpl	ment2k-ncpa
-ok	NCPA.CPL	ment2k-ncpa
-ok	start ncpa.cpl	ment2k-ncpa
-ok	netplwiz	ment2k-cpl2 users
-ok	NETPLWIZ	ment2k-cpl2 users
-ok	start netplwiz	ment2k-cpl2 users
-ok	netplwiz.exe	ment2k-cpl2 users
-ok	powercfg.cpl	ment2k-cpl2 power
-ok	POWERCFG.CPL	ment2k-cpl2 power
-ok	start powercfg.cpl	ment2k-cpl2 power
-ok	sticpl.cpl	ment2k-cpl2 scanners
-ok	STICPL.CPL	ment2k-cpl2 scanners
-ok	start sticpl.cpl	ment2k-cpl2 scanners
-ok	sysdm.cpl	ment2k-cpl system
-ok	SYSDM.CPL	ment2k-cpl system
-ok	start sysdm.cpl	ment2k-cpl system
-ok	telephon.cpl	ment2k-cpl telephon
-ok	TELEPHON.CPL	ment2k-cpl telephon
-ok	start telephon.cpl	ment2k-cpl telephon
-ok	timedate.cpl	ment2k-cpl2 timedate
-ok	TIMEDATE.CPL	ment2k-cpl2 timedate
-ok	start timedate.cpl	ment2k-cpl2 timedate
+ok	access.cpl	paneless-cpl2 access
+ok	ACCESS.CPL	paneless-cpl2 access
+ok	start access.cpl	paneless-cpl2 access
+ok	appwiz.cpl	paneless-cpl2 appwiz
+ok	APPWIZ.CPL	paneless-cpl2 appwiz
+ok	start appwiz.cpl	paneless-cpl2 appwiz
+ok	desk.cpl	paneless-cpl2 display
+ok	DESK.CPL	paneless-cpl2 display
+ok	start desk.cpl	paneless-cpl2 display
+ok	hdwwiz	paneless-cpl hdwwiz
+ok	HDWWIZ	paneless-cpl hdwwiz
+ok	start hdwwiz	paneless-cpl hdwwiz
+ok	hdwwiz.exe	paneless-cpl hdwwiz
+ok	hdwwiz.cpl	paneless-cpl hdwwiz
+ok	HDWWIZ.CPL	paneless-cpl hdwwiz
+ok	start hdwwiz.cpl	paneless-cpl hdwwiz
+ok	inetcpl.cpl	paneless-inetcpl
+ok	INETCPL.CPL	paneless-inetcpl
+ok	start inetcpl.cpl	paneless-inetcpl
+ok	intl.cpl	paneless-cpl2 intl
+ok	INTL.CPL	paneless-cpl2 intl
+ok	start intl.cpl	paneless-cpl2 intl
+ok	joy.cpl	paneless-cpl joy
+ok	JOY.CPL	paneless-cpl joy
+ok	start joy.cpl	paneless-cpl joy
+ok	main.cpl	paneless-cpl2 mouse
+ok	MAIN.CPL	paneless-cpl2 mouse
+ok	start main.cpl	paneless-cpl2 mouse
+ok	mmsys.cpl	paneless-cpl sounds
+ok	MMSYS.CPL	paneless-cpl sounds
+ok	start mmsys.cpl	paneless-cpl sounds
+ok	ncpa.cpl	paneless-ncpa
+ok	NCPA.CPL	paneless-ncpa
+ok	start ncpa.cpl	paneless-ncpa
+ok	netplwiz	paneless-cpl2 users
+ok	NETPLWIZ	paneless-cpl2 users
+ok	start netplwiz	paneless-cpl2 users
+ok	netplwiz.exe	paneless-cpl2 users
+ok	powercfg.cpl	paneless-cpl2 power
+ok	POWERCFG.CPL	paneless-cpl2 power
+ok	start powercfg.cpl	paneless-cpl2 power
+ok	sticpl.cpl	paneless-cpl2 scanners
+ok	STICPL.CPL	paneless-cpl2 scanners
+ok	start sticpl.cpl	paneless-cpl2 scanners
+ok	sysdm.cpl	paneless-cpl system
+ok	SYSDM.CPL	paneless-cpl system
+ok	start sysdm.cpl	paneless-cpl system
+ok	telephon.cpl	paneless-cpl telephon
+ok	TELEPHON.CPL	paneless-cpl telephon
+ok	start telephon.cpl	paneless-cpl telephon
+ok	timedate.cpl	paneless-cpl2 timedate
+ok	TIMEDATE.CPL	paneless-cpl2 timedate
+ok	start timedate.cpl	paneless-cpl2 timedate
 ok	wuaucpl.cpl	(not found)
 ok	WUAUCPL.CPL	(not found)
 ok	start wuaucpl.cpl	(not found)
-ok	fonts	ment2k-cpl2 fonts
-ok	FONTS	ment2k-cpl2 fonts
-ok	start fonts	ment2k-cpl2 fonts
-ok	fonts.exe	ment2k-cpl2 fonts
-ok	printers	ment2k-cpl2 printers
-ok	PRINTERS	ment2k-cpl2 printers
-ok	start printers	ment2k-cpl2 printers
-ok	printers.exe	ment2k-cpl2 printers
-ok	control admintools	ment2k-control-panel /usr/share/ment2k/Administrative\ Tools
-ok	CONTROL ADMINTOOLS	ment2k-control-panel /usr/share/ment2k/Administrative\ Tools
-ok	start control admintools	ment2k-control-panel /usr/share/ment2k/Administrative\ Tools
-ok	control color	ment2k-cpl2 display 2
-ok	CONTROL COLOR	ment2k-cpl2 display 2
-ok	start control color	ment2k-cpl2 display 2
-ok	control date/time	ment2k-cpl2 timedate
-ok	CONTROL DATE/TIME	ment2k-cpl2 timedate
-ok	start control date/time	ment2k-cpl2 timedate
-ok	control desktop	ment2k-cpl2 display
-ok	CONTROL DESKTOP	ment2k-cpl2 display
-ok	start control desktop	ment2k-cpl2 display
-ok	control folders	ment2k-folderoptions
-ok	CONTROL FOLDERS	ment2k-folderoptions
-ok	start control folders	ment2k-folderoptions
-ok	control fonts	ment2k-cpl2 fonts
-ok	CONTROL FONTS	ment2k-cpl2 fonts
-ok	start control fonts	ment2k-cpl2 fonts
-ok	control international	ment2k-cpl2 intl
-ok	CONTROL INTERNATIONAL	ment2k-cpl2 intl
-ok	start control international	ment2k-cpl2 intl
-ok	control keyboard	ment2k-cpl keyboard
-ok	CONTROL KEYBOARD	ment2k-cpl keyboard
-ok	start control keyboard	ment2k-cpl keyboard
-ok	control mouse	ment2k-cpl2 mouse
-ok	CONTROL MOUSE	ment2k-cpl2 mouse
-ok	start control mouse	ment2k-cpl2 mouse
-ok	control netconnections	ment2k-ncpa
-ok	CONTROL NETCONNECTIONS	ment2k-ncpa
-ok	start control netconnections	ment2k-ncpa
-ok	control printers	ment2k-cpl2 printers
-ok	CONTROL PRINTERS	ment2k-cpl2 printers
-ok	start control printers	ment2k-cpl2 printers
-ok	control schedtasks	ment2k-cpl schedtasks
-ok	CONTROL SCHEDTASKS	ment2k-cpl schedtasks
-ok	start control schedtasks	ment2k-cpl schedtasks
-ok	control telephony	ment2k-cpl telephon
-ok	CONTROL TELEPHONY	ment2k-cpl telephon
-ok	start control telephony	ment2k-cpl telephon
-ok	control userpasswords	ment2k-cpl2 users
-ok	CONTROL USERPASSWORDS	ment2k-cpl2 users
-ok	start control userpasswords	ment2k-cpl2 users
-ok	control userpasswords2	ment2k-cpl2 users
-ok	CONTROL USERPASSWORDS2	ment2k-cpl2 users
-ok	start control userpasswords2	ment2k-cpl2 users
--	notepad "C:\WINNT\win.ini"	ment2k-notepad /usr/share/ment2k/drive-c/WINNT/win.ini
--	control main.cpl,1	ment2k-cpl2 mouse
+ok	fonts	paneless-cpl2 fonts
+ok	FONTS	paneless-cpl2 fonts
+ok	start fonts	paneless-cpl2 fonts
+ok	fonts.exe	paneless-cpl2 fonts
+ok	printers	paneless-cpl2 printers
+ok	PRINTERS	paneless-cpl2 printers
+ok	start printers	paneless-cpl2 printers
+ok	printers.exe	paneless-cpl2 printers
+ok	control admintools	paneless-control-panel /usr/share/paneless/Administrative\ Tools
+ok	CONTROL ADMINTOOLS	paneless-control-panel /usr/share/paneless/Administrative\ Tools
+ok	start control admintools	paneless-control-panel /usr/share/paneless/Administrative\ Tools
+ok	control color	paneless-cpl2 display 2
+ok	CONTROL COLOR	paneless-cpl2 display 2
+ok	start control color	paneless-cpl2 display 2
+ok	control date/time	paneless-cpl2 timedate
+ok	CONTROL DATE/TIME	paneless-cpl2 timedate
+ok	start control date/time	paneless-cpl2 timedate
+ok	control desktop	paneless-cpl2 display
+ok	CONTROL DESKTOP	paneless-cpl2 display
+ok	start control desktop	paneless-cpl2 display
+ok	control folders	paneless-folderoptions
+ok	CONTROL FOLDERS	paneless-folderoptions
+ok	start control folders	paneless-folderoptions
+ok	control fonts	paneless-cpl2 fonts
+ok	CONTROL FONTS	paneless-cpl2 fonts
+ok	start control fonts	paneless-cpl2 fonts
+ok	control international	paneless-cpl2 intl
+ok	CONTROL INTERNATIONAL	paneless-cpl2 intl
+ok	start control international	paneless-cpl2 intl
+ok	control keyboard	paneless-cpl keyboard
+ok	CONTROL KEYBOARD	paneless-cpl keyboard
+ok	start control keyboard	paneless-cpl keyboard
+ok	control mouse	paneless-cpl2 mouse
+ok	CONTROL MOUSE	paneless-cpl2 mouse
+ok	start control mouse	paneless-cpl2 mouse
+ok	control netconnections	paneless-ncpa
+ok	CONTROL NETCONNECTIONS	paneless-ncpa
+ok	start control netconnections	paneless-ncpa
+ok	control printers	paneless-cpl2 printers
+ok	CONTROL PRINTERS	paneless-cpl2 printers
+ok	start control printers	paneless-cpl2 printers
+ok	control schedtasks	paneless-cpl schedtasks
+ok	CONTROL SCHEDTASKS	paneless-cpl schedtasks
+ok	start control schedtasks	paneless-cpl schedtasks
+ok	control telephony	paneless-cpl telephon
+ok	CONTROL TELEPHONY	paneless-cpl telephon
+ok	start control telephony	paneless-cpl telephon
+ok	control userpasswords	paneless-cpl2 users
+ok	CONTROL USERPASSWORDS	paneless-cpl2 users
+ok	start control userpasswords	paneless-cpl2 users
+ok	control userpasswords2	paneless-cpl2 users
+ok	CONTROL USERPASSWORDS2	paneless-cpl2 users
+ok	start control userpasswords2	paneless-cpl2 users
+-	notepad "C:\WINNT\win.ini"	paneless-notepad /usr/share/paneless/drive-c/WINNT/win.ini
+-	control main.cpl,1	paneless-cpl2 mouse
 -	dialer	(not found)
 -	mobsync	(not found)
 -	secpol.msc	(not found)

@@ -1,5 +1,5 @@
---- a/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/rtf.py
-+++ b/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/rtf.py
+--- a/apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/rtf.py
++++ b/apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/rtf.py
 @@ -2,34 +2,45 @@
  
  Covers what Windows 2000 WordPad itself writes and what it shows: font table, colour table,

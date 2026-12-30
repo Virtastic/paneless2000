@@ -1,5 +1,5 @@
---- a/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py
-+++ b/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py
+--- a/helpbtn/rootfs/usr/lib/python3/dist-packages/paneless_helpbtn.py
++++ b/helpbtn/rootfs/usr/lib/python3/dist-packages/paneless_helpbtn.py
 @@ -331,6 +331,18 @@
          self.show_popup(text or NO_TOPIC, int(rx), int(ry))
          return True
@@ -8,7 +8,7 @@
 +        """F1: the What's This? text of the focused control, under that control."""
 +        target = self.win.get_focus() or self.win
 +        text = _help_for(target)
-+        if ment2k_whatsthis and text is ment2k_whatsthis.NO_HELP:
++        if paneless_whatsthis and text is paneless_whatsthis.NO_HELP:
 +            return
 +        a = target.get_allocation()
 +        r = target.translate_coordinates(self.win, a.width // 2, a.height)

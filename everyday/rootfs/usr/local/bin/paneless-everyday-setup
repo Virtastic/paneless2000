@@ -1,0 +1,39 @@
+#!/bin/sh
+# PANELESS per-user setup for the everyday/ pieces. Called once from paneless-session-setup
+# (safe to rerun). Uses xfconf-query / gsettings only; no root.
+ks() { xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$1" --create -t string -s "$2"; }
+
+# --- Search key = Windows key (keyd passes Search through as Super/leftmeta) ---
+# The Start menu (tap of Search, Ctrl+Esc) and Search+R are set by the startmenu/ setup.
+ks "<Super>e"  "paneless-explorer -e mycomputer"  # Win2K: Explorer on My Computer with the Folders tree
+ks "<Super>f"  "paneless-search"                 # Search for Files or Folders (shell2/)
+ks "<Super>F1" "paneless-help"                   # Windows Help (Search+Alt+Back on eve)
+# Win+D/M/Tab/Break/U: keys/ (marco never sees Super chords while the Super key opens the Start menu)
+
+# --- Alt+Tab: Win2K CoolSwitch geometry (32x32 icons, 7 columns) ---
+gsettings set org.mate.Marco.general icon-size 32 2>/dev/null || true
+gsettings set org.mate.Marco.general alt-tab-max-columns 7 2>/dev/null || true
+gsettings set org.mate.Marco.general compositing-fast-alt-tab true 2>/dev/null || true
+gsettings set org.mate.Marco.general show-tab-border false 2>/dev/null || true
+
+# --- Sample picture (Win2K put Sample.jpg in My Pictures) ---
+pics=$(xdg-user-dir PICTURES 2>/dev/null)
+[ -n "$pics" ] && [ "$pics" != "$HOME" ] || pics="$HOME/My Documents/My Pictures"
+mkdir -p "$pics"
+[ -e "$pics/Sample.jpg" ] || cp /usr/share/paneless/samples/Sample.jpg "$pics/Sample.jpg" 2>/dev/null
+
+# --- Volume keys (the panel volume plugin used to handle them): capped at 100 % ---
+ks "XF86AudioRaiseVolume" "paneless-tray --volume-up"
+ks "XF86AudioLowerVolume" "paneless-tray --volume-down"
+ks "XF86AudioMute"        "paneless-tray --mute-toggle"
+
+# --- Volume / power: hide the stock panel indicators that paneless-tray replaces ---
+# (paneless-tray provides the Win2K speaker and plug/battery icons in the notification area.)
+for p in $(xfconf-query -c xfce4-panel -p /plugins -l -v 2>/dev/null | awk '$2=="pulseaudio" || $2=="power-manager-plugin" {print $1}'); do
+  id=${p#/plugins/plugin-}
+  ids=$(xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids 2>/dev/null | grep -E '^[0-9]+$' | grep -vx "$id")
+  [ -n "$ids" ] && xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids --force-array $(for i in $ids; do printf -- '-t int -s %s ' "$i"; done)
+done
+# xfce4-power-manager keeps doing the real work (suspend, low-battery actions); just no icon:
+xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/show-tray-icon --create -t bool -s false 2>/dev/null || true
+exit 0

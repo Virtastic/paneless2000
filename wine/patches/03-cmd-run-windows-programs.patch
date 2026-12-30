@@ -1,5 +1,5 @@
---- a/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
-+++ b/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+--- a/cmd/rootfs/usr/share/paneless/cmd/cmdrc
++++ b/cmd/rootfs/usr/share/paneless/cmd/cmdrc
 @@ -484,6 +484,7 @@
    fi
    local w; w=$(_m2k_winapp "$1")
@@ -7,13 +7,13 @@
 +  if _m2k_winfile "$1"; then ( setsid "$_M2K_WINE" open "$REPLY" "${@:2}" >/dev/null 2>&1 & ); return 0; fi
    if [[ -e $1 || $1 == *://* ]] && ! [[ -x $1 && -f $1 ]]; then ( setsid xdg-open "$1" >/dev/null 2>&1 & ); return 0; fi
    if command -v "$1" >/dev/null; then
-     ( setsid ment2k-console --title "$1" --working-directory "$PWD" -x "$@" >/dev/null 2>&1 & )
+     ( setsid paneless-console --title "$1" --working-directory "$PWD" -x "$@" >/dev/null 2>&1 & )
 @@ -515,6 +516,26 @@
  done
  unset _a
  
 +# ---- Windows programs (wine/): setup.exe, install.bat, x.msi, "C:\Program Files\X\x.exe", .\tool ----
-+_M2K_WINE=/usr/lib/ment2k/wine/ment2k-wine
++_M2K_WINE=/usr/lib/paneless/wine/paneless-wine
 +_m2k_winfile() {   # command -> REPLY = the Windows program/batch file it names, found like cmd.exe does
 +  local n=$1 p d b x e bn
 +  [[ -x $_M2K_WINE ]] || return 1

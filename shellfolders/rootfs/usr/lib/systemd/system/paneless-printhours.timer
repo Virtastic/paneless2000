@@ -1,0 +1,6 @@
+[Unit]
+Description=Printer Hours (their beginnings and ends)
+
+[Timer]
+# the times are in /run/systemd/system/paneless-printhours.timer.d/times.conf, written by paneless-printhours
+AccuracySec=1s

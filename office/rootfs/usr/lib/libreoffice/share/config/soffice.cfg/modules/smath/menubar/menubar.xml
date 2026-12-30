@@ -378,7 +378,7 @@
   <menu:menupopup>
    <menu:menuitem menu:id=".uno:HelpIndex" menu:label="Microsoft Office ~Help" menu:style="text" />
    <menu:menuseparator />
-   <menu:menuitem menu:id="ment2k.office:WhatsThis" menu:label="What's ~This?" menu:style="text" />
+   <menu:menuitem menu:id="paneless.office:WhatsThis" menu:label="What's ~This?" menu:style="text" />
    <menu:menuseparator />
    <menu:menuitem menu:id=".uno:About" menu:label="~About Microsoft Office" menu:style="text" />
   </menu:menupopup>

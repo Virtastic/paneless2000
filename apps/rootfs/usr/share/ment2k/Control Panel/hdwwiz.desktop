@@ -1,9 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Add/Remove Hardware
-Comment=Installs, removes, and troubleshoots hardware
-Icon=ment2k-hdwwiz
-Exec=ment2k-cpl hdwwiz
-Terminal=false
-StartupNotify=true

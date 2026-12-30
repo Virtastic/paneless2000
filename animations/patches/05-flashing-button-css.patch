@@ -1,7 +1,7 @@
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
 @@ -223,6 +223,10 @@
-   background-image: -gtk-scaled(url("assets/ment2k-dither.png"), url("assets/ment2k-dither@2.png"));
+   background-image: -gtk-scaled(url("assets/paneless-dither.png"), url("assets/paneless-dither@2.png"));
    background-repeat: repeat; background-size: 2px 2px; }
  .tasklist .toggle box label { margin-bottom: 2px; }
 +/* A window that wants attention (FlashWindow): the button in the colours of an active title bar, without the gradient

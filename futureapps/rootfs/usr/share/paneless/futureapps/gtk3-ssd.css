@@ -1,0 +1,16 @@
+/* paneless-apps3: header-bar windows that marco decorates. The frame and shadow GTK would draw are gone; the header bar is
+   an ordinary Windows 2000 toolbar: face colour, flat buttons, 1 px raised under the pointer, 1 px sunken when pressed. */
+.paneless-ssd decoration, .paneless-ssd decoration:backdrop { border: none; border-radius: 0; margin: 0; padding: 0; box-shadow: none; background: none; }
+headerbar.paneless-bar, headerbar.paneless-bar:backdrop, .paneless-ssd .titlebar, .paneless-ssd .titlebar:backdrop {
+  background: #d4d0c8; background-image: none; color: #000000; border: none; border-radius: 0; margin: 0;
+  box-shadow: inset 0 -1px #808080; min-height: 0; padding: 2px 2px 3px 2px; font-weight: normal; text-shadow: none; }
+headerbar.paneless-bar label, headerbar.paneless-bar .title, headerbar.paneless-bar .subtitle { color: #000000; font-weight: normal; text-shadow: none; padding: 0; }
+headerbar.paneless-bar button, headerbar.paneless-bar button:backdrop, headerbar.paneless-bar .linked > button {
+  background: none; background-image: none; border: 1px solid transparent; border-image: none; border-radius: 0; box-shadow: none;
+  outline: none; color: #000000; padding: 2px 3px; margin: 0; min-width: 16px; min-height: 16px; }
+headerbar.paneless-bar button.text-button { padding: 2px 6px; }
+headerbar.paneless-bar button:hover:not(:disabled) { border-color: #ffffff #808080 #808080 #ffffff; }
+headerbar.paneless-bar button:active:not(:disabled), headerbar.paneless-bar button:checked { border-color: #808080 #ffffff #ffffff #808080; }
+headerbar.paneless-bar button image { color: #000000; }
+headerbar.paneless-bar button:disabled, headerbar.paneless-bar button:disabled label, headerbar.paneless-bar button:disabled image { color: #808080; }
+headerbar.paneless-bar separator { min-width: 2px; margin: 1px 3px; background: linear-gradient(to right, #808080 1px, #ffffff 1px); border: none; }

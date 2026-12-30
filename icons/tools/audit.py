@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Icon coverage audit for the MENT2K Xubuntu image.
+"""Icon coverage audit for the PANELESS Xubuntu image.
 usage: audit.py <hicolor listing (audit/iso-hicolor-listing.txt)> <Idk2k dir> [<Win2K overlay dir>] > report.tsv
 Resolution order mimics GTK3: overlay -> Idk2k -> hicolor, exact name first, then
 '-symbolic' stripped, then generic fallback (strip trailing '-part')."""
@@ -26,7 +26,7 @@ for line in open(listing):
     line = line.strip()
     if line.startswith('usr/share/icons/hicolor/') and line.endswith(EXT):
         hicolor.add(os.path.basename(line).rsplit('.', 1)[0])
-up = '/var/tmp/ment2k-build/upper/usr/share/icons/hicolor'
+up = '/var/tmp/paneless-build/upper/usr/share/icons/hicolor'
 if os.path.isdir(up): hicolor |= set(names_in_dir(up))
 themes = []
 if overlay: themes.append(('Win2K', names_in_dir(overlay)))

@@ -1,15 +1,15 @@
 #!/bin/bash
 # inetcpl test harness (after deskmenu/tools/run.sh): private Xvfb + the real Ubuntu 26.04 userland, with the
-# image's own Firefox, theme and MENT2K tools (read from the ISO into $W/stage) laid over it,
+# image's own Firefox, theme and PANELESS tools (read from the ISO into $W/stage) laid over it,
 # the project's marco (helpbtn/debs, unpacked in $W/marcodeb), a private D-Bus session and a throwaway home. This folder's rootfs/ is bound live on top.
 # usage: NAME=x RES=1024x768 tools/run.sh start [scale] | ex 'shell line' (waits, prints output) | bg 'shell line' | ff [args] | ffstop | ffkill
 #        | shot out.png | x CMD... | stop        NET=1 keeps the network (default: none)
-S=/tmp/ment2k-scratch; W=$S/inetcpl; TF=$S/tf
+S=/tmp/paneless-scratch; W=$S/inetcpl; TF=$S/tf
 NAME=${NAME:-ie}; T=$W/run-$NAME
 FD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 case "$1" in
 start)
-  python3 $FD/tools/mkcfg.py $W/ment2k.cfg $BASE_CFG   # BASE_CFG: test on top of other pending patches
+  python3 $FD/tools/mkcfg.py $W/paneless.cfg $BASE_CFG   # BASE_CFG: test on top of other pending patches
   SC=${2:-1}; RES=${RES:-1024x768}
   "$0" stop; mkdir -p $T; rm -f $T/dispno $T/job.*
   Xvfb -displayfd 5 -screen 0 ${RES}x24 -nolisten tcp 5>$T/dispno >/dev/null 2>&1 & echo $! > $T/xvfb.pid
@@ -18,7 +18,7 @@ start)
   rm -f $T/fifo; mkfifo $T/fifo; : > $T/cmd.log
   [ -n "$KEEP" ] || rm -rf $T/home
   mkdir -p $T/home/.config/gtk-3.0 "$T/home/Desktop" "$T/home/My Documents"
-  printf '[Settings]\ngtk-menu-images=false\ngtk-button-images=false\ngtk-font-name=Tahoma 8\ngtk-icon-theme-name=Win2K\ngtk-theme-name=MENT2K\n' > $T/home/.config/gtk-3.0/settings.ini
+  printf '[Settings]\ngtk-menu-images=false\ngtk-button-images=false\ngtk-font-name=Tahoma 8\ngtk-icon-theme-name=Win2K\ngtk-theme-name=PANELESS\n' > $T/home/.config/gtk-3.0/settings.ini
   UN=--unshare-net; [ -n "$NET" ] && UN=
   bwrap --unshare-pid $UN --overlay-src $TF/full/usr --overlay-src $W/stage/usr --ro-overlay /usr \
     --symlink usr/bin /bin --symlink usr/sbin /sbin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
@@ -28,10 +28,10 @@ start)
     --ro-bind $TF/schemas /usr/share/glib-2.0/schemas --ro-bind $S/sysroot/usr/lib/x86_64-linux-gnu /srv \
     --ro-bind $TF/fonts /tmp/x/fonts --ro-bind $TF/fontconf /tmp/x/fontconf --ro-bind $TF/bin /tmp/x/bin --ro-bind $W/marcodeb/usr /tmp/x/marco \
     --ro-bind $TF/fonts.conf /tmp/x/fonts.conf --bind $T /tmp/t --ro-bind $FD/tools /tmp/tools \
-    --ro-bind $FD/rootfs/usr/lib/ment2k/inetcpl /usr/lib/ment2k/inetcpl \
-    --ro-bind $FD/rootfs/usr/share/ment2k/inetcpl /usr/share/ment2k/inetcpl \
-    --ro-bind $FD/rootfs/usr/local/bin/ment2k-inetcpl /usr/local/bin/ment2k-inetcpl --ro-bind $W/ment2k.cfg /usr/lib/firefox/ment2k.cfg $EXTRA_BINDS \
-    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME MENT2K \
+    --ro-bind $FD/rootfs/usr/lib/paneless/inetcpl /usr/lib/paneless/inetcpl \
+    --ro-bind $FD/rootfs/usr/share/paneless/inetcpl /usr/share/paneless/inetcpl \
+    --ro-bind $FD/rootfs/usr/local/bin/paneless-inetcpl /usr/local/bin/paneless-inetcpl --ro-bind $W/paneless.cfg /usr/lib/firefox/paneless.cfg $EXTRA_BINDS \
+    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME PANELESS \
     --setenv NO_AT_BRIDGE 1 --setenv GTK_OVERLAY_SCROLLING 0 --setenv FONTCONFIG_FILE /tmp/x/fonts.conf --setenv LANG C.UTF-8 \
     --setenv XDG_RUNTIME_DIR /run/user --dir /run/user --setenv XDG_CURRENT_DESKTOP XFCE --setenv PATH /usr/local/bin:/usr/bin:/usr/sbin \
     --setenv GDK_SCALE $SC --setenv GDK_BACKEND x11 --setenv MOZ_ENABLE_WAYLAND 0 --setenv MOZ_CRASHREPORTER_DISABLE 1 \

@@ -1,9 +1,0 @@
-[Unit]
-Description=Do what is set for a service that failed (Services, Recovery): %i
-ConditionPathExists=/etc/ment2k/service-recovery.json
-ConditionKernelCommandLine=!recovery
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/libexec/ment2k-admintools-helper recovery-act %i
-TimeoutStartSec=60

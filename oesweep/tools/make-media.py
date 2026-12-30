@@ -6,7 +6,7 @@ Run it after a change of those; the results go into both copies (oesweep/rootfs 
 import os, shutil
 from PIL import Image
 P = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ART = P + "/accessories2/rootfs/usr/share/ment2k-accessories/mplayer2/"
+ART = P + "/accessories2/rootfs/usr/share/paneless-accessories/mplayer2/"
 FACE, HI, SH, BL = "#d4d0c8", "#ffffff", "#808080", "#000000"
 
 def svg(px, w, h):
@@ -45,14 +45,14 @@ back = rows(5, 5, "  ######", "  ######", "  #    #", "######  #"[:8], "###### #
 cc = rows(3, 5, "##############", "#            #", "#  ##   ##   #", "# #  # #  #  #", "# #    #     #", "# #    #     #", "# #  # #  #  #", "#  ##   ##   #", "#            #", "##############")
 check = rows(5, 5, "      #", "     ##", "#   ###", "## ### ", "#####  ", " ###   ", "  #    ")
 I = dict(play=cell("buttons.png", 0), pause=cell("buttons.png", 1), on=cell("speaker.png", 0), off=cell("speaker.png", 1), none=cell("speaker.png", 2), full=full, back=back, cc=cc)
-im = Image.open(P + "/rootfs/usr/share/ment2k/oe/skin/art/mb-error.png").convert("RGBA")
+im = Image.open(P + "/rootfs/usr/share/paneless/oe/skin/art/mb-error.png").convert("RGBA")
 ERR = {(x, y): "#%02x%02x%02x" % im.getpixel((x, y))[:3] for x in range(32) for y in range(32) if im.getpixel((x, y))[3] > 127}
 U = {k: svg(v, 20, 20) for k, v in I.items()}
 C = ".videocontrols[localedir] > #controlsContainer"      # Firefox's own controls: a page cannot be meant by accident
 B = C + " #controlBar"
-FONT = 'font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; font-size-adjust: none !important;'
+FONT = 'font: 11px "PANELESS Tahoma 11", Tahoma, sans-serif !important; font-size-adjust: none !important;'
 RAISED = f"border-color: {HI} {SH} {SH} {HI} !important;"; SUNKEN = f"border-color: {SH} {HI} {HI} {SH} !important;"
-css = f'''/* MENT2K: film and sound on web pages with the controls of Windows Media Player 6.4, the one of Windows 2000 (made by oesweep/tools/make-media.py).
+css = f'''/* PANELESS: film and sound on web pages with the controls of Windows Media Player 6.4, the one of Windows 2000 (made by oesweep/tools/make-media.py).
  * A user sheet, the only kind that reaches Firefox's own controls. Buttons, keys, captions, errors and full screen stay Firefox's: this is only
  * how they look. The bar is 40px high because videocontrols.js counts with that: the slider above, the buttons below, as in Media Player. */
 @namespace url("http://www.w3.org/1999/xhtml");
@@ -110,7 +110,7 @@ ICO = P + "/icons/theme/Win2K/"
 ASK = dict(microphone="devices/audio-input-microphone", camera="devices/camera-web", screen="devices/../apps/video-display", speaker="devices/audio-speakers", sound="devices/audio-card",
            disk="devices/drive-harddisk", modem="devices/modem", network="devices/network-wired", world="apps/preferences-desktop-locale", key="actions/system-lock-screen", program="apps/system-software-install", question="status/dialog-question", info="status/dialog-information")
 for r in ("/oesweep/rootfs", "/rootfs"):
-    d = P + r + "/usr/share/ment2k/ie5/skin/"; os.makedirs(d + "ask", exist_ok=True)
+    d = P + r + "/usr/share/paneless/ie5/skin/"; os.makedirs(d + "ask", exist_ok=True)
     open(d + "media.css", "w").write(css)
     for n, f in ASK.items():
         for s, t in (("16x16", ".png"), ("16x16@2", "@2.png")): shutil.copyfile(ICO + s + "/" + os.path.normpath(f) + ".png", d + "ask/" + n + t)

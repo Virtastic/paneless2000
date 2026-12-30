@@ -1,19 +1,19 @@
 # Outlook Express: shared contract for oexpress/ and oedialogs/
 
-oexpress/ owns `ment2k.cfg`, `userChrome.css`, the core module and the main, message and compose windows.
-oedialogs/ owns every dialog. You never need to edit ment2k.cfg: drop files into the folders below.
+oexpress/ owns `paneless.cfg`, `userChrome.css`, the core module and the main, message and compose windows.
+oedialogs/ owns every dialog. You never need to edit paneless.cfg: drop files into the folders below.
 Status line at the bottom says what has been run.
 
 ## 1. Files and URLs
-The whole of `/usr/share/ment2k/oe/` is one chrome package:
+The whole of `/usr/share/paneless/oe/` is one chrome package:
 
-| On disk (`rootfs/usr/share/ment2k/oe/...`) | URL | Owner |
+| On disk (`rootfs/usr/share/paneless/oe/...`) | URL | Owner |
 |---|---|---|
-| `oe.sys.mjs` | `chrome://ment2k-oe/content/oe.sys.mjs` | oexpress (core API) |
-| `modules/*.sys.mjs` | `chrome://ment2k-oe/content/modules/...` | both; **every file here is loaded**, in name order |
-| `dialogs/*` | `chrome://ment2k-oe/content/dialogs/...` | oedialogs |
-| `skin/win2k.css`, `skin/ctl/*.svg` | `chrome://ment2k-oe/content/skin/...` | oexpress (shared controls) |
-| `chrome/oe/*.png` (`x.png`, `x@2.png`) | `chrome://ment2k-oe/content/chrome/oe/...` | oexpress (art) |
+| `oe.sys.mjs` | `chrome://paneless-oe/content/oe.sys.mjs` | oexpress (core API) |
+| `modules/*.sys.mjs` | `chrome://paneless-oe/content/modules/...` | both; **every file here is loaded**, in name order |
+| `dialogs/*` | `chrome://paneless-oe/content/dialogs/...` | oedialogs |
+| `skin/win2k.css`, `skin/ctl/*.svg` | `chrome://paneless-oe/content/skin/...` | oexpress (shared controls) |
+| `chrome/oe/*.png` (`x.png`, `x@2.png`) | `chrome://paneless-oe/content/chrome/oe/...` | oexpress (art) |
 
 Name your modules `50-*.sys.mjs` and up (mine are 10-49), e.g. `modules/50-dialogs.sys.mjs`.
 
@@ -28,7 +28,7 @@ export function init(OE) {
 }
 ```
 `OE` also gives you:
-- `OE.log(text)` writes to `$MENT2K_OE_DEBUG`.
+- `OE.log(text)` writes to `$PANELESS_OE_DEBUG`.
 - `OE.run(id, win, arg)` runs a command.
 - `OE.has(id)` tells whether a command exists.
 - `OE.openDialog(win, file, arg, {modal: true, resizable: false, name})` opens `dialogs/<file>` centred on `win`. The dialog
@@ -76,7 +76,7 @@ I own: the Send and Receive progress window, message boxes, splash, Save Attachm
 ## 4. Look: `skin/win2k.css`
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet href="chrome://ment2k-oe/content/skin/win2k.css"?>
+<?xml-stylesheet href="chrome://paneless-oe/content/skin/win2k.css"?>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:xul="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
       class="w2k" style="width:404px;height:448px"> <head><title>Options</title></head> <body> ... </body> </html>
 ```
@@ -89,7 +89,7 @@ Everything is scoped to `:root.w2k`. Classes:
 - List box: `<div class="w2k-list" tabindex="0"><div class="w2k-item selected">...</div></div>`; with columns: `<table class="w2k-report">`.
 - Combo box: XUL `<menulist>` (preferred) or `<select>`, 21px high.
 - Lines: `<hr class="w2k-line"/>`, `.w2k-vline`. Progress: `<progress>`. Button row: `.w2k-buttons`.
-- Colours: `--face --hilite --shadow --dkshadow --window --sel --seltext --gray`. Font: `--font` ("MENT2K Tahoma 11" = Tahoma 8 pt;
+- Colours: `--face --hilite --shadow --dkshadow --window --sel --seltext --gray`. Font: `--font` ("PANELESS Tahoma 11" = Tahoma 8 pt;
   the number is pixels). Bold works. Never set a font size other than 11px for dialog text.
 - Dialog units: `left: calc(7 * var(--dx)); top: calc(7 * var(--dy))` (1.5 and 1.625 px). Round to whole pixels: `round(1px * ..., 1px)`.
 
@@ -104,7 +104,7 @@ strings), `MSOEACCT.DL_`, `WAB32RES.DL_`, `INETRES.DL_`. `oexpress/tools/peres.p
   something it needs is missing. Do not depend on `userChrome.css` for a dialog: link `win2k.css` yourself.
 
 ## 6. Added since the first version
-- **The package handle.** `registerChrome()` returns a handle; when it is garbage-collected, `chrome://ment2k-oe/` disappears. `ment2k.cfg` hands it to
+- **The package handle.** `registerChrome()` returns a handle; when it is garbage-collected, `chrome://paneless-oe/` disappears. `paneless.cfg` hands it to
   `OE.start`, which keeps it. Never register the package a second time.
 - `OE.registerCommand(id, fn, enabled, o)`: `enabled(win)` greys the item; `o` = `{checked(win), label(win), hidden(win)}`. A later registration replaces
   an earlier one: `12-fallback` has stand-ins for all of yours. `OE.alias(newName, id)` keeps the old one.
@@ -113,12 +113,12 @@ strings), `MSOEACCT.DL_`, `WAB32RES.DL_`, `INETRES.DL_`. `oexpress/tools/peres.p
 - `OE.input(win, {title, text, value})` returns the text or undefined. `OE.prompt(win, text)` writes in the status bar (null = clear).
 - `OE.newAccount(win, type)` runs `account.new`; `OE.accountItems()` = menu items for Send and Receive; `OE.flushOutbox()` sends what is in the Outbox;
   `OE.sendReceive` = the state of the current run.
-- `chrome://ment2k-oe/content/oe-ui.sys.mjs` has menus and toolbars (`UI.open` = context menu), `oe-ctx.sys.mjs` finds the folder and messages of any window.
+- `chrome://paneless-oe/content/oe-ui.sys.mjs` has menus and toolbars (`UI.open` = context menu), `oe-ctx.sys.mjs` finds the folder and messages of any window.
 - Compose window: `win.OEaddRecipients({to, cc, bcc})`, `win.OEgetRecipients()`. The `address.*` commands get `{name, email}`.
 - `win/paths.js`: `toWin(path)` and `toUnix(text)` for "C:\\Documents and Settings\\..." fields.
 - Underlined letters are hidden until Alt is pressed (attribute `oe-keys` on the root element). Scroll bars, menus and Thunderbird's own dialogs are styled
   globally (`skin/menus.css`, `skin/tbdialog.css`): do not style them again.
-- Pref `ment2k.oe.sameFormat` (default true): "Reply to messages using the format in which they were sent". Options > Send can use it.
+- Pref `paneless.oe.sameFormat` (default true): "Reply to messages using the format in which they were sent". Options > Send can use it.
 
 ## Status
 Finished on this side. Loader, menus, commands and message boxes run in the harness together with `oedialogs/rootfs`.

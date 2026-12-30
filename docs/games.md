@@ -45,13 +45,13 @@ install-games doom xcom
 Useful commands. The game names are the ones from `--list` above.
 
 ```bash
-ment2k-game --list
-ment2k-game doom --import
+paneless-game --list
+paneless-game doom --import
 ```
 
 *Shows which games are ready; imports one again.*
 
-Logs are in `~/.local/share/ment2k-games/logs/`.
+Logs are in `~/.local/share/paneless-games/logs/`.
 
 <a id="game-list"></a>
 
@@ -133,7 +133,7 @@ Logs are in `~/.local/share/ment2k-games/logs/`.
 > If a Wine game shows a black or odd picture, start it from the Command Prompt with this in front, to turn off the full-screen scaler:
 >
 > ```bash
-> MENT2K_GAMESCOPE=0 ment2k-game aoe2
+> PANELESS_GAMESCOPE=0 paneless-game aoe2
 > ```
 
 ---

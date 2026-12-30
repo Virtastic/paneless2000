@@ -1,5 +1,5 @@
---- a/sounds/rootfs/usr/local/lib/ment2k/shutdown-dialog.py
-+++ b/sounds/rootfs/usr/local/lib/ment2k/shutdown-dialog.py
+--- a/sounds/rootfs/usr/local/lib/paneless/shutdown-dialog.py
++++ b/sounds/rootfs/usr/local/lib/paneless/shutdown-dialog.py
 @@ -119,6 +119,7 @@
      row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
      row.set_border_width(8)

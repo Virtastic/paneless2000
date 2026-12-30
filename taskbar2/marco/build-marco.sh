@@ -2,7 +2,7 @@
 # Paneless 2000, taskbar2: rebuild Ubuntu 26.04's marco 1.26.2-4.1build1 with helpbtn's "?" caption-button
 # patch (1001), the Windows 2000 window-menu patch (1002), games2's no-"(as superuser)" caption patch
 # (1003), hidpi2's 2x caption-icon patch (1004) and the system menu for taskbar buttons (1005, this folder),
-# as .debs versioned 1.26.2-4.1build1+ment2k5.
+# as .debs versioned 1.26.2-4.1build1+paneless5.
 #
 # Meant for the build chroot (root, Ubuntu 26.04, apt configured):
 #     bash taskbar2/marco/build-marco.sh [OUTDIR]     (OUTDIR default: taskbar2/marco/debs)
@@ -12,14 +12,14 @@
 #
 # Env: SKIP_APT=1   don't install/purge build-deps (they are already there; used for testing
 #                   unprivileged under bwrap, together with FAKEROOT=1 -> dpkg-buildpackage -rfakeroot)
-#      WORK=dir     scratch dir (default /tmp/ment2k-marco-build, removed at the end)
+#      WORK=dir     scratch dir (default /tmp/paneless-marco-build, removed at the end)
 set -euo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HB="$(cd "$H/../../helpbtn" && pwd)"; WP="$(cd "$H/../../wmpolish" && pwd)"; G2="$(cd "$H/../../games2/marco" && pwd)"; HD="$(cd "$H/../../hidpi2/marco" && pwd)"
 OUT="$(mkdir -p "${1:-$H/debs}" && cd "${1:-$H/debs}" && pwd)"
-WORK=${WORK:-/tmp/ment2k-marco-build}
+WORK=${WORK:-/tmp/paneless-marco-build}
 VER=1.26.2-4.1build1
-NEWVER=$VER+ment2k5
+NEWVER=$VER+paneless5
 say() { echo "  -- taskbar2/build-marco: $*"; }
 
 (cd "$HB/marco/source" && sha256sum -c --quiet SHA256SUMS)
@@ -41,21 +41,21 @@ cd "$WORK"
 cp "$HB"/marco/source/marco_* .
 dpkg-source --no-check -x "marco_$VER.dsc" src >/dev/null
 cd src
-cp "$HB/marco/1001_ment2k-context-help-button.patch" "$WP/marco/1002_ment2k-win2k-window-menu.patch" "$G2/1003_ment2k-no-owner-title-suffix.patch" "$HD/1004_ment2k-hidpi-mini-icon.patch" "$H/1005_ment2k-taskbar-system-menu.patch" debian/patches/
-printf '%s\n' 1001_ment2k-context-help-button.patch 1002_ment2k-win2k-window-menu.patch 1003_ment2k-no-owner-title-suffix.patch 1004_ment2k-hidpi-mini-icon.patch 1005_ment2k-taskbar-system-menu.patch >> debian/patches/series
+cp "$HB/marco/1001_paneless-context-help-button.patch" "$WP/marco/1002_paneless-win2k-window-menu.patch" "$G2/1003_paneless-no-owner-title-suffix.patch" "$HD/1004_paneless-hidpi-mini-icon.patch" "$H/1005_paneless-taskbar-system-menu.patch" debian/patches/
+printf '%s\n' 1001_paneless-context-help-button.patch 1002_paneless-win2k-window-menu.patch 1003_paneless-no-owner-title-suffix.patch 1004_paneless-hidpi-mini-icon.patch 1005_paneless-taskbar-system-menu.patch >> debian/patches/series
 { printf 'marco (%s) resolute; urgency=medium\n\n' "$NEWVER"
-  printf '  * MENT2K: Windows 2000 context help ("?") caption button (appmenu slot,\n'
-  printf '    _NET_WM_CONTEXT_HELP / _MENT2K_CONTEXT_HELP).\n'
-  printf '  * MENT2K: Windows 2000 system menu (Restore/Move/Size/Minimize/Maximize/\n'
+  printf '  * PANELESS: Windows 2000 context help ("?") caption button (appmenu slot,\n'
+  printf '    _NET_WM_CONTEXT_HELP / _PANELESS_CONTEXT_HELP).\n'
+  printf '  * PANELESS: Windows 2000 system menu (Restore/Move/Size/Minimize/Maximize/\n'
   printf '    Close, Win2K glyphs and metrics; Move/[Size]/Close on dialogs), opened\n'
   printf '    at the caption bottom-left from Alt+Space and the title-bar icon.\n'
-  printf '  * MENT2K: no "(as superuser)"/"(as user)"/"(on host)" caption suffixes\n'
+  printf '  * PANELESS: no "(as superuser)"/"(as user)"/"(on host)" caption suffixes\n'
   printf '    (Win2K has none; Flatpak sandbox PIDs made every Flatpak "superuser").\n'
-  printf '  * MENT2K: at window scale 2 the caption icon is the 16 px mini icon\n'
+  printf '  * PANELESS: at window scale 2 the caption icon is the 16 px mini icon\n'
   printf '    pixel-doubled, not the 32/48 px icon shrunk (Win2K art at 2x).\n'
   printf '  * The system menu for taskbar buttons (_GTK_SHOW_WINDOW_MENU): above the\n'
   printf '    pointer, Restore/Maximize/Close for minimized windows.\n\n'
-  printf ' -- MENT2K build <root@localhost>  Tue, 22 Dec 2026 00:00:00 +0000\n\n'
+  printf ' -- PANELESS build <root@localhost>  Tue, 22 Dec 2026 00:00:00 +0000\n\n'
   cat debian/changelog; } > debian/changelog.new
 mv debian/changelog.new debian/changelog
 

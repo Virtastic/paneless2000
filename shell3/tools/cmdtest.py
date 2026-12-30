@@ -5,7 +5,7 @@ import os, pty, re, select, sys, time
 pid, fd = pty.fork()
 if pid == 0:
     os.environ['TERM'] = 'xterm'
-    os.execvp('/usr/local/lib/ment2k/cmd/cmd-shell', ['cmd-shell'])
+    os.execvp('/usr/local/lib/paneless/cmd/cmd-shell', ['cmd-shell'])
 import fcntl, struct, termios
 fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', int(os.environ.get('ROWS', 50)), int(os.environ.get('COLS', 200)), 0, 0))
 CTL = re.compile(rb'\x1b\[[^a-zA-Z]*[a-zA-Z]|\x1b\][^\x07]*\x07')

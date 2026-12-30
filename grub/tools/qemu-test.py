@@ -93,7 +93,7 @@ def main():
     subprocess.run(["chmod", "-R", "u+w", ext], check=True)
     shutil.copy(ext + "/grubx64.efi", os.path.join(esp, "EFI", "boot", "bootx64.efi"))
     os.makedirs(os.path.join(esp, ".disk"))
-    open(os.path.join(esp, ".disk", "info"), "w").write("MENT2K NTLDR theme test\n")
+    open(os.path.join(esp, ".disk", "info"), "w").write("PANELESS NTLDR theme test\n")
     g = os.path.join(esp, "boot", "grub")
     os.makedirs(g)
     shutil.copytree(ext + "/grub/x86_64-efi", g + "/x86_64-efi")
@@ -108,7 +108,7 @@ def main():
                         ext + "/grub/grub.cfg", g + "/grub.cfg"], check=True)
     if a.kernel:  # test copy only: mirror the kernel log to serial so we can read /proc/cmdline
         cfg = open(g + "/grub.cfg").read()
-        open(g + "/grub.cfg", "w").write(cfg.replace("$ment2k_args ---", "$ment2k_args console=ttyS0 ---"))
+        open(g + "/grub.cfg", "w").write(cfg.replace("$paneless_args ---", "$paneless_args console=ttyS0 ---"))
     if a.res:
         cfg = open(g + "/grub.cfg").read()
         open(g + "/grub.cfg", "w").write("set ntldr_res=%s\n" % a.res + cfg)

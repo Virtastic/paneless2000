@@ -1,5 +1,5 @@
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/common.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/common.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/common.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/common.py
 @@ -404,8 +404,8 @@
      d.destroy()
  
@@ -45,7 +45,7 @@
  
  
  APP_CSS = b"""
--/* Windows 2000: menu bar is SM_CYMENU = 19px (MENT2K's menubar items are 20px) */
+-/* Windows 2000: menu bar is SM_CYMENU = 19px (PANELESS's menubar items are 20px) */
 -menubar > menuitem { min-height: 19px; }
 +/* Windows 2000: menu bar is SM_CYMENU = 19px: 17 + 1px padding above and below (theme-fixes) */
 +menubar > menuitem { min-height: 17px; padding-top: 1px; padding-bottom: 1px; }

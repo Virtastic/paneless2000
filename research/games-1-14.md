@@ -1,4 +1,4 @@
-# MENT2K Pixelbook: native-Linux options for classic games 1–14
+# PANELESS Pixelbook: native-Linux options for classic games 1–14
 
 Research date: 2026-12-21/22. Target: Xubuntu 26.04 LTS "resolute" (amd64), Pixelbook 2017 (i5-7Y57 / m3-7Y30, Intel HD 615, 2400x1600 3:2, passively cooled).
 Method: web search and fetch only (GitHub REST API for release dates, packages.ubuntu.com for apt status, Flathub pages). Nothing was downloaded, built or installed.
@@ -74,7 +74,7 @@ Method: web search and fetch only (GitHub REST API for release dates, packages.u
 - DE at 1200x800, low settings, 30 FPS cap is grade C–D: hot, short battery life, and late-game unit counts will stutter on an m3.
 
 **Packaging:** Provide a "AoE II (Wine)" launcher plus an import helper:
-- detect the CD and copy it into a dedicated prefix (`~/.local/share/ment2k/prefixes/aoe2`);
+- detect the CD and copy it into a dedicated prefix (`~/.local/share/paneless/prefixes/aoe2`);
 - suggest UserPatch or WololoKingdoms as user-installed extras;
 - do not ship Steam DE logic beyond a "launch via Steam" desktop entry.
 
@@ -110,7 +110,7 @@ Method: web search and fetch only (GitHub REST API for release dates, packages.u
 **Pixelbook:** Grade A. 640x480 ×3 = 1920x1440 integer. Tiny CPU and GPU load.
 
 **Packaging:**
-- Ship the Koprulu tarball under `/opt/ment2k/engines/koprulu` with a .desktop file and an import script that runs `kp_convert`.
+- Ship the Koprulu tarball under `/opt/paneless/engines/koprulu` with a .desktop file and an import script that runs `kp_convert`.
 - Wine fallback launcher with its own prefix.
 
 **Risks:** The project is very new (weeks old), the licence is ambiguous, and Blizzard's attitude to reimplementations is unknown.
@@ -370,14 +370,14 @@ Offer **Open Work Work** as the native preview.
 
 ---
 
-## Packaging plan: `ment2k-games` bundle
+## Packaging plan: `paneless-games` bundle
 
 ### Tier 1: Preinstall (native, mature, fully user-data driven)
 
 | Engine | Ship as | Notes |
 |---|---|---|
 | OpenRA (RA1, plus TD and D2K) | Flatpak `net.openra.OpenRA` | Freeware data is downloaded in-app at first run, so the game is playable with no user files. |
-| Vanilla Conquer | Pinned CI zip in `/opt/ment2k/engines/vanilla-conquer` | "Classic" RA/TD launcher, hidden until data is imported. |
+| Vanilla Conquer | Pinned CI zip in `/opt/paneless/engines/vanilla-conquer` | "Classic" RA/TD launcher, hidden until data is imported. |
 | OpenRCT2 | Flatpak `io.openrct2.OpenRCT2` (or apt from multiverse) | Plus `innoextract` and `unshield` from apt. |
 | Augustus + Julius | Flatpaks | Do **not** apt `julius`. |
 | VCMI | Flatpak `eu.vcmi.VCMI` | Launcher has a built-in GOG import. |
@@ -412,9 +412,9 @@ Rationale: all are under ~2 months old (Simitone is older but incomplete). Pin S
 | Dungeon Keeper 2 | |
 | StarCraft 1.16.1 | Fallback |
 
-Ship apt `wine` + `winetricks` and one prefix per game under `~/.local/share/ment2k/prefixes/<game>`. Use DXVK for D3D8/9/11 where it helps (WC3, AoE2 DE) and wined3d for SC4/DK2. Use a ddraw wrapper (cnc-ddraw, or CnCNet's) for 2D DirectDraw titles to get integer scaling. Steam itself is optional (Flatpak `com.valvesoftware.Steam`) for Proton titles.
+Ship apt `wine` + `winetricks` and one prefix per game under `~/.local/share/paneless/prefixes/<game>`. Use DXVK for D3D8/9/11 where it helps (WC3, AoE2 DE) and wined3d for SC4/DK2. Use a ddraw wrapper (cnc-ddraw, or CnCNet's) for 2D DirectDraw titles to get integer scaling. Steam itself is optional (Flatpak `com.valvesoftware.Steam`) for Proton titles.
 
-### Import helper: `ment2k-import-game`
+### Import helper: `paneless-import-game`
 
 - A Zenity/YAD GUI in Win2000 style.
 - Steps:

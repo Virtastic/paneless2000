@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Marquee Display
+Comment=Scrolling text
+Exec=/usr/libexec/xfce4-screensaver/paneless-ssaver marquee
+TryExec=/usr/libexec/xfce4-screensaver/paneless-ssaver
+StartupNotify=false
+Terminal=false
+Type=Application
+Categories=Screensaver;
+OnlyShowIn=XFCE;
+Hidden=true

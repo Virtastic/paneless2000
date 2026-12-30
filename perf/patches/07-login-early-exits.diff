@@ -1,11 +1,11 @@
---- a/everyday/rootfs/usr/local/bin/ment2k-welcome	2026-12-22 05:44:43.098144122 -0500
-+++ b/everyday/rootfs/usr/local/bin/ment2k-welcome	2026-12-22 09:59:47.749153147 -0500
+--- a/everyday/rootfs/usr/local/bin/paneless-welcome	2026-12-22 05:44:43.098144122 -0500
++++ b/everyday/rootfs/usr/local/bin/paneless-welcome	2026-12-22 09:59:47.749153147 -0500
 @@ -18,7 +18,19 @@
  import shutil
  import sys
  
 -import gi
-+CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "ment2k", "welcome.conf")
++CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "paneless", "welcome.conf")
 +
 +
 +def load_show():
@@ -24,8 +24,8 @@
 @@ -27,7 +39,6 @@
  import cairo  # noqa: E402
  
- SHARE = os.environ.get("MENT2K_WELCOME_SHARE", "/usr/share/ment2k/welcome")
--CONF = os.path.join(GLib.get_user_config_dir(), "ment2k", "welcome.conf")
+ SHARE = os.environ.get("PANELESS_WELCOME_SHARE", "/usr/share/paneless/welcome")
+-CONF = os.path.join(GLib.get_user_config_dir(), "paneless", "welcome.conf")
  
  CW, CH = 476, 322          # client size (Win2K)
  BANNER_H = 93
@@ -42,8 +42,8 @@
  def save_show(show):
      os.makedirs(os.path.dirname(CONF), exist_ok=True)
      cp = configparser.ConfigParser()
---- a/shell2/rootfs/usr/lib/ment2k-shell2/session-setup	2026-12-22 01:50:27.574098483 -0500
-+++ b/shell2/rootfs/usr/lib/ment2k-shell2/session-setup	2026-12-22 09:59:47.749511038 -0500
+--- a/shell2/rootfs/usr/lib/paneless-shell2/session-setup	2026-12-22 01:50:27.574098483 -0500
++++ b/shell2/rootfs/usr/lib/paneless-shell2/session-setup	2026-12-22 09:59:47.749511038 -0500
 @@ -4,7 +4,6 @@
  System Properties (Win2K: right-click My Computer > Properties).  xfdesktop shows Thunar's
  custom actions on desktop icons."""
@@ -53,7 +53,7 @@
  CFG = os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config')
  dst = os.path.join(CFG, 'Thunar', 'uca.xml')
 @@ -13,6 +12,14 @@
-     ('ment2k-mycomputer-properties', 'Properties', 'ment2k-cpl system', 'My Computer.desktop',
+     ('paneless-mycomputer-properties', 'Properties', 'paneless-cpl system', 'My Computer.desktop',
       'computer', 'Displays system properties (Windows 2000: My Computer > Properties)', 'other-files'),
  ]
 +try:                                       # every login but the first: done before XML is loaded

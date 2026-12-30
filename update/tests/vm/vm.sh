@@ -1,7 +1,7 @@
 #!/bin/bash
 # vm.sh NAME DISPLAY [qemu options]: start a test VM on disk $W/vm/NAME.raw. MODE=2x: 2400x1600 screen. CD=file.iso: start from it.
 # Own files only: $W/vm. QMP $W/vm/NAME.qmp, root console on $W/vm/NAME.ser (after the test hook is in), USB stick with USB=file.
-W=${W:-/var/tmp/ment2k-update}; N=$1; D=$2; shift 2; V=$W/vm; C=/usr/share/edk2/x64
+W=${W:-/var/tmp/paneless-update}; N=$1; D=$2; shift 2; V=$W/vm; C=/usr/share/edk2/x64
 [ -e "$V/$N-vars.fd" ] || cp $C/OVMF_VARS.4m.fd "$V/$N-vars.fd"
 R="xres=1280,yres=800"; [ "${MODE:-}" = 2x ] && R="xres=2400,yres=1600"
 O=(); [ -n "${CD:-}" ] && O+=(-cdrom "$CD" -boot d)

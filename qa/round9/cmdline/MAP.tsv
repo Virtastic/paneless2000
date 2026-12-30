@@ -1,20 +1,20 @@
-cmdline	System menu (click on the icon): Restore ... Close, Edit, Defaults, Properties	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window 1x and 2x, picture	
+cmdline	System menu (click on the icon): Restore ... Close, Edit, Defaults, Properties	Command Prompt window, console window	console.dll	paneless-console	works	r9: real keys in the window 1x and 2x, picture	
 cmdline	System menu by Alt+Space	Command Prompt window, console window	console.dll	marco's own window menu	partial	r9: real keys in the window	opens without Edit, Defaults, Properties; needs a change in marco
-cmdline	Edit > Mark, by mouse and Shift+arrows, title "Mark ..."	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window; clipboard read back	
+cmdline	Edit > Mark, by mouse and Shift+arrows, title "Mark ..."	Command Prompt window, console window	console.dll	paneless-console	works	r9: real keys in the window; clipboard read back	
 cmdline	Edit > Copy (Enter)	Command Prompt window, console window	console.dll	clipboard	works	r9: real keys in the window; clipboard read back: no line break at the end any more	
 cmdline	Edit > Paste	Command Prompt window, console window	console.dll	clipboard	works	r9: real keys in the window	
-cmdline	Edit > Select All, title "Select ..."	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window, picture	
-cmdline	Edit > Scroll	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window, picture	
-cmdline	Edit > Find...	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window: word found and marked, picture	Up only; Down and Match case untested
-cmdline	QuickEdit: drag marks, right button copies, right button pastes	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window; clipboard read back	on by default (earlier decision; off in Windows 2000)
-cmdline	Properties: Options, Font, Layout, Colors	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window: four pages in pictures, QuickEdit switched off and "Apply Properties" answered; Options at 2x	single controls of Font, Layout, Colors only looked at
-cmdline	Defaults	Command Prompt window, console window	console.dll	ment2k-console	partial	r9: real keys in the window: "Console Windows Properties" opens	that a change reaches new windows was not checked
-cmdline	Full screen: Alt+Enter both ways, Options > Full Screen	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window at 1x and 2x, same size after return	did nothing before
+cmdline	Edit > Select All, title "Select ..."	Command Prompt window, console window	console.dll	paneless-console	works	r9: real keys in the window, picture	
+cmdline	Edit > Scroll	Command Prompt window, console window	console.dll	paneless-console	works	r9: real keys in the window, picture	
+cmdline	Edit > Find...	Command Prompt window, console window	console.dll	paneless-console	works	r9: real keys in the window: word found and marked, picture	Up only; Down and Match case untested
+cmdline	QuickEdit: drag marks, right button copies, right button pastes	Command Prompt window, console window	console.dll	paneless-console	works	r9: real keys in the window; clipboard read back	on by default (earlier decision; off in Windows 2000)
+cmdline	Properties: Options, Font, Layout, Colors	Command Prompt window, console window	console.dll	paneless-console	works	r9: real keys in the window: four pages in pictures, QuickEdit switched off and "Apply Properties" answered; Options at 2x	single controls of Font, Layout, Colors only looked at
+cmdline	Defaults	Command Prompt window, console window	console.dll	paneless-console	partial	r9: real keys in the window: "Console Windows Properties" opens	that a change reaches new windows was not checked
+cmdline	Full screen: Alt+Enter both ways, Options > Full Screen	Command Prompt window, console window	console.dll	paneless-console	works	r9: real keys in the window at 1x and 2x, same size after return	did nothing before
 cmdline	F7 list, F9, F8, F2, F4, F3, Esc, Up, Home	Command Prompt window, console window	ntcmds doskey.htm	cmdlang line editor	works	r9: real keys in the window (F7 also at 2x)	
 cmdline	Tab completion, names with spaces get quotation marks	Command Prompt window, console window	cmd.exe	cmdlang	works	r9: real keys in the window	
-cmdline	Drag a file into the window	Command Prompt window, console window	console.dll	ment2k-console	works	dragged "a b & c.txt" with the pointer: quoted path is typed	
+cmdline	Drag a file into the window	Command Prompt window, console window	console.dll	paneless-console	works	dragged "a b & c.txt" with the pointer: quoted path is typed	
 cmdline	Ctrl+C ends a program; "Terminate batch job (Y/N)?" with Y and N	Command Prompt window, console window	cmd.exe	cmdlang	works	r9: real keys in the window, picture	
-cmdline	Title and colours: TITLE, COLOR, cmd /t	Command Prompt window, console window	ntcmds title.htm, color.htm	cmdlang, ment2k-console	works	r9: real keys in the window, picture	
+cmdline	Title and colours: TITLE, COLOR, cmd /t	Command Prompt window, console window	ntcmds title.htm, color.htm	cmdlang, paneless-console	works	r9: real keys in the window, picture	
 cmdline	dir with /a /b /c /d /l /n /o /p /q /s /t /w /x /4	Command Prompt, built-in command	ntcmds dir.htm	cmdlang + wincmd	works	r9: list of 120 lines typed into one cmd session in the test machine, output read; root of a drive without . and .. (K)	Desktop folder shows real file names (.desktop) instead of .lnk
 cmdline	cd, chdir, cd /d, X:, pushd, popd	Command Prompt, built-in command	ntcmds chdir.htm, pushd.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read; F: on a USB stick r9: real keys in the window	
 cmdline	md, rd /s /q, del with switches, ren, move, copy (a+b, /y)	Command Prompt, built-in command	ntcmds	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
@@ -84,7 +84,7 @@ cmdline	label, vol	Command Prompt, console program	ntcmds label.htm	UDisks	works
 cmdline	diskcopy, diskcomp	Command Prompt, console program	ntcmds diskcopy.htm	UDisks through diskops.guard(), diskettes only	works	r9: real keys in the window with two USB test diskettes: images identical afterwards; N keeps the target	a USB diskette drive gets a letter like G:, not A:
 cmdline	recover	Command Prompt, console program	ntcmds recover.htm	own reader	partial	r9: run in the test machine through cmd, output read: usage and missing file	no damaged disk to try
 cmdline	subst, mountvol	Command Prompt, console program	ntcmds	letters of this logon, UDisks	works	r9: run in the test machine through cmd, output read	
-cmdline	mode con cols, lines, rate, cp	Command Prompt, console program	ntcmds mode.htm	ment2k-console	works	r9: run in the test machine through cmd, output read	
+cmdline	mode con cols, lines, rate, cp	Command Prompt, console program	ntcmds mode.htm	paneless-console	works	r9: run in the test machine through cmd, output read	
 cmdline	mode com1, lpt1=com1	Command Prompt, console program	ntcmds mode.htm	serial ports	untested	r9: run in the test machine through cmd, output read: error text only	no serial port
 cmdline	print, print /d	Command Prompt, console program	ntcmds print.htm	CUPS	untested	r9: run in the test machine through cmd, output read: missing file only	
 cmdline	runas	Command Prompt, console program	ntcmds runas.htm	password question of the system	partial	r9: real keys in the window: "cmd /k ver" opened as administrator	wrong and right password on an installed computer: untested
@@ -103,7 +103,7 @@ cmdline	append, fastopen, nlsfunc, setver, share, graftabl, graphics, forcedos, 
 cmdline	atmadm, ipxroute, evntcmd, tcmsetup, irftp	Command Prompt, console program	ntcmds	texts of Windows	n/a	r9: run in the test machine through cmd, output read	no ATM, IPX, SNMP, TAPI server, infrared
 cmdline	schtasks, tasklist, reg, choice, where, driverquery	Command Prompt, console program	not on the CD	none	n/a	r9: run in the test machine through cmd, output read: "not recognized", as Windows 2000	came with Windows XP or the Resource Kit; use at, tlist, regedit
 cmdline	Programs by name, with or without .exe, with path, with %SystemRoot%	Start > Run, name typed	programs.tsv	programs.txt	works	r9: typed into Run in the test machine, window title read: 149 names, result per name in the survey	
-cmdline	Arguments: notepad "C:\...\r&t file.txt", cmd /k ...	Start > Run, name typed	shell32.dll	ment2k-startmenu	works	r9: typed into Run in the test machine, window title read	
+cmdline	Arguments: notepad "C:\...\r&t file.txt", cmd /k ...	Start > Run, name typed	shell32.dll	paneless-startmenu	works	r9: typed into Run in the test machine, window title read	
 cmdline	Console programs open a window	Start > Run, name typed	shell32.dll	cmd /c NAME	works	r9: typed into Run in the test machine, window title read: netstat, net, format, edlin flash and close as in Windows	
 cmdline	.msc: devmgmt compmgmt diskmgmt dfrg eventvwr fsmgmt lusrmgr perfmon services; mmc FILE	Start > Run, name typed	programs.tsv	consoles	works	r9: typed into Run in the test machine, window title read	
 cmdline	certmgr.msc, secpol.msc	Start > Run, name typed	programs.tsv	built by area consoles	untested	r9: typed into Run in the test machine, window title read before that work: error box	
@@ -116,7 +116,7 @@ cmdline	Folders: . .. \ C:\ C: "My Documents" %USERPROFILE% %TEMP% %WINDIR%	Star
 cmdline	UNC paths	Start > Run, name typed	shell32.dll	GVfs	partial	r9: typed into Run in the test machine, window title read: error box for a missing server	a real server: area shellnet
 cmdline	http://, ftp://	Start > Run, name typed	shell32.dll	Internet Explorer	works	r9: typed into Run in the test machine, window title read	
 cmdline	www.example.com, mailto:	Start > Run, name typed	shell32.dll	Internet Explorer, Outlook Express	untested	r9: typed into Run in the test machine, window title read: no window yet when looked at	
-cmdline	Wrong names: right error text	Start > Run, name typed	shell32.dll	ment2k-startmenu	works	r9: typed into Run in the test machine, window title read	
+cmdline	Wrong names: right error text	Start > Run, name typed	shell32.dll	paneless-startmenu	works	r9: typed into Run in the test machine, window title read	
 cmdline	dxdiag drwtsn32 sigverif taskman	Start > Run, name typed	programs.tsv	built by area consoles	untested	r9: typed into Run in the test machine, window title read before that work: error box	
 cmdline	wab clipbrd mobsync wscript	Start > Run, name typed	programs.tsv	built by area programs	untested	r9: typed into Run in the test machine, window title read before that work: error box	
 cmdline	accwiz winchat conf dialer progman packager syskey setup	Start > Run, name typed	programs.tsv	none when tested	missing	r9: typed into Run in the test machine, window title read: the right error box	areas programs and controlpanel

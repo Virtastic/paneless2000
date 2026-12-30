@@ -2,7 +2,7 @@
 /tmp/t/drives.json: [{"dev": "sr0", "name": "", "root": "", "media": false, "bad": false}, ...]
 name = volume name (a volume exists when it is set), root = where it mounts. Rewrite the file = devices change."""
 import json, os, runpy, sys
-R = '/usr/lib/ment2k-explorer'
+R = '/usr/lib/paneless-explorer'
 sys.path.insert(0, R)
 import gi
 gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')

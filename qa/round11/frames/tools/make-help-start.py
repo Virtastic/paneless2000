@@ -11,12 +11,12 @@ sys.path.insert(0, P + '/accessories2/tools')
 from pe import PE
 spec = importlib.util.spec_from_file_location('mpf', P + '/winupdate-text/tools/make-page-font.py'); mpf = importlib.util.module_from_spec(spec); spec.loader.exec_module(mpf)
 chm, exe, fonts, out = sys.argv[1:5]
-img = out + '/everyday/rootfs/usr/share/ment2k/help/topics/images'; os.makedirs(img, exist_ok=True)
+img = out + '/everyday/rootfs/usr/share/paneless/help/topics/images'; os.makedirs(img, exist_ok=True)
 for src, dst in (('pro_type_R', 'start-logo'), ('people', 'start-people'), ('arrowpro', 'start-line')):
     im = Image.open('%s/%s.gif' % (chm, src)); im.convert('RGBA').save('%s/%s.png' % (img, dst), optimize=True); print(dst, im.size)
-d = out + '/everyday/rootfs/usr/share/fonts/truetype/ment2k'; os.makedirs(d, exist_ok=True)
+d = out + '/everyday/rootfs/usr/share/fonts/truetype/paneless'; os.makedirs(d, exist_ok=True)
 for src, n, fam, style in (('arialbd', 19, 'Heading', 'Bold'), ('verdanab', 11, 'Links', 'Bold'), ('verdana', 9, 'Small', 'Regular')):
-    mpf.build('%s/%s.ttf' % (fonts, src), n, 'MENT2K Help ' + fam, style, '%s/MENT2K-Help%s.ttf' % (d, fam))
+    mpf.build('%s/%s.ttf' % (fonts, src), n, 'PANELESS Help ' + fam, style, '%s/PANELESS-Help%s.ttf' % (d, fam))
 icons = {n: b for t, n, _l, b in PE(exe).resources() if t == 3}
 for t, n, _l, b in PE(exe).resources():
     if t != 14: continue
@@ -25,11 +25,11 @@ for t, n, _l, b in PE(exe).resources():
         im = Image.open(io.BytesIO(struct.pack('<HHHBBBBHHII', 0, 1, 1, w, w, 0, 0, 1, bpp, len(x), 22) + x)).convert('RGBA')
         for suf, z in (('', 1), ('@2', 2)):
             o = '%s/apps2/rootfs/usr/share/icons/Win2K/%dx%d%s/apps' % (out, w, w, suf); os.makedirs(o, exist_ok=True)
-            im.resize((w * z, w * z), Image.NEAREST).save(o + '/ment2k-hh.png', optimize=True)
+            im.resize((w * z, w * z), Image.NEAREST).save(o + '/paneless-hh.png', optimize=True)
 # toolbar and tree: the strips of hhctrlui.dll. hhctrl.ocx (used until round 10) has the same ones, but with stray pixels in wrong
 # colours and an older "Web Help"; every pixel of the real window is in hhctrlui.dll's
 TB = 'back forward stop refresh home search favorites print jump locate options notes hide show up jump2 font help webhelp history'.split()
-h = out + '/everyday/rootfs/usr/share/ment2k/help/'
+h = out + '/everyday/rootfs/usr/share/paneless/help/'
 for t, n, _l, b in PE(sys.argv[5]).resources():
     if t != 2 or n not in (512, 513, 108): continue
     hs, w, _h, _p, bpp = struct.unpack_from('<IiiHH', b); used = struct.unpack_from('<I', b, 32)[0]

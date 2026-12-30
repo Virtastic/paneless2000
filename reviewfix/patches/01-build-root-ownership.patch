@@ -10,7 +10,7 @@
 +
  echo "== running chroot setup"
  chroot "$ROOT" /usr/bin/env -i HOME=/root TERM=xterm PATH=/usr/sbin:/usr/bin:/sbin:/bin \
-   DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 bash /tmp/ment2k-stage/chroot-setup.sh
+   DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 bash /tmp/paneless-stage/chroot-setup.sh
 @@ -138,6 +142,9 @@
  rm -rf "$UPPER/tmp/"* "$UPPER/var/tmp/"* "$UPPER/var/cache/apt/archives/"*.deb "$UPPER/root/.bash_history" 2>/dev/null || true
  rmdir "$UPPER/run" 2>/dev/null || true

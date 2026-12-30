@@ -4,7 +4,7 @@
 D="$(dirname "${BASH_SOURCE[0]}")"; . "$D/env.sh"
 desc() { local c; for c in $(pgrep -P $1); do desc $c; echo $c; done; }
 case "$1" in
-start) "$0" stop; mkdir -p $B/w; [ -z "$KEEPHOME" ] && rm -rf /var/tmp/ment2k-tray/home/xubuntu; mkdir -p $B/home/xubuntu
+start) "$0" stop; mkdir -p $B/w; [ -z "$KEEPHOME" ] && rm -rf /var/tmp/paneless-tray/home/xubuntu; mkdir -p $B/home/xubuntu
   rm -f $B/w/dispno; Xvfb -displayfd 5 -screen 0 ${2:-800x600}x24 -nolisten tcp -noreset 5>$B/w/dispno >/dev/null 2>&1 & echo $! > $B/w/xvfb.pid
   for i in $(seq 50); do [ -s $B/w/dispno ] && break; sleep 0.1; done; echo :$(cat $B/w/dispno) > $B/w/display
   RES=${2:-800x600}; export TENV="$TENV --setenv RES $RES"

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Windows Update (Ubuntu updates in the look of the Windows 2000 site). --updates: straight to the list
+for p in NoWindowsUpdate DisableWindowsUpdateAccess; do      # gpedit.msc
+  [ ! -x /usr/local/lib/paneless/policy.py ] || { [ ! -s /etc/paneless/policies.json ] && [ ! -s "/etc/paneless/policies.d/$(id -u)" ]; } ||
+    /usr/local/lib/paneless/policy.py $p || exit 1
+done
+exec python3 -I "${PANELESS_WU_LIB:-/usr/lib/paneless/winupdate}/app.py" "$@"

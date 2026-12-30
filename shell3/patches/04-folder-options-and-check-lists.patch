@@ -1,5 +1,5 @@
---- a/shell2/rootfs/usr/lib/ment2k-shell2/w2kui.py
-+++ b/shell2/rootfs/usr/lib/ment2k-shell2/w2kui.py
+--- a/shell2/rootfs/usr/lib/paneless-shell2/w2kui.py
++++ b/shell2/rootfs/usr/lib/paneless-shell2/w2kui.py
 @@ -12,6 +12,7 @@
  import importlib.util
  import subprocess
@@ -12,14 +12,14 @@
  
  EXTRA_CSS = b"""
  /* Win2K check list (Folder Options > Advanced settings, Start Menu Settings) */
--treeview.ment2k-checklist { padding: 0; }
--treeview.ment2k-checklist:selected, treeview.ment2k-checklist:selected:focus { background-color: #0a246a; color: #ffffff; }
-+treeview.view.ment2k-checklist { padding: 0; }
-+treeview.view.ment2k-checklist:selected { background-color: transparent; color: #000000; }
-+treeview.view.ment2k-checklist:selected:focus { background-color: transparent; color: #ffffff; }
- .ment2k-link { color: #0000ff; }
- .ment2k-link-disabled { color: #808080; }
- .ment2k-pad0 { padding: 0; }
+-treeview.paneless-checklist { padding: 0; }
+-treeview.paneless-checklist:selected, treeview.paneless-checklist:selected:focus { background-color: #0a246a; color: #ffffff; }
++treeview.view.paneless-checklist { padding: 0; }
++treeview.view.paneless-checklist:selected { background-color: transparent; color: #000000; }
++treeview.view.paneless-checklist:selected:focus { background-color: transparent; color: #ffffff; }
+ .paneless-link { color: #0000ff; }
+ .paneless-link-disabled { color: #808080; }
+ .paneless-pad0 { padding: 0; }
 @@ -49,6 +51,10 @@
  
  class W2KSheet(cpl.Sheet):
@@ -30,7 +30,7 @@
 +
      def page(self, title, child=None):
          box = super().page(title, child)
-         box.set_border_width(int(os.environ.get('MENT2K_PAGE_INSET', '7')))
+         box.set_border_width(int(os.environ.get('PANELESS_PAGE_INSET', '7')))
 @@ -183,6 +189,66 @@
  
  
@@ -104,7 +104,7 @@
          self.set_show_expanders(False)
 -        self.set_level_indentation(16)
 +        self.set_level_indentation(19)             # Win2K tree view: image width + 3
-         self.get_style_context().add_class('ment2k-checklist')
+         self.get_style_context().add_class('paneless-checklist')
          col = Gtk.TreeViewColumn()
 -        pix = Gtk.CellRendererPixbuf()
 -        pix.set_property('stock-size', Gtk.IconSize.MENU)
@@ -172,8 +172,8 @@
  
      def add(self, parent, kind, text, key=None, active=False, grp=None, icon_name=None, sensitive=True):
          it = self.store.append(parent, [kind, text, active, key or '', grp or '', icon_name or '', sensitive])
---- a/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
-+++ b/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
+--- a/shell2/rootfs/usr/lib/paneless-shell2/folderoptions.py
++++ b/shell2/rootfs/usr/lib/paneless-shell2/folderoptions.py
 @@ -192,6 +192,7 @@
          self.build_view()
          self.build_filetypes()
@@ -245,26 +245,26 @@
  
      def _fill_adv(self, parent, items):
          for it in items:
---- a/apps/rootfs/usr/local/bin/ment2k-cpl
-+++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+--- a/apps/rootfs/usr/local/bin/paneless-cpl
++++ b/apps/rootfs/usr/local/bin/paneless-cpl
 @@ -48,15 +48,14 @@
  CSS = b"""
  /* Win2K 3D client edge (WS_EX_CLIENTEDGE): grey/white outer, dark/face inner */
- .ment2k-sunken {
+ .paneless-sunken {
 -  margin: 0; padding: 0;
 +  margin: 0; padding: 1px;
    border-style: solid; border-width: 1px; border-image: none; border-radius: 0;
    border-color: #808080 #ffffff #ffffff #808080;
    box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8;
    background-color: #ffffff; }
--.ment2k-sunken > * { margin: 2px; }
- .ment2k-white, .ment2k-white text, .ment2k-white viewport { background-color: #ffffff; }
- treeview.ment2k-white:selected, treeview.ment2k-white:selected:backdrop { background-color: #0a246a; color: #ffffff; }
--.ment2k-button { min-width: 69px; min-height: 17px; padding: 2px 3px; }
-+.ment2k-button { min-width: 67px; min-height: 17px; padding: 2px 3px; }
- .ment2k-sheet > stack { padding: 6px; }
+-.paneless-sunken > * { margin: 2px; }
+ .paneless-white, .paneless-white text, .paneless-white viewport { background-color: #ffffff; }
+ treeview.paneless-white:selected, treeview.paneless-white:selected:backdrop { background-color: #0a246a; color: #ffffff; }
+-.paneless-button { min-width: 69px; min-height: 17px; padding: 2px 3px; }
++.paneless-button { min-width: 67px; min-height: 17px; padding: 2px 3px; }
+ .paneless-sheet > stack { padding: 6px; }
  /* Win2K group box: etched line (shadow grey + highlight white) */
- frame.ment2k-group > border {
+ frame.paneless-group > border {
 @@ -144,7 +143,7 @@
  def sunken(child, white=True):
      """Wrap a list/text widget in a scrolled window with the Win2K client edge."""
@@ -272,5 +272,5 @@
 -    sw.set_shadow_type(Gtk.ShadowType.NONE)
 +    sw.set_shadow_type(Gtk.ShadowType.IN)     # GTK keeps the CSS border + padding free only with a shadow
      sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
-     sw.get_style_context().add_class('ment2k-sunken')
+     sw.get_style_context().add_class('paneless-sunken')
      if white:

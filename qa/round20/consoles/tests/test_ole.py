@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Runs in the machine's session: objects in WordPad (packages, sounds): bytes, round trip, refusals."""
 import os, shutil, struct, sys, tempfile, time
-sys.path[:0] = ['/usr/lib/ment2k-accessories', '/usr/lib/ment2k-wordpad']
+sys.path[:0] = ['/usr/lib/paneless-accessories', '/usr/lib/paneless-wordpad']
 from w2kwordpad import wordpad, rtf, rich, ole
 from w2k.common import Gtk
 ok = bad = 0
@@ -26,7 +26,7 @@ snd = f('ding.wav', b.getvalue()); r = ole.read(ole.group(ole.from_file(snd))); 
 for n in ('../../x', 'C:\\a\\..\\b.txt', '.bashrc', '..', 'a\u202etxt.exe', '\0'):
     s = ole.safe_name(n); check('safe name %r' % n, s and '/' not in s and '\\' not in s and not s.startswith('.') and '\u202e' not in s, s)
 evil = ole.package('x', 'x', b'1'); evil = evil.replace(b'x\0x\0', b'x\0../../../home/test/evil\0', 1)
-p = ole.lay_out(ole.Obj('Package', *ole._unpack(evil))); check('hostile name stays in its folder', os.path.basename(p) == 'evil' and p.startswith('/tmp/ment2k-package-') and os.stat(p).st_mode & 0o777 == 0o600, p); shutil.rmtree(os.path.dirname(p))
+p = ole.lay_out(ole.Obj('Package', *ole._unpack(evil))); check('hostile name stays in its folder', os.path.basename(p) == 'evil' and p.startswith('/tmp/paneless-package-') and os.stat(p).st_mode & 0o777 == 0o600, p); shutil.rmtree(os.path.dirname(p))
 cmd = struct.pack('<H', 2) + b'x\0x\0' + struct.pack('<HH', 0, 1) + b'calc.exe\0'
 check('a command line is not read', ole._unpack(cmd + b'\0' * 20) is None)
 for cut in (0, 5, 20, 60, 200): check('damaged data %d' % cut, ole.read(g[:cut] + '}}}') is None or cut == 0)

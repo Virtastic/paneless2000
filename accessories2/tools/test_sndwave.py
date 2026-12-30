@@ -3,7 +3,7 @@
 import array, importlib.util, math, os, struct, sys, tempfile, wave
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
-sp = importlib.util.spec_from_file_location("sndwave", os.path.join(HERE, "../rootfs/usr/lib/ment2k-accessories/w2k/sndwave.py"))
+sp = importlib.util.spec_from_file_location("sndwave", os.path.join(HERE, "../rootfs/usr/lib/paneless-accessories/w2k/sndwave.py"))
 m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
 S = m.Sound
 n = bad = 0

@@ -1,0 +1,531 @@
+#!/usr/bin/python3 -I
+"""Incoming Connections (Network Connections): the service that lets the users the owner ticked dial in to this computer by a virtual
+private network (L2TP inside IPSec). paneless-ras.service runs it only while the icon exists.
+
+  paneless-rasd serve       the service: strongSwan (IPSec), xl2tpd (L2TP) and the firewall's rules, all taken back at the end
+  paneless-rasd stop        takes back what a service that died has left
+  paneless-rasd auth        started by pppd's winbind.so for every caller: is this a ticked user with the right password?
+  paneless-rasd up|down     started by pppd when a caller is connected or gone
+  paneless-rasd password    started by pam_exec after a password change: keeps the hash of an allowed user up to date
+
+How passwords are checked: MS-CHAP v2 never sends the password, only proof of its MD4 hash, so the hash of each ticked user is in a
+file only root may read (rascore). A caller who sends the password itself (PAP; only ever inside IPSec, and only when "Require all
+users to secure their passwords and data" is not ticked) is asked about at PAM. Wrong passwords of callers have a counter of their own (rascore.attempt), and the account's own rules hold in both cases.
+"""
+import base64
+import hmac
+import json
+import os
+import re
+import shlex
+import signal
+import subprocess
+import sys
+import syslog
+import time
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, '/usr/local/lib/paneless/ras')
+import rascore as ras                                                # noqa: E402
+
+XL, PPP, IPSEC = ras.RUN + '/xl2tpd.conf', ras.RUN + '/ppp', ras.RUN + '/ipsec.conf'
+VICI = '/run/charon.vici'
+TABLE = 'paneless_ras'
+NOTE = 'Incoming Connections'                                        # the comment of our rules in Ubuntu's own firewall: by it they are found again
+# in the words "ufw show added" uses
+UFW = ('allow 500/udp', 'allow 4500/udp', 'allow 1701/udp', 'allow to any proto esp')
+UFW_LAN = 'route allow in on ' + ras.IFACE
+
+
+def say(text, prio=syslog.LOG_INFO):
+    syslog.openlog('paneless-ras', 0, syslog.LOG_DAEMON)
+    syslog.syslog(prio, text)
+
+
+def run(*argv, text=None, quiet=True):
+    try:
+        p = subprocess.run(argv, input=text, stdin=None if text is not None else subprocess.DEVNULL, capture_output=True, text=True, env=ras.ENV,
+                           timeout=40)
+    except (OSError, subprocess.SubprocessError) as e:
+        say('%s: %s' % (argv[0], e), syslog.LOG_ERR)
+        return subprocess.CompletedProcess(argv, 1, '', str(e))
+    if p.returncode and not quiet:
+        say('%s: %s' % (argv[0], (p.stderr or p.stdout).strip()[-300:]), syslog.LOG_ERR)
+    return p
+
+
+# ---------------------------------------------------------------- the password check
+def judge(q):
+    """-> (may he come in, why not, the key pppd wants)"""
+    user = (q.get('Username') or q.get('Full-Username') or '').rsplit('\\', 1)[-1].lower()
+    cfg = ras.config()
+    if cfg is None:
+        return user, 'no Incoming Connections', b''
+    if user not in cfg['users'] or not ras.person(user):
+        return user, 'user may not connect', b''
+    why = ras.standing(user) or ('the computer is shutting down' if os.path.exists('/run/nologin') else '')
+    if why:
+        return user, why, b''
+    if 'Password' in q:
+        if cfg.get('protect', True):
+            return user, 'password sent without protection', b''
+        said = ['']
+
+        def right():
+            said[0] = ras.pam_check(user, q['Password'])             # the rules for the account are asked here, too
+            return not said[0]
+        ok, wait = ras.attempt(user, right)
+        why, key = said[0], b''
+    else:
+        nt, answer = ras.known(user), q.get('NT-Response') or q.get('NT-response')
+        if nt is None:
+            return user, 'the password of this user has to be typed again on the Users page', b''
+        if not answer:
+            return user, 'no password', b''
+
+        def right():
+            try:
+                return hmac.compare_digest(ras.challenge_response(bytes.fromhex(q.get('LANMAN-Challenge', '')), nt), bytes.fromhex(answer))
+            except ValueError:
+                return False
+        ok, wait = ras.attempt(user, right)
+        why, key = (ras.pam_check(user, None), ras.md4(nt)) if ok else ('', b'')
+        ok = ok and not why
+    if ok:
+        return user, '', key
+    return user, 'too many wrong passwords, no further try for %d seconds' % wait if wait else why or 'wrong user name or password', b''
+
+
+def auth():
+    """one question of pppd's winbind.so (the language of Samba's ntlm_auth --helper-protocol=ntlm-server-1)"""
+    try:
+        q = {}
+        for line in sys.stdin:
+            line = line.rstrip('\n')
+            if line == '.':
+                break
+            key, sep, val = line.partition(': ')
+            if key.endswith(':') and sep:                            # "Username:: dGVzdA=="
+                key, val = key[:-1], base64.b64decode(val).decode('utf-8', 'replace')
+            q[key] = val
+        user, why, key = judge(q)
+    except Exception as e:                                          # noqa: BLE001: a full disk, a damaged file: nobody comes in unchecked
+        user, why, key = '', 'the password could not be checked: %s' % type(e).__name__, b''
+    if not why:
+        print('Authenticated: Yes')
+        if key:
+            print('User-Session-Key: ' + key.hex().upper())
+    else:
+        say('A caller was refused: user "%s": %s' % (''.join(c if c.isprintable() else '?' for c in user)[:40], why), syslog.LOG_WARNING)
+        time.sleep(2)                                               # nobody tries a thousand passwords a minute
+        print('Authenticated: No\nAuthentication-Error: ' + why)
+    print('.', flush=True)
+
+
+def came_from(pid):
+    """the address the caller's tunnel comes from: xl2tpd tells it to nobody, the kernel knows it"""
+    argv = flag('/proc/%d/cmdline' % pid).split('\0')
+    if 'pppol2tp_tunnel_id' not in argv[:-1]:
+        return ''
+    out = run('ip', '-j', 'l2tp', 'show', 'tunnel', 'tunnel_id', argv[argv.index('pppol2tp_tunnel_id') + 1]).stdout
+    try:
+        return str(json.loads(out)[0]['peer'])
+    except (ValueError, LookupError, TypeError):
+        return ''
+
+
+def cipher():
+    """what IPSec protects the caller's packets with, in strongSwan's words: AES_CBC_256"""
+    t = run('swanctl', '--list-sas', '--raw').stdout
+    m = re.search(r'encr-alg=(\w+)(?: encr-keysize=(\d+))?', t[t.find('child-sas'):] if 'child-sas' in t else '')
+    return '_'.join(x for x in m.groups() if x) if m else ''
+
+
+def caller(up):
+    """pppd: interface tty speed local-address remote-address ipparam, and PEERNAME and PPPD_PID"""
+    iface, remote = os.path.basename(sys.argv[2]), sys.argv[6] if len(sys.argv) > 6 else ''
+    path = '%s/%s.json' % (ras.CALLERS, iface)
+    user = os.environ.get('PEERNAME', '').rsplit('\\', 1)[-1].lower()
+    own = ((ras.config() or {}).get('tcpip') or {}).get('own', False)
+    if not up:
+        if own:
+            run('nft', 'delete', 'element', 'inet', TABLE, 'who', '{ %s }' % remote)
+        if os.path.exists(path):
+            os.unlink(path)
+        say('%s has disconnected.' % user)
+        return
+    pid = int(os.environ.get('PPPD_PID') or 0)
+    if own and not may_have(remote):
+        say('%s was disconnected: he asked for the address %s, which belongs to another computer.' % (user, remote), syslog.LOG_WARNING)
+        if ras.is_pppd(pid):
+            os.kill(pid, signal.SIGTERM)
+        return
+    ras.write(path, json.dumps({'user': user, 'since': time.time(), 'from': came_from(pid), 'address': remote,
+                                'cipher': cipher(), 'local': sys.argv[5] if len(sys.argv) > 5 else '', 'iface': iface, 'pid': pid}))
+    if own:
+        run('nft', 'add', 'element', 'inet', TABLE, 'who', '{ %s }' % remote, quiet=False)
+    say('%s has connected with the address %s.' % (user, remote))
+    if os.path.exists(ras.RUN + '/forward'):
+        flag('/proc/sys/net/ipv4/conf/%s/forwarding' % iface, '1')
+
+
+def may_have(address):
+    """An address a caller has chosen himself ("Allow calling computer to specify its own IP address"): a private one, and never one that
+    this computer needs: its own, its gateway's, its name servers'"""
+    import ipaddress
+    try:
+        a = ipaddress.IPv4Address(address)
+        out = [json.loads(run('ip', '-j', '-4', *w).stdout or '[]') for w in (('addr',), ('route',))]
+    except ValueError:
+        return False
+    taken = {i['local'] for d in out[0] for i in d.get('addr_info', []) if d.get('ifname') != ras.IFACE and 'local' in i}
+    taken |= {i.get('broadcast') for d in out[0] for i in d.get('addr_info', [])} | {r.get('gateway') for r in out[1]} | set(servers())
+    return a.is_private and not (a.is_loopback or a.is_link_local or a.is_unspecified or a.is_reserved or a.is_multicast) and str(a) not in taken
+
+
+def password():
+    """pam_exec with expose_authtok: the new password on standard input. Only users who may dial in, never anything else."""
+    user, cfg = os.environ.get('PAM_USER', ''), ras.config()
+    new = sys.stdin.buffer.read(4096).rstrip(b'\0').decode('utf-8', 'replace')
+    if os.environ.get('PAM_TYPE') == 'password' and new and cfg and user in cfg['users'] and ras.person(user):
+        ras.remember(user, new)
+
+
+# ---------------------------------------------------------------- the service
+def flag(path, value=None):
+    try:
+        with open(path, 'w' if value is not None else 'r') as f:
+            return f.write(value) if value is not None else f.read().strip()
+    except OSError:
+        return ''
+
+
+def servers():
+    """the name servers this computer uses, for the caller"""
+    out = []
+    for path in ('/run/systemd/resolve/resolv.conf', '/etc/resolv.conf'):
+        for line in flag(path).splitlines():
+            v = line.split()
+            if len(v) > 1 and v[0] == 'nameserver' and v[1].count('.') == 3 and not v[1].startswith('127.'):
+                out.append(v[1])
+        if out:
+            break
+    return out[:2]
+
+
+def charon_pid():
+    """strongSwan's daemon (its socket's file stays when it dies)"""
+    pid = flag('/run/charon.pid')
+    return int(pid) if pid.isdigit() and flag('/proc/%s/comm' % pid) == 'charon' else None
+
+
+class Service:
+    def __init__(self):
+        self.xl = None
+        self.end = False
+        self.again = True
+        self.vici = None
+        self.away = 0
+        self.turned = []                                            # network cards that forward only because of us
+        self.theirs = False                                         # another program has L2TP's port
+        self.table = None
+        self.wrote = {}
+
+    # -- files
+    def settings(self, cfg):
+        here, there, self.lan = ras.pool(cfg)
+        tcp, own = cfg.get('tcpip', {}), cfg.get('tcpip', {}).get('own', False)
+        opts = ['auth', 'require-mschap-v2'] + (['refuse-pap'] if cfg.get('protect', True) else ['require-pap'])
+        opts += ['refuse-chap', 'refuse-mschap', 'refuse-eap', 'plugin winbind.so', 'ntlm_auth-helper "/usr/local/libexec/paneless-rasd auth"',
+                 'ifname ' + ras.IFACE, 'ip-up-script /usr/local/libexec/paneless-rasd-up', 'ip-down-script /usr/local/libexec/paneless-rasd-down',
+                 'mtu 1400', 'mru 1400', 'lcp-echo-interval 10', 'lcp-echo-failure 3', 'nodefaultroute', 'noipv6', 'nomppe', 'noccp']
+        opts += ['ms-dns ' + a for a in servers() if tcp.get('access', True)]
+        opts += ['ipcp-accept-remote'] * bool(own) + ['proxyarp'] * bool(self.lan and tcp.get('access', True))
+        new = {PPP: '\n'.join(opts) + '\n', IPSEC: 'config setup\n',
+               XL: '\n'.join(['[global]', 'port = 1701', '[lns default]', 'ip range = ' + there, 'local ip = ' + here,
+                              'require authentication = yes', 'name = ' + os.uname().nodename[:40], 'pppoptfile = ' + PPP, 'length bit = yes', ''])}
+        changed = {p for p, t in new.items() if self.wrote.get(p) != t}
+        for p in changed:
+            ras.write(p, new[p], 0o600)
+        self.wrote = new
+        self.net = (here, there)
+        return XL in changed or PPP in changed
+
+    # -- IPSec
+    def charon(self):
+        """strongSwan's daemon, together with our connection. A VPN this computer dials itself uses the same daemon and starts it anew."""
+        now = charon_pid()
+        if now is None:
+            self.vici = None
+            self.away = self.away or time.monotonic()
+            waits = 12 if dialling() else 0      # it is being started for the other one
+            if time.monotonic() - self.away < waits:
+                return False
+            self.away = 0
+            run('ipsec', 'start', '--conf', IPSEC, quiet=False)
+            for _ in range(20):
+                if charon_pid() and os.path.exists(VICI):
+                    break
+                time.sleep(0.25)
+            else:
+                return False
+            now = charon_pid()
+        self.away = 0
+        if now != self.vici:
+            time.sleep(0.5)
+            for what in ('--load-creds', '--load-conns'):
+                extra = ['--clear', '--noprompt'] if what == '--load-creds' and self.vici else ['--noprompt'] if what == '--load-creds' else []
+                if run('swanctl', what, *extra, '--file', ras.SWAN + '/ras.conf', quiet=False).returncode:
+                    return False
+            self.vici = now
+        return True
+
+    # -- the firewall
+    def firewall(self, cfg):
+        """The rules, and only then the forwarding they are for. False: neither"""
+        tcp = cfg.get('tcpip', {})
+        access, own, me = tcp.get('access', True), tcp.get('own', False), ras.IFACE
+        turn = []
+        if not access:
+            self.unforward()
+            forward = ['iifname "%s" drop' % me, 'oifname "%s" drop' % me]
+        else:
+            # part of the local network: a caller may be called back
+            forward = ['iifname "%s" accept' % me, 'oifname "%s" %saccept' % (me, '' if self.lan else 'ct state established,related ')]
+            if flag('/proc/sys/net/ipv4/ip_forward') != '1':
+                turn = [i for i, _n in ras.own_networks() if i not in self.turned and flag('/proc/sys/net/ipv4/conf/%s/forwarding' % i) == '0']
+        # nothing but the callers' packets goes from one card to the other: it did not before, either
+        forward += ['iifname "%s" drop' % i for i in self.turned + turn]
+        spoof = ['iifname "%s" ip saddr != @who drop' % me, 'iifname "%s" meta nfproto != ipv4 drop' % me]       # only with the address he was given
+        if self.theirs:     # a connection this computer has dialled itself was there first: ours does not listen, that one goes on
+            port, reply = ['udp dport 1701 meta secpath missing ct state new drop'], []
+        else:               # L2TP never without the IPSec of our own callers, in both directions, also not for a flow that began inside it
+            port = ['udp dport 1701 ipsec in reqid %d accept' % ras.REQID, 'udp dport 1701 drop']
+            reply = ['udp sport 1701 ipsec out reqid %d accept' % ras.REQID, 'udp sport 1701 drop']
+        who = [str(c['address']) for c in ras.callers()] if own else [self.net[1]]
+        chains = [('in', 'filter hook input priority -5', spoof + port), ('through', 'filter hook forward priority -5', spoof + forward),
+                  ('reply', 'filter hook output priority -5', reply)]
+        if access and not self.lan:
+            chains.append(('out', 'nat hook postrouting priority 100', ['ip saddr @who oifname != "%s" masquerade' % me]))
+        text = 'table inet {0}\ndelete table inet {0}\ntable inet {0} {{\n set who {{ type ipv4_addr; {1} }}\n{2}}}\n'.format(
+            TABLE, 'elements = { %s };' % ', '.join(who) if who else '',
+            ''.join(' chain %s {\n  type %s;\n%s }\n' % (n, hook, ''.join('  %s\n' % r for r in rules)) for n, hook, rules in chains))
+        self.table = None
+        if run('nft', '-f', '-', text=text, quiet=False).returncode:
+            self.unforward()
+            return False
+        self.table = self.listing()
+        if access:
+            self.turned += turn
+            ras.write(ras.RUN + '/turned', '\n'.join(self.turned))
+            for i in turn:
+                flag('/proc/sys/net/ipv4/conf/%s/forwarding' % i, '1')
+            ras.write(ras.RUN + '/forward', '')
+            for c in ras.callers():
+                flag('/proc/sys/net/ipv4/conf/%s/forwarding' % os.path.basename(str(c['iface'])), '1')
+        ufw(True, access)
+        return True
+
+    @staticmethod
+    def listing():
+        """our rules as the kernel has them, without the callers' addresses; '' when they are gone"""
+        return re.sub(r'\s*elements = \{[^}]*\}', '', run('nft', '-s', 'list', 'table', 'inet', TABLE).stdout)
+
+    def intact(self, cfg):
+        """are the rules still there? "nft flush ruleset" or a restart of nftables.service takes everybody's away"""
+        now = self.listing()
+        if not now or now != self.table:
+            return False
+        if cfg.get('tcpip', {}).get('own', False):
+            for c in ras.callers():
+                run('nft', 'add', 'element', 'inet', TABLE, 'who', '{ %s }' % c['address'])
+        return True
+
+    def taken(self):
+        """does another program have L2TP's port? A connection dialled before the icon was made uses it"""
+        if self.xl and self.xl.poll() is None:
+            return False
+        return any(v[1].endswith(':06A5') for f in ('udp', 'udp6') for v in (line.split() for line in flag('/proc/net/' + f).splitlines()[1:]) if len(v) > 1)
+
+    def unforward(self):
+        """the computer forwards nothing any more because of us"""
+        if os.path.exists(ras.RUN + '/forward'):
+            os.unlink(ras.RUN + '/forward')
+        if flag('/proc/sys/net/ipv4/ip_forward') != '1':
+            cards = [os.path.basename(str(c.get('iface'))) for c in ras.callers()]
+            for i in cards + (self.turned or [os.path.basename(i) for i in flag(ras.RUN + '/turned').split()]):
+                flag('/proc/sys/net/ipv4/conf/%s/forwarding' % i, '0')
+        self.turned = []
+        if os.path.exists(ras.RUN + '/turned'):
+            os.unlink(ras.RUN + '/turned')
+
+    # -- the loop
+    def state(self, listening, why=''):
+        new = json.dumps({'listening': listening, 'why': why})
+        if self.wrote.get('state') != new:
+            self.wrote['state'] = new
+            ras.write(ras.RUN + '/state.json', new)
+            if why:
+                say(why, syslog.LOG_WARNING)
+
+    def xl2tpd(self, on):
+        if self.xl and (not on or self.xl.poll() is not None):
+            if self.xl.poll() is None:
+                self.xl.terminate()
+                try:
+                    self.xl.wait(8)
+                except subprocess.TimeoutExpired:
+                    self.xl.kill()
+                    self.xl.wait()
+            self.xl = None
+        if on and self.xl is None:
+            self.xl = subprocess.Popen(['xl2tpd', '-D', '-c', XL, '-p', ras.RUN + '/xl2tpd.pid', '-C', ras.RUN + '/control', '-s', '/dev/null'],
+                                       stdin=subprocess.DEVNULL, env=ras.ENV)
+            time.sleep(0.5)
+        return self.xl is not None and self.xl.poll() is None
+
+    def serve(self):
+        signal.signal(signal.SIGTERM, lambda *_: setattr(self, 'end', True))
+        signal.signal(signal.SIGHUP, lambda *_: setattr(self, 'again', True))
+        os.makedirs(ras.CALLERS, exist_ok=True)
+        for n in os.listdir(ras.CALLERS):
+            os.unlink(os.path.join(ras.CALLERS, n))
+        if ras.config() and 'paneless-rasd password' not in flag('/etc/pam.d/common-password'):      # the power went while it was being turned on
+            run('pam-auth-update', '--package', '--enable', 'paneless-ras', quiet=False)
+        nets, tick = None, 0
+        while not self.end:
+            cfg = ras.config()
+            if cfg is None or not cfg.get('vpn'):
+                break
+            if self.again or (tick % 10 == 0 and not ras.callers() and ras.own_networks() != nets):
+                again, self.again = self.again, False
+                nets = ras.own_networks()
+                if self.settings(cfg):
+                    self.xl2tpd(False)
+                self.theirs = self.taken()
+                if again:
+                    self.vici = self.vici and -1                    # the key may be another one
+                safe = self.firewall(cfg)
+            theirs = self.taken()
+            if safe and (theirs != self.theirs or not self.intact(cfg)):
+                if theirs == self.theirs:
+                    say('The firewall rules of Incoming Connections were gone. Nobody can call until they are back.', syslog.LOG_WARNING)
+                self.xl2tpd(False)
+                self.theirs = theirs
+                safe = self.firewall(cfg)
+            if tick % 10 == 0:
+                ufw(True, cfg.get('tcpip', {}).get('access', True))
+                if self.turned and flag('/proc/sys/net/ipv4/ip_forward') == '1':      # Internet Connection Sharing was turned on
+                    self.turned = []
+                    safe = self.firewall(cfg)
+            if not safe:                                            # without the rules nothing listens
+                self.xl2tpd(False)
+                self.state(False, 'The firewall could not be set.')
+                self.again = tick % 3 == 2
+            elif not self.charon():
+                self.state(False, 'IPSec could not be started.')
+            elif self.theirs or not self.xl2tpd(True):
+                self.state(False, 'L2TP could not be started: its port is in use.')
+            else:
+                self.state(True)
+            tick += 1
+            for _ in range(10):
+                if self.end or self.again:
+                    break
+                time.sleep(0.2)
+        self.xl2tpd(False)
+        stop(self)
+
+
+def dialling():
+    """NetworkManager's L2TP part runs while a connection is made or up (the files it leaves in /run say nothing)"""
+    return any(flag('/proc/%s/comm' % n) == 'nm-l2tp-service' for n in os.listdir('/proc') if n.isdigit())
+
+
+def others_use_charon():
+    """A VPN this computer has dialled itself. Only a finished connection counts: a half-open one has no name yet, and every stranger's packet makes one"""
+    sas = re.findall(r'^list-sa event \{(\S+) \{(?:(?!child-sas).)*?\bstate=(\w+)', run('swanctl', '--list-sas', '--raw').stdout, re.M)
+    return any(name != 'paneless-ras' and state == 'ESTABLISHED' for name, state in sas) or dialling()
+
+
+def ufw_rules():
+    """[(rule, is it ours)] in Ubuntu's own firewall, as "ufw show added" writes them. They are on the disk, and so is whose they are: a rule of
+    ours carries our comment, whatever happened to this computer since"""
+    out = []
+    for line in run('ufw', 'show', 'added').stdout.splitlines():
+        if line.startswith('ufw '):
+            rule, _sep, note = line[4:].partition(' comment ')
+            out.append((rule.strip(), note.strip().strip("'\"") == NOTE))
+    return out
+
+
+def ufw(on, access=False):
+    """the ports in Ubuntu's own firewall, if the owner has turned it on, and the way through it for callers who may reach the local network"""
+    saved = flag('/etc/ufw/user.rules') + flag('/etc/ufw/user6.rules')
+    if on and not any(l.strip().lower() == 'enabled=yes' for l in flag('/etc/ufw/ufw.conf').splitlines()) or \
+            not on and NOTE.encode().hex() not in saved.lower():
+        return
+    if on and ufw.seen == (saved, access):
+        return
+    want = UFW + ((UFW_LAN,) if access else ()) if on else ()
+    have = ufw_rules()
+    for rule, ours in have:
+        if ours and rule not in want:
+            v = shlex.split(rule)
+            run('ufw', *(['route', 'delete'] + v[1:] if v[0] == 'route' else ['delete'] + v), quiet=False)
+    for rule in want:
+        if rule not in [r for r, _o in have]:                        # one the owner has made himself stays his
+            run('ufw', *shlex.split(rule), 'comment', NOTE, quiet=False)
+    ufw.seen = (flag('/etc/ufw/user.rules') + flag('/etc/ufw/user6.rules'), access)
+
+
+ufw.seen = None
+
+
+def stop(srv=None):
+    srv = srv or Service()
+    for c in ras.callers():
+        try:
+            os.kill(int(c['pid']), signal.SIGTERM)
+        except (OSError, ValueError):
+            pass
+    try:                                                            # an xl2tpd whose service died
+        pid = int(flag(ras.RUN + '/xl2tpd.pid') or 0)
+        if pid and flag('/proc/%d/comm' % pid) == 'xl2tpd' and ras.RUN in flag('/proc/%d/cmdline' % pid):
+            os.kill(pid, signal.SIGTERM)
+    except (OSError, ValueError):
+        pass
+    if charon_pid():
+        if others_use_charon():
+            run('swanctl', '--terminate', '--ike', 'paneless-ras', '--force', '--timeout', '3')
+            os.makedirs(ras.SWAN, mode=0o700, exist_ok=True)        # AppArmor lets swanctl read nowhere else
+            ras.write(ras.SWAN + '/none.conf', 'connections {\n}\n', 0o600)
+            run('swanctl', '--load-conns', '--file', ras.SWAN + '/none.conf')
+            run('swanctl', '--load-creds', '--clear', '--noprompt', '--file', ras.SWAN + '/none.conf')
+            os.unlink(ras.SWAN + '/none.conf')
+        else:
+            run('ipsec', 'stop')
+    srv.unforward()
+    if TABLE in run('nft', 'list', 'tables').stdout:
+        run('nft', 'delete', 'table', 'inet', TABLE, quiet=False)
+    ufw(False)
+    for base, _dirs, files in os.walk(ras.RUN, topdown=False):
+        for n in files:
+            os.unlink(os.path.join(base, n))
+
+
+if __name__ == '__main__':
+    os.umask(0o022)
+    what = sys.argv[1] if len(sys.argv) > 1 else ''
+    if what == 'serve':
+        Service().serve()
+    elif what == 'stop':
+        stop()
+    elif what == 'auth':
+        auth()
+    elif what in ('up', 'down'):
+        caller(what == 'up')
+    elif what == 'password':
+        password()
+    else:
+        sys.exit(__doc__)

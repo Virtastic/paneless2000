@@ -1,0 +1,5 @@
+[VPN Connection]
+name=dial-up
+service=org.paneless.Dialup
+program=/usr/lib/paneless/dialup/paneless-dialup
+supports-multiple-connections=false

@@ -17,12 +17,12 @@ References are in `refs/`: real PowerPoint 2000 on Win2K screenshots from the CS
 | `.../simpress/toolbar/commontaskbar.xml` | Common Tasks: New Slide..., Slide Layout..., Apply Design Template... as text buttons, floating |
 | `.../simpress/toolbar/pptviewbuttons.xml` | **new** view buttons, bottom-left: Normal, Outline, Slide Sorter, Slide Show (from current slide) |
 | `.../simpress/statusbar/statusbar.xml` | "Slide 1 of 1" and "Default Design" only |
-| `/usr/lib/libreoffice/share/registry/ment2k-ppt.xcd` | Impress-only defaults, listed below |
-| `/usr/share/ment2k/office-ppt/templates/blank.otp`, `layout-N.otp` | "Default Design" templates: white background, 10x7.5 in, Times New Roman 44 title / 32 sub-title (anchored at the top) / 32-28-24-20 body / 24 text. Title Slide placeholders sit at PowerPoint's positions. There is one template per AutoLayout |
+| `/usr/lib/libreoffice/share/registry/paneless-ppt.xcd` | Impress-only defaults, listed below |
+| `/usr/share/paneless/office-ppt/templates/blank.otp`, `layout-N.otp` | "Default Design" templates: white background, 10x7.5 in, Times New Roman 44 title / 32 sub-title (anchored at the top) / 32-28-24-20 body / 24 text. Title Slide placeholders sit at PowerPoint's positions. There is one template per AutoLayout |
 | `/usr/lib/libreoffice/program/resource/en_US/LC_MESSAGES/sd.mo` | Overrides the en-US placeholder prompts (source: `src/sd-en_US.po`): "Click to add title", "Click to add subtitle", "Click to add text", "Click to add notes", "Double click to add chart / org chart / clip art / table / object", and "Click to edit Master title style" etc. LibreOffice does load an en_US catalog. |
-| `/usr/local/bin/ment2k-powerpoint-startup` | The PowerPoint 2000 startup flow (GTK3, Win2K `? X` caption, crisp at 2x), described below |
+| `/usr/local/bin/paneless-powerpoint-startup` | The PowerPoint 2000 startup flow (GTK3, Win2K `? X` caption, crisp at 2x), described below |
 
-What `ment2k-ppt.xcd` sets:
+What `paneless-ppt.xcd` sets:
 - `Impress/Misc/NewDoc/AutoPilot=false`: never show LibreOffice's template selector.
 - No presenter screen, rulers off.
 - Hidden: the slide (thumbnail) pane in every view, and the task pane.
@@ -34,19 +34,19 @@ What `ment2k-ppt.xcd` sets:
   - Bottom: view buttons above Drawing.
   - Context bars Text Formatting and Line and Filling are hidden.
 
-### Startup flow (`ment2k-powerpoint-startup`)
+### Startup flow (`paneless-powerpoint-startup`)
 **Since release 18 Office itself starts this program over its empty window: `office/INTEGRATION.md`, last section. What follows about launching is history.**
 
 1. **"PowerPoint" dialog.** It offers:
    - Create a new presentation using: AutoContent Wizard / Design Template / Blank presentation.
    - Open an existing presentation. The list has More Files... plus the LibreOffice recent .ppt/.pptx/.pps/.odp files, shown as `C:\...\name.ppt` through explorer's `shellns.win_path`.
-   - "Don't show this dialog box again". It is stored in `~/.config/ment2k/powerpoint.ini`.
+   - "Don't show this dialog box again". It is stored in `~/.config/paneless/powerpoint.ini`.
 2. **Blank presentation** shows the **"New Slide" AutoLayout picker**. It has PowerPoint's 12 first layouts, drawn with cairo, plus a name preview, OK/Cancel and "Don't show...". It then runs `-n layout-N.otp`.
 3. **The other choices:**
    - AutoContent Wizard / Design Template run `.uno:NewDoc`, LibreOffice's Templates dialog (the closest thing to PowerPoint's New Presentation dialog).
    - More Files... runs `.uno:Open`.
    - An MRU entry opens that file.
-4. **How Impress is started.** The script calls `/usr/local/bin/ment2k-office powerpoint ARGS` with `MENT2K_PPT_STARTUP=done`, or `soffice --impress ARGS` if office/'s wrapper is missing. ARGS is `-n FILE`, a file, or `.uno:NewDoc` / `.uno:Open`.
+4. **How Impress is started.** The script calls `/usr/local/bin/paneless-office powerpoint ARGS` with `PANELESS_PPT_STARTUP=done`, or `soffice --impress ARGS` if office/'s wrapper is missing. ARGS is `-n FILE`, a file, or `.uno:NewDoc` / `.uno:Open`.
 
 ## Merge steps
 1. Apply `patches/0001-build-stage-office-ppt.patch` (build.sh: stage `office-ppt/rootfs`) and
@@ -54,18 +54,18 @@ What `ment2k-ppt.xcd` sets:
    Both dry-run clean (`patch --dry-run -p1`) against the current tree (build.sh already has office + office-excel staged); they are NOT applied.
 2. **office/'s launcher:** `patches/0003-office-launcher-powerpoint-startup.patch` (dry-run clean, NOT applied).
    - It touches office/'s file, so office/ or the main session applies it.
-   - `ment2k-office powerpoint` with no files execs the startup dialog, unless `MENT2K_PPT_STARTUP` is set.
+   - `paneless-office powerpoint` with no files execs the startup dialog, unless `PANELESS_PPT_STARTUP` is set.
    - The launcher already passes `-n FILE`, `.uno:NewDoc` and `.uno:Open` through to soffice (checked).
    - The Office splash therefore appears after the dialog. PowerPoint 2000 shows its splash first, then the dialog
      over an empty window.
 3. **Package-owned files.** The 5 replaced soffice.cfg XML files belong to libreoffice-impress / libreoffice-common.
-   updatesafe/'s `ment2k-reapply --build --stage` manifest must include `office-ppt/rootfs`, or an apt upgrade of
+   updatesafe/'s `paneless-reapply --build --stage` manifest must include `office-ppt/rootfs`, or an apt upgrade of
    LibreOffice silently restores the stock menus. The new files (`pptformatting.xml`, `pptviewbuttons.xml`, xcd, mo,
    templates, script) are not owned by any package.
 
 ## Requests for office/ (shared, not changed here)
 - **Python script provider missing:** the ISO has no `pythonscript.py` (`libreoffice-script-provider-python` is not
-  installed). Without it, office/'s `ment2k_office.py` title hook cannot run.
+  installed). Without it, office/'s `paneless_office.py` title hook cannot run.
 - **Times New Roman / Arial:** they exist only as fontconfig aliases of Liberation. LibreOffice's font box therefore
   shows "Times New Roman" in italics with a yellow missing-font warning (see the shots). This hits Word as well.
 - **"Exit LibreOffice":** LibreOffice ignores `menu:label` for `.uno:Quit` (also tried `slot:5300`), so the item will
@@ -113,6 +113,6 @@ What `ment2k-ppt.xcd` sets:
 - `compare-normal-view-2x.png` was shot before the sub-title top-anchoring fix (1x shows the fix).
 
 ## Test tools (`tools/`, not shipped)
-- `launch.sh`, `g`, `q`, `qmp.py`, `s`: the VM (VNC :28, `/var/tmp/ment2k-office-ppt`) and a 9p command agent.
+- `launch.sh`, `g`, `q`, `qmp.py`, `s`: the VM (VNC :28, `/var/tmp/paneless-office-ppt`) and a 9p command agent.
 - `make-templates.py`: regenerates `templates/*.otp`. Run it with LibreOffice + python3-uno, for example in the guest.
 - `mkcompare.py`: rebuilds `compare-*.png` from `refs/` and `shots/`.

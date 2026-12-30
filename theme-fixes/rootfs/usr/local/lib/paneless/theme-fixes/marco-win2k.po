@@ -1,0 +1,29 @@
+# PANELESS (theme-fixes): Windows 2000 wording for marco's Alt+Space window menu, English locales.
+# Win2K: Restore, Move, Size, Minimize, Maximize, -, Close (Alt+F4). Order, the bold Close and
+# the always-present (greyed) Restore need a marco C patch (see INTEGRATION.md).
+msgid ""
+msgstr ""
+"Project-Id-Version: marco PANELESS\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Unma_ximize"
+msgstr "_Restore"
+
+msgid "_Resize"
+msgstr "_Size"
+
+msgid "Mi_nimize"
+msgstr "Mi_nimize"
+
+msgid "Ma_ximize"
+msgstr "Ma_ximize"
+
+msgid "_Move"
+msgstr "_Move"
+
+msgid "_Close"
+msgstr "_Close"

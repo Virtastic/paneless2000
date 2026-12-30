@@ -1,0 +1,100 @@
+#!/usr/bin/python3 -I
+"""Shows this computer in the network folder of newer Windows while it shares folders: they no longer listen to the old computer browser but to
+WS-Discovery, which wsdd (Ubuntu's own) speaks.
+
+  run   the service paneless-wsdd: wsdd on the cards that sharing is ticked for and that have a private address; without such a card it ends
+  on    sharing was turned on (paneless-share-helper): the service starts with Samba and ends with it. Where the firewall ufw is in use, the
+        ports of sharing are opened, for private addresses only
+  off   sharing was turned off: both are taken back"""
+import ipaddress
+import json
+import os
+import re
+import subprocess
+import sys
+
+SHARES, CONF, RULES = '/etc/samba/shares.json', '/etc/samba/smb.conf', '/etc/ufw/user.rules'
+APP = 'File and Printer Sharing'                                 # /etc/ufw/applications.d/paneless-sharing
+NEAR = ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', 'fe80::/10')
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
+
+
+def run(*a):
+    return subprocess.run(a, stdin=subprocess.DEVNULL, capture_output=True, text=True, env=ENV)
+
+
+def shares():
+    try:
+        with open(SHARES) as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def cards(d):
+    """the network cards sharing is on for, with an address no computer on the Internet can reach"""
+    out, used = [], set()
+    try:
+        links = json.loads(run('ip', '-j', '-4', 'address', 'show', 'up').stdout or '[]')
+    except ValueError:
+        links = []
+    for x in links:
+        c = x.get('ifname', '')
+        if c == 'lo' or c in d.get('off', []) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,14}', c) or 'POINTOPOINT' in x.get('flags', []):
+            continue
+        own = [ipaddress.ip_address(a['local']) for a in x.get('addr_info', []) if a.get('local')]
+        if own and all(any(a in ipaddress.ip_network(n) for n in NEAR[:4]) for a in own) and not used & set(own):
+            out.append(c)                                        # two cards with one address (a bridge, a copy): wsdd ends over the second
+            used |= set(own)
+    return sorted(out)
+
+
+def name(key, default):
+    try:
+        with open(CONF) as f:
+            m = re.search(r'^\s*%s\s*=\s*(\S.*?)\s*$' % key, f.read(), re.M | re.I)
+    except OSError:
+        m = None
+    return m.group(1) if m else default
+
+
+def firewall(on):
+    if not os.path.exists('/usr/sbin/ufw'):
+        return
+    try:
+        with open(RULES) as f:
+            have = APP.replace(' ', '%20') in f.read()
+    except OSError:
+        have = False
+    if have != on:
+        for n in NEAR:
+            run('ufw', *([] if on else ['delete']), 'allow', 'from', n, 'to', 'any', 'app', APP)
+
+
+def main():
+    a = sys.argv[1:]
+    if a == ['run']:
+        d = shares()
+        use = cards(d) if d.get('on', True) and d.get('shares') else []
+        if not use:
+            print('no private network that this computer shares folders in')
+            return
+        group = ['-d', name('realm', '')] if name('security', '').lower() == 'ads' and name('realm', '') else ['-w', name('workgroup', 'WORKGROUP')]
+        args = ['/usr/bin/wsdd', '--shortlog'] + group
+        for c in use:
+            args += ['-i', c]
+        os.execve(args[0], args, ENV)
+    if os.geteuid() != 0 or a not in (['on'], ['off']):
+        sys.exit('usage: paneless-wsdd run | on | off')
+    if a == ['on']:
+        firewall(True)
+        if os.path.exists('/usr/bin/wsdd'):
+            run('systemctl', 'enable', '--quiet', 'paneless-wsdd.service')
+            run('systemctl', 'restart', 'paneless-wsdd.service')
+    else:
+        run('systemctl', 'disable', '--quiet', '--now', 'paneless-wsdd.service')
+        firewall(False)
+
+
+main()

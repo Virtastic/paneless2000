@@ -216,8 +216,8 @@
          finally:
              self.loop.quit()
          return False
---- a/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/pixelbook-tablet.conf.example
-+++ b/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/pixelbook-tablet.conf.example
+--- a/pixelbook/rootfs/usr/share/pixelbook-kit/paneless/pixelbook-tablet.conf.example
++++ b/pixelbook/rootfs/usr/share/pixelbook-kit/paneless/pixelbook-tablet.conf.example
 @@ -20,5 +20,7 @@
  map_left_up = left
  map_right_up = right

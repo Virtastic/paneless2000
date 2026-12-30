@@ -49,7 +49,7 @@ In `rootfs`/`upper`, edit `/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml
 <property name="FallbackIconTheme" type="string" value="Idk2k"/>
 ```
 
-For an existing session or user, set it at runtime (for example in `ment2k-session-setup`):
+For an existing session or user, set it at runtime (for example in `paneless-session-setup`):
 
 ```sh
 xfconf-query -c xsettings -p /Net/IconThemeName -s Win2K
@@ -82,7 +82,7 @@ tray icons in a taller taskbar. This keeps them crisp if the panel asks for 22 o
 
 ## 6. Desktop launchers and things a theme cannot reach
 
-* `/usr/share/ment2k/desktop/Recycle Bin.desktop` uses `Icon=user-trash-full`, so it always shows the full bin.
+* `/usr/share/paneless/desktop/Recycle Bin.desktop` uses `Icon=user-trash-full`, so it always shows the full bin.
   Prefer xfdesktop's built-in Trash icon (`/desktop-icons/file-icons/show-trash=true`), which switches between
   `user-trash` and `user-trash-full` (both are Win2K now). Otherwise use `Icon=user-trash`.
 * **Firefox (snap)** has an absolute icon path that no theme can override. Install the shadow launcher

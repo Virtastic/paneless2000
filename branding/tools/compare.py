@@ -13,5 +13,5 @@ W, H = a.width + r.width + 30, max(a.height, r.height) + 24
 c = Image.new("RGB", (W, H), (255, 255, 255))
 c.paste(a, (10, 20)); c.paste(r, (a.width + 20, 20))
 d = ImageDraw.Draw(c)
-d.text((10, 4), "MENT2K (ours)", fill=(0, 0, 0)); d.text((a.width + 20, 4), "Windows 2000 (real)", fill=(0, 0, 0))
+d.text((10, 4), "PANELESS (ours)", fill=(0, 0, 0)); d.text((a.width + 20, 4), "Windows 2000 (real)", fill=(0, 0, 0))
 c.resize((W * sc, H * sc), Image.NEAREST).save(out)

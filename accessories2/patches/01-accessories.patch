@@ -1,5 +1,5 @@
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calcengine.py	2026-12-21 23:52:05.020168521 -0500
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calcengine.py	2026-12-22 09:32:41.355589169 -0500
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/calcengine.py	2026-12-21 23:52:05.020168521 -0500
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/calcengine.py	2026-12-22 09:32:41.355589169 -0500
 @@ -14,7 +14,8 @@
  PI = Decimal("3.14159265358979323846264338327950288419716939937510582097494459")
  ERR_DIV0 = "Cannot divide by zero."
@@ -37,8 +37,8 @@
              else:
                  n = self.to_int(self.value)
              n &= (1 << self.bits) - 1
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py	2026-12-21 23:56:16.333103180 -0500
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py	2026-12-22 09:32:41.356125917 -0500
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/calc.py	2026-12-21 23:56:16.333103180 -0500
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/calc.py	2026-12-22 09:32:41.356125917 -0500
 @@ -6,6 +6,7 @@
                       fill, sunken, thin_sunken, etched, draw_text, about, help_topics,
                       load_ini, save_ini, app_window)
@@ -387,19 +387,19 @@
      def quit(self, *_):
          sec = self.ini["calc"]
          sec["layout"] = "0" if self.sci else "1"
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/cards.py	2026-12-22 00:17:42.696100452 -0500
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/cards.py	2026-12-22 08:56:20.047421671 -0500
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/cards.py	2026-12-22 00:17:42.696100452 -0500
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/cards.py	2026-12-22 08:56:20.047421671 -0500
 @@ -1,14 +1,11 @@
  """Card faces for Solitaire / FreeCell, in the 71x96 cards.dll format.
  
 -Two sources:
--1. The user's own Windows 2000 / XP cards.dll, imported with `ment2k-import-cards`
--   (bitmaps 1..68 are written as PNG to ~/.local/share/ment2k/cards/ or
--   /usr/share/ment2k/cards/). That gives the authentic faces and the 12 backs.
+-1. The user's own Windows 2000 / XP cards.dll, imported with `paneless-import-cards`
+-   (bitmaps 1..68 are written as PNG to ~/.local/share/paneless/cards/ or
+-   /usr/share/paneless/cards/). That gives the authentic faces and the 12 backs.
 -2. Otherwise a built-in, procedurally drawn deck with the same size, index
 -   placement, pip layout and the classic "crosshatch" backs.
-+The deck is the original Windows 2000 art, as PNG in /usr/share/ment2k/cards/ (or the user's own import from
-+`ment2k-import-cards` in ~/.local/share/ment2k/cards/). Without either, a drawn deck of the same size is used.
++The deck is the original Windows 2000 art, as PNG in /usr/share/paneless/cards/ (or the user's own import from
++`paneless-import-cards` in ~/.local/share/paneless/cards/). Without either, a drawn deck of the same size is used.
  
 -Card ids follow cards.dll: id = rank*4 + suit + 1 (rank 0=Ace..12=King,
 -suit 0=clubs, 1=diamonds, 2=hearts, 3=spades); backs are 53..68.
@@ -437,7 +437,7 @@
 +        return k if k < 4 else None
 +    return None
  
- DIRS = [os.path.expanduser("~/.local/share/ment2k/cards"), "/usr/share/ment2k/cards"]
+ DIRS = [os.path.expanduser("~/.local/share/paneless/cards"), "/usr/share/paneless/cards"]
  
  
  def card_id(rank, suit):
@@ -555,8 +555,8 @@
      def paint(self, cr, cid, x, y, invert=False):
          s = self.surface(cid)
          cr.save()
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/charmap.py	2026-12-22 02:02:21.258385041 -0500
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/charmap.py	2026-12-22 10:19:34.246277096 -0500
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/charmap.py	2026-12-22 02:02:21.258385041 -0500
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/charmap.py	2026-12-22 10:19:34.246277096 -0500
 @@ -1,337 +1,586 @@
  """Character Map - a replica of Windows 2000 charmap.exe (GTK3).
  
@@ -1376,29 +1376,29 @@
  
  def main(argv=None):
      CharMap()
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/common.py	2026-12-22 00:27:20.110948973 -0500
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/common.py	2026-12-22 10:14:54.229104850 -0500
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/common.py	2026-12-22 00:27:20.110948973 -0500
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/common.py	2026-12-22 10:14:54.229104850 -0500
 @@ -431,11 +431,13 @@
      return buttons[r] if isinstance(r, int) and 0 <= r < len(buttons) else None
  
  
 -def help_topics(parent, app):
--    """Win2K accessories open HTML Help; we open the MENT2K help page if present."""
--    page = "/usr/share/doc/ment2k-accessories/%s.html" % app
+-    """Win2K accessories open HTML Help; we open the PANELESS help page if present."""
+-    page = "/usr/share/doc/paneless-accessories/%s.html" % app
 -    if os.path.exists(page):
 -        Gtk.show_uri_on_window(parent, "file://" + page, Gdk.CURRENT_TIME)
 +def help_topics(parent, app, search=None):
 +    """Windows Help at this program's topic, or at its Index with a word already typed in."""
 +    topic = app + ".htm"
-+    tool = GLib.find_program_in_path("ment2k-help")
-+    if tool and os.path.exists("/usr/share/ment2k/help/topics/" + topic):
++    tool = GLib.find_program_in_path("paneless-help")
++    if tool and os.path.exists("/usr/share/paneless/help/topics/" + topic):
 +        import subprocess
 +        subprocess.Popen([tool] + (["--index", search] if search else [topic]), start_new_session=True)
      else:
          message(parent, "Help", "Help for this program is not installed.", "info")
  
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/freecell.py	2026-12-22 00:17:42.694522568 -0500
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/freecell.py	2026-12-22 10:18:23.466869905 -0500
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/freecell.py	2026-12-22 00:17:42.694522568 -0500
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/freecell.py	2026-12-22 10:18:23.466869905 -0500
 @@ -10,6 +10,7 @@
  
  from .common import Gtk, Gdk, GLib, install_css, MenuBuilder, about, help_topics, load_ini, save_ini, app_window, message
@@ -1787,8 +1787,8 @@
              self.save()
          d.destroy()
  
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py	2026-12-22 09:11:28.268338807 -0500
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py	2026-12-22 09:16:45.603145075 -0500
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/mplayer2.py	2026-12-22 09:11:28.268338807 -0500
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/mplayer2.py	2026-12-22 09:16:45.603145075 -0500
 @@ -1,17 +1,20 @@
  """Windows Media Player 6.4 (mplayer2.exe) replica - GTK3 + GStreamer playbin.
  
@@ -1834,7 +1834,7 @@
 +NAV_CELL = {"back": 0, "forward": 1, "guide": 2, "music": 3, "radio": 4}
 +FAV_DIR = os.path.join(os.path.expanduser("~"), "Favorites", "Media")
 +# The player's own links went through www.microsoft.com/isapi/redir.dll, which no longer exists. These are the same
-+# pages as they were in 2000/2001. Change them in ~/.config/ment2k/mplayer2/mplayer2.ini, section [links].
++# pages as they were in 2000/2001. Change them in ~/.config/paneless/mplayer2/mplayer2.ini, section [links].
 +LINKS = {"guide": "http://web.archive.org/web/20001018144733/http://windowsmedia.com/mediaguide/defaultalt.asp",
 +         "music": "http://web.archive.org/web/20010410151603/http://windowsmedia.com/mediaguide/middle/music/musicalt.asp",
 +         "radio": "http://web.archive.org/web/20010330083553/http://windowsmedia.com/radiotuner/defaultalt.asp",
@@ -1862,7 +1862,7 @@
 -    BUTTONS = ["play", "pause", "stop", "|", "skipback", "rewind", "ffwd", "skipfwd", "|", "preview", "|", "mute"]
 +def new_folder_image():
 +    """The file dialog's own button bitmap (filedlg/), or the themed icon."""
-+    p = "/usr/local/lib/ment2k/filedlg/res/newfolder.png"
++    p = "/usr/local/lib/paneless/filedlg/res/newfolder.png"
 +    return Gtk.Image.new_from_file(p) if os.path.exists(p) else Gtk.Image.new_from_icon_name("folder-new",
 +                                                                                             Gtk.IconSize.MENU)
 +
@@ -3037,7 +3037,7 @@
 +
 +    def upgrade(self):
 +        """The player is updated with the system: hand over to Windows Update."""
-+        cmd = shutil.which("ment2k-windowsupdate")
++        cmd = shutil.which("paneless-windowsupdate")
 +        if cmd:
 +            subprocess.Popen([cmd])
 +        else:
@@ -3336,7 +3336,7 @@
 +    def formats_page(self, fmt):
 +        """Checked = this program opens the format. Returns (store, initial states)."""
 +        from gi.repository import Gio
-+        me = "ment2k-mplayer2.desktop"
++        me = "paneless-mplayer2.desktop"
 +        store = Gtk.ListStore(bool, str, int)
 +        for i, (name, ext, types) in enumerate(FORMATS):
 +            apps = [Gio.AppInfo.get_default_for_type(t, False) for t in types]
@@ -3362,7 +3362,7 @@
 +
 +    def apply_formats(self, store, initial):
 +        from gi.repository import Gio
-+        me = next((a for a in Gio.AppInfo.get_all() if a.get_id() == "ment2k-mplayer2.desktop"), None)
++        me = next((a for a in Gio.AppInfo.get_all() if a.get_id() == "paneless-mplayer2.desktop"), None)
 +        for r, was in zip(store, list(initial)):
 +            if r[0] == was:
 +                continue
@@ -3370,7 +3370,7 @@
 +                if r[0] and me is not None:
 +                    me.set_as_default_for_type(t)
 +                elif not r[0]:
-+                    other = next((a for a in Gio.AppInfo.get_all_for_type(t) if a.get_id() != "ment2k-mplayer2.desktop"), None)
++                    other = next((a for a in Gio.AppInfo.get_all_for_type(t) if a.get_id() != "paneless-mplayer2.desktop"), None)
 +                    if other is not None:
 +                        other.set_as_default_for_type(t)
 +            initial[r[2]] = r[0]
@@ -3392,7 +3392,7 @@
          Gtk.main_quit()
  
  
-+BUS = "org.ment2k.MediaPlayer"
++BUS = "org.paneless.MediaPlayer"
 +BUS_XML = "<node><interface name='%s'><method name='Load'><arg type='s' direction='in'/></method></interface></node>" % BUS
 +
 +
@@ -3432,8 +3432,8 @@
      Gtk.main()
  
  
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py	2026-12-22 09:03:46.436683990 -0500
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py	2026-12-22 09:27:34.801735952 -0500
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/mspaint.py	2026-12-22 09:03:46.436683990 -0500
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/mspaint.py	2026-12-22 09:27:34.801735952 -0500
 @@ -5,15 +5,19 @@
  bar with cursor/selection size, and the File/Edit/View/Image/Colors/Help menus.
  Images are opened/saved through GdkPixbuf (BMP, PNG, JPEG, GIF, TIFF...).
@@ -3593,7 +3593,7 @@
          self.pos_text = ""
          self.size_text = ""
  
--        self.new_image(int(os.environ.get("MENT2K_PAINT_W", "400")), int(os.environ.get("MENT2K_PAINT_H", "300")))
+-        self.new_image(int(os.environ.get("PANELESS_PAINT_W", "400")), int(os.environ.get("PANELESS_PAINT_H", "300")))
 +        self.recent_items = []
 +        self.can_paste = False
 +        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).connect("owner-change", lambda *_: self.update_menus())
@@ -3615,8 +3615,8 @@
 +
 +    def default_size(self):
 +        """The size last set with the handles or Attributes (registry: Paint\\View\\BMPWidth, BMPHeight), or half the screen."""
-+        if os.environ.get("MENT2K_PAINT_W"):
-+            return int(os.environ["MENT2K_PAINT_W"]), int(os.environ.get("MENT2K_PAINT_H", "300"))
++        if os.environ.get("PANELESS_PAINT_W"):
++            return int(os.environ["PANELESS_PAINT_W"]), int(os.environ.get("PANELESS_PAINT_H", "300"))
 +        try:
 +            w, h = (int(self.ini["mspaint"].get(k, "0")) for k in ("BMPWidth", "BMPHeight"))
 +        except ValueError:
@@ -3675,8 +3675,8 @@
 -        if self._strip is False:
 -            import cairo
 -            MspaintStrip = None
--            for d in (os.environ.get("MENT2K_ACC_SHARE", ""), "/usr/share/ment2k-accessories",
--                      os.path.join(os.path.dirname(__file__), "../../../share/ment2k-accessories")):
+-            for d in (os.environ.get("PANELESS_ACC_SHARE", ""), "/usr/share/paneless-accessories",
+-                      os.path.join(os.path.dirname(__file__), "../../../share/paneless-accessories")):
 -                f = os.path.join(d, "mspaint-tools.png")
 -                if d and os.path.exists(f):
 -                    MspaintStrip = cairo.ImageSurface.create_from_png(f)
@@ -5225,8 +5225,8 @@
  def main(argv=None):
      path = argv[1] if argv and len(argv) > 1 else None
      Paint(path)
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py	2026-12-22 09:03:46.437220500 -0500
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py	2026-12-22 09:44:59.872630953 -0500
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/sndrec32.py	2026-12-22 09:03:46.437220500 -0500
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/sndrec32.py	2026-12-22 09:44:59.872630953 -0500
 @@ -3,17 +3,19 @@
  Client layout measured from a Windows 2000 screenshot (268 x 107 below the menu
  bar): Position box, green-on-black wave display, Length box, seek trackbar and
@@ -5911,7 +5911,7 @@
 +    def audio_props(self):
 +        import subprocess
 +        try:
-+            subprocess.Popen(["ment2k-cpl", "sounds"])
++            subprocess.Popen(["paneless-cpl", "sounds"])
 +        except OSError:
 +            message(self.win, "Audio Properties", NO_DEVICE, "error")
  
@@ -6125,8 +6125,8 @@
      Gtk.main()
  
  
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sol.py	2026-12-22 00:17:42.693967938 -0500
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sol.py	2026-12-22 10:14:54.230210308 -0500
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/sol.py	2026-12-22 00:17:42.693967938 -0500
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/sol.py	2026-12-22 10:14:54.230210308 -0500
 @@ -1,8 +1,9 @@
  """Solitaire - a replica of Windows 2000 sol.exe (Klondike) in GTK3.
  
@@ -6483,7 +6483,7 @@
              areas.append(da)
 -        d.get_content_area().pack_start(grid, True, True, 0)
 -        if not self.deck.authentic:
--            lab = Gtk.Label(label="Built-in deck. Run ment2k-import-cards to use your own Windows cards.dll.")
+-            lab = Gtk.Label(label="Built-in deck. Run paneless-import-cards to use your own Windows cards.dll.")
 -            lab.set_margin_bottom(6)
 -            d.get_content_area().pack_start(lab, False, False, 0)
 -        d.add_button("OK", Gtk.ResponseType.OK)
@@ -6596,8 +6596,8 @@
          s["VegasBank"] = str(self.vegas_bank)
          try:
              save_ini("sol", self.ini)
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/winmine.py	2026-12-22 00:24:31.601600274 -0500
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/winmine.py	2026-12-22 10:14:54.239687796 -0500
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/winmine.py	2026-12-22 00:24:31.601600274 -0500
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/winmine.py	2026-12-22 10:14:54.239687796 -0500
 @@ -9,6 +9,7 @@
  
  from .common import (Gtk, Gdk, GLib, MenuBuilder, about, help_topics, load_ini, save_ini,
@@ -6796,24 +6796,24 @@
          d.show_all()
          d.run()
          name = e.get_text().strip()[:32] or "Anonymous"
---- a/accessories/rootfs/usr/local/bin/ment2k-import-cards	2026-12-22 00:28:56.148321128 -0500
-+++ b/accessories/rootfs/usr/local/bin/ment2k-import-cards	2026-12-22 08:57:12.346091234 -0500
+--- a/accessories/rootfs/usr/local/bin/paneless-import-cards	2026-12-22 00:28:56.148321128 -0500
++++ b/accessories/rootfs/usr/local/bin/paneless-import-cards	2026-12-22 08:57:12.346091234 -0500
 @@ -1,14 +1,13 @@
  #!/usr/bin/env python3
--"""ment2k-import-cards - import the card art from YOUR OWN copy of Windows' cards.dll.
-+"""ment2k-import-cards - import card art from another cards.dll (for example Windows XP's or a modified one).
+-"""paneless-import-cards - import the card art from YOUR OWN copy of Windows' cards.dll.
++"""paneless-import-cards - import card art from another cards.dll (for example Windows XP's or a modified one).
  
- Usage: ment2k-import-cards /path/to/cards.dll [--system]
+ Usage: paneless-import-cards /path/to/cards.dll [--system]
  
 -Extracts the RT_BITMAP resources (ids 1-68: 52 faces, 12 backs, X/O markers) and
 +Extracts the RT_BITMAP resources (1-52 faces, 54-65 backs, 53/67/68 ghost, X and O) and
- writes them as PNG to ~/.local/share/ment2k/cards/<id>.png (or with --system,
- /usr/share/ment2k/cards/, needs root). Solitaire and FreeCell use them
+ writes them as PNG to ~/.local/share/paneless/cards/<id>.png (or with --system,
+ /usr/share/paneless/cards/, needs root). Solitaire and FreeCell use them
 -automatically on the next start. Nothing is downloaded and no card art is
--shipped with MENT2K: the user supplies the DLL (e.g. from a Windows 2000/XP CD or
+-shipped with PANELESS: the user supplies the DLL (e.g. from a Windows 2000/XP CD or
 -an existing Windows installation, C:\\WINNT\\system32\\cards.dll).
 +automatically on the next start, instead of the Windows 2000 deck that this personal
-+build installs in /usr/share/ment2k/cards. Nothing is downloaded: the user supplies the DLL.
++build installs in /usr/share/paneless/cards. Nothing is downloaded: the user supplies the DLL.
  """
  import os
  import struct

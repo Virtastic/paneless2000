@@ -4,33 +4,33 @@ Thunderbird ESR 153.9 does the mail; this package replaces its windows by those 
 Texts, menus and layouts come from the DLLs on the Windows 2000 CD (`msoeres.dll`, `inetres.dll`). No DLL is shipped.
 
 ## Merge
-1. `cp -a oexpress/rootfs/. rootfs/` (new files only: `/usr/share/ment2k/oe/`, `/usr/lib/ment2k/oe-tray`).
+1. `cp -a oexpress/rootfs/. rootfs/` (new files only: `/usr/share/paneless/oe/`, `/usr/lib/paneless/oe-tray`).
 2. `cp -a oedialogs/rootfs/. rootfs/` (no file in common with this folder).
 3. Apply `oexpress/patches/` in order, from the project root, with `patch -p1`:
-   - `01` `updatesafe/.../ment2k-oe-update`: an update no longer leaves old text files behind.
-   - `02` `apps2/.../install/ment2k.cfg`: the loader. It also fixes a **fault in the current image**: the start page and folder names vanish as soon as
+   - `01` `updatesafe/.../paneless-oe-update`: an update no longer leaves old text files behind.
+   - `02` `apps2/.../install/paneless.cfg`: the loader. It also fixes a **fault in the current image**: the start page and folder names vanish as soon as
      Thunderbird cleans its memory, because the package handle was dropped.
    - `03` `apps2/.../oe-folder-names.sh`: Outlook Express names for folders and messages, made from the Thunderbird that is installed.
-4. `chroot-setup.sh`: after `setup-outlook-express.sh`, add `chmod 755 /usr/lib/ment2k/oe-tray /usr/share/ment2k/oe/oe-folder-names.sh`.
+4. `chroot-setup.sh`: after `setup-outlook-express.sh`, add `chmod 755 /usr/lib/paneless/oe-tray /usr/share/paneless/oe/oe-folder-names.sh`.
 5. Order: before `perf/` and `updatesafe/`. `perf/` may change the first line of `oe-tray` to its own Python start; that was not tried. `rootfs/` must be in place before `setup-outlook-express.sh` runs (it is today), because that script copies
-   `/usr/share/ment2k/oe/install/` into `/opt/thunderbird`.
+   `/usr/share/paneless/oe/install/` into `/opt/thunderbird`.
 6. The setup script takes the newest ESR. All tests here used **153.9.0esr**. If the build log shows another version, set `TB_VERSION=153.9.0esr` or run
    `tools/run.sh` with the new one first.
 
-`apps2/rootfs/usr/share/ment2k/oe/start/start.xhtml` is no longer used. The iefonts/ round 2 notes are included: flag at the far right, status panes with size
+`apps2/rootfs/usr/share/paneless/oe/start/start.xhtml` is no longer used. The iefonts/ round 2 notes are included: flag at the far right, status panes with size
 grip, sunken page edge, root item with dotted lines, Find not greyed.
 
 ### Look at first in the VM
 1. Start Outlook Express with a new user: splash, main window, account wizard.
 2. `Tools > Send and Receive`, New Mail, Reply, double-click on a message, an attachment, the envelope beside the clock, the new-mail sound.
-3. `MENT2K_OE_PLAIN=1 thunderbird` must show plain Thunderbird.
+3. `PANELESS_OE_PLAIN=1 thunderbird` must show plain Thunderbird.
 
 ## Safety
 - Not touched: Thunderbird's own files (`omni.ja`), its password store, certificate checks, TLS, OAuth2. Checked in the last run: remote pictures blocked,
   scripts in mail off, phishing detection on.
 - A picture inserted from the web stays a link and is not fetched. Insert > Hyperlink refuses `javascript:`, `data:`,
   `vbscript:`, `chrome:`, `resource:` and `about:`.
-- Every message goes to the Outbox first and is sent from there, so a failed send stays in the Outbox (pref `ment2k.oe.sendNow`).
+- Every message goes to the Outbox first and is sent from there, so a failed send stays in the Outbox (pref `paneless.oe.sendNow`).
 
 ### If a Thunderbird update breaks something
 The skin depends on Thunderbird's internals: element ids (`mail-menubar`, `folderTree`, `threadTree`, `folderPaneSplitter`, the ids of the compose window),
@@ -41,13 +41,13 @@ functions (`commandController`, `currentAbout3Pane`, `mailContextMenu`, `paneLay
 - A module or dialog that fails alone is skipped: Thunderbird's own window appears.
 - Not caught: a change that leaves everything in place but moves or recolours it. Look at the windows after a new ESR *series* (next: about one year);
   updates within 153 seldom change the interface.
-- Reason and state: prefs `ment2k.oe.plainReason`, `plainFor`, `fails`.
+- Reason and state: prefs `paneless.oe.plainReason`, `plainFor`, `fails`.
 
 ## Tested, in the harness only
 `tools/run.sh` runs the image's own files in a sandbox without network, with Xvfb, marco, and a mock IMAP/SMTP server on 127.0.0.1 (invented mail and account).
 Never in a VM, never in a built ISO, never with a real account.
 
-`MENT2K_OE_PLAIN=1` gave plain Thunderbird.
+`PANELESS_OE_PLAIN=1` gave plain Thunderbird.
 
 Run again at the end, on files that then changed only in which menu items are hidden, and in the check box picture of the start page: start and self-check; delete, move; reply with "----- Original Message -----"; send; save draft; sent copy arrives; all five main
 menus; message window; Send and Receive window; Open Attachment Warning; Picture, Hyperlink and Paragraph Format; no error in the log.

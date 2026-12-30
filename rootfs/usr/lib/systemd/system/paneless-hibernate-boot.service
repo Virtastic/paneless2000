@@ -1,0 +1,13 @@
+# Turned on by the check box "Enable hibernate support". After a normal start no picture in C:\hiberfil.sys is worth anything.
+[Unit]
+Description=Discard the hibernate file of an earlier session
+RequiresMountsFor=/hiberfil.sys
+ConditionPathExists=/hiberfil.sys
+Before=systemd-logind.service display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/paneless-hibernate boot
+
+[Install]
+WantedBy=multi-user.target

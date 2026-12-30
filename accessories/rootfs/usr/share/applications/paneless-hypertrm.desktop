@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=HyperTerminal
+Comment=Connects to other computers, Internet telnet sites, bulletin board systems, online services, and host computers, using either a modem or a null-modem cable.
+Exec=gtkterm
+TryExec=gtkterm
+Icon=utilities-terminal
+Categories=System;Utility;TerminalEmulator;
+X-PANELESS-StartMenu=Programs/Accessories/Communications

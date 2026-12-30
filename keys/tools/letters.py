@@ -15,9 +15,9 @@ for t, r in (('_Yes', 1), ('_No', 2)):
     b = d.add_button(t, r)
 d.set_default_response(2)
 if kind == 'class':
-    d.get_style_context().add_class('ment2k-no-letter-keys')
+    d.get_style_context().add_class('paneless-no-letter-keys')
 if kind == 'btnclass':
-    b.get_style_context().add_class('ment2k-no-letter-keys')
+    b.get_style_context().add_class('paneless-no-letter-keys')
 GLib.timeout_add(int(sys.argv[2]) if len(sys.argv) > 2 else 4000, lambda: d.response(99))
 d.show_all()
 print(kind, {1: 'YES pressed', 2: 'NO pressed', 99: 'not answered'}.get(d.run(), 'closed'), flush=True)

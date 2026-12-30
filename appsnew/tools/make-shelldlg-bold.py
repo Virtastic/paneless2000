@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make-shelldlg-bold.py MENT2K-MSShellDlg8.ttf OUT.ttf: the bold letters of "MS Shell Dlg" 8 pt.
+"""make-shelldlg-bold.py PANELESS-MSShellDlg8.ttf OUT.ttf: the bold letters of "MS Shell Dlg" 8 pt.
 
 Microsoft Sans Serif has no bold face: GDI writes every letter twice, the second time 1 px further right, and moves on by 1 px
 more (measured on the headings and options of the real Network Connection Wizard: no pixel different). Needs fontTools."""
@@ -34,8 +34,8 @@ for n in order:
 fb = FontBuilder(1100, isTTF=True)
 fb.setupGlyphOrder(order); fb.setupCharacterMap(src.getBestCmap()); fb.setupGlyf(glyphs); fb.setupHorizontalMetrics(metrics)
 fb.setupHorizontalHeader(ascent=ASC * U, descent=-DESC * U)
-fb.setupNameTable({'familyName': 'MENT2K MS Shell Dlg', 'styleName': 'Bold', 'uniqueFontIdentifier': 'MENT2K MS Shell Dlg Bold',
-                   'fullName': 'MENT2K MS Shell Dlg Bold', 'psName': 'ShellDlg-Bold', 'version': 'Version 1.0'})
+fb.setupNameTable({'familyName': 'PANELESS MS Shell Dlg', 'styleName': 'Bold', 'uniqueFontIdentifier': 'PANELESS MS Shell Dlg Bold',
+                   'fullName': 'PANELESS MS Shell Dlg Bold', 'psName': 'ShellDlg-Bold', 'version': 'Version 1.0'})
 fb.setupOS2(sTypoAscender=ASC * U, sTypoDescender=-DESC * U, sTypoLineGap=0, usWinAscent=ASC * U, usWinDescent=DESC * U, fsSelection=0x20,
             usWeightClass=700)
 fb.font['head'].macStyle = 1

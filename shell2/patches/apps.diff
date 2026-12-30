@@ -1,21 +1,21 @@
---- "a/apps/rootfs/usr/share/ment2k/Control Panel/folders.desktop"
-+++ "b/apps/rootfs/usr/share/ment2k/Control Panel/folders.desktop"
+--- "a/apps/rootfs/usr/share/paneless/Control Panel/folders.desktop"
++++ "b/apps/rootfs/usr/share/paneless/Control Panel/folders.desktop"
 @@ -4,6 +4,6 @@
  Name=Folder Options
  Comment=Customizes the display of files and folders, changes file associations, and makes network files available offline.
- Icon=ment2k-folder-options
+ Icon=paneless-folder-options
 -Exec=thunar-settings
-+Exec=ment2k-folderoptions
++Exec=paneless-folderoptions
  Terminal=false
  StartupNotify=true
---- "a/apps/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json"
-+++ "b/apps/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json"
+--- "a/apps/rootfs/usr/share/paneless/Control Panel/.paneless-folder.json"
++++ "b/apps/rootfs/usr/share/paneless/Control Panel/.paneless-folder.json"
 @@ -73,7 +73,7 @@
        "name": "Folder Options",
        "description": "Customizes the display of files and folders, changes file associations, and makes network files available offline.",
-       "icon": "ment2k-folder-options",
+       "icon": "paneless-folder-options",
 -      "exec": "thunar-settings"
-+      "exec": "ment2k-folderoptions"
++      "exec": "paneless-folderoptions"
      },
      {
        "file": "fonts.desktop",
@@ -23,10 +23,10 @@
 +++ b/apps/tools/gen_control_panel.py
 @@ -45,7 +45,7 @@
      ('desk', 'Display', 'Customizes your desktop display and screen saver.',
-      'preferences-desktop-display', 'ment2k-cpl display'),
+      'preferences-desktop-display', 'paneless-cpl display'),
      ('folders', 'Folder Options', 'Customizes the display of files and folders, changes file associations, '
--     'and makes network files available offline.', 'ment2k-folder-options', 'thunar-settings'),
-+     'and makes network files available offline.', 'ment2k-folder-options', 'ment2k-folderoptions'),
+-     'and makes network files available offline.', 'paneless-folder-options', 'thunar-settings'),
++     'and makes network files available offline.', 'paneless-folder-options', 'paneless-folderoptions'),
      ('fonts', 'Fonts', 'Displays and manages fonts on your computer.',
       'preferences-desktop-font', 'gnome-font-viewer'),
      ('joy', 'Game Controllers', 'Adds, removes, and configures game controllers, such as joysticks and gamepads.',

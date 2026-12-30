@@ -1,5 +1,5 @@
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_services.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_services.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/snap_services.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/snap_services.py
 @@ -6,6 +6,7 @@
  gi.require_version('Gtk', '3.0')
  from gi.repository import GLib, Gtk  # noqa: E402

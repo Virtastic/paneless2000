@@ -10,7 +10,7 @@ ap.add_argument("--key", default="esc"); ap.add_argument("--every", type=float, 
 ap.add_argument("--shot-every", type=float, default=1.0)
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
-s = socket.socket(socket.AF_UNIX); s.connect("/var/tmp/ment2k-grubinst/qmp.sock"); f = s.makefile("rw")
+s = socket.socket(socket.AF_UNIX); s.connect("/var/tmp/paneless-grubinst/qmp.sock"); f = s.makefile("rw")
 def rd():
     while True:
         m = json.loads(f.readline())
@@ -19,7 +19,7 @@ def send(ex, args=None):
     f.write(json.dumps({"execute": ex, **({"arguments": args} if args else {})}) + "\n"); f.flush(); return rd()
 rd(); send("qmp_capabilities")
 def shot(name):
-    p = "/var/tmp/ment2k-grubinst/h-%s.png" % name
+    p = "/var/tmp/paneless-grubinst/h-%s.png" % name
     send("screendump", {"filename": p, "format": "png"})
     shutil.move(p, os.path.join(a.out, name + ".png"))
 if a.reset: send("system_reset")

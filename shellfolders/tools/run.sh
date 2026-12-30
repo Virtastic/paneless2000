@@ -1,10 +1,10 @@
 #!/bin/bash
 # shellfolders/ harness (from keys/tools): Xvfb (-displayfd, never an existing display) + the real Ubuntu 26.04 userland with the merged build
 # tree overlaid on it (tools/mkroot.sh) + a full desktop session: xfsettingsd (xfce4-keyboard-shortcuts), patched marco,
-# xfce4-panel, xfdesktop + deskmenu, Start menu, tray, and the real ment2k-session-setup.
+# xfce4-panel, xfdesktop + deskmenu, Start menu, tray, and the real paneless-session-setup.
 # usage: tools/run.sh start [scale] | in 'shell line' (output printed) | bg 'shell line' | x CMD... | shot out.png | stop
 #   PATCHED=dir   extra lower dir laid over the build tree (used to test keys/patches)
-S=/tmp/ment2k-scratch; TF=$S/tf; FULL=$TF/full; K=$S/sf
+S=/tmp/paneless-scratch; TF=$S/tf; FULL=$TF/full; K=$S/sf
 NAME=${NAME:-sf}; T=$K/run-$NAME
 FD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; P="$(dirname "$FD")"
 # End one sandbox completely. bwrap's inner process is PID 1 of its own namespace: only SIGKILL reaches it, and it takes
@@ -26,11 +26,11 @@ start)
     --overlay-src $P/icons/theme/Win2K --overlay-src $K/layer/usr/share/icons/Win2K --ro-overlay /usr/share/icons/Win2K \
     --ro-bind $TF/fonts /tmp/x/fonts --ro-bind $TF/fontconf /tmp/x/fontconf --ro-bind "$T/fonts.conf" /tmp/x/fonts.conf \
     --bind "$T" /tmp/t --ro-bind "$FD/tools" /tmp/k --unshare-pid \
-    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv SC $SC --setenv MENT2K_SCALE $SC --setenv LANG C.UTF-8 \
+    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv SC $SC --setenv PANELESS_SCALE $SC --setenv LANG C.UTF-8 \
     --setenv XDG_RUNTIME_DIR /tmp/rt --setenv XDG_CURRENT_DESKTOP XFCE --setenv XDG_SESSION_TYPE x11 --setenv PATH /usr/local/bin:/usr/bin:/usr/sbin:/bin \
-    --setenv XDG_CONFIG_DIRS /etc/xdg/xdg-xubuntu:/etc/xdg --setenv XDG_DATA_DIRS /usr/local/share:/usr/share --setenv GTK_THEME MENT2K \
+    --setenv XDG_CONFIG_DIRS /etc/xdg/xdg-xubuntu:/etc/xdg --setenv XDG_DATA_DIRS /usr/local/share:/usr/share --setenv GTK_THEME PANELESS \
     --setenv FONTCONFIG_FILE /tmp/x/fonts.conf --setenv NO_AT_BRIDGE 1 --setenv GTK_OVERLAY_SCROLLING 0 --unsetenv GDK_SCALE --setenv GDK_BACKEND x11 --setenv GSETTINGS_BACKEND keyfile \
-    --setenv GTK3_MODULES /usr/local/lib/ment2k/branding/libment2k-about.so:/usr/local/lib/ment2k/theme-fixes/libment2k-msgbox.so:/usr/local/lib/ment2k/filedlg/libment2k-filedlg.so:/usr/local/lib/ment2k/combos/libment2k-combos.so:/usr/local/lib/ment2k/deskmenu/libment2k-deskmenu.so \
+    --setenv GTK3_MODULES /usr/local/lib/paneless/branding/libpaneless-about.so:/usr/local/lib/paneless/theme-fixes/libpaneless-msgbox.so:/usr/local/lib/paneless/filedlg/libpaneless-filedlg.so:/usr/local/lib/paneless/combos/libpaneless-combos.so:/usr/local/lib/paneless/deskmenu/libpaneless-deskmenu.so \
     --unsetenv WAYLAND_DISPLAY --unsetenv DBUS_SESSION_BUS_ADDRESS --unsetenv XDG_CONFIG_HOME --unsetenv XAUTHORITY \
     --unsetenv PULSE_SERVER --unsetenv SESSION_MANAGER \
     dbus-run-session -- bash /tmp/t/session.sh >"$T/bw.log" 2>&1 &

@@ -1,5 +1,5 @@
 cmdline	System menu by Alt+Space	Command Prompt window, console window	console.dll	marco's own window menu	partial	not worked on in round 10	Edit, Defaults and Properties in the system menu need a change in marco
-cmdline	Defaults	Command Prompt window, console window	console.dll	ment2k-console	works	tried in the sandbox (final16 files, 1x)	a colour set in Defaults is in the next window
+cmdline	Defaults	Command Prompt window, console window	console.dll	paneless-console	works	tried in the sandbox (final16 files, 1x)	a colour set in Defaults is in the next window
 cmdline	date and time: set the clock	Command Prompt, built-in command	ntcmds	cmdlang through the password question	works	tried in the live machine (final16, 1x)	date and time set the clock; Windows Time then stops, "net start w32time" starts it again
 cmdline	cmd /a, AutoRun of the registry	Command Prompt, built-in command	ntcmds cmd.htm	cmdlang	partial	tried in the sandbox (final16 files, 1x): cmd /a runs	AutoRun is missing: the Registry Editor has no such key and cmd reads none
 cmdline	ipconfig /registerdns, /showclassid, /setclassid	Command Prompt, console program	ntcmds ipconfig.htm	texts of Windows	partial	tried in the live machine (final16, 1x)	commands answer with Windows texts; no DNS registration and no class ids behind them
@@ -65,7 +65,7 @@ controlpanel	Scheduled Tasks folder, wizard, properties	Control Panel	mstask.dll
 controlpanel	Hardware list	Control Panel > Sounds and Multimedia > Hardware	mmsys.cpl	Device Manager	partial	not worked on in round 10	status text is fixed
 controlpanel	Performance Options, Startup and Recovery	Control Panel > System > Advanced	sysdm.cpl	swap, GRUB	partial	not worked on in round 10	shown; mostly greyed
 controlpanel	Advanced User Management	Control Panel > Users and Passwords > Advanced	netplwiz.dll	Computer Management	works	tried in the sandbox (final16 files, 1x)	opens Local Users and Groups
-xubuntu	Appearance: window scaling (HiDPI)	Control Panel > Display > Appearance (Large) and set-up		ment2k-hidpi	partial	not worked on in round 10	no switch for the user in Display Properties
+xubuntu	Appearance: window scaling (HiDPI)	Control Panel > Display > Appearance (Large) and set-up		paneless-hidpi	partial	not worked on in round 10	no switch for the user in Display Properties
 xubuntu	Display: second monitor, arrange, primary	Control Panel > Display > Settings	desk.cpl 156	xrandr	partial	tried in the sandbox (final16 files, 1x) with a stand-in for xrandr	see 46
 xubuntu	Desktop: menu on right click	desktop		xfdesktop	partial	tried in the live machine (final16, 1x)	menu, Arrange Icons and New shown; not every command run
 xubuntu	Panel: rows, position, hide, lock	Taskbar and Start Menu Properties; drag	shell32.dll	xfce4-panel	partial	not worked on in round 10	
@@ -94,10 +94,10 @@ controlpanel	Sounds and Multimedia > Audio > Advanced: Speakers, Performance	Con
 controlpanel	Drop-down lists and number boxes by keyboard	every Control Panel page	Windows 2000 keys	w2kdlg	works	tried in the sandbox (final16 files, 1x)	Tab, Alt+letter, arrows, F4; Up and Down count
 controlpanel	Show My Documents on the Desktop; Internet Explorer icon on the desktop	Folder Options > View; Internet Options > Advanced		shortcut files	works	tried in the sandbox (final16 files, 1x)	did nothing while hidden files were shown
 controlpanel	Printing from Notepad and a printer test page	Printers		CUPS	works	tried in the live machine (final16, 1x): printer on port 9100, pages arrived	
-controlpanel	Users and Passwords > Advanced > Advanced opens Local Users and Groups	Control Panel > Users and Passwords	netplwiz.dll: mmc.exe lusrmgr.msc	ment2k consoles	works	tried in the sandbox (final16 files, 1x)	opened Computer Management before
-controlpanel	Add/Remove Programs opens once	Control Panel > Add/Remove Programs	appwiz.cpl DEFAULT.HTA: singleInstance=yes	ment2k-cpl2	works	tried in the sandbox (final16 files, 1x): second start, start while loading, minimized window	a second window opened before
+controlpanel	Users and Passwords > Advanced > Advanced opens Local Users and Groups	Control Panel > Users and Passwords	netplwiz.dll: mmc.exe lusrmgr.msc	paneless consoles	works	tried in the sandbox (final16 files, 1x)	opened Computer Management before
+controlpanel	Add/Remove Programs opens once	Control Panel > Add/Remove Programs	appwiz.cpl DEFAULT.HTA: singleInstance=yes	paneless-cpl2	works	tried in the sandbox (final16 files, 1x): second start, start while loading, minimized window	a second window opened before
 controlpanel	Left-handed mouse	Mouse > Buttons	main.cpl	libinput	works	tried in the live machine (final16, 1x)	the driver has it at Apply
 cmdline	pushd \\server\share gives a drive letter	Command Prompt	cmd.exe help	GVfs, SUBST table	works	tried in the live machine (final16, 1x)	SUBST lists the letter until POPD
 controlpanel	Log off, wrong password at log on, first log on of a second user	Shut Down Windows; Log On to Windows	msgina.dll	lightdm, Xfce session	works	installed machine	one taskbar process at the first log on; Windows' text after the wrong password
 controlpanel	Stand by from Shut Down Windows, waking, unlocking; shutting down	Shut Down Windows	msgina.dll	systemd suspend, lock screen	works	installed machine (QEMU)	locked after waking; off after 8 seconds. Not tried on the Pixelbook
-controlpanel	ment2k-session-setup --force (update of a user)	none: our own step		startmenu-panel-setup	works	installed machine	a user from before: one taskbar restart, then none
+controlpanel	paneless-session-setup --force (update of a user)	none: our own step		startmenu-panel-setup	works	installed machine	a user from before: one taskbar restart, then none

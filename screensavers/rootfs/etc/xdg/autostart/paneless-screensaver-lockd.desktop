@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Screen Saver password protection
+Exec=/usr/local/bin/paneless-screensaver-lockd
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-XFCE-Autostart-Override=true

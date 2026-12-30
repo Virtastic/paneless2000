@@ -4,12 +4,12 @@ assets shipped in everyday/rootfs.
 
 usage: <venv python> -I build_assets.py <workdir with dl/> <everyday/rootfs>
 
-* welcome.exe  -> /usr/share/ment2k/welcome/   banner, watermarks, tip pictures (+masks)
-* hhctrl.ocx   -> /usr/share/ment2k/help/       HTML Help toolbar + Contents-tree icons
-* batmeter.dll -> /usr/share/ment2k/tray/       Power Meter battery/plug pictures
-* sndvol32.exe -> /usr/share/ment2k/tray/       balance speakers, Volume Control icon
+* welcome.exe  -> /usr/share/paneless/welcome/   banner, watermarks, tip pictures (+masks)
+* hhctrl.ocx   -> /usr/share/paneless/help/       HTML Help toolbar + Contents-tree icons
+* batmeter.dll -> /usr/share/paneless/tray/       Power Meter battery/plug pictures
+* sndvol32.exe -> /usr/share/paneless/tray/       balance speakers, Volume Control icon
 * *.bmp tiles + webvw.dll JPEGs -> /usr/share/backgrounds/win2k/ (Win2K long names)
-                                   /usr/share/ment2k/samples/Sample.jpg
+                                   /usr/share/paneless/samples/Sample.jpg
 Every picture keeps its original pixels; GTK draws them at 2x with nearest-neighbour
 filtering on the Pixelbook.
 """
@@ -62,25 +62,25 @@ def strip(path, w, names, key=MAGENTA, dest=()):
 r = res("welcome.exe")
 WR = r
 B = lambda n: Image.open(os.path.join(WR, "BITMAP_%d.bmp" % n)).convert("RGB")  # noqa: E731
-B(1).save(out("usr/share/ment2k/welcome", "banner.png"))
+B(1).save(out("usr/share/paneless/welcome", "banner.png"))
 for n, name in ((3, "wm-register"), (4, "wm-discover"), (5, "wm-connect"), (6, "wm-start")):
-    B(n).save(out("usr/share/ment2k/welcome", name + ".png"))
+    B(n).save(out("usr/share/paneless/welcome", name + ".png"))
 for i, (pic, mask) in enumerate(((20, 30), (22, 32), (23, 33), (24, 34), (25, 35))):
     im = B(pic).convert("RGBA")
     m = B(mask).convert("L").resize(im.size)
     im.putalpha(m)
-    im.save(out("usr/share/ment2k/welcome", "tip%d.png" % i))
+    im.save(out("usr/share/paneless/welcome", "tip%d.png" % i))
 
 # --- HTML Help (hhctrl.ocx) ------------------------------------------------------------
 r = res("hhctrl.ocx")
 TB = ["back", "forward", "stop", "refresh", "home", "search", "favorites", "print",
       "jump", "locate", "options", "notes", "hide", "show", "up", "jump2", "font",
       "help", "webhelp", "history"]
-strip(os.path.join(r, "BITMAP_512.bmp"), 20, TB, dest=("usr/share/ment2k/help/tb",))
-strip(os.path.join(r, "BITMAP_513.bmp"), 20, [t + "-hot" for t in TB], dest=("usr/share/ment2k/help/tb",))
+strip(os.path.join(r, "BITMAP_512.bmp"), 20, TB, dest=("usr/share/paneless/help/tb",))
+strip(os.path.join(r, "BITMAP_513.bmp"), 20, [t + "-hot" for t in TB], dest=("usr/share/paneless/help/tb",))
 TREE = ["book", "book-open", "book-new", "book-open-new", "folder", "folder-open",
         "folder-new", "folder-open-new", "topic", "topic-new"]
-strip(os.path.join(r, "BITMAP_108.bmp"), 16, TREE, dest=("usr/share/ment2k/help/tree",))
+strip(os.path.join(r, "BITMAP_108.bmp"), 16, TREE, dest=("usr/share/paneless/help/tree",))
 
 # --- Power Meter (batmeter.dll) --------------------------------------------------------
 r = res("batmeter.dll")
@@ -88,10 +88,10 @@ BAT = ["bat-high", "bat-charging-red", "bat-low", "bat-none", "bat-unknown", "ba
        "plug", "bolt", "plug-bat", "bat-full"]
 im = Image.open(os.path.join(r, "BITMAP_300.bmp")).convert("RGB")
 for i, n in enumerate(BAT):
-    keyed(im.crop((i * 32, 0, i * 32 + 32, 32))).save(out("usr/share/ment2k/tray", n + ".png"))
+    keyed(im.crop((i * 32, 0, i * 32 + 32, 32))).save(out("usr/share/paneless/tray", n + ".png"))
 im = Image.open(os.path.join(r, "BITMAP_301.bmp")).convert("RGB")
 for i, n in enumerate(BAT):
-    keyed(im.crop((i * 16, 0, i * 16 + 16, 16))).save(out("usr/share/ment2k/tray", n + "-16.png"))
+    keyed(im.crop((i * 16, 0, i * 16 + 16, 16))).save(out("usr/share/paneless/tray", n + "-16.png"))
 
 # --- Volume Control (sndvol32.exe) ----------------------------------------------------
 r = res("sndvol32.exe")
@@ -104,7 +104,7 @@ for n, name in ((300, "sndvol32"), (301, "speaker-left"), (302, "speaker-right")
         suffix = "" if s[0] == 32 else "-%d" % s[0]
         if name.startswith("speaker-") and s[0] == 32:
             img = img.crop(img.getbbox())
-        img.save(out("usr/share/ment2k/tray", name + suffix + ".png"))
+        img.save(out("usr/share/paneless/tray", name + suffix + ".png"))
 
 # --- Wallpapers + Sample.jpg -----------------------------------------------------------
 TILES = {"blulac16": "Blue Lace 16", "coffeebn": "Coffee Bean", "feather": "FeatherTexture",
@@ -139,7 +139,7 @@ while True:
     i = (i + len(found[-1])) if found and d[i:i + len(found[-1])] == found[-1] else i + 4
 assert len(found) == len(JPG), (len(found), "jpegs in webvw.dll")
 for name, blob in zip(JPG, found):
-    p = out("usr/share/ment2k/samples", "Sample.jpg") if name == "Sample" else \
+    p = out("usr/share/paneless/samples", "Sample.jpg") if name == "Sample" else \
         out("usr/share/backgrounds/win2k", name + ".jpg")
     open(p, "wb").write(blob)
 # Help "Start Here" wordmark: the welcome.exe banner without the flag box
@@ -151,5 +151,5 @@ for y in range(logo.height):          # drop the pale swoosh, keep the black wor
         r_, g_, b_ = px[x, y]
         if (r_ * 299 + g_ * 587 + b_ * 114) // 1000 > 150:
             px[x, y] = (255, 255, 255)
-logo.save(out("usr/share/ment2k/help/topics/images", "w2klogo.png"))
+logo.save(out("usr/share/paneless/help/topics/images", "w2klogo.png"))
 print("assets written to", ROOT)

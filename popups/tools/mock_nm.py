@@ -12,7 +12,7 @@ objs = {
             'PrimaryConnection': P('/'), 'PrimaryConnectionType': '', 'ActivatingConnection': P('/'), 'Startup': False, 'Version': '1.54.0', 'Metered': U(0),
             'State': U(20), 'Connectivity': U(1), 'ConnectivityCheckAvailable': False, 'ConnectivityCheckEnabled': False, 'ConnectivityCheckUri': '',
             'Capabilities': dbus.Array([], signature='u'), 'GlobalDnsConfiguration': dbus.Dictionary({}, signature='sv')}},
-    R + '/Settings': {N + '.Settings': {'Connections': AO(), 'Hostname': 'ment2k', 'CanModify': True}},
+    R + '/Settings': {N + '.Settings': {'Connections': AO(), 'Hostname': 'paneless', 'CanModify': True}},
     DEV: {N + '.Device': {'Udi': '/sys/wlan0', 'Path': 'pci', 'Interface': 'wlan0', 'IpInterface': 'wlan0', 'Driver': 'iwlwifi', 'DriverVersion': '1', 'FirmwareVersion': '1',
             'Capabilities': U(1), 'State': U(60), 'StateReason': dbus.Struct((U(60), U(0)), signature='uu'), 'ActiveConnection': P('/'), 'Ip4Config': P('/'),
             'Ip6Config': P('/'), 'Dhcp4Config': P('/'), 'Dhcp6Config': P('/'), 'Managed': True, 'Autoconnect': True, 'FirmwareMissing': False,

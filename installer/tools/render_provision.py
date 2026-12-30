@@ -3,7 +3,7 @@
 
 Writes into <out>/:
   whitelabel.yaml                 app-name, Win2K colours, page images, accessibility page hidden
-  images/ment2k-wizard.png        the Win2K Setup Wizard97 watermark (164x313) at 4x = 656x1252
+  images/paneless-wizard.png        the Win2K Setup Wizard97 watermark (164x313) at 4x = 656x1252
   slides/N/slide_en_US.html       one <img> per slide (flutter_html has limited CSS)
   slides/N/slide.png              1920x1200 page in the style of Win2K's GUI-mode Setup ("Installing Components"),
                                   shown at 960x600, so 1:1 on a 2x screen; the installer cuts it at about 556
@@ -28,18 +28,18 @@ from gi.repository import Gdk, GdkPixbuf, Pango, PangoCairo  # noqa: E402
 
 ROOT, OUT = sys.argv[1], sys.argv[2]
 HERE = os.path.join(ROOT, "installer")
-SHARE = os.path.join(HERE, "rootfs/usr/share/ment2k/installer")
+SHARE = os.path.join(HERE, "rootfs/usr/share/paneless/installer")
 PREVIEW = os.path.join(HERE, "screenshots/slides")
 
-os.environ["MENT2K_SETUP_SHARE"] = SHARE
+os.environ["PANELESS_SETUP_SHARE"] = SHARE
 spec = importlib.util.spec_from_file_location(
-    "welcome", os.path.join(HERE, "rootfs/usr/local/lib/ment2k/installer/setup-welcome.py"))
+    "welcome", os.path.join(HERE, "rootfs/usr/local/lib/paneless/installer/setup-welcome.py"))
 welcome = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(welcome)
 
 # ------------------------------------------------------------------ whitelabel.yaml
 YAML = """\
-# MENT2K: installer whitelabel (ubuntu-desktop-bootstrap / desktop-provision).
+# PANELESS: installer whitelabel (ubuntu-desktop-bootstrap / desktop-provision).
 # Keys from canonical/ubuntu-desktop-provision README "Configuration".
 # flavor only accepts Canonical's flavour enum (ubuntu, xubuntu, ...): the product name
 # shown in the installer ("Install Xubuntu") can't be customised without rebuilding the snap.
@@ -68,7 +68,7 @@ PAGES = """locale try-or-install rst keyboard network autoinstall autoinstall-di
 autoinstall-landscape-error source-selection codecs-and-drivers not-enough-disk-space secure-boot bitlocker storage
 guided-capabilities tpm-action guided-resize guided-reformat passphrase-type passphrase recovery-key confirm identity
 active-directory telemetry done error""".split()
-YAML = YAML.replace("@PAGES@", "\n".join(f'  {p}:\n    image: "ment2k-wizard.png"' for p in PAGES))
+YAML = YAML.replace("@PAGES@", "\n".join(f'  {p}:\n    image: "paneless-wizard.png"' for p in PAGES))
 
 # ------------------------------------------------------------------ slides
 # Wizard97 interior page, measured on installer3/refs (guidebookgallery "Installing Components", Microsoft's
@@ -224,7 +224,7 @@ def main():
     os.makedirs(os.path.join(OUT, "images"), exist_ok=True)
     os.makedirs(PREVIEW, exist_ok=True)
     open(os.path.join(OUT, "whitelabel.yaml"), "w").write(YAML)
-    wizard_image(os.path.join(OUT, "images/ment2k-wizard.png"))
+    wizard_image(os.path.join(OUT, "images/paneless-wizard.png"))
     for i, (title, sub, items) in enumerate(SLIDES):
         d = os.path.join(OUT, "slides", str(i + 1))
         os.makedirs(d, exist_ok=True)

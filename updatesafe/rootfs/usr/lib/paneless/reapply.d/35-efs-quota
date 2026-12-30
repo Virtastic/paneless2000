@@ -1,0 +1,23 @@
+#!/bin/sh
+# Encrypting File System and disk quotas: Ubuntu's packages switch themselves on when they are installed. The logon rule of fscrypt is on only
+# while somebody has a key, and drives get their quotas from paneless-quota.service alone
+# paneless-watch: /etc/pam.d/common-auth
+# paneless-watch: /etc/pam.d/common-session
+# Recipe interface: $1 = check | apply; exit 0 = nothing to do, 10 = drift found / redone
+R=0
+if [ -f /usr/share/pam-configs/fscrypt ]; then
+  want=0; for f in /var/lib/paneless/efs/users/*.json; do [ -f "$f" ] && want=1; done
+  have=0; grep -q '^[^#]*pam_fscrypt\.so' /etc/pam.d/common-auth /etc/pam.d/common-session /etc/pam.d/common-password && have=1
+  if [ $want != $have ]; then
+    R=10
+    if [ "$1" = apply ]; then
+      if [ $want = 1 ]; then DEBIAN_FRONTEND=noninteractive pam-auth-update --enable fscrypt; else DEBIAN_FRONTEND=noninteractive pam-auth-update --disable fscrypt; fi
+    fi
+  fi
+fi
+for u in quota.service quotarpc.service; do
+  if [ -n "$(find /etc/systemd/system -name "$u" -path '*.wants/*' 2>/dev/null)" ]; then
+    R=10; [ "$1" = apply ] && systemctl disable "$u" >/dev/null 2>&1
+  fi
+done
+exit $R

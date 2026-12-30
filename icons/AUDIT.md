@@ -1,4 +1,4 @@
-# Icon audit: MENT2K / Idk2k on Xubuntu 26.04.1 (XFCE 4.20)
+# Icon audit: PANELESS / Idk2k on Xubuntu 26.04.1 (XFCE 4.20)
 
 Generated with `tools/audit.py`. The raw per-icon results are in `audit/before.tsv` and `audit/after.tsv`.
 
@@ -6,7 +6,7 @@ Generated with `tools/audit.py`. The raw per-icon results are in `audit/before.t
 
 | Input | Count | Source |
 |---|---|---|
-| `Icon=` values in `.desktop` files | 142 distinct names (from 205 files) | `casper/minimal.squashfs` + `casper/minimal.standard.squashfs` from `xubuntu-26.04.1-desktop-amd64.iso`: `usr/share/applications/*`, `etc/xdg/autostart/*`, `usr/share/xfce4/panel/plugins/*`, plus our layer (`upper/usr/share/applications`, `upper/etc/xdg/autostart`, `upper/usr/share/ment2k/desktop`). List: `audit/desktop-icons.tsv` |
+| `Icon=` values in `.desktop` files | 142 distinct names (from 205 files) | `casper/minimal.squashfs` + `casper/minimal.standard.squashfs` from `xubuntu-26.04.1-desktop-amd64.iso`: `usr/share/applications/*`, `etc/xdg/autostart/*`, `usr/share/xfce4/panel/plugins/*`, plus our layer (`upper/usr/share/applications`, `upper/etc/xdg/autostart`, `upper/usr/share/paneless/desktop`). List: `audit/desktop-icons.tsv` |
 | Standard freedesktop names used by GTK, Thunar, xfdesktop, xfce4-panel, the tray (nm-applet, pulseaudio, power manager) and dialogs | 323 distinct names | `audit/standard-names.txt` (places, devices, actions, apps/categories, mimetypes, status/tray, dialogs) |
 | **Total** | **465 distinct names** | |
 

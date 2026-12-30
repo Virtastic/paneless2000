@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""compare.py ours.png real.png out.png [zoom]  -> side-by-side "MENT2K (ours) | real Windows 2000"."""
+"""compare.py ours.png real.png out.png [zoom]  -> side-by-side "PANELESS (ours) | real Windows 2000"."""
 import sys
 from PIL import Image, ImageDraw
 a, b = Image.open(sys.argv[1]).convert("RGB"), Image.open(sys.argv[2]).convert("RGB")
@@ -11,5 +11,5 @@ H = max(a.height, b.height) + 22
 c = Image.new("RGB", (a.width + b.width + 12, H), (255, 255, 255))
 c.paste(a, (0, 22)); c.paste(b, (a.width + 12, 22))
 d = ImageDraw.Draw(c)
-d.text((4, 5), "MENT2K (ours)", fill=(0, 0, 0)); d.text((a.width + 16, 5), "real Windows 2000", fill=(0, 0, 0))
+d.text((4, 5), "PANELESS (ours)", fill=(0, 0, 0)); d.text((a.width + 16, 5), "real Windows 2000", fill=(0, 0, 0))
 c.save(sys.argv[3])

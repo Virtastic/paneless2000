@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MENT2K wmpolish: Windows 2000 frame metrics for the Redmond97 Millennium marco theme.
+"""PANELESS wmpolish: Windows 2000 frame metrics for the Redmond97 Millennium marco theme.
 
 usage: fix-frames.py THEME_DIR      (e.g. "/usr/share/themes/Redmond97 Millennium")
 
@@ -18,10 +18,10 @@ Button artwork, colours and the 4 px frames of resizable windows are unchanged.
 """
 import re, sys, os
 
-MARK = '<!-- MENT2K wmpolish/fix-frames.py: Win2K 3 px fixed frames, 18 px caption -->'
+MARK = '<!-- PANELESS wmpolish/fix-frames.py: Win2K 3 px fixed frames, 18 px caption -->'
 
 FIXED_GEOMETRY = '''
-	<!-- MENT2K wmpolish: Win2K fixed (non-resizable) frame, SM_CXFIXEDFRAME = 3 -->
+	<!-- PANELESS wmpolish: Win2K fixed (non-resizable) frame, SM_CXFIXEDFRAME = 3 -->
 	<frame_geometry name="fixed_geometry" has_title="true" rounded_top_left="false" rounded_top_right="false" title_scale="medium" rounded_bottom_left="false" rounded_bottom_right="false">
 		<distance name="left_width" value="3"/>
 		<distance name="right_width" value="3"/>
@@ -83,7 +83,7 @@ def fix(xml):
                        % (kind, f, base, tb))
         if xml.count(anchor) != 1:
             raise SystemExit('fix-frames: %s not found' % anchor.strip())
-        xml = xml.replace(anchor, '\t<!-- MENT2K wmpolish: %s fixed-frame (non-resizable) styles -->\n' % kind + ''.join(new) + '\n' + anchor, 1)
+        xml = xml.replace(anchor, '\t<!-- PANELESS wmpolish: %s fixed-frame (non-resizable) styles -->\n' % kind + ''.join(new) + '\n' + anchor, 1)
 
     # 3. resize="none" frames use them
     for kind in ('normal', 'dialog'):

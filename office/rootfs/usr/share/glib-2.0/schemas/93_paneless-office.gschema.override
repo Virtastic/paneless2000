@@ -1,0 +1,6 @@
+# PANELESS office/: Windows 2000 has no Alt+F7 (move) or Alt+F8 (resize) window keys (Alt+Space
+# opens the window menu for that). marco's defaults take Alt+F8 away from Office 2000's
+# Tools > Macro > Macros... (Word, Excel, PowerPoint).
+[org.mate.Marco.window-keybindings]
+begin-move='disabled'
+begin-resize='disabled'

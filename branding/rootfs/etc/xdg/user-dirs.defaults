@@ -1,4 +1,4 @@
-# MENT2K: Windows 2000 profile folder names (relative to $HOME = the user's
+# PANELESS: Windows 2000 profile folder names (relative to $HOME = the user's
 # "Documents and Settings\<user>" profile). Read by xdg-user-dirs-update for new users.
 # Win2K SP4 has only "My Pictures" inside My Documents (My Music / My Videos arrived
 # with Windows Me/XP), no Downloads folder (IE5 saved to My Documents) and no Public

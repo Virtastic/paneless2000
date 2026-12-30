@@ -98,14 +98,14 @@
 --- a/pixelbook/rootfs/etc/udev/rules.d/92-pixelbook-amp-guard.rules
 +++ b/pixelbook/rootfs/etc/udev/rules.d/92-pixelbook-amp-guard.rules
 @@ -1,3 +1,4 @@
- # MENT2K: Pixelbook (EVE) only. Runs after 90-alsa-restore.rules has restored saved mixer
+ # PANELESS: Pixelbook (EVE) only. Runs after 90-alsa-restore.rules has restored saved mixer
 -# state for a new sound card and clamps the max98927 speaker amp to safe gains.
 -ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", ATTR{[dmi/id]product_name}=="Eve|EVE|eve", RUN+="/usr/local/sbin/pixelbook-amp-guard"
 +# state for a new sound card and clamps the max98927 speaker amp to safe gains, then
 +# restarts the watcher (if it is already running) so it also monitors the new card.
 +ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", ATTR{[dmi/id]product_name}=="Eve|EVE|eve", RUN+="/usr/local/sbin/pixelbook-amp-guard", RUN+="/usr/bin/systemctl --no-block try-restart pixelbook-amp-guard.service"
---- a/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/52-pixelbook-speaker-cap.conf
-+++ b/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/52-pixelbook-speaker-cap.conf
+--- a/pixelbook/rootfs/usr/share/pixelbook-kit/paneless/52-pixelbook-speaker-cap.conf
++++ b/pixelbook/rootfs/usr/share/pixelbook-kit/paneless/52-pixelbook-speaker-cap.conf
 @@ -11,8 +11,8 @@
    {
      matches = [

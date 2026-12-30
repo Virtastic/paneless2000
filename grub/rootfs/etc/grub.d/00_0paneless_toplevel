@@ -1,0 +1,43 @@
+#! /bin/sh
+set -e
+# PANELESS: no grub> shell behind Esc on the installed system.
+#
+# Ubuntu's signed EFI GRUB reads the ESP stub EFI/ubuntu/grub.cfg, which loads
+# this file with `configfile`.  That makes our menu a *nested* menu: Esc leaves
+# it, falls back into the stub's empty menu, and GRUB opens the grub> shell.
+# (With the lock below, leaving any nested menu would instead ask
+# "Enter username:", see grub_show_menu() in GRUB's normal/menu.c.)
+#
+# This snippet comes first in grub.cfg (the name sorts before 00_header).  It
+# re-reads grub.cfg with `normal`, which shows the menu at GRUB's top nesting
+# level, where Esc is ignored (as on the ISO).  `normal` stays in the same
+# environment and fills the same, still empty menu, so no entry is listed
+# twice and 00_header's next_entry/recordfail logic runs exactly once per menu.
+# The guard is deliberately NOT exported: every `configfile` re-entry (the F8
+# choices, "Return to OS Choices Menu") opens a new environment, so it gets
+# re-entered at top level too.  If `normal` is unavailable or fails, the rest
+# of the file simply runs as before.
+#
+# The lock that keeps `c`/`e` away from the shell and the editor is set by
+# 09_paneless; 42_paneless_f8 shows the F8 menu at top level the same way.
+# Switch: PANELESS_LOCK in /etc/default/grub.d/90-paneless.cfg.
+
+PANELESS_NTLDR=true
+PANELESS_LOCK=true
+R="${PANELESS_TEST_ROOT:-}"   # test harness only
+for f in "$R/etc/default/grub.d/90-paneless.cfg"; do
+  [ -r "$f" ] && . "$f"
+done
+[ "$PANELESS_NTLDR" = true ] && [ "$PANELESS_LOCK" = true ] && [ -x "$R/etc/grub.d/09_paneless" ] || exit 0
+
+cat <<'EOF'
+### PANELESS: show the menu at GRUB's top level (Esc never reaches grub>) ###
+if [ -z "${paneless_toplevel}" ]; then
+	set paneless_toplevel=1
+	if [ -n "${config_file}" ]; then
+		normal "${config_file}"
+	else
+		normal "${prefix}/grub.cfg"
+	fi
+fi
+EOF

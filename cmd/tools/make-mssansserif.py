@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-# Build MENT2K-MSSansSerif8.ttf from Wine's MS Sans Serif bitmap font (sserife.fon, LGPL).
+# Build PANELESS-MSSansSerif8.ttf from Wine's MS Sans Serif bitmap font (sserife.fon, LGPL).
 #
 # Win2K's console Properties dialog uses "MS Shell Dlg" = MS Sans Serif 8 pt (13 px cell,
 # 11 px em). Pango cannot use .fon bitmap fonts, so every pixel of the 8 pt strike becomes a
@@ -15,7 +15,7 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else "/usr/share/wine/fonts/sserife.fon"
-OUT = sys.argv[2] if len(sys.argv) > 2 else "MENT2K-MSSansSerif8.ttf"
+OUT = sys.argv[2] if len(sys.argv) > 2 else "PANELESS-MSSansSerif8.ttf"
 U = 100                       # font units per pixel
 
 
@@ -109,10 +109,10 @@ def main():
     fb.setupHorizontalMetrics(metrics)
     asc, desc = ascent * U, (pixh - ascent) * U
     fb.setupHorizontalHeader(ascent=asc, descent=-desc, lineGap=0)
-    fam = "MENT2K MS Sans Serif"
+    fam = "PANELESS MS Sans Serif"
     fb.setupNameTable({"familyName": fam, "styleName": "Regular",
                        "uniqueFontIdentifier": fam + " Regular 8pt", "fullName": fam,
-                       "psName": "MENT2K-MSSansSerif8",
+                       "psName": "PANELESS-MSSansSerif8",
                        "copyright": "Glyphs from Wine's MS Sans Serif (sserife.fon), (c) the Wine project, "
                                     "GNU LGPL 2.1 or later",
                        "licenseDescription": "GNU Lesser General Public License 2.1 or later"})

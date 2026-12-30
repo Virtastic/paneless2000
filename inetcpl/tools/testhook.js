@@ -1,6 +1,6 @@
-// TEST ONLY, appended to the harness's private ment2k.cfg by ffrestart.sh, never shipped:
+// TEST ONLY, appended to the harness's private paneless.cfg by ffrestart.sh, never shipped:
 // adds a saved login and two old visits (30 and 3 days), and reports the login count, on request through the environment
-if (Services.env.get("MENT2K_TEST_SEED")) {
+if (Services.env.get("PANELESS_TEST_SEED")) {
   const o = { observe() {
     Services.obs.removeObserver(o, "browser-delayed-startup-finished");
     (async () => {

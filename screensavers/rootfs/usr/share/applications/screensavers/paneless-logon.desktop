@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Logon Screen Saver
+Comment=The Windows 2000 logo moving on black
+Exec=/usr/libexec/xfce4-screensaver/paneless-ssaver logon
+TryExec=/usr/libexec/xfce4-screensaver/paneless-ssaver
+StartupNotify=false
+Terminal=false
+Type=Application
+Categories=Screensaver;
+OnlyShowIn=XFCE;
+Hidden=true

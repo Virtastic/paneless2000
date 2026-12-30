@@ -1,16 +1,16 @@
 #!/bin/bash
-# Per-user MENT2K setup, run once at a user's first graphical login (autostart).
+# Per-user PANELESS setup, run once at a user's first graphical login (autostart).
 # Things that live in xfconf/dconf need a running session, so they can't be baked
-# into the image directly. Re-run any time with: ment2k-session-setup --force
+# into the image directly. Re-run any time with: paneless-session-setup --force
 set -u
-MARK="$HOME/.config/ment2k/applied-v1"
+MARK="$HOME/.config/paneless/applied-v1"
 [ "${1:-}" = "--force" ] && rm -f "$MARK"
 [ -e "$MARK" ] && exit 0
 mkdir -p "$(dirname "$MARK")"
-exec >>"$HOME/.config/ment2k/setup.log" 2>&1
-echo "== $(date) ment2k-session-setup"
+exec >>"$HOME/.config/paneless/setup.log" 2>&1
+echo "== $(date) paneless-session-setup"
 
-SHARE=/usr/share/ment2k
+SHARE=/usr/share/paneless
 xs() { xfconf-query -c xsettings -p "$1" --create -t "$2" -s "$3"; }
 
 # Wait for xfsettingsd / panel / desktop to be up before reconfiguring them.
@@ -21,7 +21,7 @@ done
 sleep 2
 
 # --- Look & feel (theme, icons, cursor, Tahoma 8 with Win2K-style crisp text) ---
-xs /Net/ThemeName string MENT2K
+xs /Net/ThemeName string PANELESS
 xs /Net/IconThemeName string Idk2k
 xs /Gtk/CursorThemeName string Chicago95_Standard_Cursors
 xs /Gtk/CursorThemeSize int 24
@@ -72,8 +72,8 @@ for f in "$SHARE"/desktop/*.desktop; do
   gio set -t string "$t" metadata::xfce-exe-checksum "$(sha256sum "$t" | cut -d' ' -f1)" 2>/dev/null || true
 done
 
-# --- Taskbar: Start button, quick launch, tray, clock (MENT2K panel profile) ---
-xfce4-panel-profiles load "$SHARE/MENT2K.tar.bz2" || echo "panel profile load failed"
+# --- Taskbar: Start button, quick launch, tray, clock (PANELESS panel profile) ---
+xfce4-panel-profiles load "$SHARE/PANELESS.tar.bz2" || echo "panel profile load failed"
 
 # --- Window manager: Marco with the Redmond97 Millennium gradient titlebars ---
 # (System defaults already point xfce4-session at marco for new sessions; this

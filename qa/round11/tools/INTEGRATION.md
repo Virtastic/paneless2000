@@ -8,17 +8,17 @@
 ## New files
 | File | Module | What |
 |---|---|---|
-| `usr/local/lib/ment2k/admintools/w2klist.py` | admintools | lists and trees of the consoles, drawn as comctl32 5.81 does |
+| `usr/local/lib/paneless/admintools/w2klist.py` | admintools | lists and trees of the consoles, drawn as comctl32 5.81 does |
 | `.../admintools/owncerts.py`, `certwiz.py` | admintools | the user's own certificates (`~/.pki/nssdb`), Import and Export Wizard |
 | `.../admintools/dxtest.py` | admintools | tests of the DirectX Diagnostic Tool |
-| `usr/share/ment2k/cpl2/dlg/msinfo32/DIALOG_970.txt`, `dlg/dxdiag/DIALOG_117.txt` | admintools | dialog templates |
-| `usr/lib/ment2k-systools/bkwizard.py` | systools | Backup and Restore Wizards; the certificate wizards use it too |
-| `usr/lib/ment2k/cpl2/progdefaults.py` | cpl2 | Set Program Access and Defaults |
+| `usr/share/paneless/cpl2/dlg/msinfo32/DIALOG_970.txt`, `dlg/dxdiag/DIALOG_117.txt` | admintools | dialog templates |
+| `usr/lib/paneless-systools/bkwizard.py` | systools | Backup and Restore Wizards; the certificate wizards use it too |
+| `usr/lib/paneless/cpl2/progdefaults.py` | cpl2 | Set Program Access and Defaults |
 | pictures: 10 admintools icons (5 in 16, 5 in 16@2), 5 systools `pictures/`, 2 cpl2 `img/appwiz-defaults-lg*` | as the path says | 32 more admintools icons are replaced |
 
 ## Things to know
 - `10-sharing-page.patch` first if only one can go out: release 6 lost the Sharing and Security pages of every folder and the Properties of drives (see REPORT.md).
-- `15-server-addresses.patch` changes `linuxapps/rootfs/etc/xdg/xfce-mimeapps.list` and the MimeType line of `ment2k-explorer.desktop`: `update-desktop-database` must run afterwards (the build does).
+- `15-server-addresses.patch` changes `linuxapps/rootfs/etc/xdg/xfce-mimeapps.list` and the MimeType line of `paneless-explorer.desktop`: `update-desktop-database` must run afterwards (the build does).
   It touches `shellns.py` and `explorer.py`, which frames' `08-explorer-folders.patch` changes in other places.
 - **Clash with frames:** `06-explorer-web-pane.patch` and frames' `08-explorer-folders.patch` both correct the letters of the big web view title in `w2kdraw.py`. If frames goes in first,
   take `patches-after-frames/06-explorer-web-pane.patch` instead (mine for the title, because it also breaks the lines by the real widths; the rest of frames' changes stays).

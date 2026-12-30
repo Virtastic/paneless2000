@@ -1,25 +1,25 @@
-diff -ruN a/installer/rootfs/usr/share/ment2k/desktop-provision/whitelabel.yaml b/installer/rootfs/usr/share/ment2k/desktop-provision/whitelabel.yaml
---- a/installer/rootfs/usr/share/ment2k/desktop-provision/whitelabel.yaml	2026-12-22 03:12:06.941749346 -0500
-+++ b/installer/rootfs/usr/share/ment2k/desktop-provision/whitelabel.yaml	2026-12-22 03:12:06.962517898 -0500
+diff -ruN a/installer/rootfs/usr/share/paneless/desktop-provision/whitelabel.yaml b/installer/rootfs/usr/share/paneless/desktop-provision/whitelabel.yaml
+--- a/installer/rootfs/usr/share/paneless/desktop-provision/whitelabel.yaml	2026-12-22 03:12:06.941749346 -0500
++++ b/installer/rootfs/usr/share/paneless/desktop-provision/whitelabel.yaml	2026-12-22 03:12:06.962517898 -0500
 @@ -20,5 +20,8 @@
-     image: "ment2k-wizard.png"
+     image: "paneless-wizard.png"
    accessibility:
      visible: false
 +  # hide "An update is available for the installer" (Ubuntu raccoon mascot page)
 +  refresh:
 +    visible: false
    done:
-     image: "ment2k-wizard.png"
+     image: "paneless-wizard.png"
 diff -ruN a/installer/tools/render_provision.py b/installer/tools/render_provision.py
 --- a/installer/tools/render_provision.py	2026-12-22 03:12:06.946749444 -0500
 +++ b/installer/tools/render_provision.py	2026-12-22 03:12:06.962815198 -0500
 @@ -62,6 +62,9 @@
-     image: "ment2k-wizard.png"
+     image: "paneless-wizard.png"
    accessibility:
      visible: false
 +  # hide "An update is available for the installer" (Ubuntu raccoon mascot page)
 +  refresh:
 +    visible: false
    done:
-     image: "ment2k-wizard.png"
+     image: "paneless-wizard.png"
  """

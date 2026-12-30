@@ -1,0 +1,22 @@
+#!/bin/sh
+# PANELESS fallback when Thunderbird is the snap: the snap ignores /opt autoconfig, so put the OE
+# userChrome.css + art into every snap profile and switch on legacy stylesheets (user.js).
+# Prefs that the autoconfig would set are written as user.js lines. Runs as the user (no root).
+src=/usr/share/paneless/oe/chrome
+base="$HOME/snap/thunderbird/common/.thunderbird"
+[ -d "$src" ] || exit 0
+[ -d "$base" ] || exit 0
+for prof in "$base"/*/; do
+  [ -f "$prof/prefs.js" ] || continue
+  if [ "$(cat "$prof/chrome/paneless-version" 2>/dev/null)" != "$(cat "$src/paneless-version")" ]; then
+    [ -d "$prof/chrome" ] && [ ! -f "$prof/chrome/paneless-version" ] && mv "$prof/chrome" "$prof/chrome.bak"
+    rm -rf "$prof/chrome"; cp -r "$src" "$prof/chrome"
+  fi
+  touch "$prof/user.js"
+  for kv in 'toolkit.legacyUserProfileCustomizations.stylesheets", true' 'mail.tabs.drawInTitlebar", false' \
+            'toolbar.unifiedtoolbar.buttonstyle", 1' 'mail.provider.suppress_dialog_on_startup", true' \
+            'mail.shell.checkDefaultClient", false' 'font.name.sans-serif.x-western", "Arial"' 'font.default.x-western", "sans-serif"'; do
+    key=${kv%%\"*}
+    grep -q "\"$key\"" "$prof/user.js" || echo "user_pref(\"$kv);" >>"$prof/user.js"
+  done
+done

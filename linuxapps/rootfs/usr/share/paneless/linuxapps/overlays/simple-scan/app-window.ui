@@ -1,0 +1,509 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<interface>
+ <requires lib="gtk" version="4.0" />
+ <requires lib="libadwaita" version="1.0" />
+ <menu id="menubar">
+  <submenu>
+   <attribute name="label" translatable="yes">_File</attribute>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">_New Document</attribute>
+     <attribute name="action">app.new_document</attribute>
+    </item>
+   </section>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">_Save As...</attribute>
+     <attribute name="action">app.save</attribute>
+    </item>
+   </section>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">_Print...</attribute>
+     <attribute name="action">app.print</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Sen_d...</attribute>
+     <attribute name="action">app.email</attribute>
+    </item>
+   </section>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">E_xit</attribute>
+     <attribute name="action">app.quit</attribute>
+    </item>
+   </section>
+  </submenu>
+  <submenu>
+   <attribute name="label" translatable="yes">_Edit</attribute>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">_Copy</attribute>
+     <attribute name="action">app.copy_page</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">_Delete</attribute>
+     <attribute name="action">app.delete_page</attribute>
+    </item>
+   </section>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">Rotate _Left</attribute>
+     <attribute name="action">app.rotate_left</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Rotate _Right</attribute>
+     <attribute name="action">app.rotate_right</attribute>
+    </item>
+    <submenu>
+     <attribute name="label" translatable="yes" comments="Label for page crop submenu">_Crop</attribute>
+     <section>
+      <item>
+       <attribute name="label" translatable="yes" comments="Radio button for no crop">_None</attribute>
+       <attribute name="action">crop.set</attribute>
+       <attribute name="target">none</attribute>
+      </item>
+      <item>
+       <attribute name="label" translatable="yes" comments="Radio button for cropping page to A4 size">A_4</attribute>
+       <attribute name="action">crop.set</attribute>
+       <attribute name="target">A4</attribute>
+      </item>
+      <item>
+       <attribute name="label" translatable="yes" comments="Radio button for cropping page to A5 size">A_5</attribute>
+       <attribute name="action">crop.set</attribute>
+       <attribute name="target">A5</attribute>
+      </item>
+      <item>
+       <attribute name="label" translatable="yes" comments="Radio button for cropping page to A6 size">A_6</attribute>
+       <attribute name="action">crop.set</attribute>
+       <attribute name="target">A6</attribute>
+      </item>
+      <item>
+       <attribute name="label" translatable="yes" comments="Radio button for cropping page to US letter size">_Letter</attribute>
+       <attribute name="action">crop.set</attribute>
+       <attribute name="target">letter</attribute>
+      </item>
+      <item>
+       <attribute name="label" translatable="yes" comments="Radio button for cropping to page to US legal size">Le_gal</attribute>
+       <attribute name="action">crop.set</attribute>
+       <attribute name="target">legal</attribute>
+      </item>
+      <item>
+       <attribute name="label" translatable="yes" comments="Radio button for cropping page to 4x6 inch">4×6</attribute>
+       <attribute name="action">crop.set</attribute>
+       <attribute name="target">4x6</attribute>
+      </item>
+      <item>
+       <attribute name="label" translatable="yes" comments="Radio button for cropping page to A3">A_3</attribute>
+       <attribute name="action">crop.set</attribute>
+       <attribute name="target">A3</attribute>
+      </item>
+      <item>
+       <attribute name="label" translatable="yes" comments="Radio button for cropping to custom page size">_Custom</attribute>
+       <attribute name="action">crop.set</attribute>
+       <attribute name="target">custom</attribute>
+      </item>
+     </section>
+     <section>
+      <item>
+       <attribute name="label" translatable="yes" comments="Menu item to rotate the crop area">_Rotate Crop</attribute>
+       <attribute name="action">crop.rotate</attribute>
+      </item>
+     </section>
+    </submenu>
+   </section>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">Move L_eft</attribute>
+     <attribute name="action">app.move_left</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Move R_ight</attribute>
+     <attribute name="action">app.move_right</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Re_order Pages...</attribute>
+     <attribute name="action">app.reorder</attribute>
+    </item>
+   </section>
+  </submenu>
+  <submenu>
+   <attribute name="label" translatable="yes">_Scan</attribute>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">_Single Page</attribute>
+     <attribute name="action">app.scan_single</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">All Pages From _Feeder</attribute>
+     <attribute name="action">app.scan_adf</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">_Multiple Pages From Flatbed</attribute>
+     <attribute name="action">app.scan_batch</attribute>
+    </item>
+   </section>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">S_top</attribute>
+     <attribute name="action">app.scan_stop</attribute>
+    </item>
+   </section>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">_Text</attribute>
+     <attribute name="action">app.document_hint</attribute>
+     <attribute name="target">text</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">_Image</attribute>
+     <attribute name="action">app.document_hint</attribute>
+     <attribute name="target">photo</attribute>
+    </item>
+   </section>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">_Options...</attribute>
+     <attribute name="action">app.preferences</attribute>
+    </item>
+   </section>
+  </submenu>
+  <submenu>
+   <attribute name="label" translatable="yes">_Help</attribute>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">_Help Topics</attribute>
+     <attribute name="action">app.help</attribute>
+    </item>
+   </section>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes">_About Document Scanner</attribute>
+     <attribute name="action">app.about</attribute>
+    </item>
+   </section>
+  </submenu>
+ </menu>
+ <menu id="context-menu">
+  <item>
+   <attribute name="label" translatable="yes" comments="Menu item to rotate page to left (anti-clockwise)">Rotate _Left</attribute>
+   <attribute name="action">app.rotate_left</attribute>
+  </item>
+  <item>
+   <attribute name="label" translatable="yes" comments="Menu item to rotate page to right (clockwise)">Rotate _Right</attribute>
+   <attribute name="action">app.rotate_right</attribute>
+  </item>
+  <submenu>
+   <attribute name="label" translatable="yes" comments="Label for page crop submenu">_Crop</attribute>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes" comments="Radio button for no crop">_None</attribute>
+     <attribute name="action">crop.set</attribute>
+     <attribute name="target">none</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes" comments="Radio button for cropping page to A4 size">A_4</attribute>
+     <attribute name="action">crop.set</attribute>
+     <attribute name="target">A4</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes" comments="Radio button for cropping page to A5 size">A_5</attribute>
+     <attribute name="action">crop.set</attribute>
+     <attribute name="target">A5</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes" comments="Radio button for cropping page to A6 size">A_6</attribute>
+     <attribute name="action">crop.set</attribute>
+     <attribute name="target">A6</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes" comments="Radio button for cropping page to US letter size">_Letter</attribute>
+     <attribute name="action">crop.set</attribute>
+     <attribute name="target">letter</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes" comments="Radio button for cropping to page to US legal size">Le_gal</attribute>
+     <attribute name="action">crop.set</attribute>
+     <attribute name="target">legal</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes" comments="Radio button for cropping page to 4x6 inch">4×6</attribute>
+     <attribute name="action">crop.set</attribute>
+     <attribute name="target">4x6</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes" comments="Radio button for cropping page to A3">A_3</attribute>
+     <attribute name="action">crop.set</attribute>
+     <attribute name="target">A3</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes" comments="Radio button for cropping to custom page size">_Custom</attribute>
+     <attribute name="action">crop.set</attribute>
+     <attribute name="target">custom</attribute>
+    </item>
+   </section>
+   <section>
+    <item>
+     <attribute name="label" translatable="yes" comments="Menu item to rotate the crop area">_Rotate Crop</attribute>
+     <attribute name="action">crop.rotate</attribute>
+    </item>
+   </section>
+  </submenu>
+  <item>
+   <attribute name="label" translatable="yes" comments="Menu item to move the selected page to the left">Move Left</attribute>
+   <attribute name="action">app.move_left</attribute>
+  </item>
+  <item>
+   <attribute name="label" translatable="yes" comments="Menu item to move the selected page to the right">Move Right</attribute>
+   <attribute name="action">app.move_right</attribute>
+  </item>
+  <item>
+   <attribute name="label" translatable="yes">Copy</attribute>
+   <attribute name="action">app.copy_page</attribute>
+  </item>
+  <item>
+   <attribute name="label" translatable="yes">Delete</attribute>
+   <attribute name="action">app.delete_page</attribute>
+  </item>
+ </menu>
+ <menu id="scan-menu">
+  <section>
+   <item>
+    <attribute name="label" translatable="yes">_Single Page</attribute>
+    <attribute name="action">app.scan_type</attribute>
+    <attribute name="target">single</attribute>
+   </item>
+   <item>
+    <attribute name="label" translatable="yes">All Pages From _Feeder</attribute>
+    <attribute name="action">app.scan_type</attribute>
+    <attribute name="target">adf</attribute>
+   </item>
+   <item>
+    <attribute name="label" translatable="yes">_Multiple Pages From Flatbed</attribute>
+    <attribute name="action">app.scan_type</attribute>
+    <attribute name="target">batch</attribute>
+   </item>
+  </section>
+  <section>
+   <item>
+    <attribute name="label" translatable="yes">_Text</attribute>
+    <attribute name="action">app.document_hint</attribute>
+    <attribute name="target">text</attribute>
+   </item>
+   <item>
+    <attribute name="label" translatable="yes">_Image</attribute>
+    <attribute name="action">app.document_hint</attribute>
+    <attribute name="target">photo</attribute>
+   </item>
+  </section>
+ </menu>
+ <template class="AppWindow" parent="AdwApplicationWindow">
+  <property name="title" translatable="yes" comments="Title of scan window">Document Scanner</property>
+  <property name="icon_name">org.gnome.SimpleScan</property>
+  <signal name="close-request" handler="window_close_request_cb" swapped="no" />
+  <property name="width_request">320</property>
+  <property name="height_request">240</property>
+  <property name="content">
+   <object class="GtkBox">
+    <property name="orientation">vertical</property>
+    <child>
+     <object class="GtkPopoverMenu" id="page_menu">
+      <property name="menu-model">context-menu</property>
+      <property name="has_arrow">false</property>
+      <property name="halign">start</property>
+     </object>
+    </child>
+    <child>
+     <object class="GtkPopoverMenuBar" id="paneless_menubar">
+      <property name="menu-model">menubar</property>
+     </object>
+    </child>
+    <child>
+     <object class="GtkBox" id="paneless_toolbar">
+      <property name="orientation">horizontal</property>
+      <style>
+       <class name="toolbar" />
+      </style>
+      <child>
+       <object class="GtkButton">
+        <property name="icon-name">document-new</property>
+        <property name="tooltip-text" translatable="yes">New Document</property>
+        <property name="action-name">app.new_document</property>
+       </object>
+      </child>
+      <child>
+       <object class="GtkButton" id="save_button">
+        <property name="sensitive">0</property>
+        <property name="tooltip_text" translatable="yes">Export</property>
+        <property name="use_underline">True</property>
+        <property name="action-name">app.save</property>
+        <property name="icon_name">document-save</property>
+       </object>
+      </child>
+      <child>
+       <object class="GtkButton">
+        <property name="icon-name">document-print</property>
+        <property name="tooltip-text" translatable="yes">Print</property>
+        <property name="action-name">app.print</property>
+       </object>
+      </child>
+      <child>
+       <object class="GtkSeparator">
+        <property name="orientation">vertical</property>
+       </object>
+      </child>
+      <child>
+       <object class="GtkButton" id="scan_button">
+        <property name="sensitive">0</property>
+        <property name="tooltip_text" translatable="yes" comments="Tooltip for scan toolbar button. Replaced by text associated with each scan type." />
+        <property name="use_underline">True</property>
+        <signal name="clicked" handler="scan_button_clicked_cb" swapped="no" />
+        <property name="child">
+         <object class="AdwButtonContent" id="scan_button_content">
+          <property name="icon-name">scanner-symbolic</property>
+          <property name="label" translatable="yes">_Scan</property>
+          <property name="use-underline">True</property>
+         </object>
+        </property>
+       </object>
+      </child>
+      <child>
+       <object class="GtkMenuButton" id="scan_options_menu">
+        <property name="tooltip-text" translatable="yes">Scan Options</property>
+        <property name="menu_model">scan-menu</property>
+        <property name="icon_name">pan-down</property>
+        <property name="always-show-arrow">0</property>
+        <style>
+         <class name="paneless-split" />
+        </style>
+       </object>
+      </child>
+      <child>
+       <object class="GtkButton" id="stop_button">
+        <property name="visible">0</property>
+        <property name="tooltip_text" translatable="yes" comments="Tooltip for stop button">Stop</property>
+        <property name="use_underline">True</property>
+        <signal name="clicked" handler="stop_scan_button_clicked_cb" swapped="no" />
+        <child>
+         <object class="GtkBox">
+          <property name="spacing">6</property>
+          <property name="halign">center</property>
+          <child>
+           <object class="GtkSpinner" id="stop_button_spinner">
+            <property name="spinning">True</property>
+           </object>
+          </child>
+          <child>
+           <object class="GtkLabel">
+            <property name="label" translatable="yes">S_top</property>
+            <property name="use_underline">True</property>
+            <property name="width_chars">6</property>
+            <property name="xalign">0.33</property>
+            <property name="halign">center</property>
+           </object>
+          </child>
+         </object>
+        </child>
+       </object>
+      </child>
+      <child>
+       <object class="GtkSeparator">
+        <property name="orientation">vertical</property>
+       </object>
+      </child>
+      <child>
+       <object class="GtkButton">
+        <property name="icon-name">object-rotate-left</property>
+        <property name="tooltip-text" translatable="yes">Rotate Left</property>
+        <property name="action-name">app.rotate_left</property>
+       </object>
+      </child>
+      <child>
+       <object class="GtkButton">
+        <property name="icon-name">object-rotate-right</property>
+        <property name="tooltip-text" translatable="yes">Rotate Right</property>
+        <property name="action-name">app.rotate_right</property>
+       </object>
+      </child>
+      <child>
+       <object class="GtkToggleButton" id="crop_button">
+        <property name="tooltip-text" translatable="yes">Crop Selected Page</property>
+        <property name="icon-name">edit-cut</property>
+        <signal name="toggled" handler="crop_toggle_cb" swapped="no" />
+       </object>
+      </child>
+      <child>
+       <object class="GtkButton" id="delete_button">
+        <property name="tooltip-text" translatable="yes">Delete Selected Page</property>
+        <property name="action-name">app.delete_page</property>
+        <property name="icon-name">edit-delete</property>
+       </object>
+      </child>
+     </object>
+    </child>
+    <child>
+     <object class="AdwHeaderBar" id="header_bar">
+      <property name="visible">0</property>
+      <child type="start">
+       <object class="GtkBox" id="open_box">
+        <property name="valign">center</property>
+        <property name="margin-start">6</property>
+        <property name="spacing">6</property>
+       </object>
+      </child>
+      <child type="end">
+       <object class="GtkMenuButton" id="menu_button">
+        <property name="tooltip-text" translatable="yes">Main Menu</property>
+        <property name="primary">True</property>
+        <property name="icon_name">open-menu-symbolic</property>
+       </object>
+      </child>
+      <style>
+       <class name="titlebar" />
+      </style>
+     </object>
+    </child>
+    <child>
+     <object class="GtkStack" id="stack">
+      <property name="vexpand">True</property>
+      <child>
+       <object class="GtkStackPage"><property name="name">startup</property><property name="child"><object class="GtkBox"><property name="orientation">horizontal</property><property name="spacing">11</property><property name="margin-start">11</property><property name="margin-end">11</property><property name="margin-top">11</property><property name="margin-bottom">11</property><child><object class="AdwStatusPage" id="status_page"><property name="visible">0</property></object></child><child><object class="GtkImage"><property name="icon-name">org.gnome.SimpleScan</property><property name="pixel-size">32</property><property name="valign">start</property></object></child><child><object class="GtkBox"><property name="orientation">vertical</property><property name="spacing">11</property><child><object class="GtkLabel"><property name="xalign">0</property><property name="label" bind-source="status_page" bind-property="title" bind-flags="sync-create"/></object></child><child><object class="GtkLabel" id="status_secondary_label"><property name="visible">0</property><property name="xalign">0</property><property name="wrap">1</property><property name="max-width-chars">60</property><property name="use-markup">1</property><signal name="activate-link" handler="status_label_activate_link_cb" swapped="no"/></object></child><child><object class="GtkBox" id="device_buttons_box"><property name="orientation">horizontal</property><property name="spacing">6</property><property name="visible">0</property><child><object class="GtkLabel"><property name="label" translatable="yes">S_canner:</property><property name="use-underline">1</property><property name="xalign">0</property><property name="mnemonic-widget">device_drop_down</property></object></child><child><object class="GtkDropDown" id="device_drop_down"><property name="width-request">220</property><signal name="notify::selected" handler="device_drop_down_changed_cb" swapped="no"/></object></child><child><object class="GtkButton" id="refresh_devices"><property name="label" translatable="yes">_Refresh</property><property name="use-underline">1</property><style><class name="paneless-push"/></style><property name="tooltip-text" translatable="yes">Refresh Device List</property><signal name="clicked" handler="redetect_button_clicked_cb" swapped="no"/></object></child></object></child></object></child></object></property></object>
+      </child>
+      <child>
+       <object class="GtkStackPage">
+        <property name="name">document</property>
+        <property name="child">
+         <object class="GtkBox" id="main_vbox">
+          <property name="orientation">vertical</property>
+          <child>
+           <object class="GtkActionBar" id="action_bar">
+            <property name="visible">0</property>
+           </object>
+          </child>
+         </object>
+        </property>
+       </object>
+      </child>
+     </object>
+    </child>
+    <child>
+     <object class="GtkBox">
+      <child>
+       <object class="GtkLabel">
+        <property name="label" translatable="yes">For Help, press F1</property>
+        <property name="xalign">0</property>
+        <property name="hexpand">1</property>
+        <style>
+         <class name="paneless-pane" />
+        </style>
+       </object>
+      </child>
+      <style>
+       <class name="paneless-statusbar" />
+      </style>
+     </object>
+    </child>
+   </object>
+  </property>
+ </template>
+</interface>

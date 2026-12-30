@@ -1,5 +1,5 @@
---- a/fonts/rootfs/usr/local/bin/ment2k-hidpi	2026-12-22 08:58:21.263436348 -0500
-+++ b/fonts/rootfs/usr/local/bin/ment2k-hidpi	2026-12-22 09:59:47.747866512 -0500
+--- a/fonts/rootfs/usr/local/bin/paneless-hidpi	2026-12-22 08:58:21.263436348 -0500
++++ b/fonts/rootfs/usr/local/bin/paneless-hidpi	2026-12-22 09:59:47.747866512 -0500
 @@ -81,9 +81,11 @@
  # Wait for xfsettingsd (owner of the XSETTINGS selection) so our values stick
  for _ in $(seq 1 20); do pgrep -u "$USER" -x xfsettingsd >/dev/null && break; sleep 0.5; done

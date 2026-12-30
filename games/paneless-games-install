@@ -1,0 +1,461 @@
+#!/bin/bash
+# Games installer: installs the engines/ports for the classic games in games.tsv,
+# creates Start menu folders by genre (Programs > Games > <genre>) and, per user, a visible
+# ~/Games/<genre>/ folder with a shortcut and a data folder per game. Game DATA is never
+# downloaded: the first time you open a game it asks for your GOG installer, CD or install folder.
+#
+# Usage:  install-games [id ...] [--all] [--dry-run] [--list] [--no-steam] [--no-wine]
+#   no ids = install everything.  --dry-run prints what would be done (no root needed;
+#   PANELESS_DRY_SHOW=1 also prints the files it would write).
+set -uo pipefail
+
+SRC=$(dirname "$(readlink -f "$0")")
+[ -f "$SRC/games.tsv" ] || SRC=/usr/share/paneless-games
+SHARE=/usr/share/paneless-games
+MANIFEST="$SRC/games.tsv"
+BIN_ROOT=/opt/paneless-games
+APPS=/usr/share/applications
+STATE_DIR=/var/lib/paneless-games
+ICONS=/usr/share/icons/hicolor
+NO_STEAM=0 NO_WINE=0 DRY=0 WANT=()
+ARGS=("$@")
+for a in "$@"; do
+  case "$a" in
+    --list) awk -F'\t' '!/^#/ && NF {printf "%-12s %-9s %-8s %s\n",$1,$3,$4,$2}' "$MANIFEST"; exit 0 ;;
+    --no-steam) NO_STEAM=1 ;;
+    --no-wine) NO_WINE=1 ;;
+    --dry-run|-n) DRY=1 ;;
+    --all) ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    -*) echo "unknown option: $a" >&2; exit 2 ;;
+    *) WANT+=("$a") ;;
+  esac
+done
+[ -f "$MANIFEST" ] || { echo "games.tsv not found (looked in $SRC)" >&2; exit 1; }
+if [ $DRY = 0 ] && [ "$(id -u)" != 0 ]; then
+  # sudo's own prompt and messages carry its name, so the password is asked for by ask-password (Command Prompt) or the Win2K box
+  me=$(readlink -f "$0"); ask=$SRC/ask-password; { : >/dev/tty; } 2>/dev/null || ask=/usr/local/bin/paneless-askpass
+  export SUDO_ASKPASS=$ask ASK_COUNT; ASK_COUNT=$(mktemp)
+  sudo -A -v 2>/dev/null; rc=$?; rm -f "$ASK_COUNT"; unset ASK_COUNT
+  [ $rc = 0 ] || { echo "Access is denied." >&2; exit 5; }
+  exec sudo -A "$me" "${ARGS[@]}"
+fi
+# In a pipeline (install-games | more) sudo starts us in the background of its terminal and wakes only this shell when apt is then
+# stopped for touching the terminal: the installation would stand still for good. Ignored here, ignored by everything started below.
+trap '' TTOU TTIN
+# sudo's secure_path has no /usr/games, where steam-installer (steam), chocolate-doom etc. live:
+# without it "command -v steam" fails right after installing Steam and Half-Life/CS 1.6 are reported as failed.
+case ":$PATH:" in *:/usr/games:*) ;; *) PATH="$PATH:/usr/games" ;; esac
+
+say()  { printf '\n== %s\n' "$*"; }
+info() { printf '   %s\n' "$*"; }
+run()  { # run a command, or print it in --dry-run
+  if [ $DRY = 1 ]; then printf '   [dry-run]'; printf ' %q' "$@"; echo; return 0; fi
+  "$@"
+}
+quiet() { # run quietly; show the tail of the output on failure
+  if [ $DRY = 1 ]; then "$@"; return 0; fi
+  local out rc; out=$("$@" 2>&1); rc=$?
+  [ $rc = 0 ] || { printf '%s\n' "$out" | tail -5 | sed 's/^/   | /'; }
+  return $rc
+}
+# Windows Update (or an update file) may be installing at this moment: wait for it, or every single game would fail
+apt-get() { command apt-get -o DPkg::Lock::Timeout=900 "$@"; }
+packages_busy() { lslocks -n -o PATH 2>/dev/null | grep -qE '^/var/(lib/dpkg/lock|lib/apt/lists/lock|cache/apt/archives/lock)'; }
+wait_for_updates() {
+  [ $DRY = 0 ] && packages_busy || return 0
+  info "Windows Update is installing. Waiting until it is finished..."
+  local n=0; while packages_busy && [ $n -lt 360 ]; do sleep 5; n=$((n+1)); done
+}
+write_file() { # write_file <path> <mode>  (content on stdin)
+  local p=$1 m=${2:-644}
+  if [ $DRY = 1 ]; then
+    echo "   [dry-run] write $p"
+    if [ -n "${PANELESS_DRY_SHOW:-}" ]; then echo "----- BEGIN $p"; cat; echo "----- END $p"; else cat >/dev/null; fi
+    return 0
+  fi
+  install -d "$(dirname "$p")"; cat >"$p"; chmod "$m" "$p"
+}
+want() { [ ${#WANT[@]} = 0 ] && return 0; local w; for w in "${WANT[@]}"; do [ "$w" = "$1" ] && return 0; done; return 1; }
+FAILED=() OK_IDS=()
+
+declare -A GENRE_NAME=(
+  [rts]="Real-Time Strategy"
+  [city]="City Builders, Sims & Tycoons"
+  [strategy]="Turn-Based & 4X Strategy"
+  [rpg]="RPGs & Dungeon Crawlers"
+  [shooter]="Shooters & Immersive Sims"
+  [accessory]="Windows Games"
+)
+# genres with a folder under Programs > Games. "accessory" games (Pinball) live in Programs > Accessories > Games,
+# placed there by the Start menu (paneless-startmenu role "pinball"), like Windows 2000.
+GENRES=(rts city strategy rpg shooter)
+
+# validate requested ids
+for w in "${WANT[@]}"; do
+  awk -F'\t' -v id="$w" '!/^#/ && $1==id {f=1} END{exit !f}' "$MANIFEST" || { echo "unknown game id: $w (see --list)" >&2; exit 2; }
+done
+
+need_wine=0 need_steam=0 need_flatpak=0 need_build=0 apt_pkgs=()
+while IFS=$'\t' read -r id name genre route pkg _; do
+  [[ -z "$id" || "$id" == \#* ]] && continue; want "$id" || continue
+  case "$route" in
+    wine) need_wine=1 ;;
+    steam) need_steam=1 ;;
+    flatpak) need_flatpak=1 ;;
+    source) need_build=1 ;;
+    apt) IFS=, read -r -a p <<<"$pkg"; apt_pkgs+=("${p[@]}") ;;
+  esac
+done <"$MANIFEST"
+[ $NO_WINE = 1 ] && need_wine=0
+[ $NO_STEAM = 1 ] && need_steam=0
+[ $DRY = 1 ] && say "DRY RUN: nothing will be changed"
+
+# ------------------------------------------------------------------ apt
+say "Base tools (apt)"
+if ! grep -qs 'multiverse' /etc/apt/sources.list.d/ubuntu.sources; then
+  info "enabling universe/multiverse (needed for steam-installer, doom-wad-shareware, gamescope)"
+  run sed -i -E 's/^Components:.*/Components: main restricted universe multiverse/' /etc/apt/sources.list.d/ubuntu.sources
+fi
+if [ $need_wine = 1 ] || [ $need_steam = 1 ]; then
+  if ! dpkg --print-foreign-architectures 2>/dev/null | grep -qx i386; then
+    info "enabling the i386 architecture (32-bit Wine and Steam)"
+    run dpkg --add-architecture i386
+  fi
+fi
+export DEBIAN_FRONTEND=noninteractive
+wait_for_updates
+quiet run apt-get update -q || info "!! apt-get update failed; continuing with cached package lists"
+# yad = dialogs (GTK3, follows the PANELESS theme); zenity = fallback; icoutils = exact .exe icons;
+# innoextract/unshield/cabextract/p7zip = GOG installers and CDs; bchunk = .cue/.bin CD images; unzip = GOG .sh
+# installers; squashfs-tools = unpack AppImages without FUSE; x11-utils (xprop) = no Minimize on Setup dialogs
+BASE=(yad zenity icoutils innoextract unshield cabextract p7zip-full bchunk unzip squashfs-tools curl jq imagemagick
+      desktop-file-utils libgtk-3-bin xdg-user-dirs x11-xserver-utils x11-utils)
+[ $need_flatpak = 1 ] && BASE+=(flatpak)
+# source route (Pinball): compiler + CMake + git; the per-game -dev packages come from opts builddeps=
+[ $need_build = 1 ] && BASE+=(build-essential cmake git pkgconf)
+if quiet run apt-get install -y -q "${BASE[@]}"; then info "ok: ${BASE[*]}"
+else
+  info "!! some base packages failed; retrying one by one"
+  for p in "${BASE[@]}"; do quiet run apt-get install -y -q "$p" || { info "!! $p unavailable"; FAILED+=("apt:$p"); }; done
+fi
+# fallout2-ce needs SDL2 (sdl2-compat on 26.04 provides it)
+want fallout2 && { quiet run apt-get install -y -q libsdl2-2.0-0 || info "!! libsdl2-2.0-0 unavailable (Fallout 2 needs SDL2)"; }
+
+if [ $need_wine = 1 ]; then
+  say "Wine (classic Windows games)"
+  if quiet run apt-get install -y -q wine wine64 winetricks; then info "ok: wine wine64 winetricks"; else FAILED+=("wine"); fi
+  quiet run apt-get install -y -q wine32:i386 && info "ok: wine32:i386 (32-bit prefixes, winxp/win2k modes)" \
+    || info "wine32:i386 unavailable; prefixes will use WoW64 (Windows XP 64-bit mode)"
+  # gamescope gives integer-scaled full screen for 640x480/800x600/1024x768 games (Vulkan on HD 615)
+  quiet run apt-get install -y -q gamescope && info "ok: gamescope (integer scaling)" \
+    || info "gamescope unavailable; Wine games will use a Wine virtual desktop instead"
+fi
+if [ $need_steam = 1 ]; then
+  say "Steam (Half-Life, Counter-Strike)"
+  if [ $DRY = 0 ]; then
+    echo steam steam/question select "I AGREE" | debconf-set-selections
+    echo steam steam/license note '' | debconf-set-selections
+  else info "[dry-run] preseed steam license answers (debconf)"; fi
+  if quiet run apt-get install -y -q steam-installer; then info "ok: steam-installer (first start downloads the Steam client)"
+  else FAILED+=("steam"); fi
+fi
+if [ ${#apt_pkgs[@]} -gt 0 ]; then
+  say "Engines from Ubuntu (apt): ${apt_pkgs[*]}"
+fi
+if [ $need_flatpak = 1 ]; then
+  run flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || FAILED+=("flathub")
+fi
+
+# ------------------------------------------------------------------ downloads
+gh_asset() { # gh_asset owner/repo[@tag] regex -> "name<TAB>url" of the matching release asset
+  local repo=${1%@*} tag=latest api
+  [[ "$1" == *@* ]] && tag=${1#*@}
+  if [ "$tag" = latest ]; then api="https://api.github.com/repos/$repo/releases/latest"
+  else api="https://api.github.com/repos/$repo/releases/tags/$tag"; fi
+  curl -fsSL -H 'Accept: application/vnd.github+json' "$api" |
+    jq -r --arg re "$2" '.assets[] | select(.name|test($re)) | "\(.name)\t\(.browser_download_url)"' | head -1
+}
+web_asset() { # web_asset index-url regex -> "name<TAB>url" of the newest matching file in a directory listing
+  local base=$1 name
+  name=$(curl -fsSL "$base" | grep -oE 'href="[^"?/]+"' | cut -d'"' -f2 | grep -E "$2" | sort -V | tail -1)
+  [ -n "$name" ] && printf '%s\t%s\n' "$name" "${base%/}/$name"
+}
+unpack_appimage() { # unpack an AppImage's squashfs (no FUSE, nothing executed) -> <dir>/squashfs-root
+  local img=$1 dir=$2 off
+  for off in $(grep -obUaP 'hsqs' "$img" | cut -d: -f1 | head -20); do
+    if unsquashfs -o "$off" -s "$img" >/dev/null 2>&1; then
+      rm -rf -- "$dir/squashfs-root"
+      unsquashfs -q -n -o "$off" -d "$dir/squashfs-root" "$img" >/dev/null && return 0
+    fi
+  done
+  return 1
+}
+build_source() { # build_source id owner/repo@tag opts  -> CMake build of a github tag into $BIN_ROOT/<id>/
+  local id=$1 repo=${2%@*} tag=${2#*@} opts=$3 d="$BIN_ROOT/$1" deps="" bin="" kv src exe
+  [ "$tag" = "$2" ] && tag=HEAD
+  IFS=';' read -r -a _kv <<<"$opts"
+  for kv in "${_kv[@]}"; do
+    case "$kv" in builddeps=*) deps=${kv#builddeps=} ;; bin=*) bin=${kv#bin=} ;; esac
+  done
+  if [ -f "$d/VERSION" ] && [ "$(cat "$d/VERSION")" = "$repo@$tag" ] && [ -x "$d/run" ]; then
+    info "already built: $repo@$tag"; return 0
+  fi
+  if [ -n "$deps" ]; then
+    IFS=, read -r -a dp <<<"$deps"
+    quiet run apt-get install -y -q "${dp[@]}" || { info "!! build dependencies unavailable: ${dp[*]}"; return 1; }
+  fi
+  info "building https://github.com/$repo ($tag) with CMake"
+  [ $DRY = 1 ] && { info "[dry-run] git clone --depth 1 --branch $tag; cmake -B build; cmake --build build; install $bin into $d"; return 0; }
+  src=$(mktemp -d /var/tmp/paneless-build-"$id".XXXXXX) || return 1
+  local log="$src/build.log"
+  # somebody else's build script runs here: as "nobody", never as root
+  chown nobody: "$src"; install -o nobody -m 644 /dev/null "$log"
+  local as=(runuser -u nobody -- env HOME="$src" PATH=/usr/bin:/bin)
+  if [ "$tag" = HEAD ]; then "${as[@]}" git clone -q --depth 1 "https://github.com/$repo.git" "$src/src" >"$log" 2>&1
+  else "${as[@]}" git clone -q --depth 1 --branch "$tag" "https://github.com/$repo.git" "$src/src" >"$log" 2>&1; fi \
+    || { tail -5 "$log" | sed 's/^/   | /'; rm -rf -- "$src"; return 1; }
+  # CMake 4 (Ubuntu 26.04) refuses projects declaring support below 3.5 unless told otherwise
+  if ! "${as[@]}" cmake -S "$src/src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >>"$log" 2>&1 \
+     || ! "${as[@]}" cmake --build "$src/build" -j"$(nproc)" >>"$log" 2>&1; then
+    tail -8 "$log" | sed 's/^/   | /'
+    install -d "$STATE_DIR"; cp -f "$log" "$STATE_DIR/build-$id.log" 2>/dev/null
+    info "!! build failed (full log: $STATE_DIR/build-$id.log)"; rm -rf -- "$src"; return 1
+  fi
+  exe=$(find "$src/src/bin" "$src/build" -type f -name "${bin:-*}" -perm -u+x 2>/dev/null | head -1)
+  [ -n "$exe" ] || { info "!! built program ${bin:-?} not found"; rm -rf -- "$src"; return 1; }
+  install -d "$d"
+  "${as[@]}" cat "$exe" >"$d/$(basename "$exe")" && chmod 755 "$d/$(basename "$exe")" || { rm -rf -- "$src"; return 1; }
+  ln -sfn "$d/$(basename "$exe")" "$d/run"
+  echo "$repo@$tag" >"$d/VERSION"
+  rm -rf -- "$src"
+  info "installed $(basename "$exe") -> $d"
+}
+install_download() { # install_download id "name<TAB>url"
+  local id=$1 name=${2%%$'\t'*} url=${2#*$'\t'} d="$BIN_ROOT/$1" f img entry
+  if [ -f "$d/VERSION" ] && [ "$(cat "$d/VERSION")" = "$name" ] && [ -x "$d/run" ]; then
+    info "already installed: $name"; return 0
+  fi
+  info "downloading $url"
+  [ $DRY = 1 ] && { info "[dry-run] unpack into $d, link $d/run"; return 0; }
+  install -d "$d"; f="$d/$name"
+  curl -fL --retry 3 -sS "$url" -o "$f.part" && mv "$f.part" "$f" || return 1
+  case "$f" in
+    *.zip|*.7z) 7z x -y -o"$d" "$f" >/dev/null || return 1 ;;
+    *.tar.*|*.tgz) tar --no-same-owner --no-same-permissions -xf "$f" -C "$d" || return 1 ;;
+  esac
+  chown -hR root:root "$d"; chmod -R go-w,u-s,g-s "$d"      # nobody but root changes a program that everybody starts
+  img=$(find "$d" -maxdepth 2 -iname '*.AppImage' -print -quit)
+  if [ -n "$img" ]; then
+    unpack_appimage "$img" "$d" || { info "!! could not unpack $(basename "$img")"; return 1; }
+    entry="$d/squashfs-root/AppRun"
+  else
+    # first ELF program in the archive (e.g. fallout2-ce)
+    entry=$(find "$d" -maxdepth 2 -type f -exec sh -c 'head -c4 "$1" | grep -q ELF' _ {} \; -print | sort | head -1)
+  fi
+  [ -n "$entry" ] && [ -e "$entry" ] || { info "!! no program found in $name"; return 1; }
+  chmod 755 "$entry"
+  ln -sfn "$entry" "$d/run"
+  echo "$name" >"$d/VERSION"
+  # keep the AppImage only as a record; the unpacked tree is what runs
+  [ -n "$img" ] && rm -f -- "$img"
+  [[ "$f" == *.tar.* || "$f" == *.tgz || "$f" == *.zip || "$f" == *.7z ]] && rm -f -- "$f"
+  info "installed $name -> $entry"
+}
+
+# ------------------------------------------------------------------ program files
+say "Game launcher and games list"
+run install -d "$SHARE" "$BIN_ROOT" "$STATE_DIR"
+if [ "$SRC" != "$SHARE" ]; then
+  run install -m644 "$MANIFEST" "$SHARE/games.tsv"
+  run install -m755 "$SRC/paneless-games-install" "$SHARE/paneless-games-install"
+fi
+run install -m755 "$SRC/paneless-game" /usr/local/bin/paneless-game
+run install -m755 "$SRC/paneless-games-folders" /usr/local/bin/paneless-games-folders
+run ln -sfn "$SHARE/paneless-games-install" /usr/local/sbin/paneless-games-install
+
+# ------------------------------------------------------------------ per game
+INSTALLED_FILE="$STATE_DIR/installed"
+declare -A WAS_INSTALLED=()
+if [ -f "$INSTALLED_FILE" ]; then while read -r x; do [ -n "$x" ] && WAS_INSTALLED[$x]=1; done <"$INSTALLED_FILE"; fi
+
+while IFS=$'\t' read -r id name genre route pkg run data icon opts; do
+  [[ -z "$id" || "$id" == \#* ]] && continue; want "$id" || continue
+  say "$name  [$route${pkg:+ $pkg}]"
+  ok=1
+  case "$route" in
+    flatpak) if quiet run flatpak install -y --noninteractive --system flathub "$pkg"; then info "ok: flatpak $pkg"; else ok=0; fi ;;
+    apt)     IFS=, read -r -a p <<<"$pkg"
+             if quiet run apt-get install -y -q "${p[@]}"; then info "ok: ${p[*]}"; else ok=0; fi ;;
+    wine)    if [ $NO_WINE = 1 ]; then ok=0; info "skipped (--no-wine)"
+             elif [ $DRY = 0 ] && ! command -v wine >/dev/null; then ok=0; fi ;;
+    steam)   if [ $NO_STEAM = 1 ]; then ok=0; info "skipped (--no-steam)"
+             elif [ $DRY = 0 ] && ! command -v steam >/dev/null; then ok=0; fi ;;
+    source)  build_source "$id" "$pkg" "$opts" || ok=0 ;;
+    github|web)
+      if [ "$route" = github ]; then asset=$(gh_asset "${pkg%%:*}" "${pkg#*:}")
+      else asset=$(web_asset "${pkg%%|*}" "${pkg#*|}"); fi
+      if [ -z "$asset" ]; then info "!! no download matching '${pkg#*[:|]}'"; ok=0
+      else install_download "$id" "$asset" || ok=0; fi ;;
+    *) info "!! unknown route $route"; ok=0 ;;
+  esac
+  if [ $ok = 1 ]; then OK_IDS+=("$id"); else FAILED+=("$id"); info "!! engine install failed (run again: install-games $id)"; fi
+
+  # Start menu entry -> paneless-game (imports your files, extracts the real icon, starts the game)
+  menu_cats="Game;X-PANELESS;X-PANELESS-$genre;" menu_place="Programs/Games/${GENRE_NAME[$genre]:-Other}"
+  [ "$genre" = accessory ] && menu_place="Programs/Accessories/Games"
+  if [ $ok = 1 ] || [ -n "${WAS_INSTALLED[$id]:-}" ]; then
+    write_file "$APPS/paneless-game-$id.desktop" 644 <<EOF
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=$name
+Comment=Play $name (asks for your game files the first time)
+Exec=/usr/local/bin/paneless-game $id
+Icon=paneless-game-$id
+Terminal=false
+StartupNotify=true
+Categories=$menu_cats
+X-PANELESS-StartMenu=$menu_place
+EOF
+  fi
+  # Pre-import icon (the game's own icon, see icons/SOURCES.md); generic program icon as fallback.
+  # After import, paneless-game extracts the exact icon from your copy into ~/.local/share/icons.
+  for s in 32 48 64; do
+    src="$SRC/icons/${s}x${s}/$id.png"; [ -f "$src" ] || src="$SRC/icons/${s}x${s}/generic-game.png"
+    run install -Dm644 "$src" "$ICONS/${s}x${s}/apps/paneless-game-$id.png"
+  done
+done <"$MANIFEST"
+for s in 32 48 64; do run install -Dm644 "$SRC/icons/${s}x${s}/generic-game.png" "$ICONS/${s}x${s}/apps/paneless-game-generic.png"; done
+
+# installed list (merged with earlier runs) for paneless-games-folders
+if [ $DRY = 0 ]; then
+  { [ -f "$INSTALLED_FILE" ] && cat "$INSTALLED_FILE"; printf '%s\n' "${OK_IDS[@]}"; } | grep -v '^$' | sort -u >"$INSTALLED_FILE.new"
+  if [ ${#FAILED[@]} -gt 0 ]; then for f in "${FAILED[@]}"; do sed -i "/^$f\$/d" "$INSTALLED_FILE.new"; done; fi
+  mv "$INSTALLED_FILE.new" "$INSTALLED_FILE"
+else info "[dry-run] record installed ids in $INSTALLED_FILE: ${OK_IDS[*]}"; fi
+
+# ------------------------------------------------------------------ Start menu
+say "Start menu: Programs > Games > (genre)"
+for g in "${GENRES[@]}"; do
+  write_file "/usr/share/desktop-directories/paneless-games-$g.directory" <<EOF
+[Desktop Entry]
+Version=1.0
+Type=Directory
+Name=${GENRE_NAME[$g]}
+Icon=folder
+EOF
+done
+write_file /usr/share/desktop-directories/paneless-games-engines.directory <<'EOF'
+[Desktop Entry]
+Version=1.0
+Type=Directory
+Name=Game Engines
+Icon=folder
+EOF
+# the map editor of Heroes III: through our launcher, which says what is missing (VCMI's own entry crashes without the game's files)
+if [ -e /var/lib/flatpak/exports/share/applications/eu.vcmi.VCMI.editor.desktop ]; then
+  write_file "$APPS/paneless-homm3-editor.desktop" <<'EOF'
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=VCMI Map Editor
+Exec=paneless-game --map-editor
+Icon=eu.vcmi.VCMI.editor
+Terminal=false
+Categories=Game;
+EOF
+fi
+# Merged into xfce-applications.menu (root <Name>Xfce</Name>, which has <DefaultMergeDirs/>):
+# the existing "Games" submenu gets one folder per genre; our launchers carry Category=Game,
+# so they are excluded from the Games root to avoid showing every game twice. The engines' own
+# launchers (OpenRA, OpenRCT2, VCMI, ...) move into a "Game Engines" folder.
+ENGINE_FILES=(net.openra.OpenRA.desktop io.openrct2.OpenRCT2.desktop com.github.keriew.augustus.desktop
+  eu.vcmi.VCMI.desktop org.diasurgical.DevilutionX.desktop org.gemrb.gemrb.desktop org.openmw.OpenMW.desktop
+  org.openmw.OpenMW.cs.desktop chocolate-doom.desktop chocolate-heretic.desktop chocolate-hexen.desktop
+  chocolate-strife.desktop chocolate-setup.desktop ioquake3.desktop quake3.desktop quake3-team-arena.desktop
+  quake3-threewave.desktop dosbox-x.desktop com.dosbox_x.DOSBox-X.desktop
+  # desktop ids actually shipped on 26.04 / Flathub (checked on an installed system, 2026-12-22)
+  org.chocolate_doom.Doom.desktop org.chocolate_doom.Heretic.desktop org.chocolate_doom.Hexen.desktop
+  org.chocolate_doom.Strife.desktop org.chocolate_doom.Setup.desktop io.github.freedoom.Phase1.desktop
+  io.github.freedoom.Phase2.desktop openarena.desktop steam.desktop net.openra.OpenRA-cnc.desktop
+  net.openra.OpenRA-d2k.desktop paneless-homm3-editor.desktop org.diasurgical.DevilutionX-hellfire.desktop
+  org.openmw.OpenMW.OpenCS.desktop net.debian.game_data_packager.doom2_masterlevels.desktop)
+{
+  echo '<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"'
+  echo '  "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">'
+  echo '<!-- PANELESS games: written by paneless-games-install -->'
+  echo '<Menu>'
+  echo '  <Name>Xfce</Name>'
+  echo '  <Menu>'
+  echo '    <Name>Games</Name>'
+  echo '    <Exclude>'
+  echo '      <Or>'
+  echo '        <Category>X-PANELESS</Category>'
+  for f in "${ENGINE_FILES[@]}" eu.vcmi.VCMI.editor.desktop; do echo "        <Filename>$f</Filename>"; done
+  echo '      </Or>'
+  echo '    </Exclude>'
+  for g in "${GENRES[@]}"; do
+    n=${GENRE_NAME[$g]//&/&amp;}
+    echo '    <Menu>'
+    echo "      <Name>$n</Name>"
+    echo "      <Directory>paneless-games-$g.directory</Directory>"
+    echo "      <Include><Category>X-PANELESS-$g</Category></Include>"
+    echo '    </Menu>'
+  done
+  echo '    <Menu>'
+  echo '      <Name>Game Engines</Name>'
+  echo '      <Directory>paneless-games-engines.directory</Directory>'
+  echo '      <Include>'
+  echo '        <Or>'
+  for f in "${ENGINE_FILES[@]}"; do echo "          <Filename>$f</Filename>"; done
+  echo '        </Or>'
+  echo '      </Include>'
+  echo '    </Menu>'
+  echo '  </Menu>'
+  echo '</Menu>'
+} | write_file /etc/xdg/menus/applications-merged/paneless-games.menu
+# remove the menu written by older drafts of this installer
+[ -f /usr/share/desktop-directories/paneless-games.directory ] && run rm -f /usr/share/desktop-directories/paneless-games.directory
+
+run gtk-update-icon-cache -q -f -t "$ICONS" || true
+run update-desktop-database -q "$APPS" || true
+
+# ------------------------------------------------------------------ per-user Games folder
+say "Games folder (~/Games/<genre>/) for every user"
+write_file /etc/xdg/autostart/paneless-games-folders.desktop <<'EOF'
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=PANELESS Games folders
+Comment=Creates the Games folder with one folder per genre
+Exec=/usr/local/bin/paneless-games-folders
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-XFCE-Autostart-Override=true
+EOF
+if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
+  info "creating folders for $SUDO_USER now"
+  if [ $DRY = 1 ]; then info "[dry-run] sudo -u $SUDO_USER /usr/local/bin/paneless-games-folders"
+  else
+    uid=$(id -u "$SUDO_USER")
+    sudo -u "$SUDO_USER" env HOME="$(getent passwd "$SUDO_USER" | cut -d: -f6)" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" /usr/local/bin/paneless-games-folders \
+      || info "!! could not create the folders now; they appear at next login"
+  fi
+else
+  info "folders appear at each user's next login"
+fi
+
+# ------------------------------------------------------------------ summary
+say "Done"
+[ ${#OK_IDS[@]} -gt 0 ] && echo "Installed: ${OK_IDS[*]}"
+if [ ${#FAILED[@]} -gt 0 ]; then
+  echo "Needs attention: ${FAILED[*]}"
+  ids=(); for f in "${FAILED[@]}"; do [[ "$f" == *:* ]] || [[ "$f" =~ ^(wine|steam|flathub)$ ]] || ids+=("$f"); done
+  [ ${#ids[@]} -gt 0 ] && echo "(Run again: install-games ${ids[*]})"
+fi
+echo "Open Start > Programs > Games, or the Games folder on your desktop."
+echo "Each game asks for your own game files (GOG installer, CD or install folder) the first time."
+want pinball && echo "Pinball is in Start > Programs > Accessories > Games; it asks for PINBALL.DAT etc. from your Windows 2000/XP CD."
+[ ${#FAILED[@]} = 0 ]

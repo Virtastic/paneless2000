@@ -1,5 +1,5 @@
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 08:21:24.139757298 -0500
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 08:21:24.156372895 -0500
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css	2026-12-22 08:21:24.139757298 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css	2026-12-22 08:21:24.156372895 -0500
 @@ -120,16 +120,18 @@
  *:focus { outline-color: #000000; }
  

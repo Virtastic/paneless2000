@@ -1,5 +1,5 @@
---- a/everyday/rootfs/usr/share/ment2k/help/contents.txt
-+++ b/everyday/rootfs/usr/share/ment2k/help/contents.txt
+--- a/everyday/rootfs/usr/share/paneless/help/contents.txt
++++ b/everyday/rootfs/usr/share/paneless/help/contents.txt
 @@ -16,9 +16,11 @@
    Accessories
      Calculator|calc.htm

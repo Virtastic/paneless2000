@@ -15,7 +15,7 @@ Rebuild of the binaries: `src/vdm.asm`, `src/mem.asm` (nasm -w-all -f bin), `src
 `src/mkdata.py` (icons, key table, words). `dosview.so` is tied to dosbox-x 2026.01.02: when that package is updated, run the tests below.
 
 ## How it works
-`ment2k-wine` asks `dosrun.py kind FILE` (file header). `dosrun.py` makes a folder in XDG_RUNTIME_DIR with links for the drives, starts
+`paneless-wine` asks `dosrun.py kind FILE` (file header). `dosrun.py` makes a folder in XDG_RUNTIME_DIR with links for the drives, starts
 dosbox-x without a window; VDM.COM in it runs the program; dosview.so shows text in the console, graphics in a window of its own.
 Settings of a program: the .pif beside it (`pif.py`), edited by `dospages.py` in Properties.
 

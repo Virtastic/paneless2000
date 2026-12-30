@@ -1,5 +1,5 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py
 @@ -167,6 +167,7 @@
  
      def __init__(self, text):

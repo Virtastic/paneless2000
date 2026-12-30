@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""MENT2K iefonts: authentic Internet Explorer 5.01 toolbar art from the Windows 2000 SP4 CD.
+"""PANELESS iefonts: authentic Internet Explorer 5.01 toolbar art from the Windows 2000 SP4 CD.
 
 Usage: python3 -I make-ie5-art.py <win2k.iso> <out ie5 dir> [contact-sheet.png] [icon theme dir]
-  e.g. ... rootfs/usr/share/ment2k/firefox/chrome/ie5 shots/ie5-authentic-art-sheet.png rootfs/usr/share/icons/Win2K
+  e.g. ... rootfs/usr/share/paneless/firefox/chrome/ie5 shots/ie5-authentic-art-sheet.png rootfs/usr/share/icons/Win2K
 
 Reads I386/BROWSEUI.DL_ from the CD (7z + cabextract; the DLL is only parsed as data), takes
 its RT_BITMAP resources and writes the files userChrome.css already references:
@@ -20,7 +20,7 @@ Round 2 (IE 5.01's default layout uses the small icons, text only on some button
   zone-internet-{1x,2x}.png   status bar "Internet" zone icon: inetcpl.cpl icon group 1313, 16x16
   sizegrip-{1x,2x}.png     the status bar size grip (13x13, comctl32 DFCS_SCROLLSIZEGRIP pattern)
   <icon theme dir>/{16x16,32x32,48x48}{,@2}/apps/main-window.png   window (title bar / taskbar)
-      icon: iexplore.exe group 32529's 256-colour images; ment2k.cfg sets icon="main-window" on
+      icon: iexplore.exe group 32529's 256-colour images; paneless.cfg sets icon="main-window" on
       the browser window (Firefox otherwise asks the theme for "firefox", the desktop "e")
 2x is always an exact nearest-neighbour double (Win2K pixels, crisp at GDK scale 2).
 Magenta (255,0,255) is the transparency key of IE's image lists.

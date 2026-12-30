@@ -3,7 +3,7 @@ Measured on an installed release 6 with `tools/measure.py` against real pictures
 
 ## A freeze in release 6 (found by the endurance test, fixed in patch 00)
 Choosing Minimize in a window's own menu (Alt+Space, or a click on its icon) can stop the whole desktop: only the pointer moves, nothing answers any more.
-- Cause: `libment2k-effects.so` fades the chosen menu item in a thread with its own connection. cairo asks the X server about a new connection while it
+- Cause: `libpaneless-effects.so` fades the chosen menu item in a thread with its own connection. cairo asks the X server about a new connection while it
   holds a lock; marco grabs the X server for the flying title bar and then needs that lock. Each waits for the other. Stack of both threads read in the frozen machine.
 - Rare by itself: once in about 580 random actions at 2x, not at all in 804 at 1x. With `tools/slowx.c`, which makes the moment longer, the shipped module
   froze within 10 s in both runs (same two stacks), the new one minimized 51 of 51 times. The fade looks as before.
@@ -35,9 +35,9 @@ Choosing Minimize in a window's own menu (Alt+Space, or a click on its icon) can
 - **Help:** start page from the CD's own help file, texts and pictures; toolbar from hhctrlui.dll; keyboard letters; a hole left by a closed menu is fixed.
 - **Greyed Maximize and system menu:** see marco below.
 
-## marco 1.26.2-4.1build1+ment2k11 (1001 to 1011 unchanged, 1012 and 1013 new)
+## marco 1.26.2-4.1build1+paneless11 (1001 to 1011 unchanged, 1012 and 1013 new)
 - 1012: a window that may be minimized but not maximized gets a greyed Maximize that answers nothing. 1013: a program may add entries to its own system menu
-  (properties `_MENT2K_OWN_SYSTEM_MENU`, `_MENT2K_SYSTEM_MENU`); only the Command Prompt uses it: Edit, Defaults, Properties by Alt+Space.
+  (properties `_PANELESS_OWN_SYSTEM_MENU`, `_PANELESS_SYSTEM_MENU`); only the Command Prompt uses it: Edit, Defaults, Properties by Alt+Space.
 - Endurance with random use (many windows, dialogs, "?", Alt+Tab, moving, resizing, shading, full screen, always on top, killed programs, titles from another machine):
   1x 22 min, 804 actions; 2x 20 min, 699 actions with 101 choices in the window menu (with patch 00). Same process, no crash, memory 47 to 53 MB.
   An earlier 2x run froze after 18 min: the fault above. Scripts and logs: `work/stress/`.
@@ -45,11 +45,11 @@ Choosing Minimize in a window's own menu (Alt+Space, or a click on its icon) can
   always on top, no "(on ...)" behind the title of a sandboxed program, Alt+Space of the Command Prompt.
 - **Recommended, together with patch 00 only.** Not tried: a real Flatpak, a second screen, the Pixelbook itself.
 
-## xfdesktop4 4.20.1-1ubuntu2+ment2k2 (3001 unchanged, 3002 new)
+## xfdesktop4 4.20.1-1ubuntu2+paneless2 (3001 unchanged, 3002 new)
 - 3002 touches only the drawing of names with two or more lines.
 - Tried: dragging an icon (1x and 2x, stays where it is dropped); at 2x also Line Up Icons, F2 rename (box lies on the name), selected two-line name, right-click menus; no restart.
 
-## At 2x (2400x1600; the test machine's screen reports 100 DPI, so `/etc/ment2k/scale` = 2)
+## At 2x (2400x1600; the test machine's screen reports 100 DPI, so `/etc/paneless/scale` = 2)
 Every window was compared with its 1x picture doubled (`tools/twice.py`), pictures in `screenshots/2x-*`.
 - 0 px: Calculator, Sound Recorder, Command Prompt, My Computer, Control Panel, Recycle Bin, Search Results (the web view heading was 488 to 730 px off, now drawn doubled).
 - Help 72 px and WordPad 96 px (one stroke of the letter W in the 2x font lies one screen pixel off, plus the caret), Internet Explorer 532 px (caret; Back was enabled in the 1x picture).

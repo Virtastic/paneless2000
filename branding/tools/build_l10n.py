@@ -147,9 +147,9 @@ def main():
         for k in spec["exact"]:
             if (None, k) not in seen:
                 entries.append({"id": k})
-        body = ['msgid ""', 'msgstr ""', '"Project-Id-Version: MENT2K %s\\n"' % dom, '"Language: en_US\\n"', '"PO-Revision-Date: 2026-12-22 00:00+0000\\n"', '"Last-Translator: MENT2K\\n"', '"Language-Team: MENT2K\\n"', '"MIME-Version: 1.0\\n"', '"Content-Transfer-Encoding: 8bit\\n"', '"Content-Type: text/plain; charset=UTF-8\\n"',
+        body = ['msgid ""', 'msgstr ""', '"Project-Id-Version: PANELESS %s\\n"' % dom, '"Language: en_US\\n"', '"PO-Revision-Date: 2026-12-22 00:00+0000\\n"', '"Last-Translator: PANELESS\\n"', '"Language-Team: PANELESS\\n"', '"MIME-Version: 1.0\\n"', '"Content-Transfer-Encoding: 8bit\\n"', '"Content-Type: text/plain; charset=UTF-8\\n"',
                 '"Plural-Forms: nplurals=2; plural=(n != 1);\\n"',
-                '"X-Generator: MENT2K branding/tools/build_l10n.py\\n"', ""]
+                '"X-Generator: PANELESS branding/tools/build_l10n.py\\n"', ""]
         n = 0
         for e in entries:
             new = transform(e["id"], spec)

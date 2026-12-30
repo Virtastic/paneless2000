@@ -1,0 +1,139 @@
+/* PANELESS: Windows 2000 controls for HTML/XUL chrome documents (Outlook Express dialogs and windows).
+ * Use:  <?xml-stylesheet href="chrome://paneless-oe/content/skin/win2k.css"?>  and  <html class="w2k"> (or <window class="w2k">)
+ * Everything is scoped to :root.w2k, so linking the file changes nothing else.
+ * Metrics are Windows 2000 "Windows Standard" at 96 dpi; Tahoma 8 pt. Dialog units: 1 x-DLU = 1.5px (--dx),
+ * 1 y-DLU = 1.625px (--dy); place controls with  left: calc(7 * var(--dx)); top: calc(7 * var(--dy)). */
+:root.w2k {
+  --face: #d4d0c8; --hilite: #ffffff; --light: #d4d0c8; --shadow: #808080; --dkshadow: #404040;
+  --window: #ffffff; --text: #000000; --sel: #0a246a; --seltext: #ffffff; --gray: #808080; --tooltip: #ffffe1;
+  --dx: 1.5px; --dy: 1.625px;
+  --font: 11px "PANELESS Tahoma 11", Tahoma, "MS Sans Serif", sans-serif;
+  --raised: inset -1px -1px 0 var(--shadow), inset 1px 1px 0 var(--light);
+  --sunken: inset 1px 1px 0 var(--dkshadow), inset -1px -1px 0 var(--light);
+  appearance: none; color-scheme: light;
+  background: var(--face) !important; color: var(--text) !important; font: var(--font) !important;
+  -moz-window-dragging: no-drag; user-select: none; cursor: default;
+  accent-color: auto; margin: 0; padding: 0; overflow: hidden;
+}
+:root.w2k body { margin: 0; padding: 0; font: var(--font); line-height: 13px; background: var(--face); color: var(--text); }
+:root.w2k :is(p, h1, h2, h3, ul, ol, form, fieldset, legend) { margin: 0; padding: 0; font: inherit; }
+:root.w2k :is(input, button, select, textarea, label, legend, table, menulist, richlistbox) { font: var(--font); letter-spacing: normal; }
+:root.w2k label, :root.w2k .w2k-text { white-space: pre-line; line-height: 13px; }
+:root.w2k u { text-decoration: underline; text-underline-offset: 1px; text-decoration-thickness: 1px; text-decoration-skip-ink: none; }
+:root.w2k [disabled], :root.w2k .w2k-disabled { color: var(--gray) !important; text-shadow: 1px 1px 0 var(--hilite) !important; }
+
+/* ---- push button: 75x23 (50x14 DLU). Default button: .default (or type=submit) gets the black frame. */
+:root.w2k :is(button, .w2k-button):not(.w2k-plain) {
+  appearance: none; box-sizing: border-box; min-width: 0; min-height: 0; width: 75px; height: 23px;
+  margin: 0; padding: 0 3px; border: 1px solid; border-radius: 0;
+  border-color: var(--hilite) var(--dkshadow) var(--dkshadow) var(--hilite);
+  background: var(--face); box-shadow: var(--raised); color: var(--text);
+  line-height: 13px; text-align: center; white-space: nowrap; outline: none; position: relative; cursor: default;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+:root.w2k :is(button, .w2k-button):not(.w2k-plain):is(.default, [type="submit"], :focus-visible, :focus) {
+  border-color: #000;
+  box-shadow: inset 1px 1px 0 var(--hilite), inset -1px -1px 0 var(--dkshadow), inset -2px -2px 0 var(--shadow), inset 2px 2px 0 var(--light);
+}
+:root.w2k:has(button:not(.w2k-plain):focus) button.default:not(:focus) {
+  border-color: var(--hilite) var(--dkshadow) var(--dkshadow) var(--hilite); box-shadow: var(--raised);
+}
+:root.w2k :is(button, .w2k-button):not(.w2k-plain):focus::after {
+  content: ""; position: absolute; inset: 3px; border: 1px dotted #000; pointer-events: none;
+}
+:root.w2k :is(button, .w2k-button):not(.w2k-plain, [disabled]):active:hover {
+  border-color: #000; box-shadow: inset 0 0 0 1px var(--shadow); padding: 1px 2px 0 4px;
+}
+
+/* ---- edit field, text area, list box: sunken client edge. Single-line edit = 20px high (12 DLU + edges). */
+:root.w2k :is(input:not([type]), input[type="text"], input[type="password"], input[type="number"], input[type="email"], textarea, .w2k-field, .w2k-list, richlistbox, tree) {
+  appearance: none; box-sizing: border-box; margin: 0; border: 1px solid; border-radius: 0;
+  border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow);
+  box-shadow: var(--sunken); background: var(--window); color: var(--text); outline: none; min-height: 0; min-width: 0;
+}
+:root.w2k input:is(:not([type]), [type="text"], [type="password"], [type="number"], [type="email"]) { height: 20px; padding: 1px 3px 2px; line-height: 13px; }
+:root.w2k :is(input, textarea):is([disabled], [readonly]) { background: var(--face); text-shadow: none !important; }
+:root.w2k input[type="number"]::-moz-number-spin-box { display: none; }
+:root.w2k textarea { padding: 2px 3px; resize: none; line-height: 13px; }
+:root.w2k :is(input, textarea)::selection { background: var(--sel); color: var(--seltext); }
+
+/* ---- check box / radio button: 13x13 art, text 3px after. <label class="w2k-check"><input type="checkbox"/>&Text</label> */
+:root.w2k .w2k-check { display: inline-flex; align-items: flex-start; gap: 0; min-height: 16px; line-height: 13px; position: relative; }
+:root.w2k input:is([type="checkbox"], [type="radio"]) {
+  appearance: none; flex: none; width: 13px; height: 13px; margin: 1px 5px 0 0; padding: 0; border: 0; outline: none;
+  background: no-repeat 0 0 / 13px 13px url("ctl/check-off.svg");
+}
+:root.w2k input[type="checkbox"]:checked { background-image: url("ctl/check-on.svg"); }
+:root.w2k input[type="checkbox"]:is([disabled], :active) { background-image: url("ctl/check-off-dis.svg"); }
+:root.w2k input[type="checkbox"][disabled]:checked { background-image: url("ctl/check-on-dis.svg"); }
+:root.w2k input[type="radio"] { background-image: url("ctl/radio-off.svg"); }
+:root.w2k input[type="radio"]:checked { background-image: url("ctl/radio-on.svg"); }
+:root.w2k input[type="radio"]:is([disabled], :active) { background-image: url("ctl/radio-off-dis.svg"); }
+:root.w2k input[type="radio"][disabled]:checked { background-image: url("ctl/radio-on-dis.svg"); }
+:root.w2k .w2k-check:has(input:focus-visible) > span { outline: 1px dotted #000; outline-offset: 1px; }
+:root.w2k .w2k-check:has(input[disabled]) { color: var(--gray); text-shadow: 1px 1px 0 var(--hilite); }
+
+/* ---- group box: <fieldset><legend>Name</legend>...</fieldset>  (etched frame) */
+:root.w2k fieldset { box-sizing: border-box; border: 0; position: relative; min-inline-size: 0; }
+:root.w2k fieldset::before { content: ""; position: absolute; inset: 6px 0 0 0; pointer-events: none; z-index: 0;
+  border: 1px solid var(--shadow); box-shadow: inset 1px 1px 0 var(--hilite), 1px 1px 0 var(--hilite); }
+:root.w2k fieldset > legend { position: absolute; left: 7px; top: 0; z-index: 1; background: var(--face); padding: 0 2px; line-height: 13px; float: none; width: auto; }
+/* etched line: <hr class="w2k-line"/>; vertical: .w2k-vline */
+:root.w2k hr, :root.w2k .w2k-line { border: 0; margin: 0; height: 2px; background: linear-gradient(var(--shadow) 1px, var(--hilite) 1px); }
+:root.w2k .w2k-vline { width: 2px; background: linear-gradient(90deg, var(--shadow) 1px, var(--hilite) 1px); }
+
+/* ---- tab control
+ * <div class="w2k-tabs"><div class="w2k-tab selected">General</div>...</div><div class="w2k-tabpage">...</div>
+ * Selected tab grows by 2px on each side and covers the page's top edge. */
+:root.w2k .w2k-tabs { display: flex; padding: 0 2px; height: 20px; align-items: flex-end; position: relative; z-index: 1; margin-bottom: -2px; }
+:root.w2k .w2k-tab { position: relative; box-sizing: border-box; height: 18px; padding: 2px 6px 0; line-height: 13px; white-space: nowrap; margin: 0; background: var(--face); }
+:root.w2k .w2k-tab::before { content: ""; position: absolute; inset: 0 0 0 0; pointer-events: none;
+  background:
+    linear-gradient(var(--hilite), var(--hilite)) 2px 0 / calc(100% - 4px) 1px,
+    linear-gradient(var(--hilite), var(--hilite)) 1px 1px / 1px 1px,
+    linear-gradient(var(--hilite), var(--hilite)) 0 2px / 1px 100%,
+    linear-gradient(var(--dkshadow), var(--dkshadow)) calc(100% - 1px) 1px / 1px 1px,
+    linear-gradient(var(--dkshadow), var(--dkshadow)) 100% 2px / 1px 100%,
+    linear-gradient(var(--shadow), var(--shadow)) calc(100% - 1px) 2px / 1px 100%;
+  background-repeat: no-repeat; }
+:root.w2k .w2k-tab.selected { height: 21px; padding: 3px 8px 0; margin: 0 -2px 0; z-index: 2; top: 1px; }
+:root.w2k .w2k-tab:focus { outline: none; }
+:root.w2k .w2k-tab:focus::after { content: ""; position: absolute; inset: 3px 3px 3px; border: 1px dotted #000; }
+:root.w2k .w2k-tabpage { box-sizing: border-box; position: relative; border: 1px solid; border-color: var(--hilite) var(--dkshadow) var(--dkshadow) var(--hilite);
+  box-shadow: inset -1px -1px 0 var(--shadow); background: var(--face); }
+:root.w2k .w2k-tabpage[hidden] { display: none; }
+
+/* ---- list box / list view: <div class="w2k-list"><div class="w2k-item selected">..</div></div>; report view: <table class="w2k-report"> */
+:root.w2k .w2k-list { overflow: auto; padding: 2px; }
+:root.w2k .w2k-item { height: 14px; line-height: 13px; padding: 0 2px; white-space: nowrap; border: 0 dotted transparent; }
+:root.w2k .w2k-item.selected { background: var(--face); color: var(--text); }
+:root.w2k .w2k-list:focus-within .w2k-item.selected, :root.w2k .w2k-list:focus .w2k-item.selected { background: var(--sel); color: var(--seltext); }
+:root.w2k table.w2k-report { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+:root.w2k table.w2k-report th { box-sizing: border-box; height: 17px; padding: 0 5px; font-weight: normal; text-align: left; background: var(--face);
+  border: 1px solid; border-color: var(--hilite) var(--dkshadow) var(--dkshadow) var(--hilite); box-shadow: inset -1px -1px 0 var(--shadow); white-space: nowrap; overflow: hidden; }
+:root.w2k table.w2k-report td { height: 17px; padding: 0 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root.w2k table.w2k-report tr.selected td { background: var(--sel); color: var(--seltext); }
+
+/* ---- combo box: XUL <menulist> or HTML <select>, 21px high, 16x17 arrow button */
+:root.w2k :is(select, menulist) {
+  appearance: none; box-sizing: border-box; height: 21px; min-height: 0; margin: 0; border: 1px solid; border-radius: 0; color: var(--text);
+  border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); box-shadow: var(--sunken); outline: none;
+  background: var(--window) url("ctl/combo.svg") no-repeat right 1px top 1px / 16px 17px; padding: 2px 19px 2px 4px; line-height: 13px;
+}
+:root.w2k menulist::part(dropmarker) { display: none; }
+:root.w2k menulist::part(label-box) { text-shadow: none; }
+:root.w2k :is(select, menulist)[disabled] { background-color: var(--face); }
+:root.w2k :is(select, menulist):focus-visible { background-color: var(--sel); color: var(--seltext); }
+:root.w2k :is(menupopup, panel) { appearance: none; --panel-background: var(--window); --panel-border-color: #000; --panel-border-radius: 0; --panel-shadow: none; --panel-padding: 0; }
+
+/* ---- progress bar (blocks), scroll bars come from the theme */
+:root.w2k progress { appearance: none; border: 1px solid; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); background: var(--face); height: 15px; padding: 1px; box-sizing: border-box; border-radius: 0; }
+:root.w2k progress::-moz-progress-bar { appearance: none; background: repeating-linear-gradient(90deg, var(--sel) 0 6px, transparent 6px 8px); border-radius: 0; }
+
+/* ---- message box: .w2k-msgbox = icon 32x32 at 11,11; text; buttons centred 6px apart */
+:root.w2k .w2k-msgbox { display: grid; grid-template-columns: 32px auto; gap: 0 15px; padding: 11px 11px 10px; align-items: center; }
+:root.w2k .w2k-buttons { display: flex; gap: 6px; justify-content: flex-end; }
+:root.w2k .w2k-msgbox + .w2k-buttons { justify-content: center; padding: 0 11px 11px; }
+
+/* underlined letters appear with Alt (oe.sys.mjs sets oe-keys) */
+:root.w2k:not([oe-keys]) u { text-decoration: none; }

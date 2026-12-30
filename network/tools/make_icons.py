@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build the MENT2K network/Bluetooth icons and wizard art.
+"""Build the PANELESS network/Bluetooth icons and wizard art.
 
 usage: python -I tools/make_icons.py <network dir>
 
 Inputs : network/sources/icons_win2k_sp4_en/  (original Win2K SP4 .ico resources, copied
          unmodified from the archive.org dump documented in ../icons/SOURCES.md)
-Outputs: network/rootfs/usr/share/icons/hicolor/<size>[@2]/<ctx>/ment2k-*.png
-         network/rootfs/usr/share/ment2k/network/*.png
+Outputs: network/rootfs/usr/share/icons/hicolor/<size>[@2]/<ctx>/paneless-*.png
+         network/rootfs/usr/share/paneless/network/*.png
 Rules  : Win2K art is never resampled except by integer nearest-neighbour (the @2 copies);
          22/24 px status icons are the 16 px art centred on a transparent canvas (same
          convention as the Win2K icon theme). Windows 2000 had no Bluetooth icon, so one is
@@ -21,7 +21,7 @@ from PIL import Image, ImageDraw, IcoImagePlugin
 NET = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..'))
 SRC = os.path.join(NET, 'sources/icons_win2k_sp4_en/WINNT/system32')
 HI = os.path.join(NET, 'rootfs/usr/share/icons/hicolor')
-ART = os.path.join(NET, 'rootfs/usr/share/ment2k/network')
+ART = os.path.join(NET, 'rootfs/usr/share/paneless/network')
 
 # Win2K 16-colour palette
 BLACK, NAVY, BLUE, WHITE = (0, 0, 0, 255), (0, 0, 128, 255), (0, 0, 255, 255), (255, 255, 255, 255)
@@ -217,36 +217,36 @@ def watermark():
 def main():
     os.makedirs(ART, exist_ok=True)
     # tray (Win2K netshell 190-195, 16 px native)
-    tray = {'ment2k-net-txrx': 190, 'ment2k-net-tx': 191, 'ment2k-net-rx': 192,
-            'ment2k-net-idle': 193, 'ment2k-net-offline': 195}
+    tray = {'paneless-net-txrx': 190, 'paneless-net-tx': 191, 'paneless-net-rx': 192,
+            'paneless-net-idle': 193, 'paneless-net-offline': 195}
     for name, n in tray.items():
         install(name, 'status', {16: ns(n, 16)}, status_pad=True)
-    install('ment2k-net-disabled', 'status', {16: greyed(ns(193, 16))}, status_pad=True)
+    install('paneless-net-disabled', 'status', {16: greyed(ns(193, 16))}, status_pad=True)
 
     # connection objects (netshell 121-128, 32 px native; 16 px = the matching tray art)
     conn = {
-        'ment2k-conn-lan': (122, 193),
-        'ment2k-conn-lan-txrx': (122, 190),
-        'ment2k-conn-lan-tx': (124, 191),
-        'ment2k-conn-lan-rx': (125, 192),
-        'ment2k-conn-lan-idle': (126, 193),
-        'ment2k-conn-lan-connecting': (127, 193),
-        'ment2k-conn-lan-unplugged': (128, 195),
-        'ment2k-conn-lan-disconnected': (123, 195),
+        'paneless-conn-lan': (122, 193),
+        'paneless-conn-lan-txrx': (122, 190),
+        'paneless-conn-lan-tx': (124, 191),
+        'paneless-conn-lan-rx': (125, 192),
+        'paneless-conn-lan-idle': (126, 193),
+        'paneless-conn-lan-connecting': (127, 193),
+        'paneless-conn-lan-unplugged': (128, 195),
+        'paneless-conn-lan-disconnected': (123, 195),
     }
     for name, (big, small) in conn.items():
         install(name, 'status', {32: ns(big, 32), 16: ns(small, 16)})
-    install('ment2k-conn-lan-disabled', 'status', {32: ns(121, 32), 16: greyed(ns(193, 16))})
-    install('ment2k-conn-new', 'apps', {16: ns(10010, 16), 32: ns(10010, 32), 48: ns(10010, 48)})
-    install('ment2k-ncpa-folder', 'apps', {16: ns(0, 16), 32: ns(0, 32), 48: ns(0, 48)})
-    install('ment2k-wireless-network', 'status',
+    install('paneless-conn-lan-disabled', 'status', {32: ns(121, 32), 16: greyed(ns(193, 16))})
+    install('paneless-conn-new', 'apps', {16: ns(10010, 16), 32: ns(10010, 32), 48: ns(10010, 48)})
+    install('paneless-ncpa-folder', 'apps', {16: ns(0, 16), 32: ns(0, 32), 48: ns(0, 48)})
+    install('paneless-wireless-network', 'status',
             {16: frame('shell32.dll_14_19.ico', 16), 32: frame('shell32.dll_14_19.ico', 32)})
 
     # Bluetooth (drawn: Win2K had none)
-    install('ment2k-bluetooth', 'apps', {16: bt16(), 32: bt_drawn(32), 48: bt_drawn(48)})
-    install('ment2k-bluetooth-tray', 'status', {16: bt16()}, status_pad=True)
-    install('ment2k-bluetooth-tray-off', 'status', {16: bt16(True)}, status_pad=True)
-    install('ment2k-bluetooth-off', 'apps', {16: bt16(True), 32: bt_drawn(32, True)})
+    install('paneless-bluetooth', 'apps', {16: bt16(), 32: bt_drawn(32), 48: bt_drawn(48)})
+    install('paneless-bluetooth-tray', 'status', {16: bt16()}, status_pad=True)
+    install('paneless-bluetooth-tray-off', 'status', {16: bt16(True)}, status_pad=True)
+    install('paneless-bluetooth-off', 'apps', {16: bt16(True), 32: bt_drawn(32, True)})
 
     # Win2K Web-view folder header (webvw 'circuit' art behind the folder icon), cut 1:1 from
     # Microsoft's Windows 2000 Resource Kit screenshot of this very folder (refs/SOURCES.md)

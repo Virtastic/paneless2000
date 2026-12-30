@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Setup
+Comment=Installs a program on your computer
+Exec=paneless-pkgsetup %f
+Icon=system-software-install
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+MimeType=application/vnd.debian.binary-package;application/x-debian-package;application/vnd.appimage;application/x-iso9660-appimage;application/vnd.flatpak.ref;application/vnd.flatpak;application/vnd.snap;application/x-makeself;

@@ -1,7 +1,7 @@
 #!/bin/bash
 # install.sh NAME DISPLAY ISO: whole installation by the wizard on a fresh 40 GB disk ($W/vm/NAME.raw), user "test".
 # Adapted from the main session's fullinst12.sh. Password of the test user: $W/testpw (random, stays on this PC).
-W=${W:-/var/tmp/ment2k-update}; H=$(cd "$(dirname "$0")" && pwd); N=$1; D=$2; I=$3; S=$W/shots/$N; mkdir -p "$S"
+W=${W:-/var/tmp/paneless-update}; H=$(cd "$(dirname "$0")" && pwd); N=$1; D=$2; I=$3; S=$W/shots/$N; mkdir -p "$S"
 [ -s $W/testpw ] || { (umask 077; tr -dc 'a-z0-9' </dev/urandom | head -c 12 > $W/testpw); }
 PW=$(head -1 $W/testpw); p() { python3 -I "$H/qmp.py" "$W/vm/$N.qmp" "$@"; }
 [ -e "$W/vm/$N.raw" ] || truncate -s 40G "$W/vm/$N.raw"

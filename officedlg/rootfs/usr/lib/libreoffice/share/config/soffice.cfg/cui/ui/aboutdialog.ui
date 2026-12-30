@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- "About Microsoft Word / Excel / PowerPoint", laid out like the About boxes of the other programs here. LibreOffice's own pictures and fields must stay
-     in the file (its code fills them in) and are kept in a hidden part. libment2k-officedlg.so adds the program's name, icon, user and real version. -->
+     in the file (its code fills them in) and are kept in a hidden part. libpaneless-officedlg.so adds the program's name, icon, user and real version. -->
   <!-- from LibreOffice's cui/ui/aboutdialog.ui (Mozilla Public License 2.0) -->
 <interface domain="cui">
   <requires lib="gtk+" version="3.24"/>
-  <object class="GtkTextBuffer" id="ment2k-text">
+  <object class="GtkTextBuffer" id="paneless-text">
     <property name="text">This window looks like Microsoft Office 2000. The program behind it is LibreOffice, made by The Document Foundation and its contributors.
 It is free software under the Mozilla Public License. Updates come through Windows Update.</property>
   </object>
@@ -58,7 +58,7 @@ It is free software under the Mozilla Public License. Updates come through Windo
           </packing>
         </child>
         <child>
-          <object class="GtkGrid" id="ment2k-about">
+          <object class="GtkGrid" id="paneless-about">
             <property name="visible">True</property>
             <property name="can-focus">False</property>
             <property name="margin-start">5</property>
@@ -66,7 +66,7 @@ It is free software under the Mozilla Public License. Updates come through Windo
             <property name="margin-top">5</property>
             <property name="column-spacing">14</property>
             <child>
-              <object class="GtkImage" id="ment2k-icon">
+              <object class="GtkImage" id="paneless-icon">
                 <property name="visible">True</property>
                 <property name="can-focus">False</property>
                 <property name="valign">start</property>
@@ -75,7 +75,7 @@ It is free software under the Mozilla Public License. Updates come through Windo
               <packing><property name="left-attach">0</property><property name="top-attach">0</property></packing>
             </child>
             <child>
-              <object class="GtkLabel" id="ment2k-name">
+              <object class="GtkLabel" id="paneless-name">
                 <property name="visible">True</property>
                 <property name="can-focus">False</property>
                 <property name="label">Microsoft Office 2000</property>
@@ -101,7 +101,7 @@ It is free software under the Mozilla Public License. Updates come through Windo
                     <property name="wrap-mode">word</property>
                     <property name="left-margin">3</property>
                     <property name="right-margin">3</property>
-                    <property name="buffer">ment2k-text</property>
+                    <property name="buffer">paneless-text</property>
                   </object>
                 </child>
               </object>

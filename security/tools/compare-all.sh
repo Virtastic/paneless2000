@@ -1,7 +1,7 @@
 #!/bin/bash
 # regenerate screenshots/compare-*.png from the latest screenshots
 cd "$(dirname "$0")/../screenshots" || exit 1
-V=${V:-/tmp/ment2k-scratch/venv/bin/python}
+V=${V:-/tmp/paneless-scratch/venv/bin/python}
 C() { "$V" -I ../tools/compare.py "$@"; }
 C tm-0.png ../refs/win2k-taskmgr-applications.png compare-taskmgr-applications.png
 C tm-1.png ../refs/win2k-taskmgr-processes.png compare-taskmgr-processes.png

@@ -3,19 +3,19 @@
 ## Merge
 From the project root:
 1. `patch -p1 < officedlg/patches/0001-filedlg-type-names.patch` (Save As box shows `(*.doc)` instead of `(.doc)`)
-2. `patch -p1 < officedlg/patches/0002-office-launchers-load-module.patch` (ment2k-office, soffice, libreoffice load the module)
+2. `patch -p1 < officedlg/patches/0002-office-launchers-load-module.patch` (paneless-office, soffice, libreoffice load the module)
 3. `patch -p1 < officedlg/patches/0003-build-officedlg.patch` (build.sh stages `officedlg/rootfs`; chroot-setup.sh copies it after office-word)
 
 Order: after office/, office-excel/, office-ppt/ and office-word/, before updatesafe. The module is appended to `GTK3_MODULES`, so
-`libment2k-apps3.so` stays first; it then stands behind `libment2k-effects.so`. Tried once in Word: both load, the save question works.
+`libpaneless-apps3.so` stays first; it then stands behind `libpaneless-effects.so`. Tried once in Word: both load, the save question works.
 
 ## What is in it
 | File | Does |
 |---|---|
-| `sfx/ui/querysavedialog.ui` | the save question. Replaces a package file; `ment2k-reapply --build` should divert it like the others |
+| `sfx/ui/querysavedialog.ui` | the save question. Replaces a package file; `paneless-reapply --build` should divert it like the others |
 | `program/resource/en_US/LC_MESSAGES/*.mo` | texts, built by `tools/make-strings.py`. `sd.mo` includes office-ppt's: run the script again when that one changes |
-| `share/registry/res/ment2k-officedlg.xcd` | file type names only (`tools/make-filters.py`); internal filter names and default formats are unchanged. updatesafe's `30-libreoffice-start` does not know this folder |
-| `officedlg/libment2k-officedlg.so` | prebuilt GTK module (source beside it, `tools/make-module.sh`); works only inside soffice, `MENT2K_OFFICEDLG=0` = off |
+| `share/registry/res/paneless-officedlg.xcd` | file type names only (`tools/make-filters.py`); internal filter names and default formats are unchanged. updatesafe's `30-libreoffice-start` does not know this folder |
+| `officedlg/libpaneless-officedlg.so` | prebuilt GTK module (source beside it, `tools/make-module.sh`); works only inside soffice, `PANELESS_OFFICEDLG=0` = off |
 
 The button ids `yes`, `no`, `cancel` in the .ui file set the order on screen; the answers are -8 save, -9 discard, -6 stay. Do not rename them.
 The .ui texts need a real locale: with `LC_ALL=C` the stock texts appear.

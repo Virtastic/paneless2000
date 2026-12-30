@@ -2,7 +2,7 @@
 """Runs in the harness after audio-test.sh: Sound Recorder records the virtual microphone's 440 Hz tone, edits, saves and plays."""
 import array, os, shutil, stat, subprocess, sys, time, wave
 os.environ.pop('PULSE_SERVER', None)
-sys.path.insert(0, '/usr/lib/ment2k-accessories')
+sys.path.insert(0, '/usr/lib/paneless-accessories')
 from w2k import sndrec32 as sr
 from w2k.common import Gtk
 ok = bad = 0

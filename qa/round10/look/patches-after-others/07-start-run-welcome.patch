@@ -1,5 +1,5 @@
---- a/everyday/rootfs/usr/local/bin/ment2k-welcome
-+++ b/everyday/rootfs/usr/local/bin/ment2k-welcome
+--- a/everyday/rootfs/usr/local/bin/paneless-welcome
++++ b/everyday/rootfs/usr/local/bin/paneless-welcome
 @@ -8,7 +8,7 @@
  
  Layout, strings and artwork come from the original welcome.exe (Windows 2000 SP4):
@@ -11,7 +11,7 @@
  doubled with nearest-neighbour filtering, text is rendered natively).
 @@ -40,27 +40,27 @@
  
- SHARE = os.environ.get("MENT2K_WELCOME_SHARE", "/usr/share/ment2k/welcome")
+ SHARE = os.environ.get("PANELESS_WELCOME_SHARE", "/usr/share/paneless/welcome")
  
 -CW, CH = 476, 322          # client size (Win2K)
 +CW, CH = 478, 322          # client size (Win2K)
@@ -50,7 +50,7 @@
 +        self.check = Gtk.CheckButton()
 +        self.check.add(Gtk.Label())
 +        self.check.get_child().set_markup("<span underline='low'>S</span>how this screen at startup.")
-         self.check.get_style_context().add_class("ment2k-welcome-check")
+         self.check.get_style_context().add_class("paneless-welcome-check")
          self.check.set_active(load_show())
          self.check.connect("toggled", lambda b: save_show(b.get_active()))
 -        fixed.put(self.check, 6, 300)
@@ -61,10 +61,10 @@
 @@ -186,7 +188,7 @@
          css = Gtk.CssProvider()
          css.load_from_data(b"""
-             .ment2k-welcome-check { background: transparent; }
--            .ment2k-welcome-check label { color: #000000; }
-+            .ment2k-welcome-check label { color: #000000; font-family: Tahoma; font-size: 9px; margin-left: -2px; margin-top: -1px; }
-             .ment2k-welcome-exit { min-width: 0; min-height: 0; padding: 0; border-image: none;
+             .paneless-welcome-check { background: transparent; }
+-            .paneless-welcome-check label { color: #000000; }
++            .paneless-welcome-check label { color: #000000; font-family: Tahoma; font-size: 9px; margin-left: -2px; margin-top: -1px; }
+             .paneless-welcome-exit { min-width: 0; min-height: 0; padding: 0; border-image: none;
                  box-shadow: none; background-image: none; background-color: #ffffff;
                  border: 1px solid #808080; border-radius: 0;
 @@ -199,6 +201,7 @@
@@ -121,8 +121,8 @@
              paint_pixbuf(cr, picture, x, min(y, CH - picture.get_height() - 30))
          return False
  
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu
 @@ -1533,8 +1533,14 @@
              c.destroy()
          if not entries and placeholder:
@@ -152,7 +152,7 @@
 @@ -2141,8 +2147,8 @@
          self.set_icon_name("system-run")
          self.set_keep_above(True)
-         self.get_style_context().add_class("ment2k-run")
+         self.get_style_context().add_class("paneless-run")
 -        self.set_default_size(339, 154)
 -        self.set_size_request(339, 154)
 +        self.set_default_size(341, 154)

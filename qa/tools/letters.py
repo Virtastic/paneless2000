@@ -2,7 +2,7 @@
 not a fault: check with menus.py that the text comes from the same original window."""
 import re,subprocess,sys,glob,collections
 orig=collections.defaultdict(collections.Counter)
-for f in ["whatsthis/src/exp/shell32.dll","/var/tmp/ment2k-oesweep/cd/shdoclc.dll"]+glob.glob("whatsthis/src/exp/*.dll")+glob.glob("whatsthis/src/exp/*.cpl"):
+for f in ["whatsthis/src/exp/shell32.dll","/var/tmp/paneless-oesweep/cd/shdoclc.dll"]+glob.glob("whatsthis/src/exp/*.dll")+glob.glob("whatsthis/src/exp/*.cpl"):
     try: t=subprocess.run(["strings","-el","-n","3",f],capture_output=True,text=True).stdout
     except Exception: continue
     for l in set(t.splitlines()):
@@ -10,7 +10,7 @@ for f in ["whatsthis/src/exp/shell32.dll","/var/tmp/ment2k-oesweep/cd/shdoclc.dl
             for k in (0,1):                 # string tables put one length character in front
                 s=l[k:]
                 if "&" in s and len(s)<60: orig[s.replace("&","").strip().lower()][(s.strip(),f.split("/")[-1])]+=1
-src={"desk":"deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c"}
+src={"desk":"deskmenu/rootfs/usr/local/lib/paneless/deskmenu/paneless-deskmenu-module.c"}
 seen=set()
 def cmp(where,lab):
     k=lab.replace("&","").strip().lower()

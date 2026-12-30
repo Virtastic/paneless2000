@@ -58,7 +58,7 @@ on("A", "%s.mb.items['Lock Contents'].set_active(True)" % b); ok("locked for the
 m = on("B", "len(%s.doc.objs)" % b); on("B", "[a.phone.say({'t': 'wb', 'op': 'x', 'ids': [i]}) for i in list(%s.doc.objs)]" % b); time.sleep(.8); ok("lock holds against a peer that ignores it", on("A", "len(%s.doc.objs)" % b) == m, on("A", "len(%s.doc.objs)" % b))
 on("A", "%s.mb.items['Lock Contents'].set_active(False)" % b); ok("free again", wait(lambda: on("B", "%s.mb.items['New...'].is_sensitive()" % b)))
 on("A", "%s.mb.items['Remote Pointer'].set_active(True)" % b); ok("pointer on the other side", wait(lambda: on("B", "len(%s.pointers)" % b) == 1)); on("A", "%s.mb.items['Remote Pointer'].set_active(False)" % b); ok("pointer gone", wait(lambda: on("B", "len(%s.pointers)" % b) == 0))
-on("A", "%s.put_picture(G.IconTheme.get_default().load_icon('ment2k-netmeeting', 48, 0))" % b)
+on("A", "%s.put_picture(G.IconTheme.get_default().load_icon('paneless-netmeeting', 48, 0))" % b)
 ok("picture on both", wait(lambda: on("B", "len(%s.doc.pics)" % b) == 1) and same())
 on("A", "M.paths[:] = ['/tmp/gui/plan']; %s.save(True)" % b); ok("saved .nmw", os.path.getsize("/tmp/gui/plan.nmw") > 200); print("  ", os.path.getsize("/tmp/gui/plan.nmw"), on("A", "%s.win.get_title()" % b))
 k = on("A", "len(%s.doc.objs)" % b); on("A", "M.asked[:] = []; M.answers[:] = ['_Yes']; %s.reset()" % b); ok("cleared on both", wait(lambda: on("B", "len(%s.doc.objs)" % b) == 0))

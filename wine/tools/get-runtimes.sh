@@ -6,7 +6,7 @@
 set -euo pipefail
 SRC="${1:?CD image or folder}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TO="$HERE/rootfs/usr/lib/ment2k/wine/w2k"
+TO="$HERE/rootfs/usr/lib/paneless/wine/w2k"
 T="$(mktemp -d)"; trap 'rm -rf "${T:?}"' EXIT
 mkdir -p "$TO" "$T/cab" "$T/out"
 while read -r sum file; do

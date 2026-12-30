@@ -1,0 +1,20 @@
+--- a/apps/rootfs/usr/local/bin/paneless-cpl	2026-12-22 02:08:18.903841793 -0500
++++ b/apps/rootfs/usr/local/bin/paneless-cpl	2026-12-22 02:08:36.324150977 -0500
+@@ -2030,6 +2030,8 @@
+     what = args.pop(0) if args else 'system'
+     if what == 'sheet':
+         cmd_sheet(args)
++    elif what == 'display' and GLib.find_program_in_path('paneless-cpl2'):
++        os.execvp('paneless-cpl2', ['paneless-cpl2', 'display'] + list(args))   # cpl2: all six Win2K tabs
+     elif what == 'display':
+         cmd_display(args)
+     elif what == 'system':
+@@ -2044,6 +2046,8 @@
+         EventViewer()
+     elif what == 'services':
+         Services()
++    elif what == 'mouse' and GLib.find_program_in_path('paneless-cpl2'):
++        os.execvp('paneless-cpl2', ['paneless-cpl2', 'mouse'] + list(args))     # cpl2: original Buttons artwork
+     elif what == 'mouse':
+         MouseProperties()
+     elif what == 'keyboard':

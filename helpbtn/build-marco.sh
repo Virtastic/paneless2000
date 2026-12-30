@@ -1,6 +1,6 @@
 #!/bin/bash
-# MENT2K helpbtn: rebuild Ubuntu 26.04's marco 1.26.2-4.1build1 with the "?" (context help)
-# caption-button patch, as .debs versioned 1.26.2-4.1build1+ment2k1.
+# PANELESS helpbtn: rebuild Ubuntu 26.04's marco 1.26.2-4.1build1 with the "?" (context help)
+# caption-button patch, as .debs versioned 1.26.2-4.1build1+paneless1.
 #
 # Meant for the build chroot (root, Ubuntu 26.04, apt configured):
 #     bash helpbtn/build-marco.sh [OUTDIR]          (OUTDIR default: helpbtn/debs)
@@ -10,13 +10,13 @@
 #
 # Env: SKIP_APT=1   don't install/purge build-deps (they are already there; used for testing
 #                   unprivileged under bwrap, together with FAKEROOT=1 -> dpkg-buildpackage -rfakeroot)
-#      WORK=dir     scratch dir (default /tmp/ment2k-marco-build, removed at the end)
+#      WORK=dir     scratch dir (default /tmp/paneless-marco-build, removed at the end)
 set -euo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT="$(mkdir -p "${1:-$H/debs}" && cd "${1:-$H/debs}" && pwd)"
-WORK=${WORK:-/tmp/ment2k-marco-build}
+WORK=${WORK:-/tmp/paneless-marco-build}
 VER=1.26.2-4.1build1
-NEWVER=$VER+ment2k1
+NEWVER=$VER+paneless1
 say() { echo "  -- helpbtn/build-marco: $*"; }
 
 (cd "$H/marco/source" && sha256sum -c --quiet SHA256SUMS)
@@ -38,12 +38,12 @@ cd "$WORK"
 cp "$H"/marco/source/marco_* .
 dpkg-source --no-check -x "marco_$VER.dsc" src >/dev/null
 cd src
-cp "$H/marco/1001_ment2k-context-help-button.patch" debian/patches/
-echo 1001_ment2k-context-help-button.patch >> debian/patches/series
+cp "$H/marco/1001_paneless-context-help-button.patch" debian/patches/
+echo 1001_paneless-context-help-button.patch >> debian/patches/series
 { printf 'marco (%s) resolute; urgency=medium\n\n' "$NEWVER"
-  printf '  * MENT2K: Windows 2000 context help ("?") caption button (appmenu slot,\n'
-  printf '    _NET_WM_CONTEXT_HELP / _MENT2K_CONTEXT_HELP).\n\n'
-  printf ' -- MENT2K build <root@localhost>  Tue, 22 Dec 2026 00:00:00 +0000\n\n'
+  printf '  * PANELESS: Windows 2000 context help ("?") caption button (appmenu slot,\n'
+  printf '    _NET_WM_CONTEXT_HELP / _PANELESS_CONTEXT_HELP).\n\n'
+  printf ' -- PANELESS build <root@localhost>  Tue, 22 Dec 2026 00:00:00 +0000\n\n'
   cat debian/changelog; } > debian/changelog.new
 mv debian/changelog.new debian/changelog
 

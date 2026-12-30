@@ -1,0 +1,5 @@
+#!/bin/sh
+# The program inside the Command Prompt window: cmdlang, the command language of cmd.exe.
+# PANELESS_CMD_BASH=1: the earlier one, bash with the commands of cmdrc.
+[ "${PANELESS_CMD_BASH:-0}" = 1 ] && exec /bin/bash --rcfile /usr/share/paneless/cmd/cmdrc -i "$@"
+exec /usr/local/lib/paneless/cmd/cmdlang "$@"

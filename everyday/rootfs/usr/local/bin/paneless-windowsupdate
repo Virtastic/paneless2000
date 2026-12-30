@@ -1,0 +1,650 @@
+#!/usr/bin/python3
+"""PANELESS Windows Update: the Windows Update web site as Windows 2000 SP4 showed it in
+Internet Explorer (v4, windowsupdate.microsoft.com 2003-2006), as a GTK3 window backed by
+the real Ubuntu update machinery.
+
+  paneless-windowsupdate            "Welcome to Windows Update" page
+  paneless-windowsupdate --updates  start "Scan for updates" right away
+
+Flow, as on the real site: Welcome -> Scan for updates -> Pick updates to install
+(categories "Critical Updates and Service Packs", "Windows 2000", "Driver Updates";
+each update with its download size and an Add/Remove button; critical updates are
+added automatically) -> Review and install updates -> Install Now (PolicyKit asks for
+the password).
+
+Backend: PackageKit (gir1.2-packagekitglib-1.0) - refresh, list, details and
+install all go through packagekitd, so authorisation is PolicyKit's
+(org.freedesktop.packagekit.*); nothing runs apt as root directly. Without the
+PackageKit GIR it falls back to `pkcon` for the list and hands installation to
+Software Updater (update-manager). PANELESS_WU_DEMO=1 shows sample data (tests).
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+try:
+    gi.require_version("PackageKitGlib", "1.0")
+    from gi.repository import PackageKitGlib as pk  # noqa: E402
+except (ImportError, ValueError):
+    pk = None
+
+DEMO = bool(os.environ.get("PANELESS_WU_DEMO"))
+SHARE = os.environ.get("PANELESS_WU_SHARE", "/usr/share/paneless/windowsupdate")
+
+NAVY = "#003399"
+CATEGORIES = [
+    ("critical", "Critical Updates and Service Packs",
+     "Critical updates fix known problems and security issues. Windows Update recommends "
+     "installing all of them."),
+    ("recommended", "Windows 2000",
+     "Recommended updates improve how your computer works and fix less serious problems."),
+    ("drivers", "Driver Updates", "Updated drivers and firmware for the hardware in this computer."),
+]
+
+
+
+def human(n):
+    if n is None or n <= 0:
+        return "unknown"
+    if n < 1024 * 1024:
+        return "%d KB" % max(1, round(n / 1024))
+    return "%.1f MB" % (n / 1048576)
+
+
+def minutes(n):
+    """2000-era hint: time at 28.8 Kbps (3.6 KB/s) - kept for the look."""
+    if not n:
+        return ""
+    m = n / 3600 / 60
+    return "< 1 minute @ 28.8" if m < 1 else "%d min @ 28.8" % round(m)
+
+
+# --------------------------------------------------------------------------- backend
+class Backend:
+    """scan() -> list of dict(id, name, version, summary, cat, size); install(ids, cb)."""
+
+    def scan(self, progress):
+        if DEMO:
+            return demo_updates()
+        if pk:
+            return self._scan_pk(progress)
+        if shutil.which("pkcon"):
+            return self._scan_pkcon(progress)
+        raise RuntimeError("PackageKit is not installed.")
+
+    def _cat(self, info, name):
+        if pk and info == pk.InfoEnum.SECURITY:
+            return "critical"
+        if re.match(r"(linux-firmware|firmware-|intel-microcode|amd64-microcode|fwupd)", name):
+            return "drivers"
+        if pk and info in (pk.InfoEnum.IMPORTANT, pk.InfoEnum.BUGFIX):
+            return "recommended"
+        return "recommended"
+
+    def _scan_pk(self, progress):
+        c = pk.Client()
+        cb = (lambda p, t, d: GLib.idle_add(progress, p.get_property("percentage"))) if progress else \
+            (lambda *a: None)
+        c.refresh_cache(False, None, cb, None)
+        res = c.get_updates(pk.bitfield_value(pk.FilterEnum.NONE), None, cb, None)
+        pkgs = res.get_package_array()
+        out = []
+        for p in pkgs:
+            out.append({"id": p.get_id(), "name": p.get_name(), "version": p.get_version(),
+                        "summary": p.get_summary(), "cat": self._cat(p.get_info(), p.get_name()),
+                        "size": None})
+        if out:
+            try:
+                det = c.get_details([u["id"] for u in out], None, cb, None).get_details_array()
+                by = {d.get_package_id(): d for d in det}
+                for u in out:
+                    d = by.get(u["id"])
+                    if d:
+                        dl = getattr(d, "get_download_size", None)
+                        u["size"] = (dl() if dl else 0) or d.get_size()
+            except GLib.Error:
+                pass
+        return out
+
+    def _scan_pkcon(self, progress):
+        subprocess.run(["pkcon", "-p", "refresh"], capture_output=True)
+        r = subprocess.run(["pkcon", "-p", "get-updates"], capture_output=True, text=True)
+        out = []
+        for line in r.stdout.splitlines():
+            m = re.match(r"^(Security|Bug fix|Important|Normal|Enhancement|Low)\s+(\S+)\s*(.*)$", line.strip())
+            if m:
+                pid = m.group(2)
+                name, ver = (pid.split(";") + ["", ""])[:2]
+                cat = "critical" if m.group(1) == "Security" else self._cat(None, name)
+                out.append({"id": pid, "name": name, "version": ver, "summary": m.group(3),
+                            "cat": cat, "size": None})
+        return out
+
+    def install(self, ids, progress, done):
+        def run():
+            try:
+                if DEMO:
+                    import time
+                    for i in range(0, 101, 10):
+                        GLib.idle_add(progress, i, "Installing...")
+                        time.sleep(0.1)
+                    GLib.idle_add(done, True, None)
+                    return
+                if pk:
+                    c = pk.Client()
+
+                    def cb(p, t, d):
+                        GLib.idle_add(progress, p.get_property("percentage"),
+                                      pk.status_enum_to_string(p.get_property("status")))
+                    c.update_packages(pk.bitfield_value(pk.TransactionFlagEnum.ONLY_TRUSTED),
+                                      ids, None, cb, None)
+                    GLib.idle_add(done, True, None)
+                else:
+                    subprocess.Popen(["update-manager"])
+                    GLib.idle_add(done, None, "Software Updater was started to install the updates.")
+            except GLib.Error as e:
+                GLib.idle_add(done, False, e.message)
+            except Exception as e:  # noqa: BLE001
+                GLib.idle_add(done, False, str(e))
+        threading.Thread(target=run, daemon=True).start()
+
+
+def demo_updates():
+    return [
+        {"id": "openssl;3.5.3-1ubuntu1.2;amd64;resolute-security", "name": "openssl",
+         "version": "3.5.3-1ubuntu1.2", "summary": "Secure Sockets Layer toolkit - security update",
+         "cat": "critical", "size": 1490000},
+        {"id": "firefox;146.0+build1;amd64;resolute-security", "name": "firefox",
+         "version": "146.0+build1", "summary": "Safe and easy web browser from Mozilla",
+         "cat": "critical", "size": 72400000},
+        {"id": "libgtk-3-0t64;3.24.50-1ubuntu2;amd64;resolute-updates", "name": "libgtk-3-0t64",
+         "version": "3.24.50-1ubuntu2", "summary": "GTK graphical user interface library",
+         "cat": "recommended", "size": 3150000},
+        {"id": "xfce4-panel;4.20.4-1ubuntu1;amd64;resolute-updates", "name": "xfce4-panel",
+         "version": "4.20.4-1ubuntu1", "summary": "panel for the desktop", "cat": "recommended",
+         "size": 412000},
+        {"id": "linux-firmware;20251111.git1-0ubuntu3;all;resolute-updates", "name": "linux-firmware",
+         "version": "20251111.git1-0ubuntu3", "summary": "Firmware for Linux kernel drivers",
+         "cat": "drivers", "size": 268000000},
+    ]
+
+
+# ---------------------------------------------------------------------------- window
+# Layout and colours measured from a real capture of the Windows Update v4 site
+# (en.wikipedia.org/wiki/File:Win_Update_ME.png, the site Windows 2000 SP4 used):
+# header #6487DC with the black link tab top right, nav links in white bold, left
+# pane #EDF2FC with a #8CAAE6 frame and #1E54C2 right rule, pane title on dark blue,
+# selected task #C7D8FA, page title #6083DD, footer bar #6487DC.
+CSS = b"""
+.wu-page, .wu-page viewport, .wu-page scrolledwindow, .wu-main { background-color: #ffffff; }
+.wu-page label { font-family: Verdana, Tahoma, sans-serif; font-size: 6pt; color: #000000; }
+.wu-head { background-color: #6487dc; }
+.wu-head label.wu-ms-small { color: #ffffff; font-size: 6pt; }
+.wu-head label.wu-logo { color: #ffffff; font-family: "Franklin Gothic Medium", Arial, sans-serif;
+                         font-size: 20pt; }
+.wu-head label.wu-ms { color: #ffffff; font-family: Arial, sans-serif; font-size: 11pt;
+                       font-weight: bold; font-style: italic; }
+.wu-tab { background-color: #000000; border-radius: 0 0 0 12px; padding: 1px 6px 2px 14px; }
+.wu-tab label { color: #ffffff; font-size: 6pt; }
+.wu-nav label { color: #ffffff; font-size: 6pt; font-weight: bold; }
+.wu-navline { background-color: #ffffff; min-height: 1px; }
+.wu-side { background-color: #edf2fc; border-left: 7px solid #8caae6; border-right: 2px solid #8caae6; }
+.wu-rule { background-color: #1e54c2; min-width: 1px; }
+.wu-panetitle { background-image: linear-gradient(to bottom, #0044b0, #2462c4); border: 1px solid #0a3a9a; }
+.wu-panetitle label { color: #ffffff; font-weight: bold; }
+label.wu-section { color: #2550c0; font-weight: bold; font-size: 7pt; }
+.wu-task { background: none; border: 1px solid transparent; box-shadow: none; border-image: none;
+           padding: 1px 2px; min-height: 0; border-radius: 0; }
+.wu-task label { color: #2450c2; }
+.wu-task:hover label { text-decoration: underline; }
+.wu-task.selected { background-color: #c7d8fa; }
+label.wu-h1 { color: #6083dd; font-family: Verdana, sans-serif; font-size: 10pt; }
+label.wu-h2 { color: #000000; font-weight: bold; font-size: 8pt; }
+label.wu-link { color: #2450c2; }
+.wu-link-btn { background: none; border: none; box-shadow: none; border-image: none; padding: 0;
+               min-height: 0; }
+.wu-link-btn:hover label { text-decoration: underline; }
+label.wu-size { color: #444444; }
+label.wu-red { color: #cc0000; font-weight: bold; }
+.wu-catbar { background-color: #edf2fc; border-bottom: 1px solid #8caae6; }
+label.wu-cat { color: #2550c0; font-weight: bold; font-size: 8pt; }
+.wu-foot { background-color: #6487dc; }
+.wu-foot label { color: #ffffff; font-size: 6pt; }
+.wu-sq { min-width: 9px; min-height: 9px; border: 1px solid #6e7b8f; background-color: #ffffff;
+         margin: 0 4px 0 0; }
+"""
+
+
+def label(text, cls=None, wrap=False, xalign=0.0, markup=False, width=None):
+    lab = Gtk.Label()
+    if markup:
+        lab.set_markup(text)
+    else:
+        lab.set_text(text)
+    lab.set_xalign(xalign)
+    lab.set_line_wrap(wrap)
+    if width:
+        lab.set_max_width_chars(width)
+    if cls:
+        for c in cls.split():
+            lab.get_style_context().add_class(c)
+    return lab
+
+
+def flat(widget, cls, cb):
+    b = Gtk.Button()
+    b.add(widget)
+    b.set_relief(Gtk.ReliefStyle.NONE)
+    b.get_style_context().add_class(cls)
+    b.set_halign(Gtk.Align.START)
+    b.connect("clicked", lambda *_: cb())
+
+    def enter(*_):
+        if b.get_window():
+            b.get_window().set_cursor(Gdk.Cursor.new_from_name(b.get_display(), "pointer"))
+    b.connect("enter-notify-event", enter)
+    return b
+
+
+def link(text, cb, cls="wu-link"):
+    return flat(label(text, cls), "wu-link-btn", cb)
+
+
+class WindowsUpdate(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Windows Update")
+        self.set_default_size(780, 540)
+        self.set_icon_name("system-software-update")
+        self.backend = Backend()
+        self.updates = []
+        self.chosen = set()
+        self.scanned = False
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        outer.get_style_context().add_class("wu-page")
+        self.add(outer)
+        outer.pack_start(self.header(), False, False, 0)
+        body = Gtk.Box()
+        outer.pack_start(body, True, True, 0)
+        body.pack_start(self.sidebar(), False, False, 0)
+        rule = Gtk.Box()
+        rule.get_style_context().add_class("wu-rule")
+        body.pack_start(rule, False, False, 0)
+        sw = Gtk.ScrolledWindow()
+        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.main.get_style_context().add_class("wu-main")
+        self.main.set_border_width(12)
+        sw.add(self.main)
+        self.scroller = sw
+        body.pack_start(sw, True, True, 0)
+        foot = Gtk.Box(spacing=18)
+        foot.get_style_context().add_class("wu-foot")
+        foot.set_size_request(-1, 16)
+        for t in ("© 2004 Microsoft Corporation. All rights reserved.", "Terms of use.",
+                  "Accessibility."):
+            lab = label(t)
+            lab.set_margin_start(6)
+            foot.pack_start(lab, False, False, 0)
+        outer.pack_start(foot, False, False, 0)
+        self.welcome()
+
+    # chrome ---------------------------------------------------------------
+    def header(self):
+        head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        head.get_style_context().add_class("wu-head")
+        top = Gtk.Box(spacing=4)
+        logo_img = Gtk.Image.new_from_icon_name("system-software-update", Gtk.IconSize.DND)
+        logo_img.set_pixel_size(32)
+        logo_img.set_margin_start(6)
+        logo_img.set_margin_top(4)
+        top.pack_start(logo_img, False, False, 0)
+        words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        words.pack_start(label("Microsoft", "wu-ms-small"), False, False, 0)
+        words.pack_start(label("Windows Update", "wu-logo"), False, False, 0)
+        words.set_margin_top(2)
+        top.pack_start(words, False, False, 0)
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        tab = Gtk.Box()
+        tab.get_style_context().add_class("wu-tab")
+        tab.pack_start(label("All Products  |  Support  |  Search  |  microsoft.com Guide"),
+                       False, False, 0)
+        right.pack_start(tab, False, False, 0)
+        ms = label("Microsoft", "wu-ms", xalign=1.0)
+        ms.set_margin_end(14)
+        ms.set_margin_top(6)
+        right.pack_start(ms, False, False, 0)
+        top.pack_end(right, False, False, 0)
+        head.pack_start(top, False, False, 0)
+        nav = Gtk.Box(spacing=0)
+        nav.set_margin_start(8)
+        nav.set_margin_bottom(3)
+        nav.set_margin_top(2)
+        items = ("Home", "Windows Catalog", "Windows Family", "Office Update",
+                 "Windows Update Worldwide")
+        for i, t in enumerate(items):
+            if i:
+                nav.pack_start(label("   |   ", "wu-nav-sep"), False, False, 0)
+            b = link(t, self.welcome if t == "Home" else self.support)
+            b.get_child().get_style_context().remove_class("wu-link")
+            nav.pack_start(b, False, False, 0)
+        nb = Gtk.Box()
+        nb.get_style_context().add_class("wu-nav")
+        nb.pack_start(nav, False, False, 0)
+        for c in nav.get_children():
+            c.get_style_context().add_class("wu-nav")
+        head.pack_start(nb, False, False, 0)
+        line = Gtk.Box()
+        line.get_style_context().add_class("wu-navline")
+        head.pack_start(line, False, False, 0)
+        return head
+
+    def sidebar(self):
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        side.get_style_context().add_class("wu-side")
+        side.set_size_request(150, -1)
+        title = Gtk.Box()
+        title.get_style_context().add_class("wu-panetitle")
+        tl = label("Windows Update")
+        tl.set_margin_start(6)
+        tl.set_margin_top(3)
+        tl.set_margin_bottom(3)
+        title.pack_start(tl, False, False, 0)
+        title.set_margin_top(8)
+        title.set_margin_end(6)
+        side.pack_start(title, False, False, 0)
+        self.tasks = {}
+        self.task_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        self.task_box.set_margin_start(6)
+        self.task_box.set_margin_top(6)
+        side.pack_start(self.task_box, False, False, 0)
+        self.build_tasks()
+        for head, items in (("Other Options", (("View installation history", self.history),
+                                                ("Personalize Windows Update", self.personalize),
+                                                ("Get help and support", self.help))),
+                            ("See Also", (("About Windows Update", self.about),))):
+            h = label(head, "wu-section")
+            h.set_margin_start(8)
+            h.set_margin_top(10)
+            side.pack_start(h, False, False, 0)
+            for t, cb in items:
+                b = self.task(t, cb)
+                b.set_margin_start(6)
+                side.pack_start(b, False, False, 0)
+        return side
+
+    def task(self, text, cb):
+        box = Gtk.Box()
+        sq = Gtk.Box()
+        sq.get_style_context().add_class("wu-sq")
+        sq.set_valign(Gtk.Align.CENTER)
+        box.pack_start(sq, False, False, 0)
+        box.pack_start(label(text), False, False, 0)
+        b = flat(box, "wu-task", cb)
+        b.set_halign(Gtk.Align.FILL)
+        b.set_margin_end(6)
+        return b
+
+    def build_tasks(self):
+        for c in self.task_box.get_children():
+            self.task_box.remove(c)
+        rows = [("welcome", "Welcome", self.welcome),
+                ("pick", "Pick updates to install", self.scan if not self.scanned else self.pick)]
+        if self.scanned:
+            for key, title, _desc in CATEGORIES:
+                n = len([u for u in self.updates if u["cat"] == key])
+                rows.append(("cat-" + key, "   %s (%d)" % (title, n),
+                             lambda k=key: self.pick(k)))
+        rows.append(("review", "Review and install updates (%d)" % len(self.chosen)
+                     if self.scanned else "Review and install updates", self.review))
+        for key, text, cb in rows:
+            b = self.task(text, cb)
+            self.tasks[key] = b
+            self.task_box.pack_start(b, False, False, 0)
+        self.task_box.show_all()
+
+    def select(self, key):
+        for k, b in self.tasks.items():
+            ctx = b.get_style_context()
+            (ctx.add_class if k == key else ctx.remove_class)("selected")
+
+    def page(self, title, key):
+        for c in self.main.get_children():
+            self.main.remove(c)
+        self.main.pack_start(label(title, "wu-h1"), False, False, 0)
+        self.select(key)
+        self.scroller.get_vadjustment().set_value(0)
+
+    def text(self, t, markup=False):
+        self.main.pack_start(label(t, wrap=True, markup=markup, width=90), False, False, 0)
+
+    def support(self):
+        Gtk.show_uri_on_window(self, "https://help.ubuntu.com/", Gdk.CURRENT_TIME)
+
+    # pages ------------------------------------------------------------------
+    def welcome(self):
+        self.page("Welcome to Windows Update", "welcome")
+        self.text("Get the latest updates available for your computer's operating system, "
+                  "software, and hardware.")
+        self.text("Windows Update scans your computer and provides you with a selection of "
+                  "updates tailored just for you.")
+        row = Gtk.Box(spacing=8)
+        row.set_margin_top(14)
+        row.set_margin_bottom(14)
+        arrow = Gtk.Image.new_from_icon_name("go-next", Gtk.IconSize.SMALL_TOOLBAR)
+        arrow.set_pixel_size(16)
+        row.pack_start(arrow, False, False, 0)
+        row.pack_start(link("Scan for updates", self.scan), False, False, 0)
+        self.main.pack_start(row, False, False, 0)
+        self.text("<b>Note</b> Windows Update does not collect any form of personally "
+                  "identifiable information from your computer.", markup=True)
+        self.main.pack_start(link("Read our privacy statement", self.support), False, False, 0)
+        self.main.show_all()
+
+    def scan(self):
+        self.page("Pick updates to install", "pick")
+        self.text("Windows Update is checking for the latest updates for your computer...")
+        bar = Gtk.ProgressBar()
+        bar.set_size_request(300, -1)
+        bar.set_halign(Gtk.Align.START)
+        self.main.pack_start(bar, False, False, 6)
+        self.main.show_all()
+        pulse = GLib.timeout_add(150, lambda: (bar.pulse(), True)[1])
+
+        def progress(pct):
+            if 0 < pct <= 100:
+                bar.set_fraction(pct / 100)
+            return False
+
+        def run():
+            try:
+                ups = self.backend.scan(progress)
+                GLib.idle_add(self.scan_done, ups, None, pulse)
+            except Exception as e:  # noqa: BLE001
+                msg = e.message if isinstance(e, GLib.Error) else str(e)
+                GLib.idle_add(self.scan_done, [], msg, pulse)
+        threading.Thread(target=run, daemon=True).start()
+
+    def scan_done(self, ups, error, pulse):
+        GLib.source_remove(pulse)
+        if error:
+            self.page("Pick updates to install", "pick")
+            self.main.pack_start(label("Windows Update could not check for updates.", "wu-red"),
+                                 False, False, 0)
+            self.text(GLib.markup_escape_text(error), markup=True)
+            self.main.show_all()
+            return False
+        self.updates = ups
+        self.scanned = True
+        # Win2K v4: critical updates were added to the install list automatically
+        self.chosen = {u["id"] for u in ups if u["cat"] == "critical"}
+        self.build_tasks()
+        self.pick("critical" if self.chosen else None)
+        return False
+
+    def pick(self, cat=None):
+        cat = cat or next((k for k, _t, _d in CATEGORIES
+                           if any(u["cat"] == k for u in self.updates)), "critical")
+        title, desc = next((t, d) for k, t, d in CATEGORIES if k == cat)
+        self.page(title, "cat-" + cat)
+        self.text(desc)
+        items = [u for u in self.updates if u["cat"] == cat]
+        if not items:
+            self.text("There are no updates of this type available for your computer.")
+        for u in items:
+            self.main.pack_start(self.update_row(u), False, False, 2)
+        self.main.show_all()
+
+    def update_row(self, u, review=False):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        bar = Gtk.Box(spacing=8)
+        bar.get_style_context().add_class("wu-catbar")
+        name = label("<b>%s</b>  %s" % (GLib.markup_escape_text(u["name"]),
+                                        GLib.markup_escape_text(u["version"])), markup=True)
+        name.set_margin_start(4)
+        bar.pack_start(name, True, True, 0)
+        added = u["id"] in self.chosen
+        btn = Gtk.Button(label="Remove" if added else "Add")
+        btn.set_size_request(60, -1)
+
+        def toggle(*_):
+            if u["id"] in self.chosen:
+                self.chosen.discard(u["id"])
+            else:
+                self.chosen.add(u["id"])
+            self.build_tasks()
+            if review:
+                self.review()
+            else:
+                btn.set_label("Remove" if u["id"] in self.chosen else "Add")
+                self.select("cat-" + u["cat"])
+        btn.connect("clicked", toggle)
+        bar.pack_end(btn, False, False, 2)
+        box.pack_start(bar, False, False, 0)
+        size = "Download size: %s%s" % (human(u["size"]), (", " + minutes(u["size"])) if u["size"] else "")
+        sl = label(size, "wu-size")
+        sl.set_margin_start(4)
+        box.pack_start(sl, False, False, 0)
+        dl = label(u["summary"] or "", wrap=True, width=90)
+        dl.set_margin_start(4)
+        box.pack_start(dl, False, False, 0)
+        return box
+
+    def review(self):
+        self.page("Review and install updates", "review")
+        sel = [u for u in self.updates if u["id"] in self.chosen]
+        if not self.scanned:
+            self.text("To find updates for your computer, click <b>Scan for updates</b> on the "
+                      "Welcome page.", markup=True)
+            self.main.show_all()
+            return
+        if not sel:
+            self.text("You have not selected any updates. Click <b>Pick updates to install</b>.",
+                      markup=True)
+            self.main.show_all()
+            return
+        total = sum(u["size"] or 0 for u in sel)
+        hb = Gtk.Box(spacing=10)
+        hb.pack_start(label("<b>Total:</b> %d update%s  |  %s" % (
+            len(sel), "" if len(sel) == 1 else "s", human(total) if total else "unknown size"),
+            markup=True), False, False, 0)
+        self.install_btn = Gtk.Button.new_with_mnemonic("_Install Now")
+        hb.pack_end(self.install_btn, False, False, 0)
+        self.main.pack_start(hb, False, False, 0)
+        self.inst_bar = Gtk.ProgressBar()
+        self.inst_bar.set_show_text(True)
+        self.inst_bar.set_no_show_all(True)
+        self.inst_msg = label("", wrap=True, width=90)
+        self.main.pack_start(self.inst_bar, False, False, 0)
+        self.main.pack_start(self.inst_msg, False, False, 0)
+        for u in sel:
+            self.main.pack_start(self.update_row(u, review=True), False, False, 2)
+
+        def go(*_):
+            self.install_btn.set_sensitive(False)
+            self.inst_bar.show()
+            self.backend.install([u["id"] for u in sel], self.inst_progress, self.inst_done)
+        self.install_btn.connect("clicked", go)
+        self.main.show_all()
+
+    def inst_progress(self, pct, status):
+        if 0 <= pct <= 100:
+            self.inst_bar.set_fraction(pct / 100)
+        self.inst_bar.set_text(status or "")
+        return False
+
+    def inst_done(self, ok, msg):
+        if ok:
+            self.inst_bar.set_fraction(1.0)
+            self.inst_bar.set_text("Installation complete")
+            self.inst_msg.set_markup("<b>Installation complete.</b> The updates were installed "
+                                     "successfully. Some updates take effect only after you "
+                                     "restart your computer.")
+            self.chosen.clear()
+            self.build_tasks()
+        elif ok is None:
+            self.inst_msg.set_text(msg)
+        else:
+            self.inst_msg.set_markup("<span color='#cc0000'><b>The updates were not installed.</b>"
+                                     "</span>\n" + GLib.markup_escape_text(msg or ""))
+            self.install_btn.set_sensitive(True)
+        return False
+
+    def history(self):
+        self.page("View installation history", "")
+        try:
+            lines = [l for l in open("/var/log/apt/history.log", encoding="utf-8", errors="replace")
+                     if l.startswith(("Start-Date", "Upgrade:", "Install:"))][-40:]
+        except OSError:
+            lines = []
+        self.text(GLib.markup_escape_text("".join(lines) or "No updates have been installed yet."),
+                  markup=True)
+        self.main.show_all()
+
+    def personalize(self):
+        self.page("Personalize Windows Update", "")
+        self.text("Automatic checking for updates is set in Software &amp; Updates.", markup=True)
+        self.main.pack_start(link("Open Software & Updates", lambda: subprocess.Popen(
+            ["software-properties-gtk", "--open-tab=2"])), False, False, 0)
+        self.main.show_all()
+
+    def help(self):
+        if shutil.which("paneless-help"):
+            subprocess.Popen(["paneless-help", "update.htm"])
+
+    def about(self):
+        self.page("About Windows Update", "")
+        self.text("Windows Update is the online extension of Windows that helps you get the most "
+                  "out of your computer. Updates come from the official archive of the operating "
+                  "system this computer runs on and are installed through PackageKit; Windows "
+                  "asks for the administrator password before anything is installed.")
+        self.main.show_all()
+
+
+def main():
+    if "-h" in sys.argv or "--help" in sys.argv:
+        print(__doc__)
+        return 0
+    prov = Gtk.CssProvider()
+    prov.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    w = WindowsUpdate()
+    w.connect("destroy", Gtk.main_quit)
+    w.show_all()
+    if "--updates" in sys.argv:
+        w.scan()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

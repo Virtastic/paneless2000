@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../
 sys.dont_write_bytecode = True
 import peres
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '../rootfs/usr/share/ment2k/cpl2')
+OUT = os.path.join(HERE, '../rootfs/usr/share/paneless/cpl2')
 DIALOGS = {'ntshrui': '1000 1018', 'filemgmt': '239 224', 'aclui': '103 104 106 108', 'objsel': '101 102 104',
            'shell32': '1080 1081 1054 1055 28800', 'netid': '103', 'netshell': '16005', 'netcfgx': '2332 2333'}
 STRINGS = ('ntshrui', 'aclui')                    # the others: the few texts used are in the programs
@@ -66,7 +66,7 @@ def main():
         for n, d in (1, ''), (2, '@2'):
             d = os.path.join(HERE, '../rootfs/usr/share/icons/Win2K/%dx%d%s/places' % (s, s, d))
             os.makedirs(d, exist_ok=True)
-            one.resize((s * n, s * n), Image.NEAREST).save(os.path.join(d, 'ment2k-computers-near-me.png'))
+            one.resize((s * n, s * n), Image.NEAREST).save(os.path.join(d, 'paneless-computers-near-me.png'))
 
     over = os.path.join(OUT, '../overlays')                          # the hand under a shared folder
     os.makedirs(over, exist_ok=True)

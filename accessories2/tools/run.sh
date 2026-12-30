@@ -1,10 +1,10 @@
 #!/bin/bash
 # accessories2 harness: Xvfb (-displayfd, never an existing display) + the real Ubuntu 26.04 userland with the build's
-# rootfs folders stacked on it (bwrap overlay, nothing is written back) + marco + MENT2K theme.
+# rootfs folders stacked on it (bwrap overlay, nothing is written back) + marco + PANELESS theme.
 # On top come the working copies WORK/{accessories,screensavers}/rootfs (before = pristine) and accessories2/rootfs.
 # No audio: PULSE/PIPEWIRE/ALSA are unreachable in the sandbox (no /run, no /dev/snd).
 # usage: NAME=x [BEFORE=1 WORK=pristine-dir] [WORK=dir] [RES=WxH] run.sh start [scale] | cmd 'shell' | shot out.png | win TITLE out.png | x CMD.. | stop
-S=/tmp/ment2k-scratch; TF=$S/tf; FULL=$TF/full
+S=/tmp/paneless-scratch; TF=$S/tf; FULL=$TF/full
 NAME=${NAME:-a2}; T=$S/acc2/run-$NAME
 A="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; P="$(dirname "$A")"
 WORK=${WORK:-$S/acc2/work/new}
@@ -17,7 +17,7 @@ start)
   D=:$(cat $T/dispno); echo $D > $T/display
   rm -f $T/cmdfifo; mkfifo $T/cmdfifo; : > $T/cmd.log
   rm -rf $T/home; mkdir -p "$T/home/.config/gtk-3.0" "$T/home/Desktop" "$T/home/My Documents/My Pictures"
-  printf '[Settings]\ngtk-menu-images=false\ngtk-button-images=false\ngtk-font-name=Tahoma 8\ngtk-icon-theme-name=Win2K\ngtk-theme-name=MENT2K\n' > $T/home/.config/gtk-3.0/settings.ini
+  printf '[Settings]\ngtk-menu-images=false\ngtk-button-images=false\ngtk-font-name=Tahoma 8\ngtk-icon-theme-name=Win2K\ngtk-theme-name=PANELESS\n' > $T/home/.config/gtk-3.0/settings.ini
   printf 'XDG_DESKTOP_DIR="$HOME/Desktop"\nXDG_DOCUMENTS_DIR="$HOME/My Documents"\nXDG_PICTURES_DIR="$HOME/My Documents/My Pictures"\n' > $T/home/.config/user-dirs.dirs
   cp $TF/fonts.conf $T/fonts.conf
   L=(--overlay-src $FULL)
@@ -31,12 +31,12 @@ start)
     --ro-bind $S/combos-t/themes /usr/share/themes --overlay-src $P/icons/theme/Win2K --overlay-src $P/apps2/rootfs/usr/share/icons/Win2K --ro-overlay /usr/share/icons/Win2K \
     --ro-bind $TF/schemas /usr/share/glib-2.0/schemas --ro-bind $S/sysroot/usr/lib/x86_64-linux-gnu /srv \
     --ro-bind $TF/fonts /tmp/x/fonts --ro-bind $TF/fontconf /tmp/x/fontconf --ro-bind $TF/bin /tmp/x/bin \
-    --ro-bind $T/fonts.conf /tmp/x/fonts.conf --bind $T /tmp/t --ro-bind $A /tmp/a2 --ro-bind $P/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css /usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css $EXTRA_BINDS \
-    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME MENT2K \
+    --ro-bind $T/fonts.conf /tmp/x/fonts.conf --bind $T /tmp/t --ro-bind $A /tmp/a2 --ro-bind $P/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css /usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css $EXTRA_BINDS \
+    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME PANELESS \
     --setenv NO_AT_BRIDGE 1 --setenv GTK_OVERLAY_SCROLLING 0 --setenv FONTCONFIG_FILE /tmp/x/fonts.conf --setenv LANG C.UTF-8 \
     --setenv GSETTINGS_BACKEND keyfile --setenv XDG_RUNTIME_DIR /tmp --setenv XDG_CURRENT_DESKTOP XFCE \
     --setenv PATH /usr/local/bin:/usr/bin:/usr/sbin:/bin --setenv GDK_SCALE $SC --setenv GDK_BACKEND x11 \
-    --setenv LIBGL_ALWAYS_SOFTWARE 1 --setenv PULSE_SERVER none --setenv PYTHONDONTWRITEBYTECODE 1 --setenv MENT2K_NO_WINVER "$NO_WINVER" \
+    --setenv LIBGL_ALWAYS_SOFTWARE 1 --setenv PULSE_SERVER none --setenv PYTHONDONTWRITEBYTECODE 1 --setenv PANELESS_NO_WINVER "$NO_WINVER" \
     --unsetenv WAYLAND_DISPLAY --unsetenv DBUS_SESSION_BUS_ADDRESS --unsetenv XDG_DATA_DIRS --unsetenv XDG_CONFIG_HOME \
     dbus-run-session -- bash -c "gsettings set org.mate.interface window-scaling-factor $SC; xsetroot -solid '#3a6ea5' 2>/dev/null; LD_LIBRARY_PATH=/srv /tmp/x/bin/marco --no-composite >/tmp/t/marco.log 2>&1 & while true; do if read -r line < /tmp/t/cmdfifo; then bash -c \"\$line\" >>/tmp/t/cmd.log 2>&1 & fi; done" >$T/bw.log 2>&1 6>$T/bw.info &
   echo $! > $T/bw.pid; sleep 2.5; echo started $D;;

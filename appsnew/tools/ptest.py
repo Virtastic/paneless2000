@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/usr/lib/ment2k-accessories')
+import sys; sys.path.insert(0,'/usr/lib/paneless-accessories')
 from w2k.common import Gtk, GLib
 from w2k.pulse import Pulse
 n=[0]

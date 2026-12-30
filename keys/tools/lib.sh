@@ -1,5 +1,5 @@
 # sourced by the tests: k = send keys (XTEST), st = window state line, step "label" keys... = keys, wait $W, state
-KD=/tmp/ment2k-scratch/keys-t; NAME=${NAME:-keys}; T=$KD/run-$NAME
+KD=/tmp/paneless-scratch/keys-t; NAME=${NAME:-keys}; T=$KD/run-$NAME
 HERE="$(dirname "${BASH_SOURCE[0]}")"; R=$HERE/run.sh
 export DISPLAY=$(cat $T/display)
 k() { xdotool key --clearmodifiers --delay 40 "$@"; }

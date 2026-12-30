@@ -1,12 +1,12 @@
 [Desktop Entry]
-# MENT2K override of /usr/share/applications/xfce4-session-logout.desktop (same file
+# PANELESS override of /usr/share/applications/xfce4-session-logout.desktop (same file
 # name, earlier in XDG_DATA_DIRS) so every menu entry that points at it — including the
-# MENT2K Start menu's "Shut Down..." — opens the Win2K dialog and plays the logoff sound.
+# PANELESS Start menu's "Shut Down..." — opens the Win2K dialog and plays the logoff sound.
 Version=1.0
 Type=Application
 Name=Shut Down...
 Comment=Log off, shut down, restart or put the computer on stand by
-Exec=/usr/local/bin/ment2k-shutdown
+Exec=/usr/local/bin/paneless-shutdown
 Icon=system-shutdown
 Terminal=false
 StartupNotify=false

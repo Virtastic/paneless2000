@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """make-chartmenu.py: the menu bar of an opened chart (modules/schart/menubar/menubar.xml) as Excel 2000's Chart Menu Bar: the worksheet's menus with Chart in
 place of Data (Microsoft KB 213552 lists the entries, their letters and their order).  Run it after every change of Excel's menu bar; make changes of the
-Chart menu here, never in the XML.  libment2k-officedlg.so (chart_menu) presses these entries from the chart's right-click menus: a new label goes there, too."""
+Chart menu here, never in the XML.  libpaneless-officedlg.so (chart_menu) presses these entries from the chart's right-click menus: a new label goes there, too."""
 import os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODULES = os.path.join(HERE, "../../office-excel/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/")
@@ -24,7 +24,7 @@ def change(menu, old, new):
 
 
 # what is taken away: Clear > All of a chart takes away what is chosen in it
-change("~Edit", '".uno:Delete"', '"ment2k.office:Chart?Clear"')
+change("~Edit", '".uno:Delete"', '"paneless.office:Chart?Clear"')
 for c in ('~Formats', '~Contents', 'Co~mments'):
     by["~Edit"] = re.sub(r' *<menu:menuitem [^>]*menu:label="%s"[^>]*/>\n' % c, '', by["~Edit"])
 by["~Edit"] = by["~Edit"].replace('".uno:Repeat"', '".uno:Redo"')
@@ -34,11 +34,11 @@ cells = re.search(r' *<menu:menuitem menu:id=".uno:FormatCellDialog"[^>]*/>\n.*(
 change("F~ormat", cells, item(".uno:FormatSelection", "S~elected Object...", True))
 by["F~ormat"] = re.sub(r'   <menu:menuseparator/>\n   <menu:menuitem menu:id=".uno:AutoFormat".*?(?=  </menu:menupopup>)', '', by["F~ormat"], flags=re.S)
 by["~Data"] = (' <menu:menu menu:id=".uno:ChartMenu" menu:label="~Chart">\n  <menu:menupopup>\n' + item(".uno:DiagramType", "Chart ~Type...", True)
-               + item(".uno:DataRanges", "~Source Data...") + item("ment2k.office:Chart?Options", "Chart ~Options...") + item("ment2k.office:Chart?Location", "~Location...")
+               + item(".uno:DataRanges", "~Source Data...") + item("paneless.office:Chart?Options", "Chart ~Options...") + item("paneless.office:Chart?Location", "~Location...")
                + LINE + item(".uno:DiagramData", "~Add Data...") + item(".uno:InsertMenuTrendlines", "Add T~rendline...") + item(".uno:View3D", "3-D ~View...")
                # these two only for the right-click menu: the module hides them here (Excel 2000 has them in that menu alone)
-               + item("ment2k.office:Chart?Front", "Bring to Fron~t") + item("ment2k.office:Chart?Back", "Send to Bac~k")
-               # the error bars and the order of the series are pages of Format Data Series (ment2k_xlformat.py), as in Excel
+               + item("paneless.office:Chart?Front", "Bring to Fron~t") + item("paneless.office:Chart?Back", "Send to Bac~k")
+               # the error bars and the order of the series are pages of Format Data Series (paneless_xlformat.py), as in Excel
                + '  </menu:menupopup>\n </menu:menu>\n')
 head = t[:t.index(menus[0])]
 os.makedirs(MODULES + "schart/menubar", exist_ok=True)

@@ -2,7 +2,7 @@
 """Which program each Start > Run command starts (runs in the harness; nothing is launched)."""
 import runpy, sys
 sys.argv = ['x']
-m = runpy.run_path(sys.argv[1] if len(sys.argv) > 1 else '/usr/local/bin/ment2k-startmenu', run_name='runtest')
+m = runpy.run_path(sys.argv[1] if len(sys.argv) > 1 else '/usr/local/bin/paneless-startmenu', run_name='runtest')
 g = m['execute'].__globals__
 got = []
 g['spawn'] = lambda a, *x: got.append(a) or True

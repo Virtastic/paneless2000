@@ -3,7 +3,7 @@
 Wine comes from the Ubuntu archive. `.exe`, `.msi`, `.bat`, `.cmd`, `.com`, `.pif`, `.scr` and `.lnk` files open from
 Explorer, the desktop (double-click and deskmenu's Open), Run and cmd. Installers write to C:\Program Files. Their
 shortcuts appear in Start > Programs with the program's own icon, and the programs appear in Add/Remove Programs
-through `/usr/lib/ment2k/arp.d/wine`. No Wine dialog, Wine menu folder or Z:\ path is shown anywhere.
+through `/usr/lib/paneless/arp.d/wine`. No Wine dialog, Wine menu folder or Z:\ path is shown anywhere.
 
 ## Round 2 (2026-12-22): first-start box, error boxes, Wine Mono/Gecko, .exe icons
 
@@ -12,11 +12,11 @@ as of 10:20 (chroot-setup.sh with the new pkginstall block and base-packages lis
 
 | Patch | Changes |
 |---|---|
-| `patches/05-explorer-exe-icons.patch` | Explorer `views.py` (39 lines): imports `/usr/lib/ment2k/wine/exeicons.py` (guarded: Explorer works unchanged if it is missing) and adds `item_icon()`. The two places in `_paint_item` that drew `it.gicon` (Large/Small icons and the Thumbnails fallback) now ask it first. Nothing else in Explorer changes; shellfolders/ and shell3/ edit other parts of views.py |
-| `patches/06-chroot-wine-addons.patch` | `chroot-setup.sh`, wine block: comment updated; `chmod 755` also covers `wine-wait`, `peinfo.py`, `exe-icon`, `unpack-addons`; then runs `/usr/lib/ment2k/wine/unpack-addons` (prints `!! wine add-ons left as .msi` if it fails; nothing else depends on it) |
+| `patches/05-explorer-exe-icons.patch` | Explorer `views.py` (39 lines): imports `/usr/lib/paneless/wine/exeicons.py` (guarded: Explorer works unchanged if it is missing) and adds `item_icon()`. The two places in `_paint_item` that drew `it.gicon` (Large/Small icons and the Thumbnails fallback) now ask it first. Nothing else in Explorer changes; shellfolders/ and shell3/ edit other parts of views.py |
+| `patches/06-chroot-wine-addons.patch` | `chroot-setup.sh`, wine block: comment updated; `chmod 755` also covers `wine-wait`, `peinfo.py`, `exe-icon`, `unpack-addons`; then runs `/usr/lib/paneless/wine/unpack-addons` (prints `!! wine add-ons left as .msi` if it fails; nothing else depends on it) |
 
-New files in `rootfs/usr/lib/ment2k/wine/`: `wine-wait`, `peinfo.py`, `exe-icon`, `exeicons.py`, `unpack-addons`.
-Changed: `ment2k-wine`, `arp.d/wine`. The coordinator's round-1 edits to both scripts are kept.
+New files in `rootfs/usr/lib/paneless/wine/`: `wine-wait`, `peinfo.py`, `exe-icon`, `exeicons.py`, `unpack-addons`.
+Changed: `paneless-wine`, `arp.d/wine`. The coordinator's round-1 edits to both scripts are kept.
 
 ### What the user sees
 
@@ -41,7 +41,7 @@ Changed: `ment2k-wine`, `arp.d/wine`. The coordinator's round-1 edits to both sc
 - The error boxes use Win2K MessageBox metrics measured against `refs/win2k-message-box-guidebook.png` (text 65 px
   from the frame, first line level with the icon top, centred 75x23 OK, close box only, Esc/Enter/Space close).
   They take the focus and end the desktop's "starting" pointer for the double-click that caused them.
-- **Explorer shows each .exe/.scr/.ico file's own icon** (cached in `~/.cache/ment2k/exe-icons` by path, size and
+- **Explorer shows each .exe/.scr/.ico file's own icon** (cached in `~/.cache/paneless/exe-icons` by path, size and
   mtime; made by `exe-icon` in the background, one batch at a time, never blocking a redraw; files over 1 GiB and
   .ico over 4 MiB are skipped) (`explorer-exe-icons.png`, `compare-explorer-icons.png`).
   Files with no icon resource (console programs, most .NET test builds) keep the generic program icon, as on Win2K.
@@ -77,7 +77,7 @@ install also makes the ISO about 55 MiB smaller.
   (`old-prefix-addons-please-wait.png`, `old-prefix-addons-dotnet-runs.png`).
 - **Add/Remove Programs:** `arp.d/wine` skips every entry published by "The Wine Project" / WineHQ or named
   "Wine Mono ..." / "Wine Gecko ...". With the shared install the prefix holds "Wine Mono Windows Support"; the
-  provider prints nothing for it, while an installed program (MENT2K NSIS Test) is still listed.
+  provider prints nothing for it, while an installed program (PANELESS NSIS Test) is still listed.
 
 ## Apply order (round 1, merged)
 
@@ -85,21 +85,21 @@ Patches 01-04 were merged by the coordinator; they no longer apply to the tree (
 
 | Patch | Changes |
 |---|---|
-| `patches/01-build-chroot-wine.patch` | `build.sh`: stages `wine/rootfs` (adds `wine` to the rootfs-only staging loop). `chroot-setup.sh`, just before `log "cleanup"`: installs `wine wine64` with `--no-install-recommends`, plus only those libwine Recommends that are not installed yet, so Mesa and friends are not upgraded and no new libllvm comes in, copies `wine/rootfs/.` to `/`, makes the three scripts executable, runs `update-mime-database`, adds `[Default Applications]` for 9 MIME types pointing to `ment2k-wine.desktop` in `/etc/xdg/mimeapps.list`, and runs `update-desktop-database` |
-| `patches/02-explorer-wine-program-files.patch` | Explorer `shellns.py`: when the user's Wine prefix exists, C:\Program Files is the prefix's `drive_c/Program Files` (it already holds links to every `/opt/*` program, so nothing that showed there before goes missing). This applies to the Address bar, Folders tree, `from_win` and `file:///Program%20Files`. `explorer.py`: the D-Bus `Execute` method (xfdesktop double-click on a +x file) sends Windows extensions to `ment2k-wine open` instead of exec'ing them |
-| `patches/03-cmd-run-windows-programs.patch` | `cmdrc`: an unknown command that names a Windows program (`setup`, `hello.exe`, `"C:\Program Files\X\x.exe"`, `foo.bat`, searched in PATHEXT order without regard to case) runs through `ment2k-wine cmd`. Batch and console programs run in the same window; GUI programs return to the prompt. `start` hands Windows files to `ment2k-wine open` |
-| `patches/04-startmenu-run-windows-programs.patch` | Run dialog: a full path to an existing Windows file goes through `ment2k-wine open`. Before this, a +x .exe was exec'd directly and failed silently |
+| `patches/01-build-chroot-wine.patch` | `build.sh`: stages `wine/rootfs` (adds `wine` to the rootfs-only staging loop). `chroot-setup.sh`, just before `log "cleanup"`: installs `wine wine64` with `--no-install-recommends`, plus only those libwine Recommends that are not installed yet, so Mesa and friends are not upgraded and no new libllvm comes in, copies `wine/rootfs/.` to `/`, makes the three scripts executable, runs `update-mime-database`, adds `[Default Applications]` for 9 MIME types pointing to `paneless-wine.desktop` in `/etc/xdg/mimeapps.list`, and runs `update-desktop-database` |
+| `patches/02-explorer-wine-program-files.patch` | Explorer `shellns.py`: when the user's Wine prefix exists, C:\Program Files is the prefix's `drive_c/Program Files` (it already holds links to every `/opt/*` program, so nothing that showed there before goes missing). This applies to the Address bar, Folders tree, `from_win` and `file:///Program%20Files`. `explorer.py`: the D-Bus `Execute` method (xfdesktop double-click on a +x file) sends Windows extensions to `paneless-wine open` instead of exec'ing them |
+| `patches/03-cmd-run-windows-programs.patch` | `cmdrc`: an unknown command that names a Windows program (`setup`, `hello.exe`, `"C:\Program Files\X\x.exe"`, `foo.bat`, searched in PATHEXT order without regard to case) runs through `paneless-wine cmd`. Batch and console programs run in the same window; GUI programs return to the prompt. `start` hands Windows files to `paneless-wine open` |
+| `patches/04-startmenu-run-windows-programs.patch` | Run dialog: a full path to an existing Windows file goes through `paneless-wine open`. Before this, a +x .exe was exec'd directly and failed silently |
 
 ## New files (`wine/rootfs/`)
 
 | File | Purpose |
 |---|---|
-| `usr/lib/ment2k/wine/ment2k-wine` | Launcher and prefix manager. Subcommands: `open FILE` (double-click/Run), `cmd FILE` (from cmd), `run PROG ARGS` (inside the prefix; used by arp.d argv), `prefix [--background]` (login), `sync`, `env` |
-| `usr/lib/ment2k/wine/wine-shortcuts.py` | Turns winemenubuilder's output into Win2K shortcuts. Exec becomes `ment2k-wine open '<the .lnk>'`, `X-MENT2K-StartMenu=Programs/<folder>` is set, the desktop's `.lnk` twin goes into `~/Desktop/.hidden`, and stale entries are removed after an uninstall |
-| `usr/lib/ment2k/arp.d/wine` | Add/Remove Programs provider: one JSON line per program, read directly from `system.reg` (no Wine process is started) |
-| `usr/share/applications/ment2k-wine.desktop` | "Windows Program" handler (NoDisplay) for the Windows MIME types |
-| `usr/share/mime/packages/ment2k-wine.xml` | Adds `*.com` (as x-msdownload), `*.cmd` (as x-bat) and a new `application/x-ms-pif`; shared-mime-info has no globs for them |
-| `etc/xdg/autostart/ment2k-wine-prefix.desktop` | `ment2k-wine prefix --background` at login |
+| `usr/lib/paneless/wine/paneless-wine` | Launcher and prefix manager. Subcommands: `open FILE` (double-click/Run), `cmd FILE` (from cmd), `run PROG ARGS` (inside the prefix; used by arp.d argv), `prefix [--background]` (login), `sync`, `env` |
+| `usr/lib/paneless/wine/wine-shortcuts.py` | Turns winemenubuilder's output into Win2K shortcuts. Exec becomes `paneless-wine open '<the .lnk>'`, `X-PANELESS-StartMenu=Programs/<folder>` is set, the desktop's `.lnk` twin goes into `~/Desktop/.hidden`, and stale entries are removed after an uninstall |
+| `usr/lib/paneless/arp.d/wine` | Add/Remove Programs provider: one JSON line per program, read directly from `system.reg` (no Wine process is started) |
+| `usr/share/applications/paneless-wine.desktop` | "Windows Program" handler (NoDisplay) for the Windows MIME types |
+| `usr/share/mime/packages/paneless-wine.xml` | Adds `*.com` (as x-msdownload), `*.cmd` (as x-bat) and a new `application/x-ms-pif`; shared-mime-info has no globs for them |
+| `etc/xdg/autostart/paneless-wine-prefix.desktop` | `paneless-wine prefix --background` at login |
 
 ## Design
 
@@ -122,9 +122,9 @@ Patches 01-04 were merged by the coordinator; they no longer apply to the tree (
     `C:\Documents and Settings\<user>\Desktop\setup.exe`, not `Z:\home\...`.
   - `drive_c/.windows-label` is "Local Disk".
   - `/opt/*` is mirrored into Program Files as links.
-  - `/usr/lib/ment2k/wine/apply-look` (winelook/) runs right after creation and again at every login. It has its own
+  - `/usr/lib/paneless/wine/apply-look` (winelook/) runs right after creation and again at every login. It has its own
     stamp. This workstream sets no colours or fonts.
-- **Silent updates.** `~/.wine/.ment2k-wine-version` stores `wine --version`. After an apt update to Wine, the next
+- **Silent updates.** `~/.wine/.paneless-wine-version` stores `wine --version`. After an apt update to Wine, the next
   launch runs `wineboot -u` headless. The "Wine configuration is being updated" window never shows. This was tested by
   forcing the stamp to 9.0: the program opened after a silent update.
 - **When the prefix is made.** The autostart job builds it 45 s after login, at nice 19 and ionice idle. It is skipped
@@ -132,7 +132,7 @@ Patches 01-04 were merged by the coordinator; they no longer apply to the tree (
   first, with the "Please wait while Windows configures" box (round 2).
 - **Launch rules** (`open`):
   - `.msi`: `msiexec /i`.
-  - `.bat`/`.cmd`: `wine cmd /c` in a ment2k-console window titled `C:\WINNT\System32\cmd.exe`.
+  - `.bat`/`.cmd`: `wine cmd /c` in a paneless-console window titled `C:\WINNT\System32\cmd.exe`.
   - `.lnk`/`.url`: `start /unix`.
   - `.exe`/`.com`/`.pif`/`.scr`: the PE subsystem is read. Console programs get a console window titled with their
     Windows path; GUI programs start directly.
@@ -140,8 +140,8 @@ Patches 01-04 were merged by the coordinator; they no longer apply to the tree (
   run (once winemenubuilder is done, and again when wineserver exits), `wine-shortcuts.py`:
   - finds the real `.lnk` in the prefix's Start Menu or Desktop folders and points Exec at it, so arguments and the
     working folder are kept;
-  - tags `X-MENT2K-StartMenu=Programs/<folder>`, which places the entry in the Win2K Start menu at `Programs\<folder>`,
-    not under "Wine". The menu is rebuilt over D-Bus (`org.ment2k.StartMenu` `rebuild`);
+  - tags `X-PANELESS-StartMenu=Programs/<folder>`, which places the entry in the Win2K Start menu at `Programs\<folder>`,
+    not under "Wine". The menu is rebuilt over D-Bus (`org.paneless.StartMenu` `rebuild`);
   - hides the desktop `.lnk` twin with `.hidden`. GLib caches `.hidden` for 5 s, so a detached child re-announces the
     file 6 s later; without that, a new `.lnk` stayed visible;
   - removes entries whose `.lnk` is gone (uninstalled), including their menu files and empty folders.
@@ -149,10 +149,10 @@ Patches 01-04 were merged by the coordinator; they no longer apply to the tree (
 - **arp.d/wine.** It reads the `Uninstall` keys (native and Wow6432Node). Fields:
   - `size_bytes`: `EstimatedSize`; otherwise `du` of `InstallLocation`, the uninstaller's folder or a
     `Program Files\<name>` guess (what Win2K did).
-  - `icon`: `DisplayIcon` is extracted from the PE's RT_GROUP_ICON into `~/.cache/ment2k/arp-wine-icons/*.png`. For
+  - `icon`: `DisplayIcon` is extracted from the PE's RT_GROUP_ICON into `~/.cache/paneless/arp-wine-icons/*.png`. For
     MSI it falls back to `C:\windows\Installer\{GUID}`, then winemenubuilder's icon, then `application-x-executable`.
   - `install_date`: `InstallDate`; otherwise the time the key was written.
-  - `uninstall`: `[ment2k-wine, run, uninstaller, --remove, <key>]`, which runs exactly what Win2K's Remove button ran.
+  - `uninstall`: `[paneless-wine, run, uninstaller, --remove, <key>]`, which runs exactly what Win2K's Remove button ran.
   - `change`: `msiexec /i <GUID>` for MSI unless `NoModify` is set, `ModifyPath` if present, otherwise `null`.
   SystemComponent and ParentKeyName entries are skipped, as Win2K's list did.
 
@@ -186,21 +186,21 @@ and 64-bit), NSIS (`nsistest-setup.exe`) and wixl (`msitest.msi`). Nothing was d
 
 | Check | Result | Shot |
 |---|---|---|
-| Desktop double-click of the NSIS installer from a fresh account: prefix built silently, Win2K-looking installer, default `C:\Program Files\MENT2K NSIS Test` | pass | `nsis1.png`, `nsis3.png` |
+| Desktop double-click of the NSIS installer from a fresh account: prefix built silently, Win2K-looking installer, default `C:\Program Files\PANELESS NSIS Test` | pass | `nsis1.png`, `nsis3.png` |
 | Desktop shortcut uses the program's icon; the `.lnk` twin is hidden (also tested from a clean state after the 5 s cache fix) | pass | `hid1.png`, `hidden-lnk-after-install.png` |
-| Start > Programs > MENT2K NSIS Test > NSIS Hello / Uninstall, with the right icons; launching it from there | pass | `sm3.png`, `launch1.png` |
-| MSI double-click: installs to C:\Program Files\MENT2K MSI Test, Start > Programs entry | pass (the test MSI has no UI tables, so it installs silently) | `msi-sm.png`, `compare-startmenu.png` |
-| Explorer C:\Program Files shows the Wine installs; the Address bar shows `C:\Program Files\MENT2K NSIS Test` | pass | `exp1.png`, `exp2.png`, `compare-program-files.png` |
+| Start > Programs > PANELESS NSIS Test > NSIS Hello / Uninstall, with the right icons; launching it from there | pass | `sm3.png`, `launch1.png` |
+| MSI double-click: installs to C:\Program Files\PANELESS MSI Test, Start > Programs entry | pass (the test MSI has no UI tables, so it installs silently) | `msi-sm.png`, `compare-startmenu.png` |
+| Explorer C:\Program Files shows the Wine installs; the Address bar shows `C:\Program Files\PANELESS NSIS Test` | pass | `exp1.png`, `exp2.png`, `compare-program-files.png` |
 | +x `hello.exe` on the desktop (Execute path) sees `C:\Documents and Settings\xubuntu\Desktop\hello.exe` | pass | `exe2.png`, `upd2.png` |
 | `.bat` double-click opens a console: `%ProgramFiles%`=C:\Program Files, cwd = C:\Documents and Settings\... | pass | `bat2.png` |
 | cmd: `con one two`, `hi` (bat), `dir /b *.exe`, `"C:\Program Files\...\hello.exe"`; GUI returns the prompt | pass | `cmd1.png` |
-| Run: `"C:\Program Files\MENT2K MSI Test\msihello.exe"` | pass (needs patch 04) | `run3.png` |
+| Run: `"C:\Program Files\PANELESS MSI Test\msihello.exe"` | pass (needs patch 04) | `run3.png` |
 | arp.d/wine output for both programs (size, PNG icon, date, uninstall/change argv) | pass | `arp-wine-output.txt` |
 | Uninstall through the provider's argv: NSIS shows its confirmation, MSI runs silently; files, shortcuts, menu entries and the ARP entry are gone | pass | `un1.png`, `un3.png` |
 | Simulated Wine upgrade: silent `wineboot -u`, then the program opens | pass | `upd2.png` |
 | Windows Open dialog: no Z: drive | pass | `wine-dialog-no-z-drive.png` |
 | 2x: winelook `apply-look` at scale 2 gives a crisp double-size NSIS installer | pass | `nsis-2x.png` |
-| deskmenu Open: calls Explorer `Launch`, which opens the default app for the type (`ment2k-wine.desktop`). This is the same path as double-clicking a non-+x installer, which passed. The VM's ISO predates deskmenu, so the deskmenu menu itself was not clicked | passes by code path | |
+| deskmenu Open: calls Explorer `Launch`, which opens the default app for the type (`paneless-wine.desktop`). This is the same path as double-clicking a non-+x installer, which passed. The VM's ISO predates deskmenu, so the deskmenu menu itself was not clicked | passes by code path | |
 
 Real Win2K references are in `refs/` (GUIdebook); the side-by-side images are `screenshots/compare-*.png`. No real
 Win2K screenshot of a C:\Program Files listing was found online; see `refs/SOURCES.md`.
@@ -225,24 +225,24 @@ Win2K screenshot of a C:\Program Files listing was found online; see `refs/SOURC
 - Wine 10 run **as root** aborts at once ("free(): invalid pointer") when `TMPDIR` is set; `unpack-addons` unsets it
   (the chroot runs with `env -i` anyway). Users' sessions are not affected (tested).
 - `ver` inside Wine's cmd reports Windows 10. Wine's default Windows version is kept because modern installers refuse
-  Win2K. `MENT2K_WINE_WINVER=win2k` sets it per user. MENT2K's own cmd banner is unaffected.
+  Win2K. `PANELESS_WINE_WINVER=win2k` sets it per user. PANELESS's own cmd banner is unaffected.
 - Wine windows without a saved position open at the top-left corner (CW_USEDEFAULT under marco). Win2K cascades
   them. This is a marco or winelook matter.
 - The profile is `C:\users\<user>` inside Wine (Wine 10 hard-codes it). Desktop, My Documents and Start Menu already
-  point to the MENT2K folders, and launched programs see `C:\Documents and Settings\...` paths.
+  point to the PANELESS folders, and launched programs see `C:\Documents and Settings\...` paths.
 - "thunderbird" (from /opt) is listed in C:\Program Files. It was already shown there before, when C:\Program Files
   was /opt.
 - MSI progress/UI dialogs were not seen because the wixl test package has no UI tables. NSIS progress dialogs were
   seen.
-- **Finding for games/:** `ment2k-game` calls `wineserver -w`, which is not on PATH on Ubuntu. Use
-  `/usr/lib/x86_64-linux-gnu/wine/wineserver`, or the `WINESERVER` that `ment2k-wine env` exports.
+- **Finding for games/:** `paneless-game` calls `wineserver -w`, which is not on PATH on Ubuntu. Use
+  `/usr/lib/x86_64-linux-gnu/wine/wineserver`, or the `WINESERVER` that `paneless-wine env` exports.
 - Add/Remove Programs display is cpl2/pkginstall's job. This workstream supplies only the provider and did not edit
   cpl2.
 
 ## Visual Basic and MFC libraries (release 13; user, 2026-12-25: "Add them")
 
 Windows 2000 came with msvbvm50.dll, msvbvm60.dll, mfc40(u).dll and mfc42(u).dll; Wine has none of them. They come from the owner's own CD:
-`wine/tools/get-runtimes.sh CD.iso` puts them in `rootfs/usr/lib/ment2k/wine/w2k` (sums in `RUNTIMES.sha256`; never in the repository).
+`wine/tools/get-runtimes.sh CD.iso` puts them in `rootfs/usr/lib/paneless/wine/w2k` (sums in `RUNTIMES.sha256`; never in the repository).
 `apply-look` (`runtimes()`) copies them into each user's `C:\windows\syswow64` when they are missing there, never over a file a Setup brought, and
 registers them. Real copies, no links: an old Setup must be able to replace them. The .ocx controls (comctl32.ocx, comdlg32.ocx ...) were
 not part of Windows 2000: a program's own Setup brings them.

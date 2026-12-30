@@ -1,3 +1,3 @@
 #!/bin/sh
-# Windows 2000 compmgmt for MENT2K (see /usr/local/lib/ment2k/admintools)
-exec /usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py compmgmt "$@"
+# Windows 2000 compmgmt for PANELESS (see /usr/local/lib/paneless/admintools)
+exec /usr/bin/python3 /usr/local/lib/paneless/admintools/main.py compmgmt "$@"

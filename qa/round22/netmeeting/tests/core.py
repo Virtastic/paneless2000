@@ -1,9 +1,9 @@
 #!/usr/bin/python3
 """core.py (root, in a test machine): NetMeeting's network half between three computers (network namespaces) and a hostile one. No windows."""
 import asyncio, ctypes, os, queue, re, secrets, socket, ssl, struct, subprocess, sys, tempfile, threading, time
-sys.path.insert(0, os.environ.get("MENT2K_ACC_LIB", "/usr/lib/ment2k-accessories"))
+sys.path.insert(0, os.environ.get("PANELESS_ACC_LIB", "/usr/lib/paneless-accessories"))
 import importlib.util
-base = os.environ.get("MENT2K_ACC_LIB", "/usr/lib/ment2k-accessories") + "/w2k/nm"
+base = os.environ.get("PANELESS_ACC_LIB", "/usr/lib/paneless-accessories") + "/w2k/nm"
 spec = importlib.util.spec_from_file_location("nm", base + "/__init__.py", submodule_search_locations=[base]); nm = importlib.util.module_from_spec(spec); sys.modules["nm"] = nm; spec.loader.exec_module(nm)
 from nm import store, net, phone, link, sip
 bad = 0

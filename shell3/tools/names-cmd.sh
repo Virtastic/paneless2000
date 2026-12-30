@@ -1,10 +1,10 @@
 #!/bin/bash
 # names-cmd.sh OUT: in the harness, types every name of programs.txt into one cmd session, with a stub in place of setsid that
 # writes the command line instead of starting it, and compares it with the table.  Then the text programs and wrong names.
-T=/usr/share/ment2k/startmenu/programs.txt; W=$(mktemp -d); export W
+T=/usr/share/paneless/startmenu/programs.txt; W=$(mktemp -d); export W
 printf '#!/bin/bash\nprintf "%%s\\n" "$(printf "%%q " "$@")" >> "$W/log"\n' > $W/setsid; chmod 755 $W/setsid
 run() {  # line -> what cmd started
-  : > $W/log; MENT2K_CMD_RUN="PATH=$W:\$PATH; $1" MENT2K_CMD_NOBANNER=1 MENT2K_CMD_KEEP=0 /usr/local/lib/ment2k/cmd/cmd-shell > $W/out 2>&1 < /dev/null
+  : > $W/log; PANELESS_CMD_RUN="PATH=$W:\$PATH; $1" PANELESS_CMD_NOBANNER=1 PANELESS_CMD_KEEP=0 /usr/local/lib/paneless/cmd/cmd-shell > $W/out 2>&1 < /dev/null
   sleep .15; got=$(sed 's/ *$//' $W/log); }
 n=0 bad=0 done_names= seen=
 while IFS=$'\t' read -r name prog need; do

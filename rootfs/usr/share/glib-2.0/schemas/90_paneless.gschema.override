@@ -1,0 +1,28 @@
+# PANELESS defaults for GTK apps that read GNOME/MATE settings, and for Marco
+[org.gnome.desktop.interface]
+gtk-theme='PANELESS'
+icon-theme='Win2K'
+cursor-theme='Chicago95_Standard_Cursors'
+font-name='Tahoma 8'
+
+[org.gnome.desktop.wm.preferences]
+titlebar-font='Tahoma Bold 8'
+theme='Redmond97 Millennium'
+
+[org.mate.interface]
+gtk-theme='PANELESS'
+icon-theme='Win2K'
+font-name='Tahoma 8'
+
+[org.mate.Marco.general]
+button-layout='menu:appmenu,minimize,maximize,close'
+theme='Redmond97 Millennium'
+titlebar-font='Tahoma Bold 8'
+compositing-manager=false
+num-workspaces=1
+
+# Marco multiplies this by the window scale. Its own 24 became 48 at 2x and picked the 32 px pointer: half size on the
+# desktop and in every window without a pointer of its own, as soon as Marco loaded its pointers again
+[org.mate.peripherals-mouse]
+cursor-theme='Chicago95_Standard_Cursors'
+cursor-size=32

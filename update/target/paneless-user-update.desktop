@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Personal settings after an update
+Exec=/usr/lib/paneless/update/userstep
+NoDisplay=true
+OnlyShowIn=XFCE;

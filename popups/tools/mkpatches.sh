@@ -4,9 +4,9 @@ FD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; P="$(dirname "$FD")"; A=$
 one() { # NAME TREEPATH NEWFILE
   mkdir -p "$A/a/$(dirname "$2")" "$A/b/$(dirname "$2")"; cp "$P/$2" "$A/a/$2"; cp "$3" "$A/b/$2"
   (cd $A && diff -u "a/$2" "b/$2" | sed -E '1,2s/\t.*//' >> "$FD/patches/$1.patch"); }
-one 01-balloon-rules filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k-balloon $W/usr/local/lib/ment2k/filedlg/ment2k-balloon
-one 02-msgbox-module theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c $W/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c
-one 03-plymouth-messages plymouth/ment2k.script $W/plymouth/ment2k.script
+one 01-balloon-rules filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless-balloon $W/usr/local/lib/paneless/filedlg/paneless-balloon
+one 02-msgbox-module theme-fixes/rootfs/usr/local/lib/paneless/theme-fixes/paneless-msgbox-module.c $W/usr/local/lib/paneless/theme-fixes/paneless-msgbox-module.c
+one 03-plymouth-messages plymouth/paneless.script $W/plymouth/paneless.script
 one 04-tablet-keyboard pixelbook/rootfs/usr/local/bin/pixelbook-tablet $W/usr/local/bin/pixelbook-tablet
 python3 - "$P" "$A" <<'PY'
 import sys
@@ -17,10 +17,10 @@ s = open(P + '/chroot-setup.sh').read(); k = 'log "Windows programs (wine/)'
 assert s.count(k) == 1
 open(A + '/chroot-setup.sh', 'w').write(s.replace(k, '''log "popups: windows and notices that open by themselves (low battery, unplugged drives, End Program, passwords, keyboard)"
 cp -a "$S/popups/rootfs/." /             # after branding/ (two of its catalogs are extended), everyday/ and filedlg/
-chmod 755 /usr/local/bin/zenity /usr/local/lib/ment2k/popups/zenity-w2k /usr/local/lib/ment2k/popups/gcr-prompter
+chmod 755 /usr/local/bin/zenity /usr/local/lib/paneless/popups/zenity-w2k /usr/local/lib/paneless/popups/gcr-prompter
 if command -v gcc >/dev/null; then
-  gcc -shared -fPIC -O2 -Wall -o /usr/local/lib/ment2k/popups/libment2k-prompt.so \\
-      /usr/local/lib/ment2k/popups/ment2k-prompt-module.c || true   # a prebuilt .so is shipped anyway
+  gcc -shared -fPIC -O2 -Wall -o /usr/local/lib/paneless/popups/libpaneless-prompt.so \\
+      /usr/local/lib/paneless/popups/paneless-prompt-module.c || true   # a prebuilt .so is shipped anyway
 fi
 glib-compile-schemas /usr/share/glib-2.0/schemas   # On-Screen Keyboard defaults
 

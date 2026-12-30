@@ -8,7 +8,7 @@ From the project root, in number order: `patch -p1 < qa/round10/system/patches/N
 | Patch | Modules | New files (module) |
 |---|---|---|
 | 01-first-logon-no-panel-restart | startmenu | `etc/skel/.config/gtk-3.0/gtk.css` (theme-fixes); **both or neither** |
-| 02-regional-formats-pages | cpl2 (intl.py) | `ment2k_region.py`, `regional.json` (cpl2) |
+| 02-regional-formats-pages | cpl2 (intl.py) | `paneless_region.py`, `regional.json` (cpl2) |
 | 03-dropdown-lists-by-keyboard | cpl2 (w2kdlg.py), shellnet (aclui.py, sharing.py) | |
 | 04-programs-use-regional-formats | explorer, shell2, admintools, systools, apps, appsreal, shellfolders, cmd | needs 02 and 03; `runasterm.py` (cmd) |
 | 05-desktop-pattern | cpl2 (display.py) | `patterns.py`, `dlg/shell32/DIALOG_29956.txt` (cpl2); 29955 is changed |
@@ -18,7 +18,7 @@ From the project root, in number order: `patch -p1 < qa/round10/system/patches/N
 | 09-magnifier-once | systools | |
 | 10-commands | cmd (wintools) | needs 04 (the other command changes are in there: same files) |
 | 11-fonts-by-similarity | shellfolders | |
-| 12-add-remove-programs | cpl2 (appwiz.py, components.json, ment2k-cpl2) | `packages.py` (cpl2); needs 02 and 03 |
+| 12-add-remove-programs | cpl2 (appwiz.py, components.json, paneless-cpl2) | `packages.py` (cpl2); needs 02 and 03 |
 | 13-users-advanced | cpl2 (users.py) | |
 
 04 also carries the command changes in `cmdlang`, `wincmd` and `winnet` (kill, net user, net use, `\\server\share` paths, runas, msiexec, netsh, w32tm, cscript, start).
@@ -26,7 +26,7 @@ From the project root, in number order: `patch -p1 < qa/round10/system/patches/N
 ## With the other areas of round 10
 Tried in a copy with the patches of 24 December, 07:50. Best order: **shell, programs, consoles, look, system**. Then every patch of this area applies.
 - **Leave the `winnet` part of `shell/05-cmd.patch` out**; both areas rewrote `net use`, and mine contains theirs (names on the local network,
-  password questions). Only its `wincmd` part: `git apply --include=cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd qa/round10/shell/patches/05-cmd.patch`
+  password questions). Only its `wincmd` part: `git apply --include=cmd/rootfs/usr/local/lib/paneless/cmd/wincmd qa/round10/shell/patches/05-cmd.patch`
 - Not mine, but in the way in that order: `consoles/06-policies` (shell2 `taskbar.py`, after shell), `look/04` (`explorer.py`, `views.py`, `search.py`,
   after shell), `look/11` (admintools `w2kui.py`, after consoles). They have to be merged by hand. In the order that consoles names
   (look, system, programs, shell, consoles) shell/01, shell/03 and consoles/06 have rejects instead.
@@ -38,13 +38,13 @@ Tried in a copy with the patches of 24 December, 07:50. Best order: **shell, pro
 None of the files is one of the pairs (`oexpress`, `oedialogs`, `oesweep` / `rootfs`).
 
 ## Existing installations (update)
-- 01: a user from before gets one more panel restart when the update runs `ment2k-session-setup --force`, because the line in his `gtk.css` moves to
+- 01: a user from before gets one more panel restart when the update runs `paneless-session-setup --force`, because the line in his `gtk.css` moves to
   the top of the file (tried on the installed machine). After that none. `shellkeep.py` stays in: other places still restart the panel (REPORT.md).
 - 08: old lines in `~/Desktop/.hidden` are cleaned up the first time Folder Options or Internet Options is applied.
 
 ## In the build
 `chroot-setup.sh:435` asks for `packagekit-tools` and hides the failure; release 5 does not have it. Patch 12 no longer needs it, the line can go.
-(`everyday/.../ment2k-windowsupdate` names pkcon only as a fallback.)
+(`everyday/.../paneless-windowsupdate` names pkcon only as a fallback.)
 
 ## Look at after the build
 - New account, first log on: `pgrep -c -x xfce4-panel` is 1 and its process started with the session.

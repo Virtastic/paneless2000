@@ -1,9 +1,9 @@
 #!/usr/bin/python3
 """media.py: two Media objects in one program talk to each other over 127.0.0.1, with every codec; camera = v4l2loopback fed by a test picture"""
 import os, socket, sys, time
-sys.path.insert(0, "/usr/lib/ment2k-accessories")
+sys.path.insert(0, "/usr/lib/paneless-accessories")
 import importlib.util
-base = "/usr/lib/ment2k-accessories/w2k/nm"
+base = "/usr/lib/paneless-accessories/w2k/nm"
 spec = importlib.util.spec_from_file_location("nm", base + "/__init__.py", submodule_search_locations=[base]); nm = importlib.util.module_from_spec(spec); sys.modules["nm"] = nm; spec.loader.exec_module(nm)
 from nm import media, store
 from gi.repository import GLib

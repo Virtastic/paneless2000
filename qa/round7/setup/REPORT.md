@@ -7,17 +7,17 @@ Setup wizard. They talk to the same engine the stock pages talk to (the subiquit
 ## Files
 | File | What |
 |---|---|
-| `rootfs/usr/local/lib/ment2k/installer/setup-wizard.py` | the pages (GTK3) |
-| `rootfs/usr/local/lib/ment2k/installer/setup_engine.py` | the engine's API, the check of the plan, the progress |
-| `rootfs/usr/share/ment2k/installer/wizard/*.png` | art from the CD |
-| `patches/01-ment2k-setup.patch` | Welcome -> our pages -> stock pages when ours cannot be used; the switch |
+| `rootfs/usr/local/lib/paneless/installer/setup-wizard.py` | the pages (GTK3) |
+| `rootfs/usr/local/lib/paneless/installer/setup_engine.py` | the engine's API, the check of the plan, the progress |
+| `rootfs/usr/share/paneless/installer/wizard/*.png` | art from the CD |
+| `patches/01-paneless-setup.patch` | Welcome -> our pages -> stock pages when ours cannot be used; the switch |
 | `patches/02-setup-backdrop.patch` | the background also stays under our pages; X greyed while files are copied |
 | `patches/03-chroot-setup.patch` | file modes, bytecode |
 | `tools/` | fake engine and its tests, VM driver with extra disks, `facts.sh`, `diffacts.py`, `compare.py` |
 
 **Merge:** copy `rootfs/` into `installer/rootfs/`, then the three patches with `patch -p1` from the project folder.
 
-**Switch:** `MENT2K_SETUP_STOCK=1` or a file `/etc/ment2k/setup-stock` = stock pages (`MENT2K_SETUP_STOCK=0` wins over the file).
+**Switch:** `PANELESS_SETUP_STOCK=1` or a file `/etc/paneless/setup-stock` = stock pages (`PANELESS_SETUP_STOCK=0` wins over the file).
 
 ## Safety rules in the code
 - Snap revision other than 589, not started by UEFI, unknown state, unknown answer, any API error before the confirmation: a box says that nothing
@@ -52,7 +52,7 @@ host name, casper removed, snaps, apt sources, services, logon, boot, packages).
 | Back on the first page / Esc on Welcome | Welcome page again / desktop |
 | Empty name, no password, two different passwords, user name with space / capital / `root` / empty, bad or empty computer name | each one refused with a message, page stays |
 | Other snap revision, no snap, no socket (after 120 s), engine gone at Next, Advanced button | stock pages open, with background and title bar |
-| `MENT2K_SETUP_STOCK=1`, the file, `=0` over the file | work |
+| `PANELESS_SETUP_STOCK=1`, the file, `=0` over the file | work |
 | Engine fails while copying (its `rsync` killed, twice) | "Setup Was Not Completed" with the engine's error, never "completed" |
 | Test passwords in logs | not found in `/var/log`, `/etc` of runs 1 to 3 |
 | 2x (2400x1600) | every page before the end crisp, same proportions (`shots/*-2x.png`) |
@@ -77,4 +77,4 @@ quit tests (text heights, focus, list typing), so quitting was tried again only 
 
 ## Recommendation
 Every proof the brief asks for exists, so our pages are the default in patch 01. Before release: one complete installation from a built ISO in the VM.
-To go back to the stock pages for everybody, create the empty file `/etc/ment2k/setup-stock` in the build.
+To go back to the stock pages for everybody, create the empty file `/etc/paneless/setup-stock` in the build.

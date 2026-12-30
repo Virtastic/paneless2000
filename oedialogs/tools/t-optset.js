@@ -20,5 +20,5 @@ press(w, "Apply"); await sleep(700); o.boxes = boxes().map(boxText);
 const A = MailServices.accounts.accounts, m = A.find(a => a.incomingServer.type == "pop3" || a.incomingServer.type == "imap"), n = A.filter(a => a.incomingServer.type == "nntp"), i = m.defaultIdentity, ni = n[0]?.defaultIdentity;
 o.server = { biff: m.incomingServer.doBiff, min: m.incomingServer.biffMinutes, start: m.incomingServer.loginAtStartUp, trash: m.incomingServer.emptyTrashOnExit }; o.ident = { fcc: i.doFcc, quote: i.autoQuote, html: i.composeHtml, sig: i.htmlSigText, rep: i.sigOnReply, nhtml: ni?.composeHtml, nsig: n.map(x => x.defaultIdentity.htmlSigText) };
 if (n[0]) { const r = n[0].incomingServer.retentionSettings; o.news = [r.retainByPreference, r.daysToKeepHdrs, n[0].incomingServer.QueryInterface(Ci.nsINntpIncomingServer).maxArticles]; }
-o.changed = Object.fromEntries(P.getChildList("").filter(k => before[k] !== get(k) && /^(mail\.(mdn|receipt|purge|prompt|Spell|enable|collect)|mailnews\.(mark|wrap|mess)|ment2k|spell|msgcompose|network\.proxy)/.test(k)).map(k => [k, get(k)]));
+o.changed = Object.fromEntries(P.getChildList("").filter(k => before[k] !== get(k) && /^(mail\.(mdn|receipt|purge|prompt|Spell|enable|collect)|mailnews\.(mark|wrap|mess)|paneless|spell|msgcompose|network\.proxy)/.test(k)).map(k => [k, get(k)]));
 await closeAll(); return o;

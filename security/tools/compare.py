@@ -21,7 +21,7 @@ rw = ref.width if ref is not None else 0
 W, H = ours.width + 8 + rw, max(ours.height, ref.height if ref is not None else 0) + 16
 out = Image.new("RGB", (W, H), (255, 255, 255))
 d = ImageDraw.Draw(out)
-d.text((2, 2), "MENT2K (ours)", fill=(0, 0, 0))
+d.text((2, 2), "PANELESS (ours)", fill=(0, 0, 0))
 d.text((ours.width + 10, 2), label or "real Windows 2000", fill=(160, 0, 0))
 out.paste(ours, (0, 16))
 if ref is not None:

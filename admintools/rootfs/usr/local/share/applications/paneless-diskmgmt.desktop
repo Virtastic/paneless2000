@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Disk Management
+Comment=Shows the disks and volumes of this computer.
+Icon=paneless-admin-diskmgmt
+Exec=diskmgmt
+TryExec=/usr/local/bin/diskmgmt
+Terminal=false
+StartupNotify=true
+StartupWMClass=paneless-diskmgmt
+Categories=System;X-PANELESS-AdministrativeTools;
+Keywords=diskmgmt.msc;partitions;

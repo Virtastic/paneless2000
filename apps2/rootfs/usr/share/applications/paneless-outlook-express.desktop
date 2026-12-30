@@ -1,0 +1,24 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Outlook Express
+GenericName=E-mail
+Comment=Read and send e-mail
+Exec=paneless-outlook-express %u
+TryExec=paneless-outlook-express
+Icon=msimn
+Terminal=false
+StartupNotify=true
+StartupWMClass=thunderbird
+Categories=Network;Email;
+MimeType=x-scheme-handler/mailto;x-scheme-handler/news;x-scheme-handler/nntp;x-scheme-handler/snews;message/rfc822;application/x-xpinstall;text/calendar;text/vcard;text/x-vcard;
+Keywords=Email;E-mail;Mail;Outlook;Express;OE;Newsgroups;
+Actions=compose;contacts;
+
+[Desktop Action compose]
+Name=New Mail Message
+Exec=paneless-outlook-express -compose
+
+[Desktop Action contacts]
+Name=Address Book
+Exec=paneless-outlook-express -addressbook

@@ -115,4 +115,4 @@ netshell.dll:195	Tray: Network cable unplugged / disconnected	status	16px/4bpp	n
 wscript.exe:101	VBScript Script File	mimetypes	16px/4bpp,32px/4bpp	text-vbscript text-vbscript.encode application-x-ms-wsf
 wscript.exe:102	JScript Script File	mimetypes	16px/4bpp,32px/4bpp	text-javascript application-javascript application-x-javascript text-x-javascript text-jscript.encode
 wscript.exe:100	Windows Script Host Settings File	mimetypes	16px/4bpp,32px/4bpp	application-x-ms-wsh
-wscript.exe:1	Windows Script Host	apps	16px/4bpp,32px/4bpp	ment2k-wscript
+wscript.exe:1	Windows Script Host	apps	16px/4bpp,32px/4bpp	paneless-wscript

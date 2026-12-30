@@ -1,5 +1,5 @@
---- a/systools/rootfs/usr/lib/ment2k-systools/cleanmgr.py
-+++ b/systools/rootfs/usr/lib/ment2k-systools/cleanmgr.py
+--- a/systools/rootfs/usr/lib/paneless-systools/cleanmgr.py
++++ b/systools/rootfs/usr/lib/paneless-systools/cleanmgr.py
 @@ -54,13 +54,11 @@
          self.size, self.files = 0, []
          if self.disabled:

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """QA screenshot of one cpl2 window on a private Xvfb (free display via -displayfd; never touches
-existing displays) with marco (Redmond97 Millennium frames) and the MENT2K GTK theme from the build tree.
-Always runs ment2k-cpl2 with MENT2K_CPL_DRYRUN=1 (no system change).
+existing displays) with marco (Redmond97 Millennium frames) and the PANELESS GTK theme from the build tree.
+Always runs paneless-cpl2 with PANELESS_CPL_DRYRUN=1 (no system change).
 
-usage: qa_shot.py OUT.png "WINDOW TITLE" -- ment2k-cpl2 ARGS...   [options before --]
+usage: qa_shot.py OUT.png "WINDOW TITLE" -- paneless-cpl2 ARGS...   [options before --]
   --act "xdotool args with {x} {y} = window client origin"   (repeatable, run in order, 0.6 s apart)
   --scale 2      GDK_SCALE (default 1)
   --env K=V      extra environment (repeatable)
@@ -13,7 +13,7 @@ Needs: Xvfb, xdotool, dbus-run-session, the marco binary + libs of the test sysr
 import os, subprocess, sys, time, signal
 from PIL import ImageGrab, Image
 
-S = '/tmp/ment2k-scratch'
+S = '/tmp/paneless-scratch'
 E = S + '/cpl2env'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))          # cpl2/
 PROJ = os.path.dirname(ROOT)
@@ -45,15 +45,15 @@ env = dict(os.environ)
 for k in ('WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS'):
     env.pop(k, None)
 env.update({
-    'DISPLAY': disp, 'HOME': E + '/home', 'USER': 'User', 'LOGNAME': 'User', 'GTK_THEME': 'MENT2K',
+    'DISPLAY': disp, 'HOME': E + '/home', 'USER': 'User', 'LOGNAME': 'User', 'GTK_THEME': 'PANELESS',
     'GTK_OVERLAY_SCROLLING': '0', 'NO_AT_BRIDGE': '1', 'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8',
     'GSETTINGS_BACKEND': 'keyfile', 'GSETTINGS_SCHEMA_DIR': E + '/share/glib-2.0/schemas',
     'XDG_RUNTIME_DIR': E + '/run', 'XDG_DATA_DIRS': E + '/share:' + ROOT + '/rootfs/usr/share:' + PROJ + '/apps/rootfs/usr/share:/usr/local/share:/usr/share',
     'XDG_CONFIG_HOME': E + '/home/.config', 'XDG_CURRENT_DESKTOP': 'XFCE', 'GDK_SCALE': scale, 'GDK_BACKEND': 'x11',
-    'MENT2K_CPL': PROJ + '/apps/rootfs/usr/local/bin/ment2k-cpl',
-    'MENT2K_CPL2_LIB': ROOT + '/rootfs/usr/lib/ment2k/cpl2',
-    'MENT2K_CPL2_SHARE': ROOT + '/rootfs/usr/share/ment2k/cpl2',
-    'MENT2K_CPL_DRYRUN': '1', 'MENT2K_CPL_NOSPAWN': '1',
+    'PANELESS_CPL': PROJ + '/apps/rootfs/usr/local/bin/paneless-cpl',
+    'PANELESS_CPL2_LIB': ROOT + '/rootfs/usr/lib/paneless/cpl2',
+    'PANELESS_CPL2_SHARE': ROOT + '/rootfs/usr/share/paneless/cpl2',
+    'PANELESS_CPL_DRYRUN': '1', 'PANELESS_CPL_NOSPAWN': '1',
     'PATH': ROOT + '/rootfs/usr/local/bin:' + E + '/fakebin:' + env.get('PATH', ''),
 })
 env.update(extra)

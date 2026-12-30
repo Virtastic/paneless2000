@@ -1,7 +1,7 @@
 --- a/games/games.tsv
 +++ b/games/games.tsv
 @@ -1,6 +1,6 @@
- # MENT2K games manifest. Tab-separated. Lines starting with # are ignored.
+ # PANELESS games manifest. Tab-separated. Lines starting with # are ignored.
  # id	name	genre	route	package	run	data_files	icon_exe	opts
 -#  genre:   rts | city | strategy | rpg | shooter
 +#  genre:   rts | city | strategy | rpg | shooter | accessory (Windows 2000's own games: Programs > Accessories > Games)
@@ -12,10 +12,10 @@
  #           steam   <appid>
  #           github  <owner/repo[@tag]:asset-regex>   newest release (or the given tag) from api.github.com
  #           web     <index-url>|<file-regex>          newest matching file in an HTTP directory listing
--#           github/web downloads land in /opt/ment2k-games/<id>/; AppImages are unpacked with unsquashfs
+-#           github/web downloads land in /opt/paneless-games/<id>/; AppImages are unpacked with unsquashfs
 +#           source  <owner/repo@tag>          git clone of that tag from github.com, built with CMake at install time
 +#                                             (build deps from opts builddeps=, program name from opts bin=)
-+#           github/web/source results land in /opt/ment2k-games/<id>/; AppImages are unpacked with unsquashfs
++#           github/web/source results land in /opt/paneless-games/<id>/; AppImages are unpacked with unsquashfs
  #           (no FUSE needed) and {BIN}/run points at the entry program.
  #  run:     command, run from inside the game's data folder. Placeholders: {DATA} data folder, {BIN} engine dir,
  #           {DATA_LINK} space-free symlink to {DATA} (for DOSBox), {SCREEN_W}/{SCREEN_H} panel size, {FILE:a|b} case-insensitive path of a file under {DATA}.
@@ -34,8 +34,8 @@
  cs16	Counter-Strike 1.6	shooter	steam	10	steam:10	-	-	-
  doom	Doom	shooter	apt	chocolate-doom,freedoom,doom-wad-shareware	chocolate-doom -iwad {FILE:DOOM.WAD}	DOOM.WAD	DOOM.EXE|doom.exe	free=chocolate-doom -iwad doom1.wad
 +pinball	Pinball	accessory	source	k4zmu2a/SpaceCadetPinball@Release_2.1.0	{BIN}/run	PINBALL.DAT	PINBALL.EXE	builddeps=libsdl2-dev,libsdl2-mixer-dev;bin=SpaceCadetPinball;cdimport=1;cdfiles=PINBALL.EXE,PINBALL.MID,PINBALL2.MID,FONT.DAT,WAVEMIX.INI,TABLE.BMP,SOUND*.WAV
---- a/games/ment2k-games-install
-+++ b/games/ment2k-games-install
+--- a/games/paneless-games-install
++++ b/games/paneless-games-install
 @@ -64,7 +64,10 @@
    [strategy]="Turn-Based & 4X Strategy"
    [rpg]="RPGs & Dungeon Crawlers"
@@ -43,7 +43,7 @@
 +  [accessory]="Windows Games"
  )
 +# genres with a folder under Programs > Games. "accessory" games (Pinball) live in Programs > Accessories > Games,
-+# placed there by the Start menu (ment2k-startmenu role "pinball"), like Windows 2000.
++# placed there by the Start menu (paneless-startmenu role "pinball"), like Windows 2000.
  GENRES=(rts city strategy rpg shooter)
  
  # validate requested ids
@@ -92,7 +92,7 @@
 +  fi
 +  info "building https://github.com/$repo ($tag) with CMake"
 +  [ $DRY = 1 ] && { info "[dry-run] git clone --depth 1 --branch $tag; cmake -B build; cmake --build build; install $bin into $d"; return 0; }
-+  src=$(mktemp -d /var/tmp/ment2k-build-"$id".XXXXXX) || return 1
++  src=$(mktemp -d /var/tmp/paneless-build-"$id".XXXXXX) || return 1
 +  local log="$src/build.log"
 +  if [ "$tag" = HEAD ]; then git clone -q --depth 1 "https://github.com/$repo.git" "$src/src" >"$log" 2>&1
 +  else git clone -q --depth 1 --branch "$tag" "https://github.com/$repo.git" "$src/src" >"$log" 2>&1; fi \
@@ -125,21 +125,21 @@
        if [ "$route" = github ]; then asset=$(gh_asset "${pkg%%:*}" "${pkg#*:}")
        else asset=$(web_asset "${pkg%%|*}" "${pkg#*|}"); fi
 @@ -231,6 +275,8 @@
-   if [ $ok = 1 ]; then OK_IDS+=("$id"); else FAILED+=("$id"); info "!! engine install failed (re-run: sudo ment2k-games-install $id)"; fi
+   if [ $ok = 1 ]; then OK_IDS+=("$id"); else FAILED+=("$id"); info "!! engine install failed (re-run: sudo paneless-games-install $id)"; fi
  
-   # Start menu entry -> ment2k-game (imports your files, extracts the real icon, starts the game)
-+  menu_cats="Game;X-MENT2K;X-MENT2K-$genre;" menu_place="Programs/Games/${GENRE_NAME[$genre]:-Other}"
+   # Start menu entry -> paneless-game (imports your files, extracts the real icon, starts the game)
++  menu_cats="Game;X-PANELESS;X-PANELESS-$genre;" menu_place="Programs/Games/${GENRE_NAME[$genre]:-Other}"
 +  [ "$genre" = accessory ] && menu_place="Programs/Accessories/Games"
    if [ $ok = 1 ] || [ -n "${WAS_INSTALLED[$id]:-}" ]; then
-     write_file "$APPS/ment2k-game-$id.desktop" 644 <<EOF
+     write_file "$APPS/paneless-game-$id.desktop" 644 <<EOF
  [Desktop Entry]
 @@ -242,7 +288,8 @@
- Icon=ment2k-game-$id
+ Icon=paneless-game-$id
  Terminal=false
  StartupNotify=true
--Categories=Game;X-MENT2K;X-MENT2K-$genre;
+-Categories=Game;X-PANELESS;X-PANELESS-$genre;
 +Categories=$menu_cats
-+X-MENT2K-StartMenu=$menu_place
++X-PANELESS-StartMenu=$menu_place
  EOF
    fi
    # Pre-import icon (the game's own icon, see icons/SOURCES.md); generic program icon as fallback.
@@ -149,8 +149,8 @@
  echo "Each game asks for your own game files (GOG installer, CD or install folder) the first time."
 +want pinball && echo "Pinball is in Start > Programs > Accessories > Games; it asks for PINBALL.DAT etc. from your Windows 2000/XP CD."
  [ ${#FAILED[@]} = 0 ]
---- a/games/ment2k-game
-+++ b/games/ment2k-game
+--- a/games/paneless-game
++++ b/games/paneless-game
 @@ -37,6 +37,7 @@
    [strategy]="Turn-Based & 4X Strategy"
    [rpg]="RPGs & Dungeon Crawlers"
@@ -168,7 +168,7 @@
 +  dir=$(pick_dir "$NAME Setup - Select your Windows 2000 or Windows XP CD") || return 1
 +  [ -d "$dir" ] || return 1
 +  src=$(ci_path "$dir" I386 2>/dev/null) || src=$dir
-+  command -v cabextract >/dev/null 2>&1 || { msg error "$NAME Setup" "cabextract is not installed.\n\nRun:  sudo ment2k-games-install $ID"; return 1; }
++  command -v cabextract >/dev/null 2>&1 || { msg error "$NAME Setup" "cabextract is not installed.\n\nRun:  sudo paneless-games-install $ID"; return 1; }
 +  local -a pats=()
 +  local -; set -f          # SOUND*.WAV must reach find, not the shell
 +  local IFS=,
@@ -217,14 +217,14 @@
 @@ -540,7 +575,7 @@
    apt) first=${RUN%% *}
         if ! dry && ! command -v "$first" >/dev/null 2>&1; then
-          msg error "$NAME" "The game engine ($first, from: ${PKG//,/ }) is not installed.\n\nRun:  sudo ment2k-games-install $ID"; exit 1; fi ;;
+          msg error "$NAME" "The game engine ($first, from: ${PKG//,/ }) is not installed.\n\nRun:  sudo paneless-games-install $ID"; exit 1; fi ;;
 -  github|web) if ! dry && [ ! -x "$BIN/run" ]; then
 +  github|web|source) if ! dry && [ ! -x "$BIN/run" ]; then
-              msg error "$NAME" "The game engine is not installed in $BIN.\n\nRun:  sudo ment2k-games-install $ID"; exit 1; fi ;;
+              msg error "$NAME" "The game engine is not installed in $BIN.\n\nRun:  sudo paneless-games-install $ID"; exit 1; fi ;;
  esac
  
---- a/games/ment2k-games-folders
-+++ b/games/ment2k-games-folders
+--- a/games/paneless-games-folders
++++ b/games/paneless-games-folders
 @@ -32,6 +32,7 @@
    [strategy]="Turn-Based & 4X Strategy"
    [rpg]="RPGs & Dungeon Crawlers"

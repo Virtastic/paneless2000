@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet href="chrome://global/skin/global.css"?>
+<?xml-stylesheet href="chrome://paneless-oe/content/skin/page.css"?>
+<!-- Paneless 2000: a page of Thunderbird's settings as a Windows 2000 window (opened by modules/80-nomodern.sys.mjs) -->
+<window xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul" xmlns:html="http://www.w3.org/1999/xhtml" id="oepage" windowtype="paneless-oe:page"
+        title="Outlook Express" icon="oemain">
+  <script src="chrome://global/content/globalOverlay.js"/>
+  <script src="chrome://global/content/editMenuOverlay.js"/>
+  <script src="chrome://paneless-oe/content/win/page.js"/>
+  <keyset><key key="w" modifiers="accel" oncommand="window.close();"/></keyset>
+  <popupset><panel is="autocomplete-richlistbox-popup" id="PopupAutoComplete" type="autocomplete-richlistbox" role="group" noautofocus="true" hidden="true"/></popupset>
+  <browser id="page" type="content" primary="true" flex="1" disablehistory="true" autocompletepopup="PopupAutoComplete" messagemanagergroup="single-site"/>
+  <hbox id="buttons" align="center"><spacer flex="1"/><button id="ok" label="Close" default="true" oncommand="window.close();"/></hbox>
+</window>

@@ -1,0 +1,14 @@
+[Desktop Entry]
+# PANELESS screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+Type=Application
+Name=Marquee Display
+Comment=Scrolling text
+# xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
+Exec=/usr/local/bin/paneless-ssaver marquee
+X-Paneless-Id=marquee
+X-Paneless-Theme=screensavers-paneless-marquee
+X-Paneless-Configure=/usr/local/bin/paneless-ssaver marquee /c
+X-Paneless-HasSettings=true
+X-Paneless-Preview=/usr/local/bin/paneless-ssaver marquee --preview %w
+X-Paneless-Fullscreen=/usr/local/bin/paneless-ssaver marquee /s
+NoDisplay=false

@@ -23,7 +23,7 @@ def key(k, wait=.25): send('send-key', keys=[{'type': 'qcode', 'data': k}]); tim
 
 def look(name=None):
     """True if the picture shows a menu of ours: the grey bar on the first row"""
-    p = os.path.join(out or '/var/tmp/ment2k-update/shots', name or 'f8-look.png')
+    p = os.path.join(out or '/var/tmp/paneless-update/shots', name or 'f8-look.png')
     send('screendump', filename=p, format='png'); time.sleep(.15)
     with Image.open(p) as i:
         i = i.convert('L'); w, h = i.size

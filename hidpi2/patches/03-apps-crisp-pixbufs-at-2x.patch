@@ -1,18 +1,18 @@
---- a/everyday/rootfs/usr/local/bin/ment2k-help
-+++ b/everyday/rootfs/usr/local/bin/ment2k-help
+--- a/everyday/rootfs/usr/local/bin/paneless-help
++++ b/everyday/rootfs/usr/local/bin/paneless-help
 @@ -42,6 +42,19 @@
  WEB_HELP = "https://docs.xubuntu.org/"
  
  
 +try:                                   # hidpi2: 1x bitmaps pixel-doubled at 2x
-+    import ment2k_crisp
++    import paneless_crisp
 +except ImportError:
-+    ment2k_crisp = None
++    paneless_crisp = None
 +
 +
 +def set_img(img, pb):
-+    if ment2k_crisp is not None:
-+        ment2k_crisp.set_image(img, pb)
++    if paneless_crisp is not None:
++        paneless_crisp.set_image(img, pb)
 +    else:
 +        img.set_from_pixbuf(pb)
 +
@@ -25,9 +25,9 @@
              try:
                  pb = GdkPixbuf.Pixbuf.new_from_file(os.path.join(self.base, a["src"]))
 -                self.b.insert_pixbuf(self.b.get_end_iter(), pb)
-+                if ment2k_crisp is not None and ment2k_crisp.scale(self.v) > 1:
++                if paneless_crisp is not None and paneless_crisp.scale(self.v) > 1:
 +                    anchor = self.b.create_child_anchor(self.b.get_end_iter())
-+                    img = ment2k_crisp.image(pb)
++                    img = paneless_crisp.image(pb)
 +                    img.show()
 +                    self.v.add_child_at_anchor(img, anchor)
 +                else:
@@ -67,15 +67,15 @@
          col.pack_start(r1, False)
          col.pack_start(r2, True)
 -        col.add_attribute(r1, "pixbuf", 0)
-+        if ment2k_crisp is not None:
-+            ment2k_crisp.pixbuf_cells(col, r1, 0)
++        if paneless_crisp is not None:
++            paneless_crisp.pixbuf_cells(col, r1, 0)
 +        else:
 +            col.add_attribute(r1, "pixbuf", 0)
          col.add_attribute(r2, "text", 1)
          tv.append_column(col)
          tv.connect("row-activated", self.on_row)
---- a/everyday/rootfs/usr/local/bin/ment2k-tray
-+++ b/everyday/rootfs/usr/local/bin/ment2k-tray
+--- a/everyday/rootfs/usr/local/bin/paneless-tray
++++ b/everyday/rootfs/usr/local/bin/paneless-tray
 @@ -69,7 +69,13 @@
  
  def image(name):
@@ -84,15 +84,15 @@
 +    if not pb:
 +        return Gtk.Image()
 +    try:                                   # hidpi2: pixel-doubled at 2x, not bilinear
-+        import ment2k_crisp
-+        return ment2k_crisp.image(pb)
++        import paneless_crisp
++        return paneless_crisp.image(pb)
 +    except ImportError:
 +        return Gtk.Image.new_from_pixbuf(pb)
  
  
  CSS = b"""
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/mplayer2.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/mplayer2.py
 @@ -179,6 +179,8 @@
              try:
                  pb = theme.load_icon(icon, 16, Gtk.IconLookupFlags.FORCE_SIZE)
@@ -102,8 +102,8 @@
                  cr.paint()
              except Exception:
                  pass
---- a/cmd/rootfs/usr/local/bin/ment2k-console
-+++ b/cmd/rootfs/usr/local/bin/ment2k-console
+--- a/cmd/rootfs/usr/local/bin/paneless-console
++++ b/cmd/rootfs/usr/local/bin/paneless-console
 @@ -665,6 +665,7 @@
          icon = self.caption_icon()
          if icon is not None:

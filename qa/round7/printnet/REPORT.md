@@ -3,9 +3,9 @@
 ## Merge
 1. Copy `rootfs/` (new files only, nothing is overwritten): `cpl2/{cupsipp,printqueue,printserver,netprops}.py`, `dlg/printui/*`, `dlg/rasdlg/*`.
 2. `patch -p1` from the project folder, any order: `01-launcher`, `02-printing`, `03-explorer-folders`, `04-connections` (each file is in one patch only).
-   Dry-run clean on 22 Dec 18:26. New commands: `ment2k-cpl2 printqueue QUEUE | printserver [TAB] | netprops UUID`.
-3. scan-programs' `tcpip.py`: the Networking tab starts `ment2k-cpl2 tcpip UUID` as soon as that file exists, else the old editor.
-   Both of us patch `ment2k-cpl2` (APPLETS / FALLBACK): expect a small merge there.
+   Dry-run clean on 22 Dec 18:26. New commands: `paneless-cpl2 printqueue QUEUE | printserver [TAB] | netprops UUID`.
+3. scan-programs' `tcpip.py`: the Networking tab starts `paneless-cpl2 tcpip UUID` as soon as that file exists, else the old editor.
+   Both of us patch `paneless-cpl2` (APPLETS / FALLBACK): expect a small merge there.
 
 No new sudoers, group, polkit rule or package.
 
@@ -29,7 +29,7 @@ old editor. OpenVPN: Security > Settings opens the old editor (certificates).
 ## Not tested
 A real printer; a real VPN or PPPoE connection (only a failing one); the password box for a user who is not a print administrator (seen: refusal,
 from a shell outside the desktop session); Properties from the Status window; minimized window; column sorting; multi-selection; View > Status Bar;
-Metric; `ment2k-cpl2 tcpip` (not there yet).
+Metric; `paneless-cpl2 tcpip` (not there yet).
 
 ## Grey, because the system has nothing behind it
 Server Properties: add/delete port, bidirectional, add/remove/update driver, create/delete/save form, spool folder, beep, notify.
@@ -43,7 +43,7 @@ Saving a log setting restarts CUPS and makes cupsd.conf readable for administrat
 
 ## Still modern (not changed here)
 - The printer icon in the notification area belongs to system-config-printer's applet; its own "Document Print Status" window was not replaced.
-- Internet Properties > Connections > Add starts `nm-connection-editor --create`; `ment2k-cpl2 netwizard` exists.
+- Internet Properties > Connections > Add starts `nm-connection-editor --create`; `paneless-cpl2 netwizard` exists.
 - File Print dialog > Find Printer starts system-config-printer (filedlg/.../printdlg.py 458).
 - Direct cable connections and profiles named under Fallbacks open the old editor.
 
@@ -53,13 +53,13 @@ Saving a log setting restarts CUPS and makes cupsd.conf readable for administrat
 
 `rootfs/` and patches 01-04 are the first round and are already merged. New files are only in `rootfs2/` (copy to shellfolders/rootfs):
 
-- `usr/local/bin/ment2k-printwatch` (755), `usr/lib/ment2k/cpl2/printwatch.py`
+- `usr/local/bin/paneless-printwatch` (755), `usr/lib/paneless/cpl2/printwatch.py`
 - `etc/xdg/xdg-xubuntu/autostart/print-applet.desktop` (comes before the packaged file of the same name)
-- `usr/share/ment2k/cpl2/ico/explorer-102-16*.png`, `explorer-104-16*.png` (explorer.exe icons 102 and 104)
+- `usr/share/paneless/cpl2/ico/explorer-102-16*.png`, `explorer-104-16*.png` (explorer.exe icons 102 and 104)
 
 | patch | what |
 |---|---|
-| 05-printwatch-applet | `ment2k-cpl2 printwatch` |
+| 05-printwatch-applet | `paneless-cpl2 printwatch` |
 | 06-find-printer | Find Printer opens our wizard at its network search; the Print dialog's list is read again when the wizard closes |
 | 07-print-dialog-children-theme | programs started from the Print dialog get GTK3_MODULES back (their message boxes were plain GTK) |
 | 08-direct-connection | Properties of direct cable connections, and the mark that tells them from other connections |

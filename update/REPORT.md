@@ -28,7 +28,7 @@ Comparison pictures: `compare-extract/welcome/options/progress/done.png` (left t
 
 ## The 25 differences to a fresh installation
 The owner's own traces (his files in `/etc`, his Wi-Fi profile); files that are made once per machine (certificate, clock keys, cloud-init's notes, font cache stamps, Setup's log, swap file); an empty documentation folder of xfdesktop4;
-`/etc/default/grub`, where the newer Setup writes three kernel words that `09_ment2k` adds by itself on an updated machine (checked in `/proc/cmdline`).
+`/etc/default/grub`, where the newer Setup writes three kernel words that `09_paneless` adds by itself on an updated machine (checked in `/proc/cmdline`).
 
 ## Repaired while testing
 - Same version, other build was not noticed (only version numbers were compared). Now contents decide.

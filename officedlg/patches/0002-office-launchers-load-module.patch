@@ -1,32 +1,32 @@
---- a/office/rootfs/usr/local/bin/ment2k-office	2026-12-22 13:02:30.630435197 -0500
-+++ b/office/rootfs/usr/local/bin/ment2k-office	2026-12-22 14:23:53.697884401 -0500
+--- a/office/rootfs/usr/local/bin/paneless-office	2026-12-22 13:02:30.630435197 -0500
++++ b/office/rootfs/usr/local/bin/paneless-office	2026-12-22 14:23:53.697884401 -0500
 @@ -19,6 +19,9 @@
-   exec /usr/local/bin/ment2k-powerpoint-startup
+   exec /usr/local/bin/paneless-powerpoint-startup
  fi
  export SAL_USE_VCLPLUGIN=gtk3
 +# officedlg/: save question, font sizes and Find box as in Office 2000 (GTK module; its own code stays off elsewhere)
-+dlg=/usr/local/lib/ment2k/officedlg/libment2k-officedlg.so
++dlg=/usr/local/lib/paneless/officedlg/libpaneless-officedlg.so
 +case ":${GTK3_MODULES:-}:" in *":$dlg:"*) ;; *) [ -e "$dlg" ] && export GTK3_MODULES="${GTK3_MODULES:+$GTK3_MODULES:}$dlg" ;; esac
- [ -d /usr/share/themes/MENT2K-Office/gtk-3.0 ] && export GTK_THEME=MENT2K-Office
+ [ -d /usr/share/themes/PANELESS-Office/gtk-3.0 ] && export GTK_THEME=PANELESS-Office
  # Icon theme by scale: office2000_svg (system default, pixel-exact at 2x) / office2000 (PNG,
  # pixel-exact at 1x; LibreOffice blurs the SVG at 1x). Only while LibreOffice is not running,
 --- a/office/rootfs/usr/local/bin/soffice	2026-12-22 10:36:30.963384579 -0500
 +++ b/office/rootfs/usr/local/bin/soffice	2026-12-22 14:23:53.698293501 -0500
 @@ -8,4 +8,7 @@
-   MENT2K) [ -d /usr/share/themes/MENT2K-Office/gtk-3.0 ] && export GTK_THEME=MENT2K-Office ;;
+   PANELESS) [ -d /usr/share/themes/PANELESS-Office/gtk-3.0 ] && export GTK_THEME=PANELESS-Office ;;
  esac
  export SAL_USE_VCLPLUGIN="${SAL_USE_VCLPLUGIN:-gtk3}"
 +# officedlg/: save question, font sizes and Find box as in Office 2000 (GTK module; its own code stays off elsewhere)
-+dlg=/usr/local/lib/ment2k/officedlg/libment2k-officedlg.so
++dlg=/usr/local/lib/paneless/officedlg/libpaneless-officedlg.so
 +case ":${GTK3_MODULES:-}:" in *":$dlg:"*) ;; *) [ -e "$dlg" ] && export GTK3_MODULES="${GTK3_MODULES:+$GTK3_MODULES:}$dlg" ;; esac
  exec /usr/bin/soffice "$@"
 --- a/office/rootfs/usr/local/bin/libreoffice	2026-12-22 10:36:30.963364425 -0500
 +++ b/office/rootfs/usr/local/bin/libreoffice	2026-12-22 14:25:08.443865828 -0500
 @@ -8,4 +8,7 @@
-   MENT2K) [ -d /usr/share/themes/MENT2K-Office/gtk-3.0 ] && export GTK_THEME=MENT2K-Office ;;
+   PANELESS) [ -d /usr/share/themes/PANELESS-Office/gtk-3.0 ] && export GTK_THEME=PANELESS-Office ;;
  esac
  export SAL_USE_VCLPLUGIN="${SAL_USE_VCLPLUGIN:-gtk3}"
 +# officedlg/: save question, font sizes and Find box as in Office 2000 (GTK module; its own code stays off elsewhere)
-+dlg=/usr/local/lib/ment2k/officedlg/libment2k-officedlg.so
++dlg=/usr/local/lib/paneless/officedlg/libpaneless-officedlg.so
 +case ":${GTK3_MODULES:-}:" in *":$dlg:"*) ;; *) [ -e "$dlg" ] && export GTK3_MODULES="${GTK3_MODULES:+$GTK3_MODULES:}$dlg" ;; esac
  exec /usr/bin/libreoffice "$@"

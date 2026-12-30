@@ -5,7 +5,7 @@ Resources are parsed as data; nothing is executed. Run with python3 -I -B."""
 import io, os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '../../../..'))
-for p in ('whatsthis/tools', 'cpl2/rootfs/usr/lib/ment2k/cpl2'):
+for p in ('whatsthis/tools', 'cpl2/rootfs/usr/lib/paneless/cpl2'):
     sys.path.append(os.path.join(ROOT, p))
 from pe import PE
 from PIL import Image
@@ -13,7 +13,7 @@ import types
 sys.modules['cairo'] = types.SimpleNamespace(Error=OSError)              # pointers.py needs it for pictures only
 import pointers
 CD, OUT = sys.argv[1], os.path.join(HERE, '../rootfs')
-IMG = os.path.join(OUT, 'usr/share/ment2k/cpl2/img'); os.makedirs(IMG, exist_ok=True)
+IMG = os.path.join(OUT, 'usr/share/paneless/cpl2/img'); os.makedirs(IMG, exist_ok=True)
 
 
 def save(im, name):

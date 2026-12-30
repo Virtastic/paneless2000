@@ -1,0 +1,13 @@
+#!/usr/bin/python3 -I
+"""PANELESS: Windows 2000 Folder Options (Control Panel > Folder Options).  paneless-folderoptions [--tab general|view|filetypes|offline] [--current-view MODE]"""
+import os, sys
+ARGV = sys.argv[1:]
+sys.path.insert(0, os.environ.get('PANELESS_SHELL2_LIB', '/usr/lib/paneless-shell2'))
+import signal
+signal.signal(signal.SIGINT, signal.SIG_DFL)
+from gi.repository import GLib
+GLib.set_prgname('paneless-folderoptions')
+import w2kui
+w2kui.setup_css()
+import folderoptions
+sys.exit(folderoptions.main(ARGV))

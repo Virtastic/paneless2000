@@ -4,12 +4,12 @@
  log "Windows programs (wine/): Wine from the Ubuntu archive; .exe/.msi/.bat open by double-click"
  # amd64 Wine 10 runs 32-bit programs through WoW64 (libwine ships the i386-windows DLLs), so no i386
  # multiarch is needed. Wine Mono/Gecko (.NET and web pages inside programs) are not in the archive: the .msi files
--# from winehq.org are in wine/rootfs/usr/share/wine, where Wine installs them from without asking; ment2k-wine
+-# from winehq.org are in wine/rootfs/usr/share/wine, where Wine installs them from without asking; paneless-wine
 -# disables mscoree/mshtml if they are ever absent, so no download prompt appears. The listed libraries are libwine's
 +# from winehq.org (sums in wine/ADDONS.sha256) are in wine/rootfs/usr/share/wine. unpack-addons turns them into
 +# Wine's shared install (/usr/share/wine/mono/wine-mono-<ver>, gecko/wine-gecko-<ver>-x86[_64]), so each user's
 +# ~/.wine needs no copy (1.2 GB instead of 1.9 GB, quicker first start); an .msi it could not unpack stays and is
-+# installed into each prefix silently instead. ment2k-wine disables mscoree or mshtml only when that add-on is
++# installed into each prefix silently instead. paneless-wine disables mscoree or mshtml only when that add-on is
 +# absent, so no download prompt ever appears. The listed libraries are libwine's
  # Recommends that matter for real programs (TLS, OpenGL/Vulkan, sound, printing, joysticks); most are
  # already in the desktop layers. Only the missing ones are named, so installed ones are not upgraded
@@ -18,11 +18,11 @@
  apt-get "${APT[@]}" install -y -qq --no-install-recommends wine wine64 $WINE_MISSING >/dev/null \
    || echo "  !! wine missing"
  cp -a "$S/wine/rootfs/." /
--chmod 755 /usr/lib/ment2k/wine/ment2k-wine /usr/lib/ment2k/wine/wine-shortcuts.py /usr/lib/ment2k/arp.d/wine
-+chmod 755 /usr/lib/ment2k/wine/ment2k-wine /usr/lib/ment2k/wine/wine-shortcuts.py /usr/lib/ment2k/arp.d/wine \
-+  /usr/lib/ment2k/wine/wine-wait /usr/lib/ment2k/wine/peinfo.py /usr/lib/ment2k/wine/exe-icon \
-+  /usr/lib/ment2k/wine/unpack-addons
-+/usr/lib/ment2k/wine/unpack-addons || echo "  !! wine add-ons left as .msi (each prefix installs them itself)"
+-chmod 755 /usr/lib/paneless/wine/paneless-wine /usr/lib/paneless/wine/wine-shortcuts.py /usr/lib/paneless/arp.d/wine
++chmod 755 /usr/lib/paneless/wine/paneless-wine /usr/lib/paneless/wine/wine-shortcuts.py /usr/lib/paneless/arp.d/wine \
++  /usr/lib/paneless/wine/wine-wait /usr/lib/paneless/wine/peinfo.py /usr/lib/paneless/wine/exe-icon \
++  /usr/lib/paneless/wine/unpack-addons
++/usr/lib/paneless/wine/unpack-addons || echo "  !! wine add-ons left as .msi (each prefix installs them itself)"
  update-mime-database /usr/share/mime
  cat >> /etc/xdg/mimeapps.list <<'MIME'
  [Default Applications]

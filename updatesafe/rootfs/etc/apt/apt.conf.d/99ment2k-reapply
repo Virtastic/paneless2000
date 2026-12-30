@@ -1,3 +1,0 @@
-// MENT2K: put back what a package update replaced (log: /var/log/ment2k-reapply.log).
-// Can never make apt fail or hang: time limit, own error handling, exit status ignored.
-DPkg::Post-Invoke { "if [ -x /usr/local/sbin/ment2k-reapply ]; then timeout -k 5 180 /usr/local/sbin/ment2k-reapply --hook </dev/null >/dev/null 2>&1 || true; fi"; };

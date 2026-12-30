@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Task Manager
+GenericName=Windows Task Manager
+Comment=Shows the programs, processes and performance of your computer
+Exec=paneless-taskmgr
+Icon=utilities-system-monitor
+Categories=System;Monitor;GTK;
+StartupWMClass=taskmgr
+Keywords=processes;cpu;memory;task;

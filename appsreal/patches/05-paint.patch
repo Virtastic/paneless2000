@@ -1,5 +1,5 @@
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/mspaint.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/mspaint.py
 @@ -18,6 +18,7 @@
                       WHITE, BLACK, SHADOW, DKSHADOW, HILIGHT, fill, raised, sunken, thin_sunken, pushed, draw_text, rgb,
                       edge)

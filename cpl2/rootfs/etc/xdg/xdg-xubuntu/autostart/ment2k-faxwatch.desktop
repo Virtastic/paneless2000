@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Fax Monitor
-Exec=ment2k-faxwatch
-Icon=ment2k-faxmon
-Terminal=false
-NoDisplay=true
-X-GNOME-Autostart-Delay=20

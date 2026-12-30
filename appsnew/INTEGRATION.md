@@ -10,7 +10,7 @@ one comes off cleanly in a reverse dry-run (12:41).
 
 1. `patches/01-build.patch`: stages `appsnew/rootfs` in build.sh (after tray/), copies it in chroot-setup.sh (before winupdate/), makes sure
    of the packages speech-dispatcher, speech-dispatcher-espeak-ng, gir1.2-atspi-2.0, gir1.2-vte-2.91, and adds the four Help topics.
-2. `patches/02-tray-opens-sndvol32.patch`: double-click on the speaker, "Open Volume Controls" and `ment2k-tray --mixer` start `sndvol32`.
+2. `patches/02-tray-opens-sndvol32.patch`: double-click on the speaker, "Open Volume Controls" and `paneless-tray --mixer` start `sndvol32`.
 3. `patches/03-start-menu.patch`: CD Player, HyperTerminal and Narrator prefer ours (`PREFER`).
 4. `patches/05-utility-manager-narrator.patch`: Utility Manager starts and stops our Narrator instead of the Orca window (else both could talk).
 5. `patches/04-OPTIONAL-serial-access.patch`: **a permission change, please confirm that it is wanted** (to undo it, delete that block in
@@ -30,7 +30,7 @@ Start > Run and cmd already know all four names (`programs.txt` of shell3/). gtk
 | `hypertrm` (`[file.ht]`, `/t host[:port]`) | serial ports through termios, Telnet, VTE terminal; Xmodem, 1K Xmodem, Ymodem | phone fields and Wait for a Call (no modem), printing, Input Translation; Zmodem and Kermit are not offered |
 | `narrator` | AT-SPI (what is on screen) + speech-dispatcher/eSpeak (voice) | nothing greyed; one start at a time |
 
-COM names: built-in ttyS0 = COM1 and so on, only if the port exists; USB adapters from COM3. Sessions: `~/.config/ment2k/hypertrm/*.ht` (own
+COM names: built-in ttyS0 = COM1 and so on, only if the port exists; USB adapters from COM3. Sessions: `~/.config/paneless/hypertrm/*.ht` (own
 format, not Microsoft's). Narrator never reads what is in or typed into a password box.
 
 ## Compared with real Windows 2000
@@ -71,6 +71,6 @@ please look at one title bar in the next build.
 ## Notes for other folders
 - Theme: greyed scroll arrows get an extra light line (`gtk-scrollbar.css`, inset 1px 1px); menu bars of the accessories are 21 px, really 19 (HyperTerminal
   sets both itself). The font list shows "Ubuntu", "Ubuntu Mono", "Ubuntu Sans".
-- Dialogs with "MS Shell Dlg" use Microsoft Sans Serif 8 in Windows 2000: class `w2k-mssans`, font `MENT2K MS Shell Dlg` (hidden from font lists).
+- Dialogs with "MS Shell Dlg" use Microsoft Sans Serif 8 in Windows 2000: class `w2k-mssans`, font `PANELESS MS Shell Dlg` (hidden from font lists).
 - An audio CD that is inserted could start `cdplayer /play` (not hooked up).
 - Never ship `whatsthis/src/`: `tools/build_assets.py` and the `make-*.py` scripts read an expanded copy of the CD files, only their results are in rootfs/.

@@ -1,21 +1,21 @@
---- a/apps2/rootfs/usr/share/ment2k/oe/chrome/userChrome.css
-+++ b/apps2/rootfs/usr/share/ment2k/oe/chrome/userChrome.css
+--- a/apps2/rootfs/usr/share/paneless/oe/chrome/userChrome.css
++++ b/apps2/rootfs/usr/share/paneless/oe/chrome/userChrome.css
 @@ -18,7 +18,7 @@
    --oe-shadow: #808080;
    --oe-dkshadow: #404040;
    --oe-select: #0a246a;
 -  --oe-font: 11px Tahoma, "MS Sans Serif", sans-serif;
-+  --oe-font: 11px "MENT2K Tahoma 11", Tahoma, "MS Sans Serif", sans-serif; /* Win2K GDI Tahoma 8pt strike, doubled at 2x (iefonts/) */
++  --oe-font: 11px "PANELESS Tahoma 11", Tahoma, "MS Sans Serif", sans-serif; /* Win2K GDI Tahoma 8pt strike, doubled at 2x (iefonts/) */
    --layout-background-0: var(--oe-face) !important;
    --layout-background-1: var(--oe-face) !important;
    --layout-background-2: var(--oe-face) !important;
---- a/apps2/rootfs/usr/share/ment2k/oe/chrome/ment2k-version
-+++ b/apps2/rootfs/usr/share/ment2k/oe/chrome/ment2k-version
+--- a/apps2/rootfs/usr/share/paneless/oe/chrome/paneless-version
++++ b/apps2/rootfs/usr/share/paneless/oe/chrome/paneless-version
 @@ -1 +1 @@
 -oe-1
 +oe-2
---- a/apps2/rootfs/usr/share/ment2k/oe/install/ment2k.cfg
-+++ b/apps2/rootfs/usr/share/ment2k/oe/install/ment2k.cfg
+--- a/apps2/rootfs/usr/share/paneless/oe/install/paneless.cfg
++++ b/apps2/rootfs/usr/share/paneless/oe/install/paneless.cfg
 @@ -57,8 +57,16 @@
    P("widget.non-native-theme.scrollbar.style", 4);
    P("widget.non-native-theme.scrollbar.size.override", 16);
@@ -35,8 +35,8 @@
    P("mail.compose.default_to_paragraph", false);
    P("msgcompose.font_face", "Arial");
    P("msgcompose.font_size", "small");
---- a/apps2/rootfs/usr/local/sbin/ment2k-oe-snap-chrome
-+++ b/apps2/rootfs/usr/local/sbin/ment2k-oe-snap-chrome
+--- a/apps2/rootfs/usr/local/sbin/paneless-oe-snap-chrome
++++ b/apps2/rootfs/usr/local/sbin/paneless-oe-snap-chrome
 @@ -15,7 +15,7 @@
    touch "$prof/user.js"
    for kv in 'toolkit.legacyUserProfileCustomizations.stylesheets", true' 'mail.tabs.drawInTitlebar", false' \

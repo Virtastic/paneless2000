@@ -1,4 +1,4 @@
-T=/home/test/Documents/own; H=/usr/local/libexec/ment2k-owner-helper
+T=/home/test/Documents/own; H=/usr/local/libexec/paneless-owner-helper
 j() { echo "{\"path\":\"$1\",\"to\":\"$2\",\"deep\":${3:-false}}"; }
 go() { echo "-- $*"; j "$@" | PKEXEC_UID=1000 $H; echo "= $?"; }
 rm -f /root/second; echo "other owners in /etc: $(find /etc -user test | wc -l)"

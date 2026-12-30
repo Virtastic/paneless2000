@@ -1,5 +1,5 @@
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu
 @@ -145,6 +145,50 @@
      return open_uri(Gio.File.new_for_path(path).get_uri())
  
@@ -12,7 +12,7 @@
 +    global _NS
 +    if _NS is None:
 +        _NS = False
-+        d = os.environ.get("MENT2K_EXPLORER_DIR", "/usr/lib/ment2k-explorer")
++        d = os.environ.get("PANELESS_EXPLORER_DIR", "/usr/lib/paneless-explorer")
 +        if os.path.isfile(os.path.join(d, "shellns.py")):
 +            if d not in sys.path:
 +                sys.path.append(d)
@@ -20,7 +20,7 @@
 +                import shellns as _m
 +                _NS = _m
 +            except Exception as e:  # noqa: BLE001
-+                print("ment2k-startmenu: shellns: %s" % e, file=sys.stderr)
++                print("paneless-startmenu: shellns: %s" % e, file=sys.stderr)
 +    return _NS or None
 +
 +

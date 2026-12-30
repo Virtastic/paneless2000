@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Windows Explorer
-Exec=/usr/lib/ment2k/pyrun /usr/lib/ment2k-explorer/scf.py %f
-Icon=system-file-manager
-MimeType=application/x-ms-scf;
-NoDisplay=true
-Terminal=false
-StartupNotify=false

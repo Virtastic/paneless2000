@@ -1,4 +1,4 @@
-# MENT2K branding override of /usr/share/applications/lightdm-gtk-greeter-settings.desktop (owner: logon-browser). Presentation only.
+# PANELESS branding override of /usr/share/applications/lightdm-gtk-greeter-settings.desktop (owner: logon-browser). Presentation only.
 [Desktop Entry]
 Name=LightDM GTK Greeter settings
 Comment=Configure LightDM GTK Greeter

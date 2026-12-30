@@ -2,9 +2,9 @@
 import ast, os, signal, subprocess, sys, time
 import gi
 from gi.repository import Gio, GLib
-F = '/usr/local/lib/ment2k/tray/ime.py'
+F = '/usr/local/lib/paneless/tray/ime.py'
 t = ast.parse(open(F).read())
-body = next(n for n in ast.walk(t) if isinstance(n, ast.Try) and 'org.ment2k.OnScreenKeyboard' in ast.dump(n))
+body = next(n for n in ast.walk(t) if isinstance(n, ast.Try) and 'org.paneless.OnScreenKeyboard' in ast.dump(n))
 code = compile(ast.Module([body], []), F, 'exec')
 on = lambda: subprocess.run(['pgrep', '-f', 'bin/[o]sk'], stdout=subprocess.DEVNULL).returncode == 0
 for i in range(2):

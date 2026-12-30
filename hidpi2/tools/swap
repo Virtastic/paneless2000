@@ -1,4 +1,4 @@
 #!/bin/bash
 # install edit/$1 (a = before, b = after) python/css files into the test root
-cd /var/tmp/ment2k-hidpi2/edit/$1
-for f in $(find . -type f | sed 's#^\./##'); do case "$f" in */rootfs/*) cp "$f" "/var/tmp/ment2k-hidpi2/root/${f#*/rootfs/}";; esac; done
+cd /var/tmp/paneless-hidpi2/edit/$1
+for f in $(find . -type f | sed 's#^\./##'); do case "$f" in */rootfs/*) cp "$f" "/var/tmp/paneless-hidpi2/root/${f#*/rootfs/}";; esac; done

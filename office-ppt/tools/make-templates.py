@@ -9,8 +9,8 @@ from com.sun.star.awt import Size, Point
 
 OUT = sys.argv[1]
 os.makedirs(OUT, exist_ok=True)
-PIPE = "ment2kppttpl"
-prof = "file:///tmp/ment2k-ppt-tplprofile"
+PIPE = "panelessppttpl"
+prof = "file:///tmp/paneless-ppt-tplprofile"
 proc = subprocess.Popen(["soffice", "--headless", "--invisible", "--norestore",
                          "-env:UserInstallation=" + prof,
                          "--accept=pipe,name=%s;urp;" % PIPE])

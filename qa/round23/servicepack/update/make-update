@@ -4,8 +4,8 @@
 OLD and NEW: image.iso, or a layer that is already unpacked (folder), or for OLD also a release number (its list is in releases/).
 The last one is what the machine will be afterwards. Every OLD is a release the update can start from; give all that may still be in use.
   --out FILE        default: Windows2000-Update-<N>.deb in the current folder
-  --release N       number of NEW if the image carries none (/usr/share/ment2k/release); same for OLD images: --old-release N, in order
-  --name TEXT       what the owner sees, default from ment2k_release.py: "Service Pack <N-16>"
+  --release N       number of NEW if the image carries none (/usr/share/paneless/release); same for OLD images: --old-release N, in order
+  --name TEXT       what the owner sees, default from paneless_release.py: "Service Pack <N-16>"
   --debs DIR        more folders with .deb files (the project's own */debs are always searched)
   --work DIR        scratch folder, default /var/tmp/w2k-make-update (kept: a second run is quick)
   --base DIR        when NEW or OLD is a folder: a work folder's "lower" (package lists of the layers below)
@@ -19,12 +19,12 @@ sys.path.insert(0, os.path.join(HERE, 'target'))
 import debfile                                                                          # noqa: E402
 PROJECT = os.path.dirname(HERE)
 sys.path.insert(0, PROJECT + '/cpl2/rootfs/usr/lib/python3/dist-packages')
-import ment2k_release                                                                   # noqa: E402
+import paneless_release                                                                   # noqa: E402
 RELEASES = os.environ.get('W2K_RELEASES', HERE + '/releases')      # tests keep their made-up releases out of the project
 DROP = set()                      # packages an update takes off a machine. Any other package missing in the new image was left out to save room and stays on a
                                   # machine that has it, with all its files (taking the update off again could not bring it back)
-LAYER, LOWER = 'minimal.standard.ment2k', ('minimal.standard', 'minimal')
-RELFILE = '/usr/share/ment2k/release'
+LAYER, LOWER = 'minimal.standard.paneless', ('minimal.standard', 'minimal')
+RELFILE = '/usr/share/paneless/release'
 RULES = {k: [re.compile(x) for x in v] for k, v in json.load(open(HERE + '/rules.json')).items() if k != '_'}
 LINE = re.compile(r'^([-dlcbps][-rwxsStT]{9}) (\d+)/(\d+)\s+(?:\d+, *\d+|\d+) \d{4}-\d\d-\d\d \d\d:\d\d squashfs-root(/.*)?$')
 
@@ -174,7 +174,7 @@ def read_release(img, number, low):
     num = int(meta.get('RELEASE') or number or 0)
     if not num: die('%s has no release number, give --release / --old-release' % img.src)
     if number and meta.get('RELEASE') and int(number) != num: die('%s says release %d, not %s' % (img.src, num, number))
-    try: reapply = [e['path'] for e in json.load(open(up('/usr/share/ment2k/reapply/manifest.json')))['files']]
+    try: reapply = [e['path'] for e in json.load(open(up('/usr/share/paneless/reapply/manifest.json')))['files']]
     except OSError: reapply = []
     osr = dict(re.findall(r'^(\w+)="?([^"\n]*)', text('/usr/lib/os-release'), re.M))
     return {'format': 1, 'release': num, 'name': meta.get('NAME', ''), 'built': meta.get('BUILT') or time.strftime('%Y-%m-%d', time.gmtime(os.stat(t + '/var/lib/dpkg/status').st_mtime)),
@@ -220,7 +220,7 @@ def main():
             olds.append(json.load(lzma.open(f))); continue
         img = Image(src, o.work); r = read_release(img, nums.pop(0) if nums else None, img.lower(o.base)); save_release(r); olds.append(r)
     say('new:', o.images[-1]); img = Image(o.images[-1], o.work); low = img.lower(o.base); new = read_release(img, o.release, low); save_release(new)
-    N = new['release']; name = o.name or ment2k_release.name(N)
+    N = new['release']; name = o.name or paneless_release.name(N)
     if len({r['release'] for r in olds}) != len(olds) or max(r['release'] for r in olds) >= N: die('release numbers must be different, and NEW the highest')
     if any(r['os'] != new['os'] for r in olds): say('  !! the images stand on different Ubuntu versions: check the packages with care')
 

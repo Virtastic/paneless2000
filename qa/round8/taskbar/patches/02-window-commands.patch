@@ -1,27 +1,27 @@
---- a/tray/rootfs/usr/local/bin/ment2k-taskbar
-+++ b/tray/rootfs/usr/local/bin/ment2k-taskbar
+--- a/tray/rootfs/usr/local/bin/paneless-taskbar
++++ b/tray/rootfs/usr/local/bin/paneless-taskbar
 @@ -1,13 +1,16 @@
  #!/bin/sh
- # MENT2K: actions of the Windows 2000 taskbar menu (xfce4-panel patch 2004) and of a double click on the clock.
- #   ment2k-taskbar datetime|cascade|tileh|tilev|minimize|undo|taskmgr|properties|quicklaunch
-+#   ment2k-taskbar cascade|tileh|tilev|restore|minimizethese|closethese WINDOW-ID...   (several taskbar buttons)
-+#   ment2k-taskbar toolbar add|remove address|links|desktop|N | toolbar new
- L=${MENT2K_TRAY_LIB:-/usr/local/lib/ment2k/tray}
+ # PANELESS: actions of the Windows 2000 taskbar menu (xfce4-panel patch 2004) and of a double click on the clock.
+ #   paneless-taskbar datetime|cascade|tileh|tilev|minimize|undo|taskmgr|properties|quicklaunch
++#   paneless-taskbar cascade|tileh|tilev|restore|minimizethese|closethese WINDOW-ID...   (several taskbar buttons)
++#   paneless-taskbar toolbar add|remove address|links|desktop|N | toolbar new
+ L=${PANELESS_TRAY_LIB:-/usr/local/lib/paneless/tray}
  case "$1" in
- datetime)    exec ment2k-cpl2 timedate;;
- taskmgr)     exec ment2k-taskmgr;;
- properties)  exec ment2k-taskbar-props;;
+ datetime)    exec paneless-cpl2 timedate;;
+ taskmgr)     exec paneless-taskmgr;;
+ properties)  exec paneless-taskbar-props;;
  minimize)    exec wmctrl -k on;;
 -cascade|tileh|tilev|undo|quicklaunch)
 -    exec python3 "$L/arrange.py" "$1";;
 -*) sed -n '2,3s/^# //p' "$0"; exit 2;;
 +cascade|tileh|tilev|undo|quicklaunch|restore|minimizethese|closethese)
 +    exec python3 "$L/arrange.py" "$@";;
-+toolbar)     shift; exec python3 /usr/local/lib/ment2k/taskbar/toolbars.py "$@";;
++toolbar)     shift; exec python3 /usr/local/lib/paneless/taskbar/toolbars.py "$@";;
 +*) sed -n '2,5s/^# //p' "$0"; exit 2;;
  esac
---- a/tray/rootfs/usr/local/lib/ment2k/tray/arrange.py
-+++ b/tray/rootfs/usr/local/lib/ment2k/tray/arrange.py
+--- a/tray/rootfs/usr/local/lib/paneless/tray/arrange.py
++++ b/tray/rootfs/usr/local/lib/paneless/tray/arrange.py
 @@ -28,7 +28,7 @@
      here = scr.get_active_workspace()
      out = [w for w in scr.get_windows_stacked()           # bottom to top: the active window ends in front

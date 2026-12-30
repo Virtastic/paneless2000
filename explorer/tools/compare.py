@@ -25,7 +25,7 @@ W = ours.width + ref.width + pad * 3
 H = max(ours.height, ref.height) + top + pad
 im = Image.new('RGB', (W, H), (58, 110, 165))
 d = ImageDraw.Draw(im)
-d.text((pad, 5), 'MENT2K Explorer (ours)', fill=(255, 255, 255))
+d.text((pad, 5), 'PANELESS Explorer (ours)', fill=(255, 255, 255))
 d.text((pad * 2 + ours.width, 5), sys.argv[7] if len(sys.argv) > 7 else 'Real Windows 2000 (reference)', fill=(255, 255, 255))
 im.paste(ours, (pad, top))
 im.paste(ref, (pad * 2 + ours.width, top))

@@ -1,0 +1,14 @@
+[Desktop Entry]
+# PANELESS screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+Type=Application
+Name=3D Flying Objects (OpenGL)
+Comment=The Windows logo flag waving as it floats
+# xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
+Exec=/usr/local/bin/paneless-ssaver flyingobjects
+X-Paneless-Id=flyingobjects
+X-Paneless-Theme=screensavers-paneless-flyingobjects
+X-Paneless-Configure=/usr/local/bin/paneless-ssaver flyingobjects /c
+X-Paneless-HasSettings=true
+X-Paneless-Preview=/usr/local/bin/paneless-ssaver flyingobjects --preview %w
+X-Paneless-Fullscreen=/usr/local/bin/paneless-ssaver flyingobjects /s
+NoDisplay=false

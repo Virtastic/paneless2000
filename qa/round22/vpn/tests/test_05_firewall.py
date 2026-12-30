@@ -142,7 +142,7 @@ class T(Case):
         s.charon, real = lambda: True, d.time.sleep
         s.settings = lambda cfg: False
         d.stop = lambda srv: None
-        there = lambda: bool(self.net.sh(self.net.me, 'nft list table inet ment2k_ras').stdout)
+        there = lambda: bool(self.net.sh(self.net.me, 'nft list table inet paneless_ras').stdout)
         s.xl2tpd = lambda want: (on.append((want, there())), want)[1]
         clock = types.SimpleNamespace(monotonic=time.monotonic, time=time.time)
         ticks = []

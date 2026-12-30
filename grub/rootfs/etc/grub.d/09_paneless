@@ -1,0 +1,196 @@
+#! /bin/sh
+set -e
+# PANELESS: Windows 2000 NTLDR boot menu ("Please select the operating system to start:").
+#
+# Emits, ahead of Ubuntu's 10_linux:
+#   * the theme setup (/boot/grub/themes/ntldr/ntldr.cfg, synced from
+#     /usr/share/paneless/grub/themes/ntldr on every update-grub),
+#   * "Microsoft Windows 2000 Professional" = newest kernel, normal options,
+#   * helper functions used by the F8 menu in 42_paneless_f8,
+#   * an `if` that hides 10_linux's entries (closed by 25_paneless_end; covers 10_* and 20_*).
+# Config: /etc/default/grub.d/90-paneless.cfg
+
+prefix="/usr"
+exec_prefix="/usr"
+datarootdir="/usr/share"
+: "${pkgdatadir:=${datarootdir}/grub}"
+. "${pkgdatadir}/grub-mkconfig_lib"
+# Test harness only (grub/tools/test-installed.sh): fake root + stubbed device probing.
+R="${PANELESS_TEST_ROOT:-}"
+[ -n "$R" ] && . "$R/test-hook.sh"
+
+PANELESS_NTLDR=true
+PANELESS_TITLE="Microsoft Windows 2000 Professional"
+PANELESS_HIDE_STOCK_LINUX=true
+PANELESS_NTLDR_RES=""
+PANELESS_LOCK=true
+for f in "$R/etc/default/grub.d/90-paneless.cfg"; do
+  [ -r "$f" ] && . "$f"
+done
+
+THEME_SRC="$R/usr/share/paneless/grub/themes/ntldr"
+THEME_DST="$R/boot/grub/themes/ntldr"
+
+sq() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }
+
+# 25_paneless_end always closes this `if`; open it first so the pair stays balanced.
+open_if() {
+  echo 'if [ "${paneless_hide_stock}" != 1 ]; then'
+}
+
+if [ "$PANELESS_NTLDR" != true ]; then
+  open_if
+  exit 0
+fi
+
+# ---- theme files onto /boot (works with a separate /boot, survives grub-install)
+if [ -d "$THEME_SRC" ]; then
+  mkdir -p "$THEME_DST"
+  cp -a "$THEME_SRC/." "$THEME_DST/"
+fi
+# Comment-only file for 42_paneless_f8: `normal` on it shows the F8 entries that
+# are already defined at GRUB's top nesting level (Esc can't leave the menu).
+if [ "$PANELESS_LOCK" = true ] && [ -d "$THEME_DST" ]; then
+  printf '# PANELESS: intentionally empty, see /etc/grub.d/42_paneless_f8\n' > "$THEME_DST/menu0.cfg"
+fi
+
+# ---- kernels: newest = normal boot, second newest = Last Known Good Configuration
+kernels=$(for i in "$R"/boot/vmlinuz-* "$R"/vmlinuz-*; do
+            if grub_file_is_not_garbage "$i"; then echo "$i"; fi
+          done | version_sort -r)
+new_k=$(echo "$kernels" | sed -n 1p)
+lkg_k=$(echo "$kernels" | sed -n 2p)
+[ -n "$lkg_k" ] || lkg_k="$new_k"
+
+if [ -z "$new_k" ] || [ ! -d "$THEME_DST" ]; then
+  echo "09_paneless: no kernel or theme found, leaving the stock menu" >&2
+  open_if
+  exit 0
+fi
+
+initrd_for() {
+  v=$(basename "$1" | sed -e 's/^vmlinuz-//')
+  d=$(dirname "$1")
+  for i in "initrd.img-$v" "initrd-$v.img" "initrd-$v"; do
+    if [ -e "$d/$i" ]; then echo "$d/$i"; return; fi
+  done
+}
+
+# ---- root device / command line (same rules as 10_linux)
+if [ "x${GRUB_DEVICE_UUID}" = "x" ] || [ "x${GRUB_DISABLE_LINUX_UUID}" = "xtrue" ] \
+    || ! test -e "/dev/disk/by-uuid/${GRUB_DEVICE_UUID}" \
+    || ( test -e "${GRUB_DEVICE}" && uses_abstraction "${GRUB_DEVICE}" lvm ); then
+  LINUX_ROOT_DEVICE=${GRUB_DEVICE}
+else
+  LINUX_ROOT_DEVICE=UUID=${GRUB_DEVICE_UUID}
+fi
+case x"$GRUB_FS" in
+  xbtrfs)
+    rootsubvol="$(make_system_path_relative_to_its_root /)"
+    rootsubvol="${rootsubvol#/}"
+    if [ "x${rootsubvol}" != x ]; then
+      GRUB_CMDLINE_LINUX="rootflags=subvol=${rootsubvol} ${GRUB_CMDLINE_LINUX}"
+    fi;;
+esac
+default_args="${GRUB_CMDLINE_LINUX_DEFAULT}"
+verbose_args=$(printf ' %s ' "$default_args" | sed -e 's/ quiet / /g' -e 's/ splash / /g' -e 's/ loglevel=1 / /g' \
+  -e 's/ systemd.show_status=false / /g' -e 's/ vt.global_cursor_default=0 / /g' -e 's/^ *//' -e 's/ *$//')
+# behind the logo nothing is printed (the text screen shows for a moment when the logo goes); same words as in grub/iso/apply-iso.py
+for silent_word in loglevel=1 systemd.show_status=false vt.global_cursor_default=0; do
+  case " $default_args " in
+    *" $silent_word "*) ;;
+    *" splash "*) default_args="$default_args $silent_word" ;;
+  esac
+done
+
+boot_prep=$(prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}" | sed -e 's/^/\t/')
+rel() { make_system_path_relative_to_its_root "$1"; }
+new_i=$(initrd_for "$new_k"); lkg_i=$(initrd_for "$lkg_k")
+recordfail=""
+grep -q 'function recordfail' "$R/etc/grub.d/00_header" 2>/dev/null && recordfail="recordfail"
+
+echo "found PANELESS entry: $(basename "$new_k") (Last Known Good: $(basename "$lkg_k"))" >&2
+
+cat <<EOF
+### PANELESS: Windows 2000 NTLDR menu ###
+$(prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}")
+set ntldr_dir=$(sq "$(rel "$THEME_DST")")
+set ntldr_self="\${prefix}/grub.cfg"
+export ntldr_self
+EOF
+[ -n "$PANELESS_NTLDR_RES" ] && echo "set ntldr_res=$(sq "$PANELESS_NTLDR_RES")"
+cat <<EOF
+if [ -f "\${ntldr_dir}/ntldr.cfg" ]; then source "\${ntldr_dir}/ntldr.cfg"; fi
+EOF
+# Lock: like NTLDR, no command line and no entry editor.  The superuser has no
+# password, so `c`, `e` (and GRUB's empty-menu fallback) can only ever show
+# "Enter username:" -> Access denied -> back to the menu.  Every entry stays
+# bootable: Ubuntu's scripts (10_linux, 30_os-prober, 30_uefi-firmware,
+# memtest, fwupd) all write `$menuentry_id_option`, and our own entries carry
+# --unrestricted explicitly.  Exported so the F8 menu and its `configfile`
+# re-entries keep it.  The top-level re-entry is 00_0paneless_toplevel.
+if [ "$PANELESS_LOCK" = true ]; then
+  cat <<'EOF'
+set superusers="paneless-locked"
+export superusers
+set menuentry_id_option="--unrestricted --id"
+export menuentry_id_option
+EOF
+fi
+cat <<EOF
+if [ -n "\${paneless_back}" ]; then
+	set timeout_style=menu
+	set timeout=-1
+fi
+
+# \$1 kernel \$2 initrd.  Mode variables come from the F8 menu (42_paneless_f8).
+function paneless_linux {
+${boot_prep}
+	set gfxpayload=keep
+	if [ -n "\${paneless_verbose}" ]; then
+		set paneless_def=$(sq "$verbose_args")
+		set vt_handoff=
+	else
+		set paneless_def=$(sq "$default_args")
+		set vt_handoff=vt.handoff=7
+	fi
+	linux "\$1" root=${LINUX_ROOT_DEVICE} ro ${GRUB_CMDLINE_LINUX} \${paneless_def} \${vt_handoff} \${paneless_args} \${paneless_hiber}
+	if [ -n "\$2" ]; then initrd "\$2"; fi
+}
+function paneless_boot {
+	${recordfail}
+	insmod gzio
+	# Hibernated (paneless-hibernate wrote paneless_resume): the kernel that the picture belongs to, even if an update brought a newer one.
+	# Anything chosen with F8 gives the picture up.
+	set paneless_hiber=
+	if [ -n "\${paneless_mode}" ]; then set paneless_hiber=noresume; fi
+	if [ -n "\${paneless_resume}" -a -z "\${paneless_mode}" -a -f "$(rel /boot)/vmlinuz-\${paneless_resume}" ]; then
+		set paneless_hiber=paneless.resume
+		paneless_linux "$(rel /boot)/vmlinuz-\${paneless_resume}" "$(rel /boot)/initrd.img-\${paneless_resume}"
+	elif [ "\${paneless_mode}" = lkg ]; then
+		paneless_linux $(sq "$(rel "$lkg_k")") $(sq "${lkg_i:+$(rel "$lkg_i")}")
+	else
+		paneless_linux $(sq "$(rel "$new_k")") $(sq "${new_i:+$(rel "$new_i")}")
+	fi
+}
+# F8 choice -> back to the OS list with the red mode footer (NTLDR behaviour).
+# \$1 mode  \$2 extra kernel args  \$3 non-empty = drop quiet/splash
+function paneless_select {
+	set paneless_mode="\$1"
+	set paneless_args="\$2"
+	set paneless_verbose="\$3"
+	set paneless_back=1
+	export paneless_mode
+	export paneless_args
+	export paneless_verbose
+	export paneless_back
+	configfile "\${ntldr_self}"
+}
+set paneless_ready=1
+
+menuentry $(sq "$PANELESS_TITLE") --class windows --class os --unrestricted --id paneless-default {
+	paneless_boot
+}
+EOF
+[ "$PANELESS_HIDE_STOCK_LINUX" = true ] && echo "set paneless_hide_stock=1"
+open_if

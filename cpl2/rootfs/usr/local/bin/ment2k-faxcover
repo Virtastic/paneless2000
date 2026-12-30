@@ -1,2 +1,0 @@
-#!/bin/sh
-exec ment2k-cpl2 faxcover "$@"

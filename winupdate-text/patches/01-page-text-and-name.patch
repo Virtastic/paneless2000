@@ -1,7 +1,7 @@
---- a/winupdate/rootfs/usr/lib/ment2k/winupdate/page.py
-+++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/page.py
+--- a/winupdate/rootfs/usr/lib/paneless/winupdate/page.py
++++ b/winupdate/rootfs/usr/lib/paneless/winupdate/page.py
 @@ -1,7 +1,7 @@
- # MENT2K Windows Update - the page: a small retained layout engine drawn with cairo and Pango.
+ # PANELESS Windows Update - the page: a small retained layout engine drawn with cairo and Pango.
  # There is no web engine here on purpose: descriptions and changelogs are text from outside, and
  # nothing in them can become a link, a script or a button. Only code in app.py makes those.
 -import os, sys
@@ -13,27 +13,27 @@
  HEADING = '#5a7edc'; RULE = rgb('0148b2'); SILVER = rgb('c0c0c0'); FACE = rgb('d4d0c8'); WHITE = (1, 1, 1); BLACK = (0, 0, 0)
  TABLEHEAD = rgb('6681d9'); TABLEALT = rgb('d6dff5')
  
--TAHOMA = ('Tahoma', 11); VERDANA = ('MENT2K Verdana 10', 10); FRANKLIN = ('MENT2K Franklin Medium', 19)
+-TAHOMA = ('Tahoma', 11); VERDANA = ('PANELESS Verdana 10', 10); FRANKLIN = ('PANELESS Franklin Medium', 19)
 +# The site asked for Tahoma 8pt, Verdana 10 px and, for headings, Franklin Gothic Medium at 175% (19 px) with no second choice.
 +# Windows 2000 has no Franklin Gothic (XP brought it), so its Internet Explorer drew headings in Arial, hard-edged as all its text.
-+# Both fonts are the CD's letters as pixels, with GDI's widths (winupdate-text/tools/make-page-font.py); font lists hide 'MENT2K ' names.
-+TAHOMA = ('Tahoma', 11); VERDANA = ('MENT2K Update Text', 10); ARIAL = ('MENT2K Update Heading', 19)
-+OURS = (('wine-ment2k-look', 'Windows program support'), ('marco-common', 'Window frames'), ('libmarco-private', 'Window frames'), ('marco', 'Window frames'),
++# Both fonts are the CD's letters as pixels, with GDI's widths (winupdate-text/tools/make-page-font.py); font lists hide 'PANELESS ' names.
++TAHOMA = ('Tahoma', 11); VERDANA = ('PANELESS Update Text', 10); ARIAL = ('PANELESS Update Heading', 19)
++OURS = (('wine-paneless-look', 'Windows program support'), ('marco-common', 'Window frames'), ('libmarco-private', 'Window frames'), ('marco', 'Window frames'),
 +        ('xfce4-panel', 'Taskbar'), ('libxfce4panel', 'Taskbar'))        # packages rebuilt for this system: what they are, in Windows terms
 +
 +
 +def plain(t):
 +    """Text as people may read it: a package rebuilt for this system goes by its Windows name, without our version mark."""
-+    if 'ment2k' not in t.lower():
++    if 'paneless' not in t.lower():
 +        return t
 +    out = []
 +    for l in t.split('\n'):
 +        l = l.replace(OURS[0][0], OURS[0][1])
-+        if '+ment2k' in l.lower():
++        if '+paneless' in l.lower():
 +            name, _, rest = l.partition(' ')
 +            l = next((n for p, n in OURS if name.startswith(p)), name) + ' ' + rest
-+            l = re.sub(r'\s*\S+\s*\u2192\s*\S+', '', l) if '\u2192' in l else re.sub(r'(?i)\s*\S*\+ment2k[\w.+~-]*\)?', '', l)
-+        l = re.sub(r'(?i)(?<![\w/.-])ment2k(?![\w/.-])', 'Paneless 2000', l); out.append(re.sub(r'(?i)ment2k', 'paneless', l))
++            l = re.sub(r'\s*\S+\s*\u2192\s*\S+', '', l) if '\u2192' in l else re.sub(r'(?i)\s*\S*\+paneless[\w.+~-]*\)?', '', l)
++        l = re.sub(r'(?i)(?<![\w/.-])paneless(?![\w/.-])', 'Paneless 2000', l); out.append(re.sub(r'(?i)paneless', 'paneless', l))
 +    return '\n'.join(out)
 +
 +
@@ -122,8 +122,8 @@
          self.queue_draw()
          return True
  
---- a/winupdate/rootfs/usr/lib/ment2k/winupdate/site_.py
-+++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/site_.py
+--- a/winupdate/rootfs/usr/lib/paneless/winupdate/site_.py
++++ b/winupdate/rootfs/usr/lib/paneless/winupdate/site_.py
 @@ -18,9 +18,9 @@
              runs = []
              for t, c, tip in items:
@@ -137,8 +137,8 @@
          self.menu, self.nav = row(self.MENU, False), row(self.NAV, True)
          self.set(HeaderBlock(self.menu, self.nav))
  
---- a/winupdate/rootfs/usr/lib/ment2k/winupdate/dialogs.py
-+++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/dialogs.py
+--- a/winupdate/rootfs/usr/lib/paneless/winupdate/dialogs.py
++++ b/winupdate/rootfs/usr/lib/paneless/winupdate/dialogs.py
 @@ -36,7 +36,7 @@
  
  def message(parent, title, text, icon='info', buttons=('OK',), default=0):

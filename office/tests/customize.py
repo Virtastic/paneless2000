@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Tools > Customize with a real mouse and keyboard (XTEST), every result asked from Office itself.  In a throw-away machine, as the user, with
 Office started like this and nothing else on the screen:
-  ment2k-office winword --writer --norestore --accept='pipe,name=probe;urp'      (excel --calc, powerpnt --impress)
+  paneless-office winword --writer --norestore --accept='pipe,name=probe;urp'      (excel --calc, powerpnt --impress)
   customize.py word|excel|powerpoint [STEP ...]          one line for each check; exit code 1 if one failed
 Steps: ways lists toolbars commands menus openmenus free pictures modify mouse options keyboard keep resets leave    (keep: leaves an own toolbar; "kept" looks for it after a restart)
 """
@@ -24,7 +24,7 @@ MODULE = {'word': 'com.sun.star.text.TextDocument', 'excel': 'com.sun.star.sheet
 FORMATTING = 'private:resource/toolbar/' + {'word': 'textobjectbar', 'excel': 'formatobjectbar', 'powerpoint': 'pptformatting'}[app]
 DRAWING = 'private:resource/toolbar/' + ('toolbar' if app == 'powerpoint' else 'drawbar')
 BAR, MENU = 'private:resource/toolbar/', 'private:resource/menubar/menubar'
-INI = os.path.expanduser('~/.config/ment2k/office.ini')
+INI = os.path.expanduser('~/.config/paneless/office.ini')
 
 # -- Office
 local = uno.getComponentContext()
@@ -241,9 +241,9 @@ def open_window():
 
 
 def bars():
-    sys.path[:0] = ['/usr/lib/libreoffice/share/extensions/ment2k-office/pythonpath']
-    import ment2k_customize as mc
-    import ment2k_options as mo
+    sys.path[:0] = ['/usr/lib/libreoffice/share/extensions/paneless-office/pythonpath']
+    import paneless_customize as mc
+    import paneless_options as mo
     return mc.Bars(mo.Settings(ctx, frame, app)).toolbars()
 
 
@@ -343,8 +343,8 @@ def dock(url):
 
 
 def category(name):
-    sys.path[:0] = ['/usr/lib/libreoffice/share/extensions/ment2k-office/pythonpath']
-    import ment2k_customize as mc
+    sys.path[:0] = ['/usr/lib/libreoffice/share/extensions/paneless-office/pythonpath']
+    import paneless_customize as mc
     names = [c for c, _ in mc.CATEGORIES[app]]
     at('Customize', 60, 90); key('Home')
     for _ in range(names.index(name)):
@@ -386,12 +386,12 @@ def commands_():
 def lists():
     """every category has its commands, each with a name a person can read"""
     bars()
-    import ment2k_customize as mc
-    import ment2k_options as mo
+    import paneless_customize as mc
+    import paneless_options as mo
     b = mc.Bars(mo.Settings(ctx, frame, app))
     for c, _ in mc.CATEGORIES[app]:
         rows = b.commands(c)
-        odd = [r['l'] for r in rows if not r['l'] or any(x in r['l'].lower() for x in ('ment2k', '.uno:', 'libreoffice', 'paneless', '~', 'private:'))]
+        odd = [r['l'] for r in rows if not r['l'] or any(x in r['l'].lower() for x in ('paneless', '.uno:', 'libreoffice', 'paneless', '~', 'private:'))]
         check('%s: %d commands' % (c, len(rows)), (len(rows) > 0 or c == 'Macros') and not odd, odd[:5])
 
 
@@ -695,9 +695,9 @@ def keyboard():
     at(N, 80, 153); press('ctrl+shift+F9')
     at(N, 328, 102); wait(0.6)
     c = key_command(776, 3)
-    check('Assign: Ctrl+Shift+F9', bool(c) and c.startswith(('.uno:', 'ment2k')), c)
+    check('Assign: Ctrl+Shift+F9', bool(c) and c.startswith(('.uno:', 'paneless')), c)
     at(N, 200, 151); key('End'); at(N, 328, 127); wait(0.6)                   # the last one: Ctrl+F4 closes a document too
-    check('Remove', key_command(776, 3) in (None, 'ment2k.office:Nothing'), key_command(776, 3))
+    check('Remove', key_command(776, 3) in (None, 'paneless.office:Nothing'), key_command(776, 3))
     at(N, 80, 153); press('ctrl+shift+F9'); at(N, 328, 102); wait(0.5)
     at(N, 80, 153); press('ctrl+d'); at(N, 328, 102); wait(0.5)
     check('Assign: Ctrl+D, which had a command', old[515, 2] != key_command(515, 2) == c, (old, key_command(515, 2)))

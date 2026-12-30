@@ -1,10 +1,10 @@
 #!/bin/bash
 # combos test harness (copied from filedlg/tools/run.sh): Xvfb (-displayfd, never an existing display) + the real Ubuntu 26.04
-# userland (theme-fixes' extracted rootfs, read-only, via bwrap) + marco + MENT2K theme from the
+# userland (theme-fixes' extracted rootfs, read-only, via bwrap) + marco + PANELESS theme from the
 # build tree + a private D-Bus session (dbus-run-session) + filedlg/rootfs bound in place.
 # usage: NAME=x tools/run.sh start [scale] | cmd 'shell line' | shot out.png | stop
 # Commands run inside the sandbox; their output goes to $T/cmd.log.
-S=/tmp/ment2k-scratch
+S=/tmp/paneless-scratch
 TF=$S/tf; FULL=$TF/full
 NAME=${NAME:-main}
 T=$S/cbt-$NAME; THEMES=${THEMES:-$S/combos-t/themes}
@@ -39,11 +39,11 @@ start)
     --ro-bind $FD/rootfs/usr/local /usr/local --ro-bind $FD/tools /tmp/cb \
     --ro-bind $T/portals /tmp/x/portals \
     $EXTRA_BINDS \
-    --bind $T /tmp/t --ro-bind $FD /tmp/fd --ro-bind $P/explorer/rootfs/usr/lib/ment2k-explorer /tmp/x/explorer \
-    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME MENT2K \
+    --bind $T /tmp/t --ro-bind $FD /tmp/fd --ro-bind $P/explorer/rootfs/usr/lib/paneless-explorer /tmp/x/explorer \
+    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME PANELESS \
     --setenv NO_AT_BRIDGE 1 --setenv GTK_OVERLAY_SCROLLING 0 --setenv FONTCONFIG_FILE /tmp/x/fonts.conf --setenv LANG C.UTF-8 --setenv GSETTINGS_BACKEND keyfile \
     --setenv XDG_RUNTIME_DIR /tmp --setenv XDG_CURRENT_DESKTOP XFCE --setenv PATH /usr/local/bin:/usr/bin:/usr/sbin:/bin \
-    --setenv MENT2K_EXPLORER_LIB /tmp/x/explorer --setenv GDK_SCALE $SC --setenv GDK_BACKEND x11 --setenv XDG_DESKTOP_PORTAL_DIR /tmp/x/portals \
+    --setenv PANELESS_EXPLORER_LIB /tmp/x/explorer --setenv GDK_SCALE $SC --setenv GDK_BACKEND x11 --setenv XDG_DESKTOP_PORTAL_DIR /tmp/x/portals \
     --unsetenv WAYLAND_DISPLAY --unsetenv DBUS_SESSION_BUS_ADDRESS --unsetenv XDG_DATA_DIRS --unsetenv XDG_CONFIG_HOME \
     dbus-run-session -- bash -c "gsettings set org.mate.interface window-scaling-factor $SC; xsetroot -solid '#3a6ea5' 2>/dev/null; ${NOMARCO:+:} LD_LIBRARY_PATH=/srv /tmp/x/bin/marco --no-composite >/tmp/t/marco.log 2>&1 & while true; do if read -r line < /tmp/t/cmdfifo; then bash -c \"\$line\" >>/tmp/t/cmd.log 2>&1 & fi; done" >$T/bw.log 2>&1 &
   echo $! > $T/bw.pid; sleep 3; echo started $D;;

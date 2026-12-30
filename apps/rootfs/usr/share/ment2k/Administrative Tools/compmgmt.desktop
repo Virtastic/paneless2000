@@ -1,9 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Computer Management
-Comment=Manages disks and provides access to other tools to manage local and remote computers.
-Icon=ment2k-admin-compmgmt
-Exec=ment2k-cpl compmgmt
-Terminal=false
-StartupNotify=true

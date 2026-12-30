@@ -1,0 +1,41 @@
+#!/usr/bin/python3
+"""First logon only: Windows 2000's "Loading your personal settings..." over the desktop until paneless-session-setup is done.
+
+Without it a slow start (USB stick) shows the unfinished desktop for some seconds: icons in the wrong order, no flag on the Start
+button, the installer's stock name. Drawn by the logon screen's own code. Never stays longer than LIMIT seconds."""
+import importlib.machinery, importlib.util, os, subprocess, sys, time
+MARK = os.path.expanduser("~/.config/paneless/applied-v1")
+LIMIT, AFTER = 90, 2.5
+if os.path.exists(MARK):
+    sys.exit(0)
+sys.dont_write_bytecode = True
+ld = importlib.machinery.SourceFileLoader("greeter", "/usr/share/paneless-greeter/paneless-greeter.py")
+g = importlib.util.module_from_spec(importlib.util.spec_from_loader("greeter", ld))
+ld.exec_module(g)
+from gi.repository import Gdk, GLib, Gtk
+
+conf = g.load_conf(g.CONFIG)
+scale = g.choose_scale(conf)
+g.apply_settings(conf, scale)
+w = g.Greeter(g.MockBackend(), conf, scale, "wait", cover=True).win
+w.get_window().set_cursor(Gdk.Cursor.new_from_name(w.get_display(), "wait"))
+start, done = time.monotonic(), None
+
+
+def tick():
+    global done
+    now = time.monotonic()
+    w.get_window().raise_()
+    if done is None and os.path.exists(MARK) and subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "theme-fixes/desktop-icon-order"],
+                                                                stdout=subprocess.DEVNULL).returncode:
+        done = now
+    if now - start > LIMIT or done is not None and now - done > AFTER:
+        Gtk.main_quit()
+        return False
+    return True
+
+
+w.add_events(Gdk.EventMask.VISIBILITY_NOTIFY_MASK)
+w.connect("visibility-notify-event", lambda _w, e: e.state != Gdk.VisibilityState.UNOBSCURED and w.get_window().raise_())
+GLib.timeout_add(250, tick)
+Gtk.main()

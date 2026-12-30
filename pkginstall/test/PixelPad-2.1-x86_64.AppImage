@@ -1,5 +1,5 @@
 #!/bin/sh
-# AppImage-like test executable (MENT2K pkginstall QA)
+# AppImage-like test executable (PANELESS pkginstall QA)
 if [ "$1" = --appimage-extract ]; then mkdir -p squashfs-root; sed -n '/^__PAYLOAD__$/,$p' "$0" | tail -n +2 | base64 -d | tar -xz -C squashfs-root; exit 0; fi
 exec zenity --info --title=PixelPad --text='PixelPad 2.1 (AppImage) is running.'
 exit 0

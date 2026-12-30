@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  MENT2K: Windows 2000 Notepad look for Mousepad (GtkSourceView 4).
+  PANELESS: Windows 2000 Notepad look for Mousepad (GtkSourceView 4).
   Notepad's EDIT control: black text on window white (#ffffff), selection in the
   highlight colours (#0a246a navy / white, standard Win2K scheme), no syntax colouring,
   no current-line, line-number or margin decorations.

@@ -3,11 +3,11 @@
 Final, 2026-12-22 12:20. One row for every control: `REALITY.md`. What was tested and what was not: see below.
 
 ## Merge
-1. Apply `patches/01` to `patches/12` in order with `patch -p1 --no-backup-if-mismatch` from the tree root (each is also clean on its own). Line numbers shift between them; without that option `patch` leaves `ment2k-cpl.orig` and `ment2k-cpl2.orig` in the payload.
-2. Copy `rootfs/` over the payload **after shell3/** (both ship `usr/share/ment2k/cpl2/dlg/sysdm/strings.txt`; mine holds the lines of both).
-3. `usr/local/libexec/ment2k-env-helper` must be root-owned, mode 755. build.sh's `chown -hR 0:0` covers the owner.
-4. No new packages. No new sudo or polkit rule without a prompt: `org.ment2k.environment.policy` asks for an administrator's password every time.
-5. `apps/.../ment2k-cpl` is also changed by `toolsreal/patches/01-performance-console.patch`: both fit, in either order.
+1. Apply `patches/01` to `patches/12` in order with `patch -p1 --no-backup-if-mismatch` from the tree root (each is also clean on its own). Line numbers shift between them; without that option `patch` leaves `paneless-cpl.orig` and `paneless-cpl2.orig` in the payload.
+2. Copy `rootfs/` over the payload **after shell3/** (both ship `usr/share/paneless/cpl2/dlg/sysdm/strings.txt`; mine holds the lines of both).
+3. `usr/local/libexec/paneless-env-helper` must be root-owned, mode 755. build.sh's `chown -hR 0:0` covers the owner.
+4. No new packages. No new sudo or polkit rule without a prompt: `org.paneless.environment.policy` asks for an administrator's password every time.
+5. `apps/.../paneless-cpl` is also changed by `toolsreal/patches/01-performance-console.patch`: both fit, in either order.
 
 ## Patches
 | Patch | What was wrong, what happens now |
@@ -53,4 +53,4 @@ Final, 2026-12-22 12:20. One row for every control: `REALITY.md`. What was teste
 - **shell2/ Folder Options:** four options are saved and read by nothing (*Enable Active Desktop*, *Display compressed files with alternate
   color*, *Hide protected operating system files*, *Launch folder windows in a separate process*): grey them. *Show My Documents on the
   Desktop* waits for the next logon: run `xfdesktop --reload` after `apply_mydocs_desktop()`. *Pop-up description* does not reach Explorer.
-- **apps/ `ment2k-cpl`, old Scheduled Tasks window (fallback only):** still tells the user to read "man systemd.timer".
+- **apps/ `paneless-cpl`, old Scheduled Tasks window (fallback only):** still tells the user to read "man systemd.timer".

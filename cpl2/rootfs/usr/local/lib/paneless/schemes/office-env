@@ -1,0 +1,5 @@
+# Word, Excel and PowerPoint in a scheme with dark windows (High Contrast Black): the page and the cells are dark and the text without a
+# colour of its own is light, as Office does with Windows' window colours. Read (.) by soffice, libreoffice and paneless-office.
+case $(sed -n 's/^ *"Window": *"#\([0-9a-fA-F]\)[0-9a-fA-F]*".*/\1/p' "${XDG_CONFIG_HOME:-$HOME/.config}/paneless/color-scheme.json" 2>/dev/null) in
+  [0-7]) export SAL_FORCE_HC=1 ;;
+esac

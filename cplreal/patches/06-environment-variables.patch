@@ -1,5 +1,5 @@
---- a/apps/rootfs/usr/local/bin/ment2k-cpl
-+++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+--- a/apps/rootfs/usr/local/bin/paneless-cpl
++++ b/apps/rootfs/usr/local/bin/paneless-cpl
 @@ -634,6 +634,18 @@
              v.pack_start(btn, False, False, 0)
              p.pack_start(group(title, v), False, False, 2)
@@ -8,7 +8,7 @@
 +        """cpl2's dialog, modal: a grab keeps input from this window until it closes."""
 +        grab = Gtk.Invisible()
 +        try:
-+            pid = GLib.spawn_async(['ment2k-cpl2', 'envvars', str(self.get_window().get_xid())],
++            pid = GLib.spawn_async(['paneless-cpl2', 'envvars', str(self.get_window().get_xid())],
 +                                   flags=GLib.SpawnFlags.SEARCH_PATH | GLib.SpawnFlags.DO_NOT_REAP_CHILD)[0]
 +        except GLib.Error:
 +            return
@@ -51,16 +51,16 @@
  
  
  def volume(kind):
---- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
-+++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+--- a/cpl2/rootfs/usr/local/bin/paneless-cpl2
++++ b/cpl2/rootfs/usr/local/bin/paneless-cpl2
 @@ -4,6 +4,7 @@
  
-   ment2k-cpl2 display [TAB]   Display Properties (Background, Screen Saver, Appearance, Web, Effects, Settings)
-   ment2k-cpl2 connection KEY NAME DEVICE KIND [UUID]   <Connection> Properties (netshell; started by network/)
-+  ment2k-cpl2 envvars [XID]   Environment Variables, over window XID (System Properties > Advanced)
-   ment2k-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
-   ment2k-cpl2 access [TAB]    Accessibility Options (XKB AccessX / xfconf accessibility)
-   ment2k-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
+   paneless-cpl2 display [TAB]   Display Properties (Background, Screen Saver, Appearance, Web, Effects, Settings)
+   paneless-cpl2 connection KEY NAME DEVICE KIND [UUID]   <Connection> Properties (netshell; started by network/)
++  paneless-cpl2 envvars [XID]   Environment Variables, over window XID (System Properties > Advanced)
+   paneless-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
+   paneless-cpl2 access [TAB]    Accessibility Options (XKB AccessX / xfconf accessibility)
+   paneless-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
 @@ -71,6 +72,7 @@
      'display': ('display', 'DisplayProperties'),
      'desk': ('display', 'DisplayProperties'),

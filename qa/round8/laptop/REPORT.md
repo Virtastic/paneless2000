@@ -7,7 +7,7 @@ files of the main session were not in this VM. Pictures: `shots/`.
 ## Battery icon: what was found
 
 The user has no battery icon on the real Pixelbook. The old tray asked UPower once, when it started. **If UPower was not there yet, the icon
-never came: reproduced.** That is a likely cause, not a proven one. On the Pixelbook `ment2k-tray --power-report` prints what the kernel,
+never came: reproduced.** That is a likely cause, not a proven one. On the Pixelbook `paneless-tray --power-report` prints what the kernel,
 UPower and the settings say about the battery and why the icon is shown or not.
 
 | Case (fake battery) | Before | Now |

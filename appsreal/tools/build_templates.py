@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """build_templates.py EXPDIR: Notepad's, WordPad's, Magnifier's and comdlg32's dialog layouts and strings as text files in cpl2's
-format (rootfs/usr/share/ment2k/cpl2/dlg). Parses resources only; the programs stay in scratch. Run with python3 -I."""
+format (rootfs/usr/share/paneless/cpl2/dlg). Parses resources only; the programs stay in scratch. Run with python3 -I."""
 import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '../../accessories2/tools'))
@@ -8,9 +8,9 @@ import struct
 from pe import PE
 src = open(os.path.join(HERE, '../../accessories2/tools/build_assets.py'), encoding='utf-8').read()
 a = src.index('CLS = {0x80'); b = src.index('MODULES = {')
-code = src[a:b].replace("DLG = os.path.join(ROOT, 'usr/share/ment2k/cpl2/dlg')", '')
+code = src[a:b].replace("DLG = os.path.join(ROOT, 'usr/share/paneless/cpl2/dlg')", '')
 exec(code)
-DLG = os.path.join(HERE, '../rootfs/usr/share/ment2k/cpl2/dlg')
+DLG = os.path.join(HERE, '../rootfs/usr/share/paneless/cpl2/dlg')
 
 
 def layout(d):

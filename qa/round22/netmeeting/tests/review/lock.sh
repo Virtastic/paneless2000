@@ -1,9 +1,9 @@
 #!/bin/bash
-# lock.sh (root, test machine, user test is logged on, after devs.sh): finding 4 with the real lock (ment2k-lock) and with another console in front (chvt).
+# lock.sh (root, test machine, user test is logged on, after devs.sh): finding 4 with the real lock (paneless-lock) and with another console in front (chvt).
 # A shares Notepad, sends camera and microphone to B; then B has only Remote Desktop Sharing (lock.sh runs rds.sh) and A controls it
 cd /opt/nmt; bad=0; ok() { [ "$2" = "$3" ] && echo "PASS $1" || { echo "FAIL $1: $2, wanted $3"; bad=$((bad+1)); }; }
 a() { bash c.sh A "$1"; }; b() { bash c.sh B "$1"; }; V=$(fgconsole)
-away() { [ "$1" = lock ] && bash x.sh "ment2k-lock" || chvt 6; for i in $(seq 60); do s=$(loginctl show-user test -p Display --value); [ "$(loginctl show-session $s -p Active --value)" = no ] && break; sleep .1; done; sleep 1.5; }
+away() { [ "$1" = lock ] && bash x.sh "paneless-lock" || chvt 6; for i in $(seq 60); do s=$(loginctl show-user test -p Display --value); [ "$(loginctl show-session $s -p Active --value)" = no ] && break; sleep .1; done; sleep 1.5; }
 back() { if [ "$1" = lock ]; then loginctl unlock-session $s; sleep 1; loginctl activate $s; else chvt $V; fi; sleep 3; }
 st="(a.tools['share'].sharer.sharing(), a.media.sending, bool(a.media.cam), a.media.mute_mic, a.phone.in_call())"
 for how in lock console; do

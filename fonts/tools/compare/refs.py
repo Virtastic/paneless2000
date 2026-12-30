@@ -1,4 +1,4 @@
-# Reference label crops from a genuine Win2K 800x600 @96DPI screenshot (MENT2K repo: Screenshots/win2k.png)
+# Reference label crops from a genuine Win2K 800x600 @96DPI screenshot (PANELESS repo: Screenshots/win2k.png)
 from PIL import Image
 import os
 REF=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','research','win2k.png')

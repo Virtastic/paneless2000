@@ -13,18 +13,18 @@ It adds:
 
 | Path | What |
 |---|---|
-| `/usr/local/bin/ment2k-wordpad`, `/usr/lib/ment2k-wordpad/w2kwordpad/` | WordPad replica (Python GTK3). Imports `w2k.common` from `/usr/lib/ment2k-accessories` (accessories workstream) |
-| `/usr/share/ment2k-wordpad/` | toolbar, format bar and ruler bitmaps from wordpad.exe, client-edge border |
+| `/usr/local/bin/paneless-wordpad`, `/usr/lib/paneless-wordpad/w2kwordpad/` | WordPad replica (Python GTK3). Imports `w2k.common` from `/usr/lib/paneless-accessories` (accessories workstream) |
+| `/usr/share/paneless-wordpad/` | toolbar, format bar and ruler bitmaps from wordpad.exe, client-edge border |
 | `/usr/share/icons/Win2K/{16,22,24,32,48}x*[@2]/apps/` | missing Win2K icons (see section 5) |
-| `/usr/share/ment2k/oe/` | Outlook Express skin: `install/` (autoconfig, policies), `chrome/` (userChrome.css + art), `start/` (OE start page), `oe-folder-names.sh` |
-| `/usr/share/applications/ment2k-outlook-express.desktop` | "Outlook Express" (Icon=msimn, mailto: handler) |
-| `/usr/local/bin/ment2k-outlook-express` | runs `/opt/thunderbird/thunderbird`; snap fallback via `/usr/local/sbin/ment2k-oe-snap-chrome` |
+| `/usr/share/paneless/oe/` | Outlook Express skin: `install/` (autoconfig, policies), `chrome/` (userChrome.css + art), `start/` (OE start page), `oe-folder-names.sh` |
+| `/usr/share/applications/paneless-outlook-express.desktop` | "Outlook Express" (Icon=msimn, mailto: handler) |
+| `/usr/local/bin/paneless-outlook-express` | runs `/opt/thunderbird/thunderbird`; snap fallback via `/usr/local/sbin/paneless-oe-snap-chrome` |
 
 ## 2. chroot-setup.sh lines
 
 ```
 # apps2: WordPad bytecode, icons, Outlook Express (Thunderbird tarball, needs network)
-python3 -m compileall -q /usr/lib/ment2k-wordpad
+python3 -m compileall -q /usr/lib/paneless-wordpad
 gtk-update-icon-cache -f -t /usr/share/icons/Win2K
 bash /path/to/apps2/outlook-express/setup-outlook-express.sh     # copy the script into the chroot first
 ```
@@ -33,18 +33,18 @@ bash /path/to/apps2/outlook-express/setup-outlook-express.sh     # copy the scri
 SHA256SUMS + its signature against the Mozilla release key fingerprint, then the tarball checksum. It then:
 
 - unpacks it into `/opt/thunderbird`
-- copies the autoconfig into it (`ment2k.cfg`, `defaults/pref/ment2k-autoconfig.js`, `distribution/policies.json`; updates off)
-- generates `/usr/share/ment2k/oe/locale/messenger.properties` (the OE folder names)
+- copies the autoconfig into it (`paneless.cfg`, `defaults/pref/paneless-autoconfig.js`, `distribution/policies.json`; updates off)
+- generates `/usr/share/paneless/oe/locale/messenger.properties` (the OE folder names)
 - links `/usr/local/bin/thunderbird`
 - purges Ubuntu's snap-transitional `thunderbird` deb and drops thunderbird from the snap seed, like `setup-firefox.sh` does for Firefox
 - sets Outlook Express as the mail program:
   - `x-scheme-handler/mailto` and `message/rfc822` in `/usr/share/applications/mimeapps.list` and `/etc/xdg/mimeapps.list`
-  - `MailReader=ment2k-outlook-express` in `/etc/xdg/xfce4/helpers.rc`, plus an Xfce helper
+  - `MailReader=paneless-outlook-express` in `/etc/xdg/xfce4/helpers.rc`, plus an Xfce helper
 
 Pin a version with `TB_VERSION=153.9.0esr`. Rerun the script to update Thunderbird.
 
-**If Thunderbird has to stay a snap:** the snap cannot read `/opt` autoconfig, so `ment2k-outlook-express` runs
-`ment2k-oe-snap-chrome` before every start. That copies `/usr/share/ment2k/oe/chrome` into
+**If Thunderbird has to stay a snap:** the snap cannot read `/opt` autoconfig, so `paneless-outlook-express` runs
+`paneless-oe-snap-chrome` before every start. That copies `/usr/share/paneless/oe/chrome` into
 `~/snap/thunderbird/common/.thunderbird/<profile>/chrome` and adds the key prefs to `user.js`, which gives you
 the skin, the toolbar labels and art. You lose the parts done in JavaScript:
 - the OE start page
@@ -62,10 +62,10 @@ Outlook Express needs `curl gpg xz-utils unzip` at build time.
 
 | Patch | Target | Change |
 |---|---|---|
-| `01-accessories-wordpad-and-icons.patch` | accessories | `ment2k-wordpad.desktop`: Exec/TryExec `ment2k-wordpad` (was AbiWord), Icon=wordpad, RTF/DOC/DOCX/ODT/WRI MIME types. Sound Recorder, Imaging, Media Player and Character Map desktop files and `ICON` constants use the new icons (`sndrec32`, `kodakimg`, `mplayer2`, `charmap`) |
+| `01-accessories-wordpad-and-icons.patch` | accessories | `paneless-wordpad.desktop`: Exec/TryExec `paneless-wordpad` (was AbiWord), Icon=wordpad, RTF/DOC/DOCX/ODT/WRI MIME types. Sound Recorder, Imaging, Media Player and Character Map desktop files and `ICON` constants use the new icons (`sndrec32`, `kodakimg`, `mplayer2`, `charmap`) |
 | `02-logon-browser-iexplore-icon.patch` | logon-browser | firefox.desktop (Internet Explorer) Icon=iexplore |
-| `03-startmenu-icons-pinball-oe.patch` | startmenu | role icons get the new names first (`iexplore`, `msimn`, `kodakimg`, `wordpad`, `sndrec32`, `mplayer2`, `pinball`, `charmap`). Pinball role resolves `ment2k-game-pinball.desktop` (then the Flathub id, then `pinball.desktop`). Mail role tries `ment2k-outlook-express.desktop` first |
-| `04-games-pinball.patch` | games | `pinball` row (see section 4). New genre `accessory`, new route `source` (git tag + CMake), Windows-CD import (`cdimport=1`) in `ment2k-game` |
+| `03-startmenu-icons-pinball-oe.patch` | startmenu | role icons get the new names first (`iexplore`, `msimn`, `kodakimg`, `wordpad`, `sndrec32`, `mplayer2`, `pinball`, `charmap`). Pinball role resolves `paneless-game-pinball.desktop` (then the Flathub id, then `pinball.desktop`). Mail role tries `paneless-outlook-express.desktop` first |
+| `04-games-pinball.patch` | games | `pinball` row (see section 4). New genre `accessory`, new route `source` (git tag + CMake), Windows-CD import (`cdimport=1`) in `paneless-game` |
 
 The games patch also needs the pre-import icons copied:
 `cp -a apps2/games-overlay/icons/. games/icons/` (adds `{32x32,48x48,64x64}/pinball.png`, the PINBALL.EXE icon).
@@ -73,20 +73,20 @@ The games patch also needs the pre-import icons copied:
 ## 4. Pinball
 
 - `games.tsv`: `pinball  Pinball  accessory  source  k4zmu2a/SpaceCadetPinball@Release_2.1.0  {BIN}/run  PINBALL.DAT  PINBALL.EXE  builddeps=libsdl2-dev,libsdl2-mixer-dev;bin=SpaceCadetPinball;cdimport=1;cdfiles=...`
-- `sudo ment2k-games-install pinball` does the build:
+- `sudo paneless-games-install pinball` does the build:
   1. installs `build-essential cmake git pkgconf` + the SDL2 dev packages
   2. shallow-clones the tag and builds with CMake. Ubuntu 26.04 has CMake 4, so it passes `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`
-  3. installs the binary into `/opt/ment2k-games/pinball/` with `run` and `VERSION`
-  4. writes `ment2k-game-pinball.desktop` with `X-MENT2K-StartMenu=Programs/Accessories/Games`
+  3. installs the binary into `/opt/paneless-games/pinball/` with `run` and `VERSION`
+  4. writes `paneless-game-pinball.desktop` with `X-PANELESS-StartMenu=Programs/Accessories/Games`
 - First launch: the Setup dialog offers:
   - **Copy from a Windows 2000 or Windows XP CD...**: finds `I386`, copies plain files and expands `PINBALL.DA_` etc. with cabextract
   - copy from an installed `Program Files\Windows NT\Pinball` folder
   - open the folder yourself
 
   Files go to `~/Games/Windows Games/Pinball/`. The game runs there (SpaceCadetPinball searches the working directory first).
-  After the import, `ment2k-game` extracts the icon from the user's PINBALL.EXE, as for every game.
+  After the import, `paneless-game` extracts the icon from the user's PINBALL.EXE, as for every game.
   No Microsoft data is bundled or downloaded.
-- Start menu: **Programs > Accessories > Games > Pinball**. `ment2k-startmenu` already had the role; patch 03
+- Start menu: **Programs > Accessories > Games > Pinball**. `paneless-startmenu` already had the role; patch 03
   points it at the installer's desktop id. The `accessory` genre gets no Programs > Games subfolder.
 - Tested: Windows-CD import with a fake CD tree (PINBALL.DAT/MID/SOUND*.WAV copied, game started in the folder),
   installer `--dry-run`. **Not tested:** the actual CMake build. The host has no SDL2_mixer dev files, and the resolute
@@ -99,15 +99,15 @@ Sizes: 16, 22 (16 padded), 24 (16 padded), 32 and 48, each with an `@2` nearest-
 
 | Icon names | Source |
 |---|---|
-| `wordpad`, `ment2k-wordpad` | wordpad.exe 128 |
-| `wordpad-document`, `ment2k-wordpad-document` | wordpad.exe 154 (WordPad window/title icon) |
-| `sndrec32`, `ment2k-sndrec32` | sndrec32.exe 10 |
-| `kodakimg`, `ment2k-imaging` | kodakimg.exe 128 |
-| `iexplore`, `ment2k-iexplore` | iexplore.exe 32528 |
-| `msimn`, `ment2k-msimn`, `ment2k-outlook-express` | msimn.exe 2 |
-| `pinball`, `ment2k-pinball`, `ment2k-game-pinball` | pinball.exe ICON 1 |
-| `mplayer2`, `ment2k-mplayer2` | mplayer2.exe 110 |
-| `charmap`, `ment2k-charmap` | charmap.exe 111 |
+| `wordpad`, `paneless-wordpad` | wordpad.exe 128 |
+| `wordpad-document`, `paneless-wordpad-document` | wordpad.exe 154 (WordPad window/title icon) |
+| `sndrec32`, `paneless-sndrec32` | sndrec32.exe 10 |
+| `kodakimg`, `paneless-imaging` | kodakimg.exe 128 |
+| `iexplore`, `paneless-iexplore` | iexplore.exe 32528 |
+| `msimn`, `paneless-msimn`, `paneless-outlook-express` | msimn.exe 2 |
+| `pinball`, `paneless-pinball`, `paneless-game-pinball` | pinball.exe ICON 1 |
+| `mplayer2`, `paneless-mplayer2` | mplayer2.exe 110 |
+| `charmap`, `paneless-charmap` | charmap.exe 111 |
 
 After copying: `gtk-update-icon-cache -f -t /usr/share/icons/Win2K`. Rebuild with
 `tools/build_icons.py <dump> <extra-ico-dir> apps2/rootfs <contact-sheet.png>`. The contact sheet is
@@ -115,7 +115,7 @@ After copying: `gtk-update-icon-cache -f -t /usr/share/icons/Win2K`. Rebuild wit
 
 ## 6. WordPad
 
-`ment2k-wordpad [file]` opens an untitled "Document - WordPad".
+`paneless-wordpad [file]` opens an untitled "Document - WordPad".
 
 - Window: menus File Edit View Insert Format Help. Toolbar from wordpad.exe bitmap 140 (New Open Save | Print Print Preview |
   Find | Cut Copy Paste Undo | Date/Time). Format bar from bitmap 139 (font, size, script "Western", B I U, colour, align
@@ -126,21 +126,21 @@ After copying: `gtk-update-icon-cache -f -t /usr/share/icons/Win2K`. Rebuild wit
   - .doc/.docx/.wri/.odt: opened through `soffice --headless --convert-to rtf` if it is installed. Saving them warns and writes RTF.
 - Dialogs: New, Find, Replace, Date and Time, Paragraph, Tabs and Options use Win2K dialog-unit geometry.
   Font is GtkFontChooser. Print and Print Preview use GtkPrintOperation. Also Page Setup, Send (xdg-email), and the colour menu.
-- Settings: window size is saved in `~/.config/ment2k/wordpad/`. Help > About runs `winver --app` (shared accessories helper).
-- Env overrides for testing: `MENT2K_ACC_LIB`, `MENT2K_WORDPAD_LIB`, `MENT2K_WORDPAD_SHARE`.
+- Settings: window size is saved in `~/.config/paneless/wordpad/`. Help > About runs `winver --app` (shared accessories helper).
+- Env overrides for testing: `PANELESS_ACC_LIB`, `PANELESS_WORDPAD_LIB`, `PANELESS_WORDPAD_SHARE`.
 
 ## 7. Outlook Express (Thunderbird ESR 153)
 
-`ment2k.cfg` (autoconfig) does the following:
+`paneless.cfg` (autoconfig) does the following:
 
 - Prefs:
   - system title bar, icons-above-text toolbar
   - no account hub on first start, no update/telemetry/donation pages
   - Tahoma UI, Arial 10pt message text
-- Copies `userChrome.css` and the art into the profile. It refreshes them when `chrome/ment2k-version` changes, and keeps a user's own chrome dir as `chrome.bak`.
+- Copies `userChrome.css` and the art into the profile. It refreshes them when `chrome/paneless-version` changes, and keeps a user's own chrome dir as `chrome.bak`.
 - Registers chrome overrides:
   - `messenger.properties` with OE folder names
-  - the `chrome://ment2k-oe/` package for the start page
+  - the `chrome://paneless-oe/` package for the start page
 - Shows the OE start page where Thunderbird shows Account Central.
 - Creates Local Folders with Inbox, Outbox, Sent Items, Deleted Items and Drafts in OE order.
 - Sets the toolbar to New Mail | Reply, Reply All, Forward | Print, Delete | Send/Recv | Addresses, Find. The art is the real OE 22x20 cold/hot bitmaps; on the start page only New Mail, Send/Recv, Addresses and Find show, like OE.
@@ -150,7 +150,7 @@ After copying: `gtk-update-icon-cache -f -t /usr/share/icons/Win2K`. Rebuild wit
 - Hides the Spaces toolbar, the app menu and the search bar. The tab strip appears only when a second tab opens (Settings, Address Book).
 
 Test without root: `WORK=<dir> outlook-express/tools/test_oe.sh <unpacked thunderbird dir> 1024x768 1 out.png`
-(`PREPARE_ONLY=1` to only prepare. `MENT2K_ROOT` points the cfg at a fake root and `MENT2K_OE_DEBUG=<file>` logs.)
+(`PREPARE_ONLY=1` to only prepare. `PANELESS_ROOT` points the cfg at a fake root and `PANELESS_OE_DEBUG=<file>` logs.)
 
 Maintenance: the CSS targets TB 15x DOM ids (`#unifiedToolbarContent li.<item>`, `#folderTree`,
 `#status-bar`). The cfg patches `MailE10SUtils.loadURI` for `accountCentralBrowser`.

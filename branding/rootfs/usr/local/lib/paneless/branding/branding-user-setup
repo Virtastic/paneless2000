@@ -1,0 +1,76 @@
+#!/bin/bash
+# PANELESS per-user Windows 2000 folder/drive presentation. Called once from
+# paneless-session-setup (needs a running session for xfconf/gio). Idempotent.
+# Presentation only: creates folders/symlinks in $HOME, GTK bookmarks, .hidden, xfconf.
+set -u
+SHARE=/usr/share/paneless/branding
+LIB=/usr/local/lib/paneless/branding
+
+# --- 1. Win2K profile folders (Desktop, My Documents, My Documents/My Pictures) ---
+# /etc/xdg/user-dirs.defaults has the Win2K names; this (re)creates them and writes
+# ~/.config/user-dirs.dirs. Users created before PANELESS keep their existing folders.
+xdg-user-dirs-update 2>/dev/null || true
+DOCS=$(xdg-user-dir DOCUMENTS); PICS=$(xdg-user-dir PICTURES); DESK=$(xdg-user-dir DESKTOP)
+mkdir -p "$DOCS" "$PICS" "$DESK"
+# Win2K's visible profile entries besides those: Favorites (with Links), Start Menu
+mkdir -p "$HOME/Favorites/Links" "$HOME/Start Menu/Programs" "$HOME/.config/autostart"
+[ -e "$HOME/Start Menu/Programs/Startup" ] || ln -s "$HOME/.config/autostart" "$HOME/Start Menu/Programs/Startup"
+# Win2K's hidden Templates folder feeds Explorer's File > New (Thunar "Create Document")
+TPL=$(xdg-user-dir TEMPLATES)
+if [ "$TPL" != "$HOME" ]; then
+  mkdir -p "$TPL"
+  [ -e "$TPL/Text Document.txt" ] || : > "$TPL/Text Document.txt"
+fi
+# Stock Xubuntu folders that are empty and no longer XDG dirs go away; non-empty ones are hidden
+cur=" $DOCS $PICS $DESK $TPL $(xdg-user-dir MUSIC) $(xdg-user-dir VIDEOS) $(xdg-user-dir DOWNLOAD) $(xdg-user-dir PUBLICSHARE) "
+hide=(snap thunderbird)          # thunderbird: an empty folder Outlook Express makes at its first start
+for d in Documents Downloads Music Pictures Videos Templates Public; do
+  p="$HOME/$d"
+  case "$cur" in *" $p "*) continue;; esac
+  [ -d "$p" ] || continue
+  rmdir "$p" 2>/dev/null || hide+=("$d")
+done
+# GLib/GTK/Thunar hide names listed in a folder's .hidden file (ls is unaffected)
+touch "$HOME/.hidden"
+for h in "${hide[@]}"; do grep -qxF "$h" "$HOME/.hidden" || echo "$h" >> "$HOME/.hidden"; done
+
+# --- 2. Explorer side pane: My Documents / My Pictures bookmarks; hide "Home" (the profile
+# root is not a Win2K place). Built-in Computer/Trash/File System/Network are renamed to
+# My Computer / Recycle Bin / Local Disk (C:) / My Network Places by the en_US catalogs. ---
+BM="$HOME/.config/gtk-3.0/bookmarks"
+mkdir -p "$(dirname "$BM")"; touch "$BM"
+uri() { python3 -c 'import sys,pathlib; print(pathlib.Path(sys.argv[1]).as_uri())' "$1"; }
+for entry in "$(uri "$DOCS") My Documents" "$(uri "$PICS") My Pictures"; do
+  u=${entry%% *}
+  grep -q "^$u\( \|$\)" "$BM" || echo "$entry" >> "$BM"
+done
+tq() { xfconf-query -c thunar -p "$1" --create -t "$2" -s "$3" 2>/dev/null; }
+xfconf-query -c thunar -p /hidden-bookmarks --create --force-array -t string -s "$(uri "$HOME")" 2>/dev/null
+tq /misc-window-title-style string THUNAR_WINDOW_TITLE_STYLE_FOLDER_NAME_WITHOUT_THUNAR_SUFFIX
+tq /misc-show-delete-action bool false
+tq /misc-full-path-in-tab-title bool false
+
+# --- 3. Desktop: Win2K shows no drive / file system icons (My Computer has them) ---
+for k in show-filesystem show-removable show-home show-trash; do
+  xfconf-query -c xfce4-desktop -p "/desktop-icons/file-icons/$k" --create -t bool -s false 2>/dev/null
+done
+
+# --- 4. "Properties" with the Win2K pie chart for Local Disk (C:) (Thunar custom action,
+# pattern "/" = the root folder: tree pane "Local Disk (C:)" node and its background) ---
+python3 "$LIB/uca-merge.py" "$HOME/.config/Thunar/uca.xml" 2>/dev/null || true
+
+# --- 5. Linux-only autostart notifiers that would show Ubuntu text ---
+for a in ubuntu-advantage-notification; do
+  [ -e "/etc/xdg/autostart/$a.desktop" ] || continue
+  printf '[Desktop Entry]\nType=Application\nName=%s\nHidden=true\n' "$a" > "$HOME/.config/autostart/$a.desktop"
+done
+
+# --- 6. Live session: casper copies the installer launcher to the desktop ---
+inst="$DESK/ubuntu-desktop-bootstrap_ubuntu-desktop-bootstrap.desktop"
+if [ -f "$inst" ]; then
+  sed -i -e 's/^Name=.*/Name=Windows 2000 Setup/' -e '/^Name\[/d' \
+         -e 's/^Comment=.*/Comment=Installs Windows 2000 Professional on this computer/' -e '/^Comment\[/d' \
+         -e 's|^Icon=.*|Icon=system-software-install|' "$inst"
+  gio set -t string "$inst" metadata::xfce-exe-checksum "$(sha256sum "$inst" | cut -d' ' -f1)" 2>/dev/null || true
+fi
+exit 0

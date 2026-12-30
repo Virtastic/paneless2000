@@ -148,7 +148,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Desktop Themes | Control Panel |  | yes |
 | Letters choose in open drop-down lists, chosen line in sight | every dialog | our GTK module | yes |
 | Appearance: style, icons, fonts, font smoothing | Control Panel > Display > Appearance, Effects | xsettings | yes |
-| Appearance: window scaling (HiDPI) | Control Panel > Display > Appearance (Large) and set-up | ment2k-hidpi | partly |
+| Appearance: window scaling (HiDPI) | Control Panel > Display > Appearance (Large) and set-up | paneless-hidpi | partly |
 | Display: resolution, refresh rate | Control Panel > Display > Settings, Advanced | xrandr | yes |
 | Display: second monitor, arrange, primary | Control Panel > Display > Settings | xrandr | yes |
 | Display: mirror the picture |  | xrandr, adapter.py, newmonitor.py | yes |
@@ -201,13 +201,13 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Drop-down lists and number boxes by keyboard | every Control Panel page | w2kdlg | yes |
 | Show My Documents on the Desktop; Internet Explorer icon on the desktop | Folder Options > View; Internet Options > Advanced | shortcut files | yes |
 | Printing from Notepad and a printer test page | Printers | CUPS | yes |
-| Users and Passwords > Advanced > Advanced opens Local Users and Groups | Control Panel > Users and Passwords | ment2k consoles | yes |
-| Add/Remove Programs opens once | Control Panel > Add/Remove Programs | ment2k-cpl2 | yes |
+| Users and Passwords > Advanced > Advanced opens Local Users and Groups | Control Panel > Users and Passwords | paneless consoles | yes |
+| Add/Remove Programs opens once | Control Panel > Add/Remove Programs | paneless-cpl2 | yes |
 | Left-handed mouse | Mouse > Buttons | libinput | yes |
 | pushd \\server\share gives a drive letter | Command Prompt | GVfs, SUBST table | yes |
 | Log off, wrong password at log on, first log on of a second user | Shut Down Windows; Log On to Windows | lightdm, Xfce session | yes |
 | Stand by from Shut Down Windows, waking, unlocking; shutting down | Shut Down Windows | systemd suspend, lock screen | yes |
-| ment2k-session-setup --force (update of a user) | none: our own step | startmenu-panel-setup | yes |
+| paneless-session-setup --force (update of a user) | none: our own step | startmenu-panel-setup | yes |
 | Service pack must be installed separately |  |  | yes |
 | Service pack download with progress, cancel, resume |  |  | yes |
 | Service pack installation from Windows Update |  |  | yes |
@@ -252,14 +252,14 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | fsmgmt.msc | Start > Run | Shared Folders console | yes |
 | msinfo32.msc | Start > Run | System Information console | yes |
 | dfrg.msc | Start > Run | Disk Defragmenter | yes |
-| gpedit.msc | Start > Run | snap\_gpedit.py, /etc/ment2k/policies.json, read by the programs themselves | yes |
+| gpedit.msc | Start > Run | snap\_gpedit.py, /etc/paneless/policies.json, read by the programs themselves | yes |
 | wmimgmt.msc | Start > Run |  | yes |
 | ciadv.msc | Start > Run | console.py ciadv: the Indexing Service page as a console of its own | yes |
 | ntmsmgr.msc | Start > Run |  | yes |
 | ntmsoprq.msc | Start > Run |  | yes |
 | comexp.msc | Start > Run |  | not possible |
 | faxserv.msc, Fax Service Management | Fax |  | yes |
-| mmc without a console: own consoles, Add/Remove Snap-in | Start > Run > mmc | ment2k-mmc (mmcauthor.py), .msc files of our own | yes |
+| mmc without a console: own consoles, Add/Remove Snap-in | Start > Run > mmc | paneless-mmc (mmcauthor.py), .msc files of our own | yes |
 | Console menu: New, Open, Save, Save As | Performance | the consoles' own files | yes |
 | Favorites tab, Organize Favorites | mmc | in the .msc file | yes |
 | Taskpad views and tasks | mmc | menu commands of the snap-in, programs, favorites | yes |
@@ -305,7 +305,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | New User, Delete, Set Password | Local Users and Groups | useradd, gpasswd, chage; asks for the password | yes |
 | Groups: New Group, members, Delete | Local Users and Groups | useradd, gpasswd, chage; asks for the password | yes |
 | Account disabled, cannot change password, groups of a user | Local Users and Groups | useradd, gpasswd, chage; asks for the password | yes |
-| Rename a user | Local Users and Groups | usermod, groupmod through ment2k-lusrmgr-helper | yes |
+| Rename a user | Local Users and Groups | usermod, groupmod through paneless-lusrmgr-helper | yes |
 | Profile page: path, logon script, home folder | Local Users and Groups | home folder of the account (usermod -d -m) | yes |
 | Password Policy: look | Local Security Policy > Account Policies | login.defs, pam\_unix | yes |
 | Password Policy: change | Local Security Policy > Account Policies | login.defs, libpam-pwquality (not installed) | yes |
@@ -313,7 +313,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Audit Policy | Local Security Policy > Local Policies | systemd journal | partly |
 | User Rights Assignment | Local Security Policy > Local Policies | polkit rules | partly |
 | Security Options: look | Local Security Policy > Local Policies | logon screen, kernel, swap, Samba client | yes |
-| Do not display last user name in logon screen | Local Security Policy > Security Options | /etc/lightdm/ment2k-greeter.conf | yes |
+| Do not display last user name in logon screen | Local Security Policy > Security Options | /etc/lightdm/paneless-greeter.conf | yes |
 | Message title and text for users attempting to log on | Local Security Policy > Security Options | the logon screen has no such box | yes |
 | Public Key Policies, IP Security Policies | Local Security Policy |  | partly |
 | Certificates: trusted roots, open one | certmgr.msc | /etc/ssl/certs | yes |
@@ -354,7 +354,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Connect, Disconnect Network Registry | Registry Editor > Registry |  | greyed out |
 | regedt32: own window, hives, permissions, auditing, ownership | Start > Run > regedt32 | opens regedit | partly |
 | Create, delete, format, label, Mark Active, check | Disk Management | UDisks | yes |
-| Change Drive Letter and Path | Disk Management | udev property, /etc/ment2k/drive-letters.conf, Explorer, cmd | yes |
+| Change Drive Letter and Path | Disk Management | udev property, /etc/paneless/drive-letters.conf, Explorer, cmd | yes |
 | Rescan Disks, Refresh | Disk Management > Action | UDisks2 | yes |
 | View > Top, Bottom, Settings, All Drive Paths | Disk Management > View | the window itself | yes |
 | Dynamic disks, volumes over several disks (24 help pages) | Disk Management | LVM, mdadm could | no |
@@ -398,7 +398,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Registry size | System > Advanced | no limit | not possible |
 | Memory dump | System > Advanced > Startup and Recovery | kdump, not installed | greyed out |
 | Environment Variables | System > Advanced | environment.d | yes |
-| User profiles: delete, copy, change type | System > User Profiles | ment2k-lusrmgr-helper profile-delete | yes |
+| User profiles: delete, copy, change type | System > User Profiles | paneless-lusrmgr-helper profile-delete | yes |
 | Hardware profiles | System > Hardware |  | greyed out |
 | Driver Signing Options | System > Hardware | package signatures, Secure Boot | greyed out |
 | UPS | Power Options > UPS | package nut, not installed | yes |
@@ -437,7 +437,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | msinfo32: Find | Action > Find; toolbar | snap\_sysinfo.py | yes |
 | msinfo32: Print | Action > Print; toolbar | mmcprint.py, CUPS | yes |
 | Device Manager: Print | View > Print | devpages.py, CUPS | yes |
-| Allow system to be shut down without having to log on | Local Security Policy > Security Options | logon screen setting, ment2k-admintools-helper | yes |
+| Allow system to be shut down without having to log on | Local Security Policy > Security Options | logon screen setting, paneless-admintools-helper | yes |
 | Disable CTRL+ALT+DEL requirement | Local Security Policy > Security Options | logon screen setting | yes |
 | Menu of one line of a list (event, volume, folder) and of the item in the tree | right click; Action | mmc.py on\_line() | yes |
 | Log on to a domain (Log on to:, user@domain, DOMAIN\user) |  |  | yes |
@@ -470,7 +470,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
-| Share a folder: Share this folder, name, comment, Apply | folder > Properties > Sharing | Samba, own smb.conf + ment2k-share-helper | yes |
+| Share a folder: Share this folder, name, comment, Apply | folder > Properties > Sharing | Samba, own smb.conf + paneless-share-helper | yes |
 | Do not share this folder | folder > Properties > Sharing | helper share-delete | yes |
 | User limit: Maximum allowed / Allow N users | Sharing page | max connections | yes |
 | Share permissions (Full Control, Change, Read, Allow/Deny) | Sharing > Permissions | Samba share ACL (sharesec) | yes |
@@ -509,13 +509,13 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Computers Near Me | My Network Places | same, only computers with shares | yes |
 | Workgroup change | System > Network Identification > Properties | Samba workgroup | yes |
 | Join a domain, Network ID wizard |  |  | yes |
-| Desktop folder: Sharing... | right click on a desktop folder | ment2k-deskmenu, opens Properties on Sharing | yes |
+| Desktop folder: Sharing... | right click on a desktop folder | paneless-deskmenu, opens Properties on Sharing | yes |
 | Drive: Rename (menu, File menu, F2) | My Computer | UDisks SetLabel | yes |
 | Drive menus: Open, Explore, Search, Sharing, Format, Eject, Disconnect, Create Shortcut, Properties | My Computer | UDisks, GVfs | yes |
 | Drive dragged to the desktop makes a shortcut | My Computer | .desktop link | yes |
 | Create Shortcut, Rename, Delete, Cut, Copy, Paste, Send To, Undo | Explorer | GIO | yes |
 | Drag and drop between folders and drives (copy, move, menu) | Explorer | GIO | yes |
-| Context menus of My Network Places, Recycle Bin, My Computer, shortcut, desktop | desktop | ment2k-deskmenu, Explorer | yes |
+| Context menus of My Network Places, Recycle Bin, My Computer, shortcut, desktop | desktop | paneless-deskmenu, Explorer | yes |
 | Context menu key and Shift+F10 at the selected item | Explorer | Explorer | yes |
 | Customize This Folder: background picture and colours of the names | View menu, menu of the background | desktop.ini and Folder Settings of the folder itself | yes |
 | Customize This Folder: folder comment |  | InfoTip in desktop.ini | yes |
@@ -646,8 +646,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
-| Start menu: names, order and folders of a fresh Windows 2000 Professional | Start > Programs | ment2k-startmenu | yes |
-| Start menu: Accessibility Wizard | Accessories > Accessibility | ment2k-cpl2 accwiz | yes |
+| Start menu: names, order and folders of a fresh Windows 2000 Professional | Start > Programs | paneless-startmenu | yes |
+| Start menu: Accessibility Wizard | Accessories > Accessibility | paneless-cpl2 accwiz | yes |
 | Start menu: Fax, NetMeeting, Phone Dialer | Accessories > Communications |  | partly |
 | Start menu: Pinball | Accessories > Games | games installer (3D Pinball decompilation needs the owner's file) | partly |
 | Run: names of the CD's windowed programs | Start > Run | programs.txt | yes |
@@ -752,8 +752,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | PowerPoint: menus, about 40 windows | Microsoft PowerPoint | LibreOffice Impress | yes |
 | Office: Print, Options | File, Tools | LibreOffice | yes |
 | Office: Mail Merge, Add-Ins, Theme | Tools, Format | LibreOffice without Base | greyed out |
-| Text: txt log md json | double click | ment2k-notepad (was Mousepad) | yes |
-| Text: ini inf | double click | ment2k-notepad | yes |
+| Text: txt log md json | double click | paneless-notepad (was Mousepad) | yes |
+| Text: ini inf | double click | paneless-notepad | yes |
 | Scripts: vbs js cmd bat | double click | Notepad for vbs and js, Wine for bat and cmd | yes |
 | Tables: csv xls xlsx ods | double click | LibreOffice Calc | yes |
 | Documents: rtf doc docx dot odt | double click | LibreOffice Writer | yes |
@@ -761,7 +761,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Documents: pdf ps epub djvu | double click | Document Viewer (Atril) | yes |
 | Web pages: htm html url | double click | Firefox | yes |
 | XML files | double click | Firefox | yes |
-| Web archives: mht mhtml | double click | ment2k-mht unpacks for Firefox | yes |
+| Web archives: mht mhtml | double click | paneless-mht unpacks for Firefox | yes |
 | Pictures: jpg png gif tif ico webp svg | double click | Imaging | yes |
 | Pictures: bmp | double click | Paint | yes |
 | Pictures: psd wmf emf pcx heic, camera raw | double click | Imaging | yes |
@@ -773,13 +773,13 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Archives: zip tgz | double click | Engrampa | yes |
 | Archives: rar 7z tar gz cab iso | double click | Engrampa | yes |
 | Programs: exe msi lnk | double click | Wine | yes |
-| Packages: deb appimage | double click | ment2k-pkgsetup | yes |
-| Fonts: ttf | double click | ment2k-fontview | yes |
-| Fonts: otf | double click | ment2k-fontview | yes |
+| Packages: deb appimage | double click | paneless-pkgsetup | yes |
+| Fonts: ttf | double click | paneless-fontview | yes |
+| Fonts: otf | double click | paneless-fontview | yes |
 | Mail: eml | double click | Thunderbird | yes |
 | Business cards: vcf | double click | 62-wabstart | yes |
 | Calendars: ics | double click | Outlook Express, import page | partly |
-| Certificates: cer crt p7b pfx | double click | ment2k-cpl2 certificate | yes |
+| Certificates: cer crt p7b pfx | double click | paneless-cpl2 certificate | yes |
 | Certificate revocation lists: crl | double click | gcr-viewer | yes |
 | Help files: chm hlp | double click | Wine | yes |
 | Registry files: reg | double click | Wine's registry | yes |
@@ -798,24 +798,24 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | mate-calc, gucharmap, onboard | Calculator, Character Map, On-Screen Keyboard | own programs, Onboard | yes |
 | Thunar, bulk rename, Catfish, Appfinder | Explorer, Search, Run | own programs | yes |
 | Xfce settings (display, keyboard, mouse, appearance, power, session, accessibility) | Control Panel | own pages | yes |
-| Xfce Terminal, xterm | Command Prompt | ment2k-cmd | yes |
+| Xfce Terminal, xterm | Command Prompt | paneless-cmd | yes |
 | Task manager, disks, baobab, users-admin, time-admin, printers | Task Manager, Disk Management, Control Panel | own programs | yes |
 | Gigolo (network places) | My Network Places | own | yes |
 | Blueman |  | own page | yes |
 | firmware-updater, snap-store, software-properties, update-manager, synaptic | Windows Update | hidden | yes |
-| Accessibility Wizard: settings file .acw | Save Settings to File; double click | ment2k-round10.xml, ment2k-accwiz.desktop | yes |
+| Accessibility Wizard: settings file .acw | Save Settings to File; double click | paneless-round10.xml, paneless-accwiz.desktop | yes |
 | Mouse: pointer schemes Windows Standard (large, extra large), Windows Black | Mouse > Pointers | pointer themes made from the CD cursors | yes |
 | Large icons with large fonts: names on the desktop | Accessibility Wizard, Appearance | xfdesktop | yes |
 | Private Character Editor: draw, select, flip, copy, reference | Run: eudcedit | w2k/eudcedit.py writes a TrueType file | yes |
 | Private Character Editor: link to all or to selected fonts | File > Font Links | ~/.local/share/fonts/\*.TTE + a fontconfig rule | yes |
 | Address Book: Send Mail | Tools > Action | compose window | yes |
 | Address Book: menu texts written twice | menus | addr.mjs | yes |
-| Scraps: drag or paste text on the desktop | drag, Paste | ment2k-scrap, module in xfdesktop | yes |
+| Scraps: drag or paste text on the desktop | drag, Paste | paneless-scrap, module in xfdesktop | yes |
 | Scraps: into folders | drag, Ctrl+V | explorer/ scraps.py | yes |
 | Scraps: open | double click | WordPad | yes |
 | Paste Shortcut with text on the Clipboard | desktop and Explorer menus | fileops, deskmenu module | yes |
 | WordPad: drag selected text with its format | drag | wordpad.py | yes |
-| C:\AUTOEXEC.BAT: SET and PATH | Windows programs | ment2k-wine | yes |
+| C:\AUTOEXEC.BAT: SET and PATH | Windows programs | paneless-wine | yes |
 | Game icons: Heroes III | Games | games/icons/homm3.png | yes |
 | Game icons: Warcraft II | Games | games/icons/warcraft2.png | yes |
 | Game icons: Civilization II | Games | present stand-in | no |
@@ -1025,23 +1025,23 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
-| System menu (click on the icon): Restore ... Close, Edit, Defaults, Properties | Command Prompt window, console window | ment2k-console | yes |
-| System menu by Alt+Space | Command Prompt window, console window | marco +ment2k11 (1013) and ment2k-console | yes |
-| Edit > Mark, by mouse and Shift+arrows, title "Mark ..." | Command Prompt window, console window | ment2k-console | yes |
+| System menu (click on the icon): Restore ... Close, Edit, Defaults, Properties | Command Prompt window, console window | paneless-console | yes |
+| System menu by Alt+Space | Command Prompt window, console window | marco +paneless11 (1013) and paneless-console | yes |
+| Edit > Mark, by mouse and Shift+arrows, title "Mark ..." | Command Prompt window, console window | paneless-console | yes |
 | Edit > Copy (Enter) | Command Prompt window, console window | clipboard | yes |
 | Edit > Paste | Command Prompt window, console window | clipboard | yes |
-| Edit > Select All, title "Select ..." | Command Prompt window, console window | ment2k-console | yes |
-| Edit > Scroll | Command Prompt window, console window | ment2k-console | yes |
-| Edit > Find... | Command Prompt window, console window | ment2k-console | yes |
-| QuickEdit: drag marks, right button copies, right button pastes | Command Prompt window, console window | ment2k-console | yes |
-| Properties: Options, Font, Layout, Colors | Command Prompt window, console window | ment2k-console | yes |
-| Defaults | Command Prompt window, console window | ment2k-console | yes |
-| Full screen: Alt+Enter both ways, Options > Full Screen | Command Prompt window, console window | ment2k-console | yes |
+| Edit > Select All, title "Select ..." | Command Prompt window, console window | paneless-console | yes |
+| Edit > Scroll | Command Prompt window, console window | paneless-console | yes |
+| Edit > Find... | Command Prompt window, console window | paneless-console | yes |
+| QuickEdit: drag marks, right button copies, right button pastes | Command Prompt window, console window | paneless-console | yes |
+| Properties: Options, Font, Layout, Colors | Command Prompt window, console window | paneless-console | yes |
+| Defaults | Command Prompt window, console window | paneless-console | yes |
+| Full screen: Alt+Enter both ways, Options > Full Screen | Command Prompt window, console window | paneless-console | yes |
 | F7 list, F9, F8, F2, F4, F3, Esc, Up, Home | Command Prompt window, console window | cmdlang line editor | yes |
 | Tab completion, names with spaces get quotation marks | Command Prompt window, console window | cmdlang | yes |
-| Drag a file into the window | Command Prompt window, console window | ment2k-console | yes |
+| Drag a file into the window | Command Prompt window, console window | paneless-console | yes |
 | Ctrl+C ends a program; "Terminate batch job (Y/N)?" with Y and N | Command Prompt window, console window | cmdlang | yes |
-| Title and colours: TITLE, COLOR, cmd /t | Command Prompt window, console window | cmdlang, ment2k-console | yes |
+| Title and colours: TITLE, COLOR, cmd /t | Command Prompt window, console window | cmdlang, paneless-console | yes |
 | dir with /a /b /c /d /l /n /o /p /q /s /t /w /x /4 | Command Prompt, built-in command | cmdlang + wincmd | yes |
 | cd, chdir, cd /d, X:, pushd, popd | Command Prompt, built-in command | cmdlang | yes |
 | md, rd /s /q, del with switches, ren, move, copy (a+b, /y) | Command Prompt, built-in command | cmdlang | yes |
@@ -1108,7 +1108,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | diskcopy, diskcomp | Command Prompt, console program | UDisks through diskops.guard(), diskettes only | yes |
 | recover | Command Prompt | own reader (wintools) | yes |
 | subst, mountvol | Command Prompt, console program | letters of this logon, UDisks | yes |
-| mode con cols, lines, rate, cp | Command Prompt, console program | ment2k-console | yes |
+| mode con cols, lines, rate, cp | Command Prompt, console program | paneless-console | yes |
 | mode com1, lpt1=com1 | Command Prompt, console program | serial ports | partly |
 | print, print /d | Command Prompt, console program | CUPS | yes |
 | runas | Command Prompt, console program | password question of the system | yes |
@@ -1125,7 +1125,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | hostname, chcp, diskperf | Command Prompt, console program | system | yes |
 | append, fastopen, nlsfunc, setver, share, graftabl, graphics, forcedos, mem, exe2bin | Command Prompt, console program | texts | yes |
 | Programs by name, with or without .exe, with path, with %SystemRoot% | Start > Run, name typed | programs.txt | yes |
-| Arguments: notepad "C:\...\r&t file.txt", cmd /k ... | Start > Run, name typed | ment2k-startmenu | yes |
+| Arguments: notepad "C:\...\r&t file.txt", cmd /k ... | Start > Run, name typed | paneless-startmenu | yes |
 | Console programs open a window | Start > Run, name typed | cmd /c NAME | yes |
 | .msc: devmgmt compmgmt diskmgmt dfrg eventvwr fsmgmt lusrmgr perfmon services; mmc FILE | Start > Run, name typed | consoles | yes |
 | certmgr.msc, secpol.msc | Start > Run, name typed | built by area consoles | yes |
@@ -1138,7 +1138,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | UNC paths | Start > Run, name typed | GVfs | yes |
 | http://, ftp:// | Start > Run, name typed | Internet Explorer | yes |
 | www.example.com, mailto: | Start > Run, name typed | Internet Explorer, Outlook Express | yes |
-| Wrong names: right error text | Start > Run, name typed | ment2k-startmenu | yes |
+| Wrong names: right error text | Start > Run, name typed | paneless-startmenu | yes |
 | dxdiag drwtsn32 sigverif taskman | Start > Run, name typed | built by area consoles | yes |
 | wab clipbrd mobsync wscript | Start > Run, name typed | built by area programs | yes |
 | accwiz winchat conf dialer progman packager syskey setup | Start > Run, name typed | none when tested | partly |

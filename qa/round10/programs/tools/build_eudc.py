@@ -9,7 +9,7 @@ H = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(H, '../../../../accessories2/tools'))
 from pe import PE
 from PIL import Image
-OUT = H + '/../rootfs/usr/share/ment2k-accessories/eudcedit/'
+OUT = H + '/../rootfs/usr/share/paneless-accessories/eudcedit/'
 os.makedirs(OUT, exist_ok=True)
 res = [(t, n, d) for t, n, _l, d in PE(sys.argv[1]).resources()]
 ic, cu = ({n: d for t, n, d in res if t == k} for k in (3, 1))

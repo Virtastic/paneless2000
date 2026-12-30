@@ -9,7 +9,7 @@ topic('01-performance-console',
       (A + 'main.py', 'msinfo32 [args]', 'msinfo32|perfmon [args]'),
       (A + 'main.py', "    'msinfo32': ('snap_sysinfo', 'System Information'),\n", "    'msinfo32': ('snap_sysinfo', 'System Information'),\n    'perfmon': ('snap_perf', 'Performance'),\n"),
       (A + 'snap_misc.py', cut('def perflogs_node():', 'def removable_node():', 'def perflogs_node():\n    import snap_perflogs\n    return snap_perflogs.make_node()\n\n\n'), ''),
-      ('apps/rootfs/usr/local/bin/ment2k-cpl', "'perfmon': ['ment2k-taskmgr']}", "'perfmon': ['perfmon', 'ment2k-taskmgr']}"))
+      ('apps/rootfs/usr/local/bin/paneless-cpl', "'perfmon': ['paneless-taskmgr']}", "'perfmon': ['perfmon', 'paneless-taskmgr']}"))
 topic('02-users-groups-shares-really-change',
       (A + 'snap_misc.py', cut('# ---------------------------------------------------------------- Local Users and Groups', '# ---------------------------------------------------------------- Logical Drives',
        '''# ---------------------------------------------------------------- Local Users and Groups, Shared Folders
@@ -124,7 +124,7 @@ topic('04-disk-management-really-changes-disks',
       (K, "                ('_Format...', None, False),\n", "                ('_Format...', lambda: diskops.format_volume(self, v), can),\n"),
       (K, "                ('_Delete Partition...', None, False),\n", "                ('_Delete Partition...', lambda: diskops.delete_partition(self, v), can and part),\n"),
       (V, "                  parttype=c.get('parttypename') or '')\n", "                  parttype=c.get('parttypename') or '', pttype=c.get('pttype') or '')\n"))
-SEC = 'security/rootfs/usr/local/lib/ment2k/security/'
+SEC = 'security/rootfs/usr/local/lib/paneless/security/'
 TM = SEC + 'taskmgr.py'
 topic('05-task-manager-views-priority',
       (SEC + 'w2k.py', '''    tw, th = text_size(probe, msg, width=tw_max)
@@ -429,13 +429,13 @@ topic('08-event-viewer-clear-device-driver',
             ctx = self.get_display().get_app_launch_context()
             ctx.set_timestamp(Gtk.get_current_event_time())
             try:
-                Gio.AppInfo.create_from_commandline('ment2k-windowsupdate', None, 0).launch([], ctx)
+                Gio.AppInfo.create_from_commandline('paneless-windowsupdate', None, 0).launch([], ctx)
             except GLib.Error as e:
                 w2kui.msgbox(self, e.message, 'Update Driver', 'error')
 
     def _details(self, mi):
 '''),
-      ('admintools/rootfs/usr/local/libexec/ment2k-admintools-helper', '''        dname = os.path.basename(os.path.realpath(drv))
+      ('admintools/rootfs/usr/local/libexec/paneless-admintools-helper', '''        dname = os.path.basename(os.path.realpath(drv))
 ''', '''        dname = os.path.basename(os.path.realpath(drv))
         if re.match(r'max98|snd_soc', dname):       # Pixelbook speaker amplifiers: their volume limits must stay in force
             die('This device cannot be disabled: it protects the speakers. Mute the sound instead.')
@@ -493,8 +493,8 @@ topic('09-consoles-menus-and-delete-key',
             return False
         GLib.idle_add(start)
 '''),
-      *MENUS(A + 'mmc.py'), *MENUS('systools/rootfs/usr/lib/ment2k-systools/mmc.py'))
-CM = 'systools/rootfs/usr/lib/ment2k-systools/cleanmgr.py'
+      *MENUS(A + 'mmc.py'), *MENUS('systools/rootfs/usr/lib/paneless-systools/mmc.py'))
+CM = 'systools/rootfs/usr/lib/paneless-systools/cleanmgr.py'
 topic('10-disk-cleanup-live-session',
       (CM, '''    def scan(self, vol, cancel):
         self.size, self.files = 0, []
@@ -515,7 +515,7 @@ topic('10-disk-cleanup-live-session',
 ''', '''            for dp, dns, fns in os.walk(root, followlinks=False):
 '''),
       (CM, "                    if ls.st_dev != rdev or not (stat", "                    if p in mounted or not (stat"))
-DF, SC = 'systools/rootfs/usr/lib/ment2k-systools/defrag.py', 'systools/rootfs/usr/lib/ment2k-systools/st_common.py'
+DF, SC = 'systools/rootfs/usr/lib/paneless-systools/defrag.py', 'systools/rootfs/usr/lib/paneless-systools/st_common.py'
 topic('11-defragmenter-no-invented-map',
       (DF, cut('    def synthesize(self):', '    def columns(self, width):', ''), ''),
       (DF, '''        a = Analysis(v)
@@ -562,7 +562,7 @@ topic('11-defragmenter-no-invented-map',
 '''),
       (SC, "        if mnt != '/' and any(mnt", "        if mnt != '/' and not mnt.startswith('/run/media/') and any(mnt"))
 topic('12-drive-letters-same-everywhere',
-      ('branding/rootfs/usr/local/lib/ment2k/branding/drive-letter', '''# --- what kind of drive is it? ---
+      ('branding/rootfs/usr/local/lib/paneless/branding/drive-letter', '''# --- what kind of drive is it? ---
 ''', '''# Snap packages and the live CD's system image are squashfs files: with a letter each, a USB stick would be W: or get none.
 # The EFI system partition has no letter in Windows either.
 [ "${ID_FS_TYPE:-}" = squashfs ] && exit 0
@@ -574,7 +574,7 @@ topic('12-drive-letters-same-everywhere',
     nxt = iter('DEFGHIJKLMNOPQRSTUVWXYZ')
 ''', '''    letters = {}
     run = {}                                     # the letters that My Computer shows (branding/ keeps them)
-    for f in glob.glob('/run/ment2k-drives/?'):
+    for f in glob.glob('/run/paneless-drives/?'):
         try:
             with open(f) as h:
                 run['/dev/' + h.read().strip()] = os.path.basename(f)
@@ -584,7 +584,7 @@ topic('12-drive-letters-same-everywhere',
 '''),
       (V, "            letters[c['path']] = next(nxt)\n    for b in devs:\n        if b['type'] == 'rom':\n            letters[b['path']] = next(nxt)\n",
           "            letters[c['path']] = run.get(c['path']) or next(nxt)\n    for b in devs:\n        if b['type'] == 'rom':\n            letters[b['path']] = run.get(b['path']) or next(nxt)\n"))
-NB = 'systools/rootfs/usr/lib/ment2k-systools/ntbackup.py'
+NB = 'systools/rootfs/usr/lib/paneless-systools/ntbackup.py'
 topic('06-backup-opens-the-asked-page',
       (NB, '''    w.show_all()
     st.autotest_hook()
@@ -592,7 +592,7 @@ topic('06-backup-opens-the-asked-page',
     w.nb.set_current_page({'backup': 1, 'restore': 2, 'schedule': 3}.get(tab, 0))      # only a page that is shown can be chosen
     st.autotest_hook()
 '''))
-FO = 'shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py'
+FO = 'shell2/rootfs/usr/lib/paneless-shell2/folderoptions.py'
 topic('13-folder-options-no-switches-without-effect',
       (FO, '''def thunar_title_style(full):''', '''# nothing here can do these: Linux has no NTFS compression mark, no "protected" files and no Active Desktop, and every folder
 # window already runs in the one Explorer process
@@ -669,7 +669,7 @@ topic('16-task-manager-new-task-names',
     words = cmd.replace('"', '').lower().split()
     rows = {}
     try:
-        with open("/usr/share/ment2k/startmenu/programs.txt", encoding="utf-8") as f:
+        with open("/usr/share/paneless/startmenu/programs.txt", encoding="utf-8") as f:
             for line in f:
                 col = line.rstrip("\\n").split("\\t")
                 if len(col) > 1 and not line.startswith("#"):

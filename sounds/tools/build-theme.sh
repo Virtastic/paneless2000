@@ -43,7 +43,7 @@ put chord.wav dialog-error  dialog-warning dialog-information dialog-question
 # Start Windows (SystemStart) = Windows Logon Sound.wav
 put "Windows Logon Sound.wav"  desktop-login
 # Exit Windows: file present in C:\WINNT\Media, slot empty on a clean install (see SCHEME.md).
-# Mapped here so the MENT2K logoff hook can play it; the hook decides whether to.
+# Mapped here so the PANELESS logoff hook can play it; the hook decides whether to.
 put "Windows Logoff Sound.wav" desktop-logout
 # Windows Explorer > Empty Recycle Bin = recycle.wav
 put recycle.wav trash-empty

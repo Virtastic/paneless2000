@@ -1,4 +1,4 @@
-# MENT2K branding override of /var/lib/snapd/desktop/applications/snap-store_snap-store.desktop (owner: pkginstall). Presentation only.
+# PANELESS branding override of /var/lib/snapd/desktop/applications/snap-store_snap-store.desktop (owner: pkginstall). Presentation only.
 [Desktop Entry]
 X-SnapInstanceName=snap-store
 Type=Application

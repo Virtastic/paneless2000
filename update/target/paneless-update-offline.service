@@ -1,0 +1,18 @@
+[Unit]
+Description=Windows 2000 Update Setup (alone, between two starts)
+Documentation=man:systemd.offline-updates(7)
+ConditionPathExists=/var/lib/paneless/update/pending
+DefaultDependencies=no
+Requires=sysinit.target dbus.socket
+After=sysinit.target dbus.socket systemd-tmpfiles-setup.service plymouth-start.service system-update-pre.target
+Before=shutdown.target system-update.target
+Conflicts=shutdown.target
+# Whatever becomes of it, the next start is a normal one (the engine takes /system-update away first) and goes on or cleans up
+SuccessAction=reboot
+FailureAction=reboot
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/rm -f /system-update
+ExecStart=/usr/lib/paneless/update/engine offline
+TimeoutStartSec=40min

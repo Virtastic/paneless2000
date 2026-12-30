@@ -4,8 +4,8 @@ face.  Prints ink(bold)/ink(regular) for 10-16 px; about 1.6 is normal, below 1.
 import os
 from PIL import Image, ImageDraw, ImageFont
 P = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-D = {f.lower(): os.path.join(d, f) for d in (P + '/iefonts/rootfs/usr/share/fonts/truetype/ment2k-win2k',
-     P + '/office/rootfs/usr/share/fonts/truetype/ment2k-win2k') if os.path.isdir(d) for f in os.listdir(d)}
+D = {f.lower(): os.path.join(d, f) for d in (P + '/iefonts/rootfs/usr/share/fonts/truetype/paneless-win2k',
+     P + '/office/rootfs/usr/share/fonts/truetype/paneless-win2k') if os.path.isdir(d) for f in os.listdir(d)}
 def ink(f, px):
     g = Image.new('L', (900, 60)); d = ImageDraw.Draw(g); d.fontmode = '1'
     d.text((2, 5), 'Search Results Control Panel abcdefghijklm', 255, ImageFont.truetype(f, px)); return sum(g.histogram()[128:])

@@ -1,8 +1,8 @@
 #!/usr/bin/python3
 """Runs in the harness: drives the real Notepad window from inside its process and checks the files it leaves on disk."""
 import importlib.machinery, importlib.util, os, stat, sys, time
-sys.argv = ['ment2k-notepad']
-l = importlib.machinery.SourceFileLoader('np', '/usr/local/bin/ment2k-notepad')
+sys.argv = ['paneless-notepad']
+l = importlib.machinery.SourceFileLoader('np', '/usr/local/bin/paneless-notepad')
 np = importlib.util.module_from_spec(importlib.util.spec_from_loader('np', l)); l.exec_module(np)
 from gi.repository import Gtk, GLib
 from w2k import filetools

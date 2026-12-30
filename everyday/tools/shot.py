@@ -3,8 +3,8 @@
 
 usage: shot.py <display> <scale> <out.png> <window-name-regex> <cmd...>
 
-Uses the MENT2K GTK theme, Win2K icons and wine Tahoma from the build tree and
-the assets from everyday/rootfs (via the MENT2K_*_SHARE variables). No window
+Uses the PANELESS GTK theme, Win2K icons and wine Tahoma from the build tree and
+the assets from everyday/rootfs (via the PANELESS_*_SHARE variables). No window
 manager is running, so captures show the client area only (no title bar).
 Optional env: SHOT_KEYS="xdotool key args" run before the capture, SHOT_WAIT=sec.
 """
@@ -19,8 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EV = os.path.dirname(HERE)
 WS = os.path.dirname(EV)
 ROOT = os.path.join(EV, "rootfs")
-T = "/tmp/ment2k-scratch/everyday-work/env"
-UPPER = "/var/tmp/ment2k-build/upper"
+T = "/tmp/paneless-scratch/everyday-work/env"
+UPPER = "/var/tmp/paneless-build/upper"
 
 for d in ("share/icons", "share/themes", "config/gtk-3.0", "home"):
     os.makedirs(os.path.join(T, d), exist_ok=True)
@@ -35,9 +35,9 @@ def link(src, dst):
 
 link(os.path.join(WS, "icons/theme/Win2K"), "share/icons/Win2K")
 link(UPPER + "/usr/share/icons/Idk2k", "share/icons/Idk2k")
-link(UPPER + "/usr/share/themes/MENT2K", "share/themes/MENT2K")
+link(UPPER + "/usr/share/themes/PANELESS", "share/themes/PANELESS")
 with open(os.path.join(T, "config/gtk-3.0/settings.ini"), "w") as f:
-    f.write("[Settings]\ngtk-theme-name=MENT2K\ngtk-icon-theme-name=Win2K\ngtk-font-name=Tahoma 8\n"
+    f.write("[Settings]\ngtk-theme-name=PANELESS\ngtk-icon-theme-name=Win2K\ngtk-font-name=Tahoma 8\n"
             "gtk-xft-antialias=0\ngtk-xft-hinting=1\ngtk-xft-hintstyle=hintfull\n")
 with open(os.path.join(T, "fonts.conf"), "w") as f:
     f.write('<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>'
@@ -51,12 +51,12 @@ env = dict(os.environ)
 env.update({
     "DISPLAY": DISP, "HOME": os.path.join(T, "home"), "XDG_CONFIG_HOME": os.path.join(T, "config"),
     "XDG_DATA_DIRS": os.path.join(T, "share") + ":" + os.path.join(ROOT, "usr/share") + ":/usr/share",
-    "FONTCONFIG_FILE": os.path.join(T, "fonts.conf"), "GTK_THEME": "MENT2K",
+    "FONTCONFIG_FILE": os.path.join(T, "fonts.conf"), "GTK_THEME": "PANELESS",
     "GDK_SCALE": str(SCALE), "GIO_USE_VFS": "local", "GTK_A11Y": "none", "GDK_BACKEND": "x11", "NO_AT_BRIDGE": "1",
-    "MENT2K_WELCOME_SHARE": os.path.join(ROOT, "usr/share/ment2k/welcome"),
-    "MENT2K_HELP_SHARE": os.path.join(ROOT, "usr/share/ment2k/help"),
-    "MENT2K_TRAY_SHARE": os.path.join(ROOT, "usr/share/ment2k/tray"),
-    "MENT2K_WU_SHARE": os.path.join(ROOT, "usr/share/ment2k/windowsupdate"),
+    "PANELESS_WELCOME_SHARE": os.path.join(ROOT, "usr/share/paneless/welcome"),
+    "PANELESS_HELP_SHARE": os.path.join(ROOT, "usr/share/paneless/help"),
+    "PANELESS_TRAY_SHARE": os.path.join(ROOT, "usr/share/paneless/tray"),
+    "PANELESS_WU_SHARE": os.path.join(ROOT, "usr/share/paneless/windowsupdate"),
     "PATH": os.path.join(ROOT, "usr/local/bin") + ":" + os.environ["PATH"],
 })
 xvfb = subprocess.Popen(["Xvfb", DISP, "-screen", "0", "%dx%dx24" % (1024 * SCALE, 768 * SCALE),

@@ -1,6 +1,6 @@
-diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
---- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+diff -ruN a/explorer/rootfs/usr/lib/paneless-explorer/explorer.py b/explorer/rootfs/usr/lib/paneless-explorer/explorer.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/explorer.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/explorer.py
 @@ -545,8 +545,8 @@
  
      def _fill_favorites(self, m):
@@ -8,7 +8,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootf
 -        self._mi(m, '_Organize Favorites...', lambda: self.app.open_window(Gio.File.new_for_path(ns.FAVORITES).get_uri())
 -                 if self._ensure_favorites() else None, help='Opens the Favorites folder.')
 +        self._mi(m, '_Organize Favorites...', lambda: self._ensure_favorites() and
-+                 self.app.run_cmd(['ment2k-cpl2', 'organizefavorites']), help='Opens the Favorites folder.')
++                 self.app.run_cmd(['paneless-cpl2', 'organizefavorites']), help='Opens the Favorites folder.')
          self._sep(m)
          if os.path.isdir(ns.FAVORITES):
              try:
@@ -18,9 +18,9 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootf
          self._mi(m, '_Map Network Drive...', self._map_drive, help='Connects to a network drive.')
 -        self._mi(m, '_Disconnect Network Drive...', None, help='Disconnects from a network drive.', sensitive=False)
 -        self._mi(m, '_Synchronize...', None, help='Updates all offline content.', sensitive=False)
-+        self._mi(m, '_Disconnect Network Drive...', lambda: self.app.run_cmd(['ment2k-cpl2', 'disconnectdrive']),
++        self._mi(m, '_Disconnect Network Drive...', lambda: self.app.run_cmd(['paneless-cpl2', 'disconnectdrive']),
 +                 help='Disconnects from a network drive.')
-+        self._mi(m, '_Synchronize...', lambda: self.app.run_cmd(['ment2k-cpl2', 'sync']), help='Updates all offline content.')
++        self._mi(m, '_Synchronize...', lambda: self.app.run_cmd(['paneless-cpl2', 'sync']), help='Updates all offline content.')
          self._sep(m)
          self._mi(m, 'Folder _Options...', self._folder_options, help='Enables you to change settings.')
  
@@ -71,7 +71,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootf
                  self._mount_and_open(it)
                  return
 +            if it.tname == 'Network Drive' and it.extra.get('obj') is None:      # mapped, but not connected now
-+                self.app.run_cmd(['ment2k-cpl2', 'netdrives', it.extra['letter']])
++                self.app.run_cmd(['paneless-cpl2', 'netdrives', it.extra['letter']])
 +                return
              if single and not (self.app.opt_browse_new_window and not self.folders_on):
                  self.navigate(loc)
@@ -90,7 +90,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootf
                  return
              if it.uri.startswith('trash:'):
 -                msgbox(self, 'Recycle Bin Properties', 'Recycle Bin uses up to 10% of each drive.', 'user-trash', (OK,))
-+                self.app.run_cmd(['/usr/local/lib/ment2k/deskmenu/deskmenu-helper', 'recycleprops'])
++                self.app.run_cmd(['/usr/local/lib/paneless/deskmenu/deskmenu-helper', 'recycleprops'])
                  return
          if it.kind == 'launcher' and self.uri == ns.CONTROLPANEL:
              self.app.launch_desktop(it.path, self)
@@ -100,7 +100,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootf
              obj = item.extra.get('obj')
 -            if obj is not None and hasattr(obj, 'can_eject') and obj.can_eject():
 +            if item.tname == 'Network Drive':
-+                self._mi(m, 'Dis_connect', lambda: self.app.run_cmd(['ment2k-cpl2', 'disconnectdrive', item.extra['letter']]))
++                self._mi(m, 'Dis_connect', lambda: self.app.run_cmd(['paneless-cpl2', 'disconnectdrive', item.extra['letter']]))
 +            elif obj is not None and hasattr(obj, 'can_eject') and obj.can_eject():
                  self._sep(m)
                  self._mi(m, 'E_ject', lambda: self._eject(obj))
@@ -108,7 +108,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootf
 -            self._mi(m, 'F_ormat...', lambda: self.app.run_cmd(['diskmgmt']))      # Disk Management formats drives
 +            if item.tname not in ('Network Drive', 'Compact Disc'):
 +                self._sep(m)
-+                self._mi(m, 'F_ormat...', lambda: self.app.run_cmd(['ment2k-cpl2', 'format', item.extra['letter']] +
++                self._mi(m, 'F_ormat...', lambda: self.app.run_cmd(['paneless-cpl2', 'format', item.extra['letter']] +
 +                                                                   (['/dev/' + ns._dev(obj)] if obj is not None and ns._dev(obj) else [])))
              self._sep(m)
              self._mi(m, 'Create _Shortcut', lambda: self.ops.transfer(self, [item.gfile.get_uri()],
@@ -120,10 +120,10 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootf
          elif item.kind == 'special':
              self._mi(m, '_Open', lambda: self.activate_items([item]), bold=True)
 @@ -1526,11 +1536,13 @@
-                          if GLib.find_program_in_path('ment2k-compmgmt') else None)
+                          if GLib.find_program_in_path('paneless-compmgmt') else None)
                  self._sep(m)
                  self._mi(m, '_Map Network Drive...', self._map_drive)
-+                self._mi(m, 'Disconnect _Network Drive...', lambda: self.app.run_cmd(['ment2k-cpl2', 'disconnectdrive']))
++                self._mi(m, 'Disconnect _Network Drive...', lambda: self.app.run_cmd(['paneless-cpl2', 'disconnectdrive']))
              elif item.uri.startswith('trash:'):
                  self._sep(m)
                  self._mi(m, 'Empty Recycle _Bin', lambda: self.ops.empty_trash(self), sensitive=ns.trash_count() > 0)
@@ -165,7 +165,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootf
 -                    self.navigate(u)
 -                f.mount_enclosing_volume(Gio.MountMountFlags.NONE, op, None, done)
 +        p = ns.path_of(self.uri) if self.uri else None
-+        self.app.run_cmd(['ment2k-cpl2', 'mapdrive'] + ([self.uri] if p is None and (self.uri or '').startswith('smb://') else []))
++        self.app.run_cmd(['paneless-cpl2', 'mapdrive'] + ([self.uri] if p is None and (self.uri or '').startswith('smb://') else []))
  
      def _folder_options(self):
          # shell2/: the full Win2K Folder Options (General/View/File Types/Offline Files)
@@ -177,7 +177,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootf
 -        path = os.path.join(ns.FAVORITES, name + '.desktop')
 -        with open(path, 'w') as f:
 -            f.write('[Desktop Entry]\nType=Link\nName=%s\nURL=%s\nIcon=folder\n' % (name, self.uri))
-+        self.app.run_cmd(['ment2k-cpl2', 'addfavorite', self.uri, ns.display_name(self.uri)])
++        self.app.run_cmd(['paneless-cpl2', 'addfavorite', self.uri, ns.display_name(self.uri)])
  
      def _open_favorite(self, p):
          if p.endswith('.desktop'):
@@ -186,7 +186,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootf
                  except Exception:
                      pass
 +            if u.startswith(('smb:', 'dav:', 'davs:', 'ftp:', 'ftps:', 'sftp:', 'nfs:')):      # a network place: connect, then open
-+                self.run_cmd(['ment2k-cpl2', 'openplace', u])
++                self.run_cmd(['paneless-cpl2', 'openplace', u])
 +                return
              self.open_uri_external(u)
              return
@@ -204,11 +204,11 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootf
              elif method == 'EmptyTrash':
                  self.ops.empty_trash(win)
              elif method == 'DisplayTrash':
-diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
---- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
+diff -ruN a/explorer/rootfs/usr/lib/paneless-explorer/fileops.py b/explorer/rootfs/usr/lib/paneless-explorer/fileops.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/fileops.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/fileops.py
 @@ -1,7 +1,7 @@
- # MENT2K Explorer - file operations with the Windows 2000 dialogs:
+ # PANELESS Explorer - file operations with the Windows 2000 dialogs:
  # Confirm File/Folder/Multiple File Delete, Confirm File Replace, the "Copying..." progress dialog with
  # the flying-paper animation, error boxes, Recycle Bin restore/empty, Undo.
 -import os, threading, time, math
@@ -223,7 +223,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py b/explorer/rootfs
 +def bin_setting(key, default):
 +    """Recycle Bin Properties (deskmenu/ writes them): 'nuke' = do not move files to the bin, 'confirm' = ask before"""
 +    try:
-+        with open(os.path.join(GLib.get_user_config_dir(), 'ment2k', 'recyclebin.json'), encoding='utf-8') as f:
++        with open(os.path.join(GLib.get_user_config_dir(), 'paneless', 'recyclebin.json'), encoding='utf-8') as f:
 +            return bool(json.load(f).get(key, default))
 +    except (OSError, ValueError, AttributeError):
 +        return default
@@ -289,9 +289,9 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py b/explorer/rootfs
          if n == 1:
              it = items[0]
              if it.is_dir:
-diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/model.py b/explorer/rootfs/usr/lib/ment2k-explorer/model.py
---- a/explorer/rootfs/usr/lib/ment2k-explorer/model.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/model.py
+diff -ruN a/explorer/rootfs/usr/lib/paneless-explorer/model.py b/explorer/rootfs/usr/lib/paneless-explorer/model.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/model.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/model.py
 @@ -46,6 +46,12 @@
      return Gio.ThemedIcon.new_from_names(list(names))
  
@@ -321,14 +321,14 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/model.py b/explorer/rootfs/u
 +def network_places():
 +    """My Network Places: Add Network Place, Entire Network and the places that were added"""
 +    out = []
-+    add = Gio.File.new_for_path('/usr/share/ment2k/nethood/add-network-place.desktop')
++    add = Gio.File.new_for_path('/usr/share/paneless/nethood/add-network-place.desktop')
 +    places = Gio.File.new_for_path(ns.netdrives.PLACES)
 +    try:
 +        out.append(item_from_info(add.get_parent(), add.query_info(ATTRS, 0, None), ns.NETWORK))
 +    except GLib.Error:
 +        pass
 +    out.append(Item(ns.ENTIRENET, 'Entire Network', Gio.File.new_for_uri('network:///'), is_dir=True,
-+                    tname='System Folder', gicon=gicon_named('ment2k-entire-network'), kind='special'))
++                    tname='System Folder', gicon=gicon_named('paneless-entire-network'), kind='special'))
 +    try:
 +        for info in places.enumerate_children(ATTRS, 0, None):
 +            if info.get_name().endswith('.desktop'):
@@ -361,13 +361,13 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/model.py b/explorer/rootfs/u
          if uri in (ns.DESKTOP, ns.MYCOMPUTER):
              self.items = special_items(uri)
              if uri == ns.DESKTOP:
-diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/props.py b/explorer/rootfs/usr/lib/ment2k-explorer/props.py
---- a/explorer/rootfs/usr/lib/ment2k-explorer/props.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/props.py
+diff -ruN a/explorer/rootfs/usr/lib/paneless-explorer/props.py b/explorer/rootfs/usr/lib/paneless-explorer/props.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/props.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/props.py
 @@ -1,5 +1,5 @@
--# MENT2K Explorer - Windows 2000 file/folder Properties dialog (General tab)
+-# PANELESS Explorer - Windows 2000 file/folder Properties dialog (General tab)
 -import os, stat, threading
-+# MENT2K Explorer - Windows 2000 file/folder Properties dialog (General tab, a shortcut's Shortcut tab)
++# PANELESS Explorer - Windows 2000 file/folder Properties dialog (General tab, a shortcut's Shortcut tab)
 +import os, re, shlex, stat, threading
  import gi
  gi.require_version('Gtk', '3.0')
@@ -376,7 +376,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/props.py b/explorer/rootfs/u
          f.write('\n'.join(lst) + ('\n' if lst else ''))
  
  
-+PROGRAMS = '/usr/share/ment2k/startmenu/programs.txt'      # shell3/: Windows name -> program, shared with Start > Run and cmd
++PROGRAMS = '/usr/share/paneless/startmenu/programs.txt'      # shell3/: Windows name -> program, shared with Start > Run and cmd
 +SYSTEM32 = '%SystemRoot%\\system32'
 +# where Windows 2000 keeps the ones that are not in system32
 +FOLDERS = {'explorer': '%SystemRoot%', 'regedit': '%SystemRoot%', 'hh': '%SystemRoot%',
@@ -385,7 +385,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/props.py b/explorer/rootfs/u
 +           'mplayer2': 'C:\\Program Files\\Windows Media Player', 'excel': 'C:\\Program Files\\Microsoft Office\\Office',
 +           'winword': 'C:\\Program Files\\Microsoft Office\\Office', 'powerpnt': 'C:\\Program Files\\Microsoft Office\\Office',
 +           'discord': 'C:\\Program Files\\Discord'}
-+OURS = 'ment2k'                                            # the project's old name: never on the screen
++OURS = 'paneless'                                            # the project's old name: never on the screen
 +
 +
 +def _programs():
@@ -399,9 +399,9 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/props.py b/explorer/rootfs/u
 +    except (OSError, ValueError):
 +        pass
 +    return rows + [('iexplore', ['exo-open', '--launch', 'WebBrowser'], None),
-+                   ('msimn', ['exo-open', '--launch', 'MailReader'], None), ('cmd', ['ment2k-cmd'], None),
-+                   ('compmgmt.msc', ['ment2k-cpl', 'compmgmt'], None), ('eventvwr.msc', ['ment2k-cpl', 'eventvwr'], None),
-+                   ('services.msc', ['ment2k-cpl', 'services'], None)]
++                   ('msimn', ['exo-open', '--launch', 'MailReader'], None), ('cmd', ['paneless-cmd'], None),
++                   ('compmgmt.msc', ['paneless-cpl', 'compmgmt'], None), ('eventvwr.msc', ['paneless-cpl', 'eventvwr'], None),
++                   ('services.msc', ['paneless-cpl', 'services'], None)]
 +
 +
 +def _plain(word):
@@ -504,7 +504,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/props.py b/explorer/rootfs/u
 +        bb = Gtk.Box(spacing=6)
 +        find = Gtk.Button(label='_Find Target...', use_underline=True)
 +        find.set_sensitive(self._can_find())
-+        find.connect('clicked', lambda *a: Gio.Subprocess.new(['ment2k-explorer', '--select', self.file], 0))
++        find.connect('clicked', lambda *a: Gio.Subprocess.new(['paneless-explorer', '--select', self.file], 0))
 +        icon = Gtk.Button(label='_Change Icon...', use_underline=True)
 +        icon.set_sensitive(False)
 +        for b in (icon, find):
@@ -630,7 +630,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/props.py b/explorer/rootfs/u
 +
 +
 +def _trusted(path, mark=False):
-+    """the desktop starts a shortcut without asking when this checksum is right (see ment2k-trust-launchers)"""
++    """the desktop starts a shortcut without asking when this checksum is right (see paneless-trust-launchers)"""
 +    import hashlib
 +    f = Gio.File.new_for_path(path)
 +    try:
@@ -717,9 +717,9 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/props.py b/explorer/rootfs/u
 +                return
          if r != Gtk.ResponseType.APPLY:
              self.destroy()
-diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
---- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
+diff -ruN a/explorer/rootfs/usr/lib/paneless-explorer/shellns.py b/explorer/rootfs/usr/lib/paneless-explorer/shellns.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/shellns.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/shellns.py
 @@ -5,15 +5,18 @@
  import gi
  gi.require_version('Gtk', '3.0')
@@ -732,9 +732,9 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py b/explorer/rootfs
  NETWORK = 'shell:network'
 +ENTIRENET = 'shell:entirenetwork'      # My Network Places > Entire Network: what the network answers
  TRASH = 'trash:///'
- MENT2K_SHARE = os.environ.get('MENT2K_SHARE', '/usr/share/ment2k')   # override for tests only
- CPL_DIR = os.path.join(MENT2K_SHARE, 'Control Panel')
- ADMIN_DIR = os.path.join(MENT2K_SHARE, 'Administrative Tools')
+ PANELESS_SHARE = os.environ.get('PANELESS_SHARE', '/usr/share/paneless')   # override for tests only
+ CPL_DIR = os.path.join(PANELESS_SHARE, 'Control Panel')
+ ADMIN_DIR = os.path.join(PANELESS_SHARE, 'Administrative Tools')
 +ADMIN_URI = Gio.File.new_for_path(ADMIN_DIR).get_uri()
  
  USER = os.environ.get('USER') or pwd.getpwuid(os.getuid()).pw_name
@@ -764,7 +764,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py b/explorer/rootfs
 +            used.add(d['letter'])
 +            m = next((m for base, m in online if (netdrives.norm(d['uri']) + '/').startswith(base)), None)
 +            out.append((d['letter'], netdrives.label(d['uri'], d['letter']), Gio.File.new_for_uri(d['uri']),
-+                        'ment2k-network-drive' if m else 'ment2k-network-drive-off', 'Network Drive', m))
++                        'paneless-network-drive' if m else 'paneless-network-drive-off', 'Network Drive', m))
          vols = [v for v in self.monitor.get_volumes() if v.get_mount() is None]
          free = (c for c in 'DEFGHIJKLMNOPQRSTUVWXYZ')
          for m in items:
@@ -874,7 +874,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py b/explorer/rootfs
      if uri == NETWORK:
          return 'network-workgroup'
 +    if uri == ENTIRENET:
-+        return 'ment2k-entire-network'
++        return 'paneless-entire-network'
      if uri in VFOLDERS:
          return VFOLDERS[uri].get('icon') or 'folder'
      if uri.rstrip('/') in ('trash:', 'trash://'):
@@ -884,15 +884,15 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py b/explorer/rootfs
      par = gf.get_parent() if gf is not None and gf.get_path() else None
 +    if par is not None:                       # folders of ours that stand for one of Windows'
 +        for real, win in ((ADMIN_DIR, 'C:\\Documents and Settings\\All Users\\Start Menu\\Programs\\Administrative Tools'),
-+                          (os.path.join(MENT2K_SHARE, 'nethood'), PROFILE + '\\NetHood'), (netdrives.PLACES, PROFILE + '\\NetHood')):
++                          (os.path.join(PANELESS_SHARE, 'nethood'), PROFILE + '\\NetHood'), (netdrives.PLACES, PROFILE + '\\NetHood')):
 +            if par.get_path() == real:
 +                return win
      if par is None:
          return win_path(parent_of(norm_uri(uri)) or '') if uri else ''
      return win_path(par.get_uri(), full=True)
-diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/views.py b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
---- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
+diff -ruN a/explorer/rootfs/usr/lib/paneless-explorer/views.py b/explorer/rootfs/usr/lib/paneless-explorer/views.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/views.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/views.py
 @@ -77,7 +77,8 @@
              v = (it.extra.get('sort') or {}).get(key, it.extra.get(key[2:]) or '')
              return (it.extra.get('order', 0), v.casefold() if isinstance(v, str) else v, it.sortname)
@@ -921,7 +921,7 @@ diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/views.py b/explorer/rootfs/u
              return
          if u == ns.NETWORK:
 -            node.children.append(TreeNode('network:///', 'Entire Network', 'network-workgroup', d, node))
-+            node.children.append(TreeNode(ns.ENTIRENET, 'Entire Network', 'ment2k-entire-network', d, node))
++            node.children.append(TreeNode(ns.ENTIRENET, 'Entire Network', 'paneless-entire-network', d, node))
              return
          gf = Gio.File.new_for_uri(u)
          try:

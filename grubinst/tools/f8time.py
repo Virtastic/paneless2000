@@ -4,7 +4,7 @@ import json, socket, sys, time, shutil, io
 from PIL import Image
 out = sys.argv[1]; reset = "--reset" in sys.argv; noesc = "--noesc" in sys.argv
 item = int(sys.argv[sys.argv.index("--item") + 1]) if "--item" in sys.argv else 1
-s = socket.socket(socket.AF_UNIX); s.connect("/var/tmp/ment2k-grubinst/qmp.sock"); f = s.makefile("rw")
+s = socket.socket(socket.AF_UNIX); s.connect("/var/tmp/paneless-grubinst/qmp.sock"); f = s.makefile("rw")
 def rd():
     while True:
         m = json.loads(f.readline())
@@ -13,7 +13,7 @@ def send(ex, args=None):
     f.write(json.dumps({"execute": ex, **({"arguments": args} if args else {})}) + "\n"); f.flush(); return rd()
 def key(*k): send("send-key", {"keys": [{"type": "qcode", "data": x} for x in k]})
 def shot():
-    p = "/var/tmp/ment2k-grubinst/f8.png"; send("screendump", {"filename": p, "format": "png"}); return Image.open(p).convert("RGB")
+    p = "/var/tmp/paneless-grubinst/f8.png"; send("screendump", {"filename": p, "format": "png"}); return Image.open(p).convert("RGB")
 rd(); send("qmp_capabilities")
 if reset:
     send("system_reset"); t = time.time()

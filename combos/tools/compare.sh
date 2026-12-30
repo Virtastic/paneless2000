@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build combos/screenshots/compare-*.png (before | ours | real Win2K) from shoot.sh/shoot4.sh output.
 # usage: compare.sh SHOTDIR
-V=${1:-/tmp/ment2k-scratch/combos-t/v4}
+V=${1:-/tmp/paneless-scratch/combos-t/v4}
 P="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; O=$P/screenshots; R=$P/refs; mkdir -p $O
 lab() { # in label out
   magick "$1" -background '#ffffff' -fill black -font Adwaita-Sans -pointsize 13 label:"$2" +swap -gravity center -append -bordercolor '#ffffff' -border 6 "$3"; }

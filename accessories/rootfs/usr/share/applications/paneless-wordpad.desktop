@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=WordPad
+Comment=Creates and edits text documents with complex formatting.
+Exec=paneless-wordpad %f
+TryExec=paneless-wordpad
+Icon=wordpad
+Categories=Office;WordProcessor;
+MimeType=application/rtf;text/rtf;application/msword;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.oasis.opendocument.text;application/x-mswrite;
+X-PANELESS-StartMenu=Programs/Accessories

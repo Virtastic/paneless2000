@@ -5,7 +5,7 @@ from the system itself.
 State of each function: `MAP.tsv`. How to merge: `INTEGRATION.md`. Pictures: `screenshots/`.
 
 ## Built
-- **MMC** (`mmc`, `ment2k-mmc`): own consoles with several windows, Add/Remove Snap-in with extensions, folders, Favorites, taskpads and their two
+- **MMC** (`mmc`, `paneless-mmc`): own consoles with several windows, Add/Remove Snap-in with extensions, folders, Favorites, taskpads and their two
   wizards, Customize View, options, user modes, .msc files with a type and an icon. Layouts from the CD's mmc.exe and mmcndmgr.dll.
 - **Group Policy** (`gpedit.msc`): 18 policies of the CD's SYSTEM.ADM with its own words, and Security Settings. Each one is obeyed by a program here.
 - **System Information**: .nfo files, Find, Print, Basic/Advanced.
@@ -28,7 +28,7 @@ State of each function: `MAP.tsv`. How to merge: `INTEGRATION.md`. Pictures: `sc
 - After the last two edits (order of an `import`, one line of `w2kui.py` left to look's patch) only the syntax and the patches were checked again.
 
 ## For others
-- `ment2k-cpl`: several lists (Sounds events and others, about lines 820, 1125, 1200, 1976) look for typed letters in the picture column.
+- `paneless-cpl`: several lists (Sounds events and others, about lines 820, 1125, 1200, 1976) look for typed letters in the picture column.
 - `sudo` in cmd shows "[sudo: authenticate] Password:".
 - Setup makes the first user a member of `lxd` (stock Ubuntu). That equals full control of the computer without a password: the owner may want to know.
 - cpl2 `w2kdlg.py`: a click on the text of a drop-down list in a template dialog does not open the list (only the arrow does); Tab goes by position,

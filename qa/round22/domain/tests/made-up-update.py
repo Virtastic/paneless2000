@@ -3,12 +3,12 @@
 Puts NEW in place and writes down what the setup program writes when it has installed them as release 99, with winbind's three packages as new ones; then
 Add/Remove Programs (`setup --remove 99`) (or `drive.py "undo 99"`) takes them away as it would a real one. For: removing the update on a member of a domain."""
 import json, os, shutil, subprocess, sys
-sys.path.insert(0, '/usr/lib/ment2k/update')
+sys.path.insert(0, '/usr/lib/paneless/update')
 import importlib.util
-s = importlib.util.spec_from_file_location('engine', '/usr/lib/ment2k/update/engine.py' if os.path.exists('/usr/lib/ment2k/update/engine.py') else '/usr/lib/ment2k/update/engine')
+s = importlib.util.spec_from_file_location('engine', '/usr/lib/paneless/update/engine.py' if os.path.exists('/usr/lib/paneless/update/engine.py') else '/usr/lib/paneless/update/engine')
 if s is None or s.loader is None:
     from importlib.machinery import SourceFileLoader
-    s = importlib.util.spec_from_loader('engine', SourceFileLoader('engine', '/usr/lib/ment2k/update/engine'))
+    s = importlib.util.spec_from_loader('engine', SourceFileLoader('engine', '/usr/lib/paneless/update/engine'))
 e = importlib.util.module_from_spec(s); s.loader.exec_module(e)
 old, new = (a.rstrip('/') for a in sys.argv[1:3]); A = e.V + '/archive/99'; os.makedirs(A + '/b', 0o700, exist_ok=True); ops = []
 for a, _, files in os.walk(new):

@@ -9,9 +9,9 @@ Nothing here goes into the ISO. Run both parts after every build, before the nex
 Last line PASS or FAIL. Exit code 0 pass (warnings allowed), 1 fail, 2 could not run.
 
 - `static.sh`: `--only CHECKS`, `--max N` lines per check, `--skip-hash`, `--json FILE`, `--clean`.
-  Work folder `/var/tmp/ment2k-smoke/static-*` (about 1.5 GB, replaced for the next ISO).
+  Work folder `/var/tmp/paneless-smoke/static-*` (about 1.5 GB, replaced for the next ISO).
 - `boot.py`: `--vnc N`, `--memory MB` (3072), `--res WxH`, `--slow 2` on a busy host, `--only`/`--skip STEPS`, `--dry-run`.
-  Results in `/var/tmp/ment2k-smoke/boot-*`: `index.html`, `result.json`, `shots/`, `logs/`.
+  Results in `/var/tmp/paneless-smoke/boot-*`: `index.html`, `result.json`, `shots/`, `logs/`.
   It refuses to start with less than memory + 1 GB available, and stops only its own QEMU process.
 
 Files to maintain:

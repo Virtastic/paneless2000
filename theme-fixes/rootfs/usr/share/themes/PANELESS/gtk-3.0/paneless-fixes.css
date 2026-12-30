@@ -1,0 +1,393 @@
+/* PANELESS theme-fixes: Windows 2000 corrections, imported LAST from gtk-3.0/gtk.css by
+   theme-fixes/apply.sh. Win2K "Windows Standard" scheme: ButtonFace/ButtonLight #d4d0c8,
+   ButtonHilight #ffffff, ButtonShadow #808080, ButtonDkShadow #404040, Hilight #0a246a. */
+
+/* The base theme has lists and text areas in shade(white, 0.99) = #fcfcfc; Win2K's Window colour is white. */
+@define-color bg_bright #ffffff;
+
+/* A password shows asterisks (the round dots came with Windows XP).  Firefox and Thunderbird ask a GTK entry which character to use:
+   without this line every web page had dots, although keys/ sets the asterisk in our own programs. */
+entry { -GtkEntry-invisible-char: 42; }
+
+/* ---------- menus: raised 2px frame + 1px face, 17px item pitch, no icons (GTK paints the last listed shadow on top) ---------- */
+menu, .menu, .context-menu {
+  border: 0 none; border-image: none;
+  box-shadow: inset 2px 2px #ffffff, inset -2px -2px #808080, inset 1px 1px #d4d0c8, inset -1px -1px #404040;
+  background-color: #d4d0c8; color: #000000; }
+/* Win2K: 2px frame + 1px face on all four sides, then the first and last row. GtkMenu keeps its rows inside the CSS padding
+   only (not the border), and gtk-menu.css has "window > menu { padding: 0 }": without the "window >" here the rows lay
+   under the frame, so the first and the last one had no room above and below. */
+menu, .menu, .context-menu, window > menu, window > .menu, window > .context-menu { padding: 3px; }
+/* Rows measured on a real menu (Paint's File menu, taskbar2/): 17px, text baseline 12th row, text 20px from the menu's outer
+   edge, 24px between the widest text and the right edge.  GTK reserves the check mark's column on the left AND on the right
+   (13px too much there): the column is 4px here (13px mark, -12 and 3px margins). */
+menu menuitem { padding: 1px 17px 3px 13px; min-height: 13px; }
+menuitem > check, menuitem > radio { min-width: 13px; margin: 0 3px 0 -12px; padding: 0; border: none; }  /* no "menu": GTK asks a loose item for the width */
+/* 3px more between the names and the shortcuts (theme-fixes' GTK module sets the class and draws the shortcut in its place) */
+menu menuitem label.paneless-accel { padding-right: 3px; }
+/* 4x7 arrow, 9px from the menu's outer edge and in the 6th row of the item, inside the 24px on the right.  It must take no width:
+   16px - 26px margins + GTK's 10px arrow spacing = 0 (GtkMenuItem-arrow-spacing would do it too, but GTK logs a warning for it).
+   A submenu covers the last 6px of its parent and its first row lies beside the parent's row */
+menu:not(.paneless-menu) > menuitem > arrow.right { min-width: 16px; min-height: 13px; margin: 0 -12px 0 -14px; padding: 0; -gtk-icon-source: none;
+  background: -gtk-scaled(url("assets/paneless-menu-arrow.png"), url("assets/paneless-menu-arrow@2.png")) no-repeat 21px 4px; }
+menu:not(.paneless-menu) > menuitem:hover > arrow.right { background-image: -gtk-scaled(url("assets/paneless-menu-arrow-hover.png"), url("assets/paneless-menu-arrow-hover@2.png")); }
+menu:not(.paneless-menu) > menuitem:disabled > arrow.right { background-image: -gtk-scaled(url("assets/paneless-menu-arrow-disabled.png"), url("assets/paneless-menu-arrow-disabled@2.png")); }
+menu:not(.paneless-menu) { -GtkMenu-horizontal-offset: -9; }
+/* ...except the classic Start menu (paneless-startmenu tags every level .paneless-menu): Win2K
+   shows 32x32 / 16x16 icons there. Without :not() the Start menu lost all its icons. */
+menu:not(.paneless-menu) menuitem image { opacity: 0; margin: -8px; min-width: 0; min-height: 0; padding: 0; }  /* GTK 3.24 ignores gtk-menu-images */
+menuitem:disabled label { color: #808080; text-shadow: 1px 1px #ffffff; }
+menuitem:disabled:hover label { color: #808080; text-shadow: none; }
+/* Win2K menus: no box/circle around menu check and radio items; a checked item shows only the Marlett
+   check mark or bullet (white on the navy highlight), an unchecked one shows nothing */
+menu menuitem check, menu menuitem radio,
+.menu menuitem check, .menu menuitem radio {
+  min-width: 13px; min-height: 13px; margin: 0 3px 0 -12px; padding: 0; border: none; box-shadow: none; outline: none;
+  background: none; background-image: none; -gtk-icon-source: none; -gtk-icon-shadow: none; }
+menu menuitem check:checked, .menu menuitem check:checked {
+  -gtk-icon-source: -gtk-scaled(url("assets/paneless-menu-check.png"), url("assets/paneless-menu-check@2.png")); }
+menu menuitem radio:checked, .menu menuitem radio:checked {
+  -gtk-icon-source: -gtk-scaled(url("assets/paneless-menu-bullet.png"), url("assets/paneless-menu-bullet@2.png")); }
+menu menuitem:hover > check:checked, .menu menuitem:hover > check:checked {
+  -gtk-icon-source: -gtk-scaled(url("assets/paneless-menu-check-hover.png"), url("assets/paneless-menu-check-hover@2.png")); }
+menu menuitem:hover > radio:checked, .menu menuitem:hover > radio:checked {
+  -gtk-icon-source: -gtk-scaled(url("assets/paneless-menu-bullet-hover.png"), url("assets/paneless-menu-bullet-hover@2.png")); }
+menu menuitem check:checked:disabled, .menu menuitem check:checked:disabled {
+  -gtk-icon-source: -gtk-scaled(url("assets/paneless-menu-check-disabled.png"), url("assets/paneless-menu-check-disabled@2.png")); }
+menu menuitem radio:checked:disabled, .menu menuitem radio:checked:disabled {
+  -gtk-icon-source: -gtk-scaled(url("assets/paneless-menu-bullet-disabled.png"), url("assets/paneless-menu-bullet-disabled@2.png")); }
+/* ...and the unchecked states must outrank gtk-checks_radio.css (check:not(:checked), radio:disabled:not(checked),
+   :indeterminate are 0,1,1 / 0,1,2 / 0,2,1, more specific than "menu menuitem radio"), or the circle/box stays */
+menu menuitem check:not(:checked), menu menuitem radio:not(:checked),
+.menu menuitem check:not(:checked), .menu menuitem radio:not(:checked),
+menu menuitem check:disabled:not(:checked), menu menuitem radio:disabled:not(:checked),
+.menu menuitem check:disabled:not(:checked), .menu menuitem radio:disabled:not(:checked),
+menu menuitem check:indeterminate:disabled, menu menuitem radio:indeterminate:disabled,
+.menu menuitem check:indeterminate:disabled, .menu menuitem radio:indeterminate:disabled {
+  -gtk-icon-source: none; background-image: none; }
+menu separator {
+  margin: 3px 1px 4px 1px; padding: 0; min-height: 0;
+  border: none; border-top: 1px solid #808080; border-bottom: 1px solid #ffffff;
+  background-image: none; }
+combobox window menu, #gtk-combobox-popup-menu {
+  border: 1px solid #000000; box-shadow: none; padding: 0; background-color: #ffffff; }
+#gtk-combobox-popup-menu menuitem { padding: 0 2px; min-height: 13px; }
+menubar > menuitem { padding: 1px 6px; min-height: 15px; }
+/* Win2K classic menu bar: the open title gets a 1px sunken frame, no colour fill */
+menubar > menuitem:hover { background-color: transparent; color: #000000;
+  box-shadow: inset 1px 1px #808080, inset -1px -1px #ffffff; }
+menubar > menuitem:hover > label { color: #000000; }  /* > : not the labels inside the open menu */
+
+/* ---------- push buttons: 75x23, text only, default = black ring, dotted focus ---------- */
+/* GtkButtonBox defaults to 85x27 children (GNOME); Win2K dialog buttons are 75x23 */
+buttonbox, .dialog-action-area {
+  -GtkButtonBox-child-min-width: 75; -GtkButtonBox-child-min-height: 23;
+  -GtkButtonBox-child-internal-pad-x: 0; -GtkButtonBox-child-internal-pad-y: 0; }
+button {
+  border: 1px solid; border-color: #ffffff #404040 #404040 #ffffff;
+  box-shadow: inset 1px 1px #d4d0c8, inset -1px -1px #808080;
+  outline-color: #000000; outline-style: dotted; outline-width: 1px; outline-offset: -5px; }
+button:active, button:checked {
+  border-color: #404040 #ffffff #ffffff #404040;
+  box-shadow: inset 1px 1px #808080, inset -1px -1px #d4d0c8; }
+button.default {   /* GTK paints inset shadows in list order (last on top): Win2K's dark edge wins the corners */
+  border: 1px solid #000000;
+  box-shadow: inset -2px -2px #808080, inset 1px 1px #ffffff, inset -1px -1px #404040; }
+button.default:active {
+  border: 1px solid #000000; box-shadow: inset 1px 1px #808080, inset -1px -1px #808080; }
+.dialog-action-area button, buttonbox > button.text-button, messagedialog .dialog-action-area button {
+  border-image: none; min-width: 61px; min-height: 17px;
+  padding: 2px 6px; margin: 0; }
+.dialog-action-area button:not(.default), buttonbox > button.text-button:not(.default) {
+  border: 1px solid; border-color: #ffffff #404040 #404040 #ffffff;
+  box-shadow: inset 1px 1px #d4d0c8, inset -1px -1px #808080; }
+.dialog-action-area button:focus, .dialog-action-area button:active, .dialog-action-area button:checked { border-image: none; }
+.dialog-action-area button:active:not(.default) {
+  border-color: #000000; box-shadow: inset 1px 1px #808080, inset -1px -1px #808080; }
+button:disabled label { color: #808080; text-shadow: 1px 1px #ffffff; }
+/* The corners bottom left and top right of a push button belong to its dark edge; GTK mixes the two colours of a border there.
+   The same edges as a picture: 0 pixels different from the real Shut Down window. Pressed buttons keep the lines above. */
+.dialog-action-area button:not(:active):not(:checked), buttonbox > button.text-button:not(:active):not(:checked),
+button.paneless-button:not(:active):not(:checked) {
+  border-image-source: -gtk-scaled(url("assets/paneless-btn.png"), url("assets/paneless-btn@2.png"));
+  border-image-slice: 2; border-image-width: 2px; }
+.dialog-action-area button.default:not(:active):not(:checked), buttonbox > button.text-button.default:not(:active):not(:checked),
+button.paneless-button.default:not(:active):not(:checked) {
+  border-image-source: -gtk-scaled(url("assets/paneless-btn-default.png"), url("assets/paneless-btn-default@2.png"));
+  border-image-slice: 3; border-image-width: 3px; }
+
+/* ---------- progress bar: Win2K chunky blocks ---------- */
+progressbar progress {
+  background-color: transparent;
+  background-image: repeating-linear-gradient(to right, #0a246a 0px, #0a246a 8px, transparent 8px, transparent 10px);
+  border: none; box-shadow: none; }
+progressbar.vertical progress {
+  background-image: repeating-linear-gradient(to top, #0a246a 0px, #0a246a 8px, transparent 8px, transparent 10px); }
+progressbar trough {
+  background-color: #d4d0c8; border: 1px solid; border-color: #808080 #ffffff #ffffff #808080;
+  box-shadow: none; padding: 1px; min-height: 14px; }
+
+/* ---------- combo box: white sunken field + separate raised arrow button ---------- */
+combobox > box > button.combo, combobox > box > button {
+  background-color: #ffffff; color: #000000;
+  border: 2px solid; border-image: none;
+  border-color: #808080 #ffffff #ffffff #808080;
+  box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8;
+  padding: 0 0 0 3px; margin: 0; min-height: 17px; outline-offset: -3px; }
+combobox > box > button:active, combobox > box > button:checked {
+  border-color: #808080 #ffffff #ffffff #808080;
+  box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8; }
+combobox > box > button > box > arrow, combobox arrow {
+  min-width: 12px; min-height: 13px; padding: 0; margin: 0;
+  background-color: #d4d0c8; border: 1px solid; border-color: #d4d0c8 #404040 #404040 #d4d0c8;
+  box-shadow: inset 1px 1px #ffffff, inset -1px -1px #808080;
+  background-position: 50% 50%; }
+combobox > box > button:checked > box > arrow, combobox > box > button:active > box > arrow {
+  border-color: #808080; box-shadow: none; background-position: 60% 60%; }
+combobox > box > button cellview { padding: 0; }
+
+/* ---------- spin buttons: Win2K up-down control, stacked 16x8 halves inside the field ----------
+   GTK3 lays the - and + gadgets side by side with a fixed 16px icon slot; a negative margin stacks
+   them in one 16px column (up half at the top, down half 8px below), the bevel+glyph is a PNG. */
+spinbutton:not(.vertical) { padding: 0; }
+spinbutton:not(.vertical) entry { min-height: 16px; padding: 0 2px; margin: 0; }
+spinbutton:not(.vertical) button, spinbutton:not(.vertical) button:hover, spinbutton:not(.vertical) button:active,
+spinbutton:not(.vertical) button:disabled {
+  min-width: 16px; min-height: 16px; padding: 0; border: none; border-image: none; border-radius: 0;
+  box-shadow: none; outline: none; background-color: transparent; color: transparent;
+  -gtk-icon-transform: scale(0); -gtk-icon-shadow: none;
+  background-repeat: no-repeat; background-size: 16px 8px; }
+spinbutton:not(.vertical) button.up {
+  margin: 0 0 0 -16px; background-position: center top;
+  background-image: -gtk-scaled(url("assets/spin-up.png"), url("assets/spin-up@2.png")); }
+spinbutton:not(.vertical) button.down {
+  margin: 0; background-position: center 8px;
+  background-image: -gtk-scaled(url("assets/spin-down.png"), url("assets/spin-down@2.png")); }
+spinbutton:not(.vertical) button.up:active { background-image: -gtk-scaled(url("assets/spin-up-pressed.png"), url("assets/spin-up-pressed@2.png")); }
+spinbutton:not(.vertical) button.down:active { background-image: -gtk-scaled(url("assets/spin-down-pressed.png"), url("assets/spin-down-pressed@2.png")); }
+spinbutton:not(.vertical) button.up:disabled { background-image: -gtk-scaled(url("assets/spin-up-disabled.png"), url("assets/spin-up-disabled@2.png")); }
+spinbutton:not(.vertical) button.down:disabled { background-image: -gtk-scaled(url("assets/spin-down-disabled.png"), url("assets/spin-down-disabled@2.png")); }
+
+/* ---------- group boxes in tab pages ----------
+   gtk-frames.css draws a groove on the frame node as well as on its border node when the frame is
+   directly in a tab page ("stack > box > frame"): a double line where Win2K has a single one. */
+notebook > stack > box > frame { padding: 0; border: none; border-image: none; background-color: transparent; }
+/* The caption starts 10 px in, and the line goes on to its left.  GTK leaves the line out over the whole
+   caption node, margin included, so the node itself draws that corner (13 px caption: the line is 7 px down).
+   Only for a frame with a visible line and a caption: the label right after the border node, with the
+   contents behind it, or (GtkBuilder order) the label after contents that are no label. */
+frame > border:not(.flat) + label:not(:last-child),
+frame > border:not(.flat) + :not(label) + label {
+  margin-left: 0; padding-left: 10px; padding-right: 2px;
+  background-image: linear-gradient(#808080, #808080), linear-gradient(#808080, #808080),
+                    linear-gradient(#ffffff, #ffffff), linear-gradient(#ffffff, #ffffff);
+  background-size: 7px 1px, 1px 100px, 6px 1px, 1px 100px;
+  background-position: 0 7px, 0 7px, 1px 8px, 1px 8px;
+  background-repeat: no-repeat; }
+
+/* ---------- Open/Save dialog: grey places bar with white labels (Win2K) ---------- */
+filechooser placessidebar, filechooser placessidebar list, filechooser placessidebar row,
+filechooser placessidebar viewport, filechooser placessidebar scrolledwindow { background-color: #808080; }
+filechooser placessidebar row label { color: #ffffff; }
+filechooser placessidebar row:selected { background-color: #808080; box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8; }
+filechooser placessidebar row { padding: 2px 0; }
+placessidebar separator, filechooser placessidebar separator { background: #808080; border: none; }
+
+/* ---------- focus rectangle: 1px black dotted ---------- */
+*:focus { outline-color: #000000; }
+/* libpaneless-msgbox.so draws the exact black dots for these (GTK smooths a dotted line to grey) */
+button.paneless-dots, button.paneless-dots:focus, checkbutton.paneless-dots, radiobutton.paneless-dots { outline-style: none; }
+checkbutton.paneless-dots:focus label, radiobutton.paneless-dots:focus label { border-color: transparent; }
+
+/* ---------- scroll bars: the arrow at the end of the way stays black; grey only when there is nothing to scroll
+   (class paneless-full, set by libpaneless-msgbox.so) ---------- */
+scrollbar.vertical:not(.paneless-full) button.up:disabled { box-shadow: none;
+  background-image: -gtk-scaled(url("scrollbar/stepper-up.png"), url("scrollbar/stepper-up@2.png")); }
+scrollbar.vertical:not(.paneless-full) button.down:disabled { box-shadow: none;
+  background-image: -gtk-scaled(url("scrollbar/stepper-down.png"), url("scrollbar/stepper-down@2.png")); }
+scrollbar.horizontal:not(.paneless-full) button.up:disabled { box-shadow: none;
+  background-image: -gtk-scaled(url("scrollbar/stepper-left.png"), url("scrollbar/stepper-left@2.png")); }
+scrollbar.horizontal:not(.paneless-full) button.down:disabled { box-shadow: none;
+  background-image: -gtk-scaled(url("scrollbar/stepper-right.png"), url("scrollbar/stepper-right@2.png")); }
+
+/* a list or text with scroll bars is sunken like a text box; frame_inset.png is the etched line of a group box */
+scrolledwindow.frame, .sidebar viewport.frame {
+  border-image: -gtk-scaled(url("assets/paneless-sunken.png"), url("assets/paneless-sunken@2.png")) 2; }
+/* the track: every other pixel white; drawn from gradients it had stray dots at 2x */
+scrollbar trough { background-image: -gtk-scaled(url("assets/paneless-dither.png"), url("assets/paneless-dither@2.png"));
+  background-size: 2px 2px; background-repeat: repeat; background-position: 0 0; }
+
+/* nothing to scroll: grey arrows and an empty track, no box (real HyperTerminal) */
+scrollbar.paneless-full slider, scrollbar.paneless-full slider:hover, scrollbar.paneless-full slider:disabled {
+  background: none; border-color: transparent; border-image: none; box-shadow: none; }
+
+/* ---------- desktop icons (xfdesktop 4.20) ----------
+   xfdesktop 4.20 clamps negative cell-spacing/padding to 0, makes cells square
+   (side = 32 x proportion + 2 x cell-padding). side 75 = Win2K's icon spacing; our build (dragicons/, patch 3001)
+   puts the squares side by side from the top left corner, stock spreads them over the work area.
+   label-radius is also the label's x/y padding: with the default 4 xfdesktop wraps at
+   75 - 2 x 4 = 67 px and clips "My Documents" (69 px); 1 leaves 69 px and gives Win2K's
+   square 1 px selection pad. cell-padding 2 puts the label 38 px below the icon top, as in Win2K. */
+XfdesktopIconView.view {
+  -XfdesktopIconView-cell-spacing: 0;
+  -XfdesktopIconView-cell-padding: 2;
+  -XfdesktopIconView-cell-text-width-proportion: 2.21875;
+  -XfdesktopIconView-label-radius: 1;
+  margin-top: -7px; color: #0a246a; }   /* the colour laid over the picture of a selected icon */
+XfdesktopIconView.view .label { padding: 0; margin-top: -9px; color: #ffffff; }
+XfdesktopIconView.view .label:active, XfdesktopIconView.view .label:selected { background-image: none; background-color: #0a246a; color: #ffffff; }
+progressbar trough { background-image: none; }
+
+/* The taskbar itself: grey, one white line below the first row. The same as the pictures of apps/xfce.css, pixel for
+   pixel, but without -gtk-scaled(): with it the panel saw a "new" style in every frame and redrew itself for ever
+   (10 % of a processor with nothing going on, at 2x). Never use -gtk-scaled() on .xfce4-panel. The border-image hides
+   the dark line that the panel's own style sheet asks for. */
+.xfce4-panel { border: 1px solid #d4d0c8; border-image: linear-gradient(#d4d0c8, #d4d0c8) 1; background-color: transparent;
+  background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(#d4d0c8, #d4d0c8);
+  background-repeat: repeat-x, repeat; background-size: 1px 1px, 8px 8px; }
+
+/* ---------- taskbar (xfce4-panel tasklist) ----------
+   Win2K: buttons 160 px wide, narrower only when they do not fit; the active window's button is sunken with a 1 px
+   white/#d4d0c8 checkerboard face and bold text; labels 1 px higher than GTK centres them. */
+.tasklist { -XfceTasklist-max-button-length: 163; -XfceTasklist-min-button-length: 163; -XfceTasklist-minimized-icon-lucency: 100; }
+/* 160 px and a gap of 3 whatever the title, as in every real screenshot. Without the "min" the panel's own 200 wins over
+   the 160: buttons grew up to 200 px with a long title. */
+.tasklist .toggle box { margin-right: 1px; }
+.paneless-vertical .tasklist .toggle box { margin-right: 2px; }
+.tasklist .toggle:checked box {
+  background-color: #d4d0c8;
+  background-image: -gtk-scaled(url("assets/paneless-dither.png"), url("assets/paneless-dither@2.png"));
+  background-repeat: repeat; background-size: 2px 2px; }
+.tasklist .toggle box label { margin-bottom: 2px; }
+/* A window that wants attention (FlashWindow): the button in the colours of an active title bar, without the gradient
+   (explorer.exe: DrawCaptionTemp with DC_ACTIVE, not DC_INBUTTON). The panel sets and removes the class. */
+.tasklist .toggle.suggested-action:not(:checked) box { background-image: none; background-color: #0a246a; }
+.tasklist .toggle.suggested-action:not(:checked) box label { color: #ffffff; }
+
+/* Quick Launch: Show Desktop, then any number of icons (xfce4-panel patch 2009: dropped on it, moved, dragged away).
+   Win2K draws an etched separator + raised toolbar handle after Start, then 23 px cells: icons at x 74/97/120, the
+   next separator 8 px after the last one. The rules of apps/xfce.css count children (nth-child) and squeezed the
+   third and fourth together: taken back here for every icon but Start. */
+#showdesktop-button, #showdesktop-button:hover, #showdesktop-button:active, #showdesktop-button:checked {
+  margin-left: 1px; margin-right: 0; padding: 0 0 0 2px; background: none; box-shadow: none;
+  border-style: solid; border-width: 0 0 0 11px; border-image: url("assets/handle.png") 1 2 2 11; }
+#XfcePanelWindow widget > widget:nth-child(n):not(#launcher-5) box #launcher-arrow {
+  border: none; border-image: none; background: none; margin: 0; padding: 0; }
+/* flat buttons, 22x22: raised under the pointer, sunken with the picture moved by 1 px while pressed */
+#showdesktop-button image,
+#XfcePanelWindow widget > widget:nth-child(n):not(#launcher-5) box #launcher-arrow image,
+#XfcePanelWindow widget > widget:nth-child(n):not(#launcher-5) box #launcher-arrow:active image { padding: 0 3px 1px 3px; margin: 3px -1px 0 0; transition: none; }
+#showdesktop-button image, #showdesktop-button:active image { margin-left: 1px; margin-right: -1px; }
+#showdesktop-button:hover image,
+#XfcePanelWindow widget > widget:nth-child(n):not(#launcher-5) box #launcher-arrow:hover image {
+  -gtk-icon-effect: none; box-shadow: inset 1px 1px #ffffff, inset -1px -1px #808080; }
+#showdesktop-button:active:hover image,
+#XfcePanelWindow widget > widget:nth-child(n):not(#launcher-5) box #launcher-arrow:active:hover image {
+  padding: 1px 2px 0 4px; box-shadow: inset 1px 1px #808080, inset -1px -1px #ffffff; }
+#tasklist-3 > box { margin-left: 3px; }
+
+/* Toolbars > Quick Launch off: the task buttons follow the Start button directly. */
+#launcher-5 + #tasklist-3 > box { margin-left: 2px; }
+
+/* Notification area (plugin-1 systray). network/ hides the nm-applet and blueman icons via
+   hidden-items, and xfce4-panel then adds a ">" expand arrow: Windows 2000 has no such button
+   (that is XP's "hide inactive icons"). It cannot be removed, so collapse it to 0 px.
+   The tray's sunken frame (apps/xfce.css) only draws top/bottom lines: add Win2K's 1 px
+   ButtonShadow left edge (rows 4..24 of the 28 px taskbar) and 3 px (4 px from the frame) before
+   the first icon. Icons are 18 px cells (xfce4-panel patch 2003), so the box is 76 + 18 n px wide. */
+#XfcePanelWindowWrapper #systray-1 > box > button, #systray-1 > box > button {
+  min-width: 0; min-height: 0; padding: 0; margin: 0; border: none; box-shadow: none;
+  background: none; opacity: 0; -gtk-icon-source: none; }
+#systray-1 > box {
+  background-image: linear-gradient(#808080, #808080); background-size: 1px 21px;
+  background-position: 0px 4px; background-repeat: no-repeat; padding-left: 4px; }
+/* AppIndicator icons: the same 16 px as the others (apps/xfce.css asks for 21 px + padding) */
+#XfcePanelWindowWrapper #systray-1 #sn-button, #systray-1 #sn-button {
+  min-width: 0; min-height: 0; padding: 0; margin: 0; border: none; box-shadow: none; background: none; outline: none; }
+/* "Show clock" off: the clock no longer draws the right end of the sunken frame, so the tray does */
+#systray-1 > box.taskbar-end {
+  background-image: linear-gradient(#808080, #808080), linear-gradient(#ffffff, #ffffff);
+  background-size: 1px 21px, 1px 22px; background-position: 0px 4px, 100% 4px;
+  margin-right: 2px; padding-right: 2px; }
+/* Clock (plugin-12): Win2K centres the time in a fixed-width area sized for the widest time, so
+   "1:15 PM" and "12:12 PM" give the same 72 px from the last 18 px icon cell to the box edge
+   (guidebookgallery desktop shots: text 20 px after the speaker, 16 px before the edge). */
+#clock-12 label { min-width: 46px; margin-left: 2px; }
+
+/* Win2K trackbar thumb: pointed 11x21 thumb (ticks below), 4 px sunken channel through rows 7-10 */
+scale.horizontal slider,
+scale.horizontal slider:hover,
+scale.horizontal slider:active,
+scale.horizontal slider:disabled {
+  min-width: 11px; min-height: 2px;
+  margin: -8px 0 -11px 0;
+  border: none; box-shadow: none; outline: none;
+  background-color: transparent;
+  background-image: url("assets/paneless-trackbar.svg");
+  background-size: 11px 21px; background-repeat: no-repeat; background-position: center; }
+scale.vertical slider,
+scale.vertical slider:hover,
+scale.vertical slider:active,
+scale.vertical slider:disabled {
+  min-width: 2px; min-height: 11px;
+  margin: 0 -11px 0 -8px;
+  border: none; box-shadow: none; outline: none;
+  background-color: transparent;
+  background-image: url("assets/paneless-trackbar-vert.svg");
+  background-size: 21px 11px; background-repeat: no-repeat; background-position: center; }
+
+/* ---------- notebook tabs (fidelity4) ----------
+   Win2K tab control: inactive tabs 18 px high, 2 px below the selected tab; the selected tab is
+   inflated by 2 px left/right/top, overlaps the page's top edge by 1 px, and its label sits 2 px
+   higher (inactive labels 13 px above the page edge, the selected one 15 px). Chicago95's inactive
+   image had 3 transparent rows and the selected tab grew by 3 px a side, with the labels level.
+   The inactive tab reuses the selected image, offset by a 2 px margin (the two images are identical
+   apart from those rows). */
+notebook > header.top,
+notebook.frame > header.top { margin-left: 2px; margin-right: 2px; }
+notebook > header.top > tabs > tab {
+  margin-top: 2px; padding: 1px 1px 0px 1px; min-width: 30px;
+  border-width: 2px 5px 2px 5px;
+  border-image: -gtk-scaled(url("assets/paneless-tab.png"), url("assets/paneless-tab@2.png")) 2 5 2 5; }
+/* the page's edge: the corners top right and bottom left are dark.
+   GTK works out the page's style while the row of tabs still counts as hidden, so `:not(:only-child)` is false at first, and nothing asks
+   again when the tabs appear: only a later change (the window becoming active) brought the edge, in about one opening of ten none did.
+   `.frame` (a notebook with a border, GTK's default) is there from the start. Programs that hide the tabs take the border off as well. */
+notebook.frame > stack,
+notebook.paneless-sheet > stack {
+  margin: 0; padding: 3px; border: 1px solid @border_dark;
+  background-color: @bg_color; box-shadow: inset -1px -1px @border_shade; }
+notebook.frame > stack,
+notebook.paneless-sheet > stack,
+notebook > stack:not(:only-child) {
+  border-image: -gtk-scaled(url("assets/paneless-btn.png"), url("assets/paneless-btn@2.png")) 2 / 2px; }
+.paneless-sunken { border-image: -gtk-scaled(url("assets/paneless-sunken.png"), url("assets/paneless-sunken@2.png")) 2 / 2px; }
+/* wider by the 2 px it grows on each side: without that the tabs after it moved 4 px to the left */
+notebook > header.top > tabs > tab:checked {
+  margin: 0px -2px -1px -2px; padding: 1px 3px 2px 3px;
+  border-image: -gtk-scaled(url("assets/paneless-tab.png"), url("assets/paneless-tab@2.png")) 2 5 2 5; }
+
+/* message boxes: the base theme draws a second raised frame inside the window frame; Windows has only the outer one */
+messagedialog .dialog-vbox { border-color: transparent; box-shadow: none; }
+/* text of a push button: 1 px higher, as in every real picture (Logon Message, About Notepad, Mouse Properties, Open) */
+.dialog-action-area button > label, buttonbox > button.text-button > label { padding-bottom: 2px; }
+
+/* "< Back" and "Next >" stand side by side and are 75 px wide in Windows 2000; with the theme's margins their text makes them 77, and
+   "Next >" then covers the dark edge of "< Back" (seen in Setup on the Pixelbook, 2026-12-23) */
+button.paneless-wizard-button { min-width: 0; padding-left: 2px; padding-right: 2px; }
+
+/* a field without the keyboard hides its selection, as every edit control of Windows does (ES_NOHIDESEL is not set) */
+entry:not(:focus) selection { background-color: transparent; background-image: none; color: inherit; }
+
+/* the four buttons beside Excel's sheet tabs (office-excel/tools/make-tabbuttons.py): 15 px wide, a thin edge, always black */
+button.paneless-sheet, button.paneless-sheet:hover, button.paneless-sheet:disabled, button.paneless-sheet:active {
+  min-width: 13px; min-height: 0; padding: 0; margin: 0; border: 1px solid; border-image: none; border-radius: 0; box-shadow: none; outline: none;
+  border-color: @border_bright @border_shade @border_shade @border_bright;
+  background-color: @bg_color; background-repeat: no-repeat; background-position: center; background-size: 13px 9px; }
+button.paneless-sheet:active { border-color: @border_shade @border_bright @border_bright @border_shade; }
+button.paneless-sheet-first { background-image: -gtk-scaled(url("assets/paneless-sheet-first.png"), url("assets/paneless-sheet-first@2.png")); }
+button.paneless-sheet-prev { background-image: -gtk-scaled(url("assets/paneless-sheet-prev.png"), url("assets/paneless-sheet-prev@2.png")); }
+button.paneless-sheet-next { background-image: -gtk-scaled(url("assets/paneless-sheet-next.png"), url("assets/paneless-sheet-next@2.png")); }
+button.paneless-sheet-last { background-image: -gtk-scaled(url("assets/paneless-sheet-last.png"), url("assets/paneless-sheet-last@2.png")); }
+entry.paneless-tabname, entry.paneless-tabname:focus { border: none; border-image: none; box-shadow: none; background-color: #ffffff; background-image: none; }
+entry.paneless-tabname selection { background-color: #000000; color: #ffffff; }

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Menu animations of Word, Excel and PowerPoint, seen on the screen: opens the Tools menu for each choice in ~/.config/ment2k/office.ini and measures how
+"""Menu animations of Word, Excel and PowerPoint, seen on the screen: opens the Tools menu for each choice in ~/.config/paneless/office.ini and measures how
 much of it is drawn, picture by picture.  In a throw-away machine, as the user, Word open at the upper left corner (1x):  animation.py X Y
 (X Y: the middle of "Tools" in the menu bar)"""
 import configparser
@@ -12,7 +12,7 @@ import gi
 gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, GLib
 
-INI = os.path.expanduser('~/.config/ment2k/office.ini')
+INI = os.path.expanduser('~/.config/paneless/office.ini')
 X, T = ctypes.CDLL('libX11.so.6'), ctypes.CDLL('libXtst.so.6')
 X.XOpenDisplay.restype = ctypes.c_void_p
 D = ctypes.c_void_p(X.XOpenDisplay(None))

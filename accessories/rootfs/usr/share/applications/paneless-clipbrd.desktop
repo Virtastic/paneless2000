@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ClipBook Viewer
+Comment=Shows what is on the Clipboard and keeps copies of it
+Exec=paneless-clipbrd %f
+TryExec=paneless-clipbrd
+Icon=paneless-clipbrd
+MimeType=application/x-ms-clipbook;
+Categories=Utility;
+StartupWMClass=paneless-clipbrd
+NoDisplay=true

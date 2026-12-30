@@ -1,0 +1,5 @@
+# Before 70im-config_launch, whose input method search takes 1 to 3 s: until this box is up only the blue background shows
+# First logon: "Loading your personal settings..." until the desktop is set up (logon-cover ends by itself)
+if [ ! -e "$HOME/.config/paneless/applied-v1" ] && [ -x /usr/local/lib/paneless/logon-cover ]; then
+  /usr/local/lib/paneless/logon-cover >/dev/null 2>&1 &
+fi

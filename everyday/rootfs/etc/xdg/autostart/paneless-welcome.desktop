@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Getting Started
+Exec=paneless-welcome --startup
+Icon=paneless-welcome
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-Delay=4

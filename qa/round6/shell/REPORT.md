@@ -8,13 +8,13 @@ Ranks: A = loses data or breaks work, B = anybody would notice, C = only an expe
 | 1 | A | Folder window, a file selected, jump to another by typing a capital letter (Shift+A) | All items from the last clicked one to that one are selected; the next Shift+Delete asks to delete "these 7 items". Twice | Goes to one item (from memory) | 41-A0, after: 42-A | explorer/.../views.py | 05 (the project already contained it when I checked) |
 | 2 | B | Services, Event Viewer, Device Manager > Help button; Backup > F1 | "systemd .service units", "polkit", "Linux kernel (sysfs, udev...)", "systemd-journal", ".tar.zst" | Windows words | 73-services.msc, 73-eventvwr.msc, 73-devmgmt.msc, 64-ntbackup-help | admintools, systools, toolsreal | 01 |
 | 3 | B | Services | First line is "/etc/rc.local Compatibility", then "Breakpoint Before ...", "GNU Bourne-Again SHell." as description | A list of services | 65-services.msc, after: 74-services | admintools/.../systemd.py | 07 |
-| 4 | B | Click a desktop icon | The picture turns pale instead of blue | Blue tint, as our own Explorer draws it | 07-sel, after: 10-selc | theme-fixes ment2k-fixes.css | 02 |
-| 5 | B | Start > Programs > Accessories and its submenus | HyperTerminal, Narrator, CD Player, Address Book, Synchronize, On-Screen Keyboard, Utility Manager show another program's picture | startmenu/refs/toasty-startmenu-cascade.png, appsnew/refs/hypertrm | 04-acc, 05-a11y, after: 72-comm1 | ment2k-startmenu | 03 (first three; the other four need pictures ment2k-wab, -mobsync, -osk, -utilman from the CD's wab, mobsync, osk, utilman .exe) |
+| 4 | B | Click a desktop icon | The picture turns pale instead of blue | Blue tint, as our own Explorer draws it | 07-sel, after: 10-selc | theme-fixes paneless-fixes.css | 02 |
+| 5 | B | Start > Programs > Accessories and its submenus | HyperTerminal, Narrator, CD Player, Address Book, Synchronize, On-Screen Keyboard, Utility Manager show another program's picture | startmenu/refs/toasty-startmenu-cascade.png, appsnew/refs/hypertrm | 04-acc, 05-a11y, after: 72-comm1 | paneless-startmenu | 03 (first three; the other four need pictures paneless-wab, -mobsync, -osk, -utilman from the CD's wab, mobsync, osk, utilman .exe) |
 | 6 | B | Taskbar and Start Menu Properties > Advanced | Fonts folder as picture, buttons in a row, no picture beside Clear, label "Start Menu Settings:" | CD explorer.exe dialog 9, icons 107 and 108: program group and full Recycle Bin, buttons in one column | 77-tb2, cd-explorer.exe-9, after: 91-tb | shell2/.../taskbar.py, make_resources.sh | 09 + two pictures, see below |
 | 7 | B | Explorer > History button | Nothing at all in a new window; later a small menu of visited folders | History pane on the left | 51-hist0 | explorer.py `_history_bar` | none: needs a new pane. Until then grey it when there is nothing to show |
 | 8 | B | Explorer > Search button | Opens a second window | Search pane in the same window (from memory) | 51-search | explorer.py | none |
 | 9 | B | Notepad > Format > Font (list) | 16 "MathJax_..." fonts and Ubuntu, Ubuntu Mono, Ubuntu Sans | No such fonts | 75-font, after: 79-font | new fontconfig file | 08 |
-| 10 | B | Explorer > View > Toolbars | Ticks of items that are not highlighted are white on grey | Black | 20-tools, after: 71-ticks | ment2k-fixes.css | 06 |
+| 10 | B | Explorer > View > Toolbars | Ticks of items that are not highlighted are white on grey | Black | 20-tools, after: 71-ticks | paneless-fixes.css | 06 |
 | 11 | B | Web view links (Control Panel, My Computer) | Line runs through the feet of the letters | One row below (explorer/refs/gbg-controlpanel.png) | 21-max, after: 31-c | explorer/.../chrome.py | 04 |
 | 12 | B | Control Panel | Administrative Tools, Folder Options and Fonts have other pictures; Network and Dial-up Connections has a shortcut arrow | explorer/refs/gbg-controlpanel.png | 31-c | icons/, ncpa.desktop | none |
 | 13 | B | Folder window, maximize, close, open again | Opens small again | Opens maximized (from memory) | 42-remax (after) | explorer.py | 05 |
@@ -49,14 +49,14 @@ Colour dialog, Date/Time from the clock, volume pop-up, copying box, right-drag,
 
 # Round 2 (16:08-16:40, final2.iso, own machine)
 
-## Pictures (`rootfs/`, taken from the CD's program files, sizes 16 22 24 32 48 and @2 as the other ment2k-* icons)
+## Pictures (`rootfs/`, taken from the CD's program files, sizes 16 22 24 32 48 and @2 as the other paneless-* icons)
 | Picture | From | Seen in the machine |
 |---|---|---|
 | shell2/startmenu-customize, -clear (32 and -16, @2) | explorer.exe 107, 108 | customize yes; clear not (this image lacks patch 09) |
-| ment2k-wab, -mobsync, -osk, -utilman | wab.exe, mobsync.exe 132, osk.exe (16 colours), utilman.exe 102 | yes, Accessories and Accessibility menus |
-| applications-administration, preferences-desktop-font, ment2k-folder-options | main.cpl 500 and 400, appwiz.cpl 1504 | yes, same as explorer/refs/gbg-controlpanel.png |
-| ment2k-ncpa-folder (no arrow) | netshell.dll 0 | yes; was only in hicolor, the Start menu needs it in Win2K |
-| ment2k-history-day, -site, -site-open | shdocvw.dll 20783-20785 | yes |
+| paneless-wab, -mobsync, -osk, -utilman | wab.exe, mobsync.exe 132, osk.exe (16 colours), utilman.exe 102 | yes, Accessories and Accessibility menus |
+| applications-administration, preferences-desktop-font, paneless-folder-options | main.cpl 500 and 400, appwiz.cpl 1504 | yes, same as explorer/refs/gbg-controlpanel.png |
+| paneless-ncpa-folder (no arrow) | netshell.dll 0 | yes; was only in hicolor, the Start menu needs it in Win2K |
+| paneless-history-day, -site, -site-open | shdocvw.dll 20783-20785 | yes |
 
 The icon files must replace those in icons/theme/Win2K and apps/rootfs (same names), or be copied after them. `tools/mk.py` remakes everything.
 

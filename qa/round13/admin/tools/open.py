@@ -1,7 +1,7 @@
 """open.py WHAT: shows one window of the consoles by itself, for measuring (test machine). WHAT: svc | setpw | newuser | results | advanced | user [N] | group | newgroup | logon | stopother | restartother (N = tab)"""
 import sys, types
 sys.argv, what, tab = [sys.argv[0]], sys.argv[1], int((sys.argv[2:] or ['0'])[0])
-sys.path.insert(0, '/usr/local/lib/ment2k/admintools')
+sys.path.insert(0, '/usr/local/lib/paneless/admintools')
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import GLib, Gtk
@@ -52,7 +52,7 @@ def go():
         g.Main.__init__(m)
         m.d.show()
         if what == 'advanced': m.advanced()
-        else: m.results(12, [('/usr/bin/a%d.dll' % i, 5000, 1.7e9) for i in range(3)] + [('/usr/lib/ment2k/word', 1, 1.6e9)], [])
+        else: m.results(12, [('/usr/bin/a%d.dll' % i, 5000, 1.7e9) for i in range(3)] + [('/usr/lib/paneless/word', 1, 1.6e9)], [])
     return False
 GLib.timeout_add(500, go)
 Gtk.main()

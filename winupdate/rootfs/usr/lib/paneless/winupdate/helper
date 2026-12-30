@@ -1,0 +1,321 @@
+#!/usr/bin/python3 -I
+"""PANELESS Windows Update root helper. Run only through pkexec (one polkit action per verb).
+It takes no package names, files or addresses from the caller: what it installs comes from the configured sources.
+
+  helper repair                      finish an interrupted installation: dpkg --configure -a, then apt-get -f install.
+                                     When that would remove packages: prints them and goes on only after "yes" on stdin
+  helper oe-update                   install the Outlook Express update (updatesafe's paneless-oe-update)
+  helper service-pack N              fetch release N of this system, check it, open its setup program (update/) as a double click does. N is only
+                                     what the person chose: the address comes from /etc/paneless/update-source, the proof from the signature.
+                                     A line "cancel" on stdin, or its end, stops the download; the part that is there is used next time
+  helper set-auto notify|download|install|off DAY HOUR
+                                     Automatic Updates: DAY 0 = every day, 1-7 = Sunday-Saturday; HOUR 0-23, -1 = Ubuntu's times
+
+Progress: lines "P <0-100|-1> <text>", "D <bytes>" and "REMOVE <json>", at the end "OK" or "FAIL <reason>". Closing the window that
+started it does not stop it: dpkg is never interrupted."""
+import fcntl, hashlib, json, os, pwd, re, select, signal, stat, subprocess, sys, tarfile, time
+
+LOG = '/var/log/windows-update.log'      # on Windows 2000: C:\\WINNT\\Windows Update.log
+ENV = dict(PATH='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', LANG='C.UTF-8', DEBIAN_FRONTEND='noninteractive', APT_LISTCHANGES_FRONTEND='none', NEEDRESTART_MODE='a', HOME='/root')
+CONF = ['--force-confdef', '--force-confold']
+APTCONF = ['-o', 'Dpkg::Options::=--force-confdef', '-o', 'Dpkg::Options::=--force-confold']
+
+
+def out(t):
+    try:
+        print(t, flush=True)
+    except OSError:         # the window is gone: keep going
+        pass
+
+
+def plain(t):
+    """no internal names in a file people may open"""
+    return re.sub(r'(?i)paneless', 'windows', re.sub(r'(?i)\+paneless[\w.]*', '', t))
+
+
+def log(t):
+    with open(LOG, 'a', encoding='utf-8') as f:
+        f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + plain(t) + '\n')
+
+
+def end(why=None, rc=None):
+    log('result: ' + (why or 'ok')); out('FAIL ' + ' '.join(why.split()) if why else 'OK'); sys.exit(rc if rc is not None else 1 if why else 0)
+
+
+def run(argv, each=None, fds=()):
+    log('run: ' + ' '.join(argv)); last = ''
+    p = subprocess.Popen(['systemd-inhibit', '--what=shutdown:sleep', '--who=Windows Update', '--why=Installing updates', '--mode=block'] + argv if os.path.exists('/usr/bin/systemd-inhibit') else argv,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors='replace', env=ENV, start_new_session=True, pass_fds=fds)
+    with open(LOG, 'a', encoding='utf-8') as f:
+        for l in p.stdout:
+            f.write(plain(l)); f.flush(); l = l.strip()
+            if l:
+                last = l if not l.startswith('E: Sub-process') else last
+                if each: each(l)
+    return p.wait(), last
+
+
+def repair():
+    n = [0]
+    def step(l):
+        m = re.match(r'(Setting up|Processing triggers for|Unpacking|Removing) (\S+)', l)
+        if m:
+            n[0] += 1; out('P %d %s %s...' % (min(90, 5 + n[0] * 3), {'Setting up': 'Installing', 'Unpacking': 'Copying', 'Removing': 'Removing'}.get(m.group(1), 'Finishing'), m.group(2)))
+    out('P -1 Finishing the interrupted installation...')
+    rc1, last1 = run(['dpkg', '--configure', '-a'] + CONF, step)
+    if 'lock' in last1 and rc1:
+        end('Another program is installing or removing software. Wait until it has finished, and then try again.')
+    s = subprocess.run(['apt-get', '-s', '-f', 'install'], capture_output=True, text=True, env=ENV)
+    gone = re.findall(r'^Remv (\S+) \[([^\]]*)\]', s.stdout, re.M)
+    if gone:
+        log('would remove: ' + ', '.join(g[0] for g in gone)); out('REMOVE ' + json.dumps([{'name': a, 'ver': b} for a, b in gone]))
+        if sys.stdin.readline().strip() != 'yes':
+            end('refused')
+    if s.returncode:
+        end('Windows could not work out how to repair the installation. ' + (s.stderr.strip().splitlines() or [''])[-1])
+    out('P -1 Checking for missing components...')
+    rc, last = run(['apt-get', '-y', '-q', '-f', 'install', '-o', 'Dpkg::Use-Pty=0'] + APTCONF, step)
+    if rc == 0:
+        rc1, last1 = run(['dpkg', '--configure', '-a'] + CONF, step)
+    st = subprocess.run(['dpkg-query', '-W', '-f', '${Package} ${db:Status-Status} ${db:Status-Eflag}\n'], capture_output=True, text=True, env=ENV).stdout
+    bad = [l for l in st.splitlines() if l.split()[1] in ('unpacked', 'half-configured', 'half-installed', 'triggers-awaited', 'triggers-pending') or l.split()[-1] == 'reinstreq']
+    if rc or rc1 or bad:
+        end((last if rc else last1) or 'Some components are still not completely installed.')
+    end()
+
+
+# ------------------------------------------------------------------------------------------------ service packs
+HERE = os.path.dirname(os.path.abspath(__file__))
+SPDIR = '/var/cache/paneless-svcpack'
+SETUP = '/usr/lib/paneless/pkginstall/helper'         # what a double click on the file runs
+DAMAGED = 'The file that was downloaded is damaged, so it was not installed. Try again later. (0x80070570)'
+
+
+class Cancelled(Exception):
+    pass
+
+
+def asked_to_stop(wait=0.0, also=()):
+    """waits for a word on stdin or for data on "also"; returns the ones that are ready"""
+    r = select.select([0, *also], [], [], wait)[0]
+    if 0 in r:
+        os.read(0, 100)             # "cancel", or the end: the window is gone
+        raise Cancelled()
+    return r
+
+
+def as_user():
+    """the network and foreign folders are the business of the person who asked, not of the administrator"""
+    try:
+        p = pwd.getpwuid(int(os.environ['PKEXEC_UID']))
+    except (KeyError, ValueError):
+        p = pwd.getpwnam('nobody')
+    if p.pw_uid == 0:
+        p = pwd.getpwnam('nobody')
+    return dict(user=p.pw_uid, group=p.pw_gid, extra_groups=os.getgrouplist(p.pw_name, p.pw_gid) if p.pw_uid >= 1000 and p.pw_name != 'nobody' else [], umask=0o077, cwd='/',
+                env={'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8', 'HOME': p.pw_dir, 'USER': p.pw_name}, stderr=subprocess.DEVNULL)
+
+
+def stream(place, offset, limit, f, each=lambda n: None):
+    """one try: appends to f what the user's program hands over; returns how much f holds now"""
+    p = subprocess.Popen(['/usr/bin/python3', '-I', HERE + '/svcpack.py', 'get', place, str(offset), str(limit)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, bufsize=0, start_new_session=True, **as_user())
+    head, at = b'', None
+    try:
+        while True:
+            asked_to_stop(None, [p.stdout])
+            b = os.read(p.stdout.fileno(), 1 << 16)
+            if not b:
+                return offset if at is None else at
+            if at is None:
+                head += b
+                if b'\n' not in head and len(head) < 40:
+                    continue
+                m = re.fullmatch(rb'OFFSET (\d{1,12})', head.partition(b'\n')[0])
+                if not m or int(m.group(1)) not in (0, offset):
+                    return offset
+                at = int(m.group(1)); f.seek(at); f.truncate(); b = head.partition(b'\n')[2]
+            b = b[:limit - at]; f.write(b); at += len(b); each(at)
+            if at >= limit:
+                return at
+    finally:
+        p.kill(); p.wait(); p.stdout.close(); f.flush()
+
+
+def trusted_file(p):
+    try:
+        s = os.lstat(p)
+    except OSError:
+        return False
+    return stat.S_ISREG(s.st_mode) and s.st_uid == 0 and not s.st_mode & 0o022 and s.st_size > 0
+
+
+def signed(deb, sig, sp):
+    """by the maker of this system, for this purpose"""
+    with open(deb, 'rb') as f:
+        return subprocess.run(['/usr/bin/ssh-keygen', '-Y', 'verify', '-f', sp.SIGNERS, '-I', sp.SIGNER, '-n', sp.NAMESPACE, '-s', sig], stdin=f, capture_output=True, env=ENV).returncode == 0
+
+
+def release_inside(deb):
+    """the number in the signed data, twice: the package's version and the setup program's own note"""
+    c = subprocess.run(['dpkg-deb', '-f', deb, 'Package', 'Version'], capture_output=True, text=True, env=ENV).stdout
+    k = dict(l.split(': ', 1) for l in c.splitlines() if ': ' in l); note = ''
+    p = subprocess.Popen(['dpkg-deb', '--fsys-tarfile', deb], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=ENV)
+    try:
+        with tarfile.open(fileobj=p.stdout, mode='r|') as t:
+            for m in t:
+                if m.name.lstrip('./') == 'usr/share/paneless/update/about' and m.isfile() and m.size < 4096:
+                    note = t.extractfile(m).read().decode('utf-8', 'replace'); break
+    except (tarfile.TarError, OSError, EOFError):
+        pass
+    finally:
+        p.stdout.close(); p.kill(); p.wait()
+    a = re.search(r'^RELEASE=(\d{1,4})$', note, re.M)
+    if k.get('Package') != 'windows-2000-update' or not re.fullmatch(r'\d{1,4}', k.get('Version', '')) or not a or a.group(1) != k['Version']:
+        return 0
+    return int(k['Version'])
+
+
+def service_pack(n):
+    sys.path.insert(0, HERE)
+    import paneless_release
+    import svcpack as sp
+    name = 'Windows 2000 ' + paneless_release.name(n)
+    if n <= paneless_release.release():
+        end(name + ' is already installed on this computer, or a later one is.')
+    if not trusted_file(sp.SIGNERS):
+        end(sp.UNPROVEN % name)
+    if subprocess.run(['/usr/lib/paneless/update/engine', 'busy'], capture_output=True, env=ENV).returncode if os.path.exists('/usr/lib/paneless/update/engine') else 0:
+        end('Setup is still updating this computer. Restart it, then try again.')
+    os.makedirs(SPDIR, mode=0o755, exist_ok=True); lock = open(SPDIR + '/lock', 'w')
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        end('This service pack is being downloaded already.')
+    out('P -1 Preparing to download...')
+    try:
+        asked_to_stop()
+        r = subprocess.run(['/usr/bin/python3', '-I', HERE + '/svcpack.py', 'offer'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=60, **as_user()); o = json.loads(r.stdout)
+    except (subprocess.TimeoutExpired, ValueError):
+        o = {}
+    except Cancelled:
+        end('canceled')
+    size, digest, url, sig = o.get('size'), o.get('sha256'), o.get('url'), o.get('sig')
+    if o.get('release') != n or type(size) is not int or not 0 < size <= sp.MAX_FILE or not re.fullmatch('[0-9a-f]{64}', str(digest)) or not sp.kind(str(url)) or not sp.kind(str(sig)):
+        end(name + ' could not be downloaded. Check your Internet connection, scan for updates, and then try again. (0x80072EE7)')
+    part, sigf, deb = ('%s/%s' % (SPDIR, x) for x in ('%d-%s.part' % (n, digest[:16]), 'signature', 'Windows2000-Update-%d.deb' % n))
+    for f in os.listdir(SPDIR):
+        if f not in ('lock', os.path.basename(part)):
+            os.unlink(SPDIR + '/' + f)
+    s = os.statvfs(SPDIR)
+    if s.f_bavail * s.f_frsize < 3 * size + (100 << 20):
+        end('There is not enough free space on drive C:. (0x80070070)')
+    log('service pack: release %d, %d bytes' % (n, size)); last = [0.0]
+
+    def each(at):
+        if time.time() - last[0] > .25:
+            last[0] = time.time(); out('D %d' % min(at, size))
+    try:
+        with open(os.open(part, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600), 'r+b') as f:
+            have = best = os.fstat(f.fileno()).st_size; idle = 0
+            if have:
+                log('service pack: goes on at %d' % have)
+            for _ in range(40):                     # a cut connection: from there on, not from the start
+                if have >= size:
+                    break
+                have = stream(url, have, size + 1, f, each)
+                idle = idle + 1 if have <= best else 0; best = max(best, have)
+                if have < size:
+                    log('service pack: connection lost at %d' % have)
+                    if idle > 4:
+                        end('The service pack could not be downloaded completely. Check your Internet connection, and then try again: the download goes on where it stopped. (0x80072EFE)')
+                    asked_to_stop(2)
+            os.fsync(f.fileno()); f.seek(0); got = hashlib.file_digest(f, 'sha256').hexdigest() if have == size else ''
+        with open(os.open(sigf, os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600), 'r+b') as f:
+            siglen = stream(sig, 0, sp.MAX_SIG + 1, f) if got == digest else 0
+        asked_to_stop()
+    except Cancelled:
+        log('service pack: canceled'); end('canceled')
+    except OSError as e:
+        end('There is not enough free space on drive C:. (0x80070070)' if e.errno == 28 else 'The service pack could not be stored on drive C:. (0x80070005)')
+    out('P -1 Checking the service pack...')
+
+    def refuse(why, text):
+        for f in (part, sigf):
+            if os.path.exists(f): os.unlink(f)
+        log('service pack: refused, ' + why); end(text)
+    if got != digest:
+        refuse('wrong size or checksum', DAMAGED)
+    if not 0 < siglen <= sp.MAX_SIG or not signed(part, sigf, sp):
+        refuse('no valid signature', sp.FORGED % name)
+    if release_inside(part) != n:
+        refuse('signed, but for another release', 'The file that was offered is not %s, so it was not installed. (0x800B0109)' % name)
+    log('service pack: signature and release number are right'); os.unlink(sigf); os.chmod(part, 0o644); os.rename(part, deb); out('P 0 Starting Setup...')
+    p = subprocess.Popen([SETUP, 'install-deb', deb, 'sha256:' + digest], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors='replace'); err = ''
+    for l in p.stdout:
+        if l.startswith('STATUS '): out('P %d Starting Setup...' % int(l.split()[1]))
+        elif l.startswith('ERROR '): err = l[6:].strip()
+    rc = p.wait(); os.unlink(deb)
+    end(None if rc == 0 else 'Setup could not be started. Your system has not been modified. ' + err[-300:])
+
+
+def write(path, text):
+    tmp = path + '.paneless-new'
+    with open(tmp, 'w') as f:
+        f.write(text)
+    os.chmod(tmp, 0o644); os.replace(tmp, path)
+
+
+def unit(name, cal):
+    d = '/etc/systemd/system/%s.d' % name; f = d + '/paneless-schedule.conf'
+    if cal:
+        os.makedirs(d, exist_ok=True); write(f, '# Written by Automatic Updates in Control Panel\n[Timer]\nOnCalendar=\nOnCalendar=%s\nRandomizedDelaySec=5m\nPersistent=true\n' % cal)
+    elif os.path.exists(f):
+        os.remove(f)
+        if not os.listdir(d): os.rmdir(d)
+
+
+def set_auto(mode, day, hour):
+    """what Ubuntu's own services do; every file written here is named paneless and can simply be deleted"""
+    f = '/etc/apt/apt.conf.d/21paneless-automatic-updates'
+    lists, down, inst = {'notify': (1, 0, 0), 'download': (1, 1, 0), 'install': (1, 1, 1), 'off': (0, 0, 0)}[mode]
+    if mode == 'install' and day == 0 and hour < 0:         # exactly what Ubuntu ships
+        if os.path.exists(f):
+            os.remove(f)
+        unit('apt-daily-upgrade.timer', None)
+    else:
+        write(f, '// Written by Automatic Updates in Control Panel. Delete this file to return to Ubuntu\'s settings.\n// mode: %s day: %d hour: %d\n'
+                 'APT::Periodic::Update-Package-Lists "%d";\nAPT::Periodic::Download-Upgradeable-Packages "%d";\nAPT::Periodic::Unattended-Upgrade "%d";\n' % (mode, day, hour, lists, down, inst))
+        unit('apt-daily-upgrade.timer', '%s*-*-* %02d:00' % (('', 'Sun ', 'Mon ', 'Tue ', 'Wed ', 'Thu ', 'Fri ', 'Sat ')[day], hour) if mode == 'install' and hour >= 0 else None)
+    # the two updaters that do not listen to apt's settings follow the same choice
+    mark = '/var/lib/paneless/winupdate-snaps-held'
+    if os.path.exists('/etc/systemd/system/paneless-oe-update.timer'):
+        subprocess.run(['systemctl', 'enable' if mode == 'install' else 'disable', '--now', 'paneless-oe-update.timer'], env=ENV, capture_output=True)
+    if os.path.exists('/usr/bin/snap') and (mode != 'install' or os.path.exists(mark)):
+        ok = subprocess.run(['snap', 'refresh', '--hold' if mode != 'install' else '--unhold'], env=ENV, capture_output=True).returncode == 0
+        if ok and mode != 'install':
+            os.makedirs('/var/lib/paneless', exist_ok=True); open(mark, 'w').close()
+        elif ok:
+            os.remove(mark)
+    subprocess.run(['systemctl', 'daemon-reload'], env=ENV); subprocess.run(['systemctl', 'try-restart', 'apt-daily-upgrade.timer'], env=ENV)
+    end()
+
+
+def main(a):
+    if os.geteuid() != 0:
+        sys.exit('run through pkexec')
+    os.umask(0o022); [signal.signal(s, signal.SIG_IGN) for s in (signal.SIGHUP, signal.SIGPIPE, signal.SIGTERM, signal.SIGINT)]; os.chdir('/')
+    if a == ['repair']:
+        repair()
+    elif a == ['oe-update'] and os.access('/usr/local/sbin/paneless-oe-update', os.X_OK):
+        out('P -1 Downloading and installing Outlook Express...'); said = []
+        rc, last = run(['/usr/local/sbin/paneless-oe-update'], said.append); t = ' '.join(said)
+        end(None if rc == 0 and ('updated to' in t or 'is current' in t) else 'Outlook Express is open. Close it, and then install this update again.' if 'Outlook Express' in t else 'There is not enough free space on drive C:.' if 'less than' in t else last.split(': ', 1)[-1] or 'The update could not be downloaded.')
+    elif len(a) == 2 and a[0] == 'service-pack' and re.fullmatch(r'[1-9]\d{0,3}', a[1]):
+        service_pack(int(a[1]))
+    elif a[:1] == ['set-auto'] and len(a) == 4 and a[1] in ('notify', 'download', 'install', 'off') and re.fullmatch('[0-7]', a[2]) and re.fullmatch(r'-1|1?\d|2[0-3]', a[3]):
+        set_auto(a[1], int(a[2]), int(a[3]))
+    else:
+        sys.exit('usage: see the top of this file')
+
+
+main(sys.argv[1:])

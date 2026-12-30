@@ -1,6 +1,6 @@
 #!/bin/bash
 # act NAME X Y KEYS... : right-click (X,Y), press the mnemonic keys, wait, screenshot, close new windows
-cd "$(dirname "$0")/.."; R=tools/run.sh; O=${O:-/tmp/ment2k-scratch/dmact}; mkdir -p $O
+cd "$(dirname "$0")/.."; R=tools/run.sh; O=${O:-/tmp/paneless-scratch/dmact}; mkdir -p $O
 n=$1 x=$2 y=$3; shift 3
 before=$($R x xdotool search --onlyvisible --name . 2>/dev/null | sort)
 $R x xdotool mousemove $x $y click 3; sleep 0.8

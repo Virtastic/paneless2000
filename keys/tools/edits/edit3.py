@@ -5,10 +5,10 @@ def sub(f,o,n):
 sub('chroot-setup.sh','''log "office: LibreOffice as Word / Excel / PowerPoint 2000"
 ''','''log "keys: Windows 2000 keyboard shortcuts, menu/dialog keys, edit menus"
 cp -a "$S/keys/rootfs/." /              # after deskmenu/, everyday/, startmenu/ and security/
-chmod 755 /usr/local/bin/ment2k-winkey /usr/local/bin/ment2k-utilman /usr/local/lib/ment2k/keys/keys-setup
+chmod 755 /usr/local/bin/paneless-winkey /usr/local/bin/paneless-utilman /usr/local/lib/paneless/keys/keys-setup
 if command -v gcc >/dev/null && pkg-config --exists gtk+-3.0 2>/dev/null; then
-  gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o /usr/local/lib/ment2k/keys/libment2k-keys.so \\
-      /usr/local/lib/ment2k/keys/ment2k-keys-module.c $(pkg-config --libs gtk+-3.0) || true   # prebuilt .so shipped
+  gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o /usr/local/lib/paneless/keys/libpaneless-keys.so \\
+      /usr/local/lib/paneless/keys/paneless-keys-module.c $(pkg-config --libs gtk+-3.0) || true   # prebuilt .so shipped
 fi
 glib-compile-schemas /usr/share/glib-2.0/schemas
 

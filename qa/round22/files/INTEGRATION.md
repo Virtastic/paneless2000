@@ -6,15 +6,15 @@ Off in a fresh system: no PAM line, no running service, no file system feature, 
 1. `qa/tools/merge-part.py qa/round22/files` (three ways; base = project of 2026-12-27 16:30, `regedt32` and `logon` included). `patches/` holds the same, pictures and `.mo` in `BINARIES.txt`.
 2. `PKG22`: `fscrypt libpam-fscrypt quota`. Directly afterwards `pam-auth-update --disable fscrypt` (its profile switches itself on) and `systemctl disable quota.service quotarpc.service`.
    `libc.mo` is reported as BINARY: made by `syserr/build.py`. Check in the image: `grep -r fscrypt /etc/pam.d` prints nothing. Left on by mistake it does no harm: every line is "optional". The update file has to do the same after dpkg.
-3. `syserr` before `updatesafe`, as always. `services.tsv` has 4 new lines. Two new polkit actions, `org.ment2k.efs.helper` and `org.ment2k.quota.helper`: password every time.
+3. `syserr` before `updatesafe`, as always. `services.tsv` has 4 new lines. Two new polkit actions, `org.paneless.efs.helper` and `org.paneless.quota.helper`: password every time.
 
 ## Encryption
 | Where | What |
 |---|---|
-| `explorer` `usr/lib/ment2k/efs.py` | all of it for the user: convert, copy, take up what a power cut left (`tidy()`). Existing files are copied, compared, then exchanged in one step |
-| `explorer` `ment2k-efs-helper`, unit `ment2k-efs` | root part: keys, agents, automatic logon; `left`, `off` for the removal of an update |
+| `explorer` `usr/lib/paneless/efs.py` | all of it for the user: convert, copy, take up what a power cut left (`tidy()`). Existing files are copied, compared, then exchanged in one step |
+| `explorer` `paneless-efs-helper`, unit `paneless-efs` | root part: keys, agents, automatic logon; `left`, `off` for the removal of an update |
 | `explorer` `efsui.py`, `fileprops.py`, `fileops.py` | Advanced Attributes, Encryption Warning, Confirm, copying |
-| `admintools` `efssetup.py`, `/usr/local/bin/ment2k-efs`, `snap_secpol.py` | first certificate, unlock window, recovery agents |
+| `admintools` `efssetup.py`, `/usr/local/bin/paneless-efs`, `snap_secpol.py` | first certificate, unlock window, recovery agents |
 | `cmd` `wintools`; `systools` `ntbackup_efs.py`; `toolsreal`, `cpl2`, `winnet` | CIPHER; Backup; warning before an administrator sets a password |
 
 - Why fscrypt: gocryptfs mounts every folder (it cannot be moved, renamed or deleted, no single files). fscrypt is in the kernel, GRUB still starts the disk.
@@ -23,7 +23,7 @@ Off in a fresh system: no PAM line, no running service, no file system feature, 
 - Known limits: while a user is logged on, root can read his files. After `runas` as somebody else his key closes with that program. Automatic logon keeps the key on the disk (root only).
 
 ## Quota
-`shellnet` `ment2k-quota-helper` (also the service `ment2k-quota`, on only while a drive has quotas), `explorer` `diskquota.py`, `cpl2/quota.py`, `driveprops.py`. No fstab, no boot loader; if anything is wrong, quotas are off and the machine starts.
+`shellnet` `paneless-quota-helper` (also the service `paneless-quota`, on only while a drive has quotas), `explorer` `diskquota.py`, `cpl2/quota.py`, `driveprops.py`. No fstab, no boot loader; if anything is wrong, quotas are off and the machine starts.
 - A user over the limit can log on: he has 64 MB of room until his session is a minute old. Logging on again and again gives it again.
 - **The first logon of a new user takes about 530 MB** (Windows programs' folder): a limit below 1 GB stops him.
 - Switched off: entries are deleted too (Windows keeps them). Not built: dialog 152 (files of a user), group policy page 151.

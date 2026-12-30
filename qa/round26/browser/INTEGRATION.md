@@ -2,17 +2,17 @@
 
 ## Files
 Whole files under `rootfs/`, a patch for each text file under `patches/` (`patch -p1` in the project folder; clean against the tree of 29 December). Pictures have no patch: copy them.
-- `logon-browser/firefox/rootfs/usr/lib/firefox/ment2k.cfg`
-- `rootfs/usr/share/ment2k/ie5/` and the identical copy in `oesweep/rootfs/...`: new `more`, `zones`, `errors` (.sys.mjs, .xhtml, .js), `skin/zone-*.png`; changed `ie5`, `iebar`, `skin/window.css`, `l10n/.../netError.ftl`
-- `inetcpl/rootfs/`: new `inetcpl/zones.py`, `inetcpl/advisor.py`, `usr/lib/ment2k/ie-shortcut`, `usr/local/libexec/ment2k-advisor-helper` and its polkit file; changed `ui`, `store`, `tabs`, `dialogs`
-- `rootfs/usr/share/ment2k/oe/`: new `modules/74-news`, `76-log`; changed `15-commands`, `25-message`, `52-folders`, `dialogs/options.mjs`, `skin/message.css`. Copies: 15, 25, 74, 76, message.css in `oexpress/`; 52, options.mjs in `oedialogs/`. build.sh stops if a copy differs.
-- `apps2/rootfs/`: `usr/share/applications/ment2k-outlook-express.desktop` (news, nntp, snews), `usr/share/ment2k/oe/install/ment2k.cfg` (newsgroup names in full)
+- `logon-browser/firefox/rootfs/usr/lib/firefox/paneless.cfg`
+- `rootfs/usr/share/paneless/ie5/` and the identical copy in `oesweep/rootfs/...`: new `more`, `zones`, `errors` (.sys.mjs, .xhtml, .js), `skin/zone-*.png`; changed `ie5`, `iebar`, `skin/window.css`, `l10n/.../netError.ftl`
+- `inetcpl/rootfs/`: new `inetcpl/zones.py`, `inetcpl/advisor.py`, `usr/lib/paneless/ie-shortcut`, `usr/local/libexec/paneless-advisor-helper` and its polkit file; changed `ui`, `store`, `tabs`, `dialogs`
+- `rootfs/usr/share/paneless/oe/`: new `modules/74-news`, `76-log`; changed `15-commands`, `25-message`, `52-folders`, `dialogs/options.mjs`, `skin/message.css`. Copies: 15, 25, 74, 76, message.css in `oexpress/`; 52, options.mjs in `oedialogs/`. build.sh stops if a copy differs.
+- `apps2/rootfs/`: `usr/share/applications/paneless-outlook-express.desktop` (news, nntp, snews), `usr/share/paneless/oe/install/paneless.cfg` (newsgroup names in full)
 
 ## Order
 1. Copy `rootfs/` over the project, or apply the patches and copy the pictures.
 2. `chroot-setup.sh`, after `cp -a "$S/inetcpl/rootfs/." /`:
-   `chown root:root /usr/local/libexec/ment2k-advisor-helper /usr/share/polkit-1/actions/org.ment2k.advisor.policy; chmod 755 /usr/local/libexec/ment2k-advisor-helper /usr/lib/ment2k/ie-shortcut`
-3. `update-desktop-database` runs in `setup-outlook-express.sh` already. That script also copies `install/ment2k.cfg` to `/opt/thunderbird`.
+   `chown root:root /usr/local/libexec/paneless-advisor-helper /usr/share/polkit-1/actions/org.paneless.advisor.policy; chmod 755 /usr/local/libexec/paneless-advisor-helper /usr/lib/paneless/ie-shortcut`
+3. `update-desktop-database` runs in `setup-outlook-express.sh` already. That script also copies `install/paneless.cfg` to `/opt/thunderbird`.
 No new packages. No file is shared with the round 26 folders that had delivered by 12:30 on 29 December (access, boot, cmd, consoles, dosbox, explorer, policy).
 
 ## Test after merging
@@ -26,14 +26,14 @@ No new packages. No file is shared with the round 26 folders that had delivered 
 ## Guide text
 - Internet Options > Security > Restricted sites: listed sites get no scripts, cookies, downloads or plug-in content. Trusted sites lift your own restrictions only, never the browser's protection.
 - Internet Options > Content > Enable turns on Content Advisor: a list of sites that can always or never be opened in Internet Explorer. It asks for an administrator, then for a new supervisor password. It does not cover other programs.
-- Forgotten supervisor password: an administrator types `pkexec /usr/local/libexec/ment2k-advisor-helper reset`.
+- Forgotten supervisor password: an administrator types `pkexec /usr/local/libexec/paneless-advisor-helper reset`.
 - Meeting invitations have Accept, Tentative and Decline. The answer is sent only when you click.
 - Outlook Express > Tools > Options > Maintenance records Pop3.log, Smtp.log, InetNews.log and Imap4.log in the mail folder.
 
 ## Updated machines
-- Settings stay. Content Advisor is off and `/etc/ment2k/content-advisor.*` does not exist until somebody turns it on.
+- Settings stay. Content Advisor is off and `/etc/paneless/content-advisor.*` does not exist until somebody turns it on.
 - Zone site lists saved by older releases had no effect; they take effect at the next OK or Apply in Internet Options.
-- Newsgroup names are shown in full at once. This needs `/opt/thunderbird/ment2k.cfg` and `mimeinfo.cache` in the update; read in `rules.json`, not tried with a real update.
+- Newsgroup names are shown in full at once. This needs `/opt/thunderbird/paneless.cfg` and `mimeinfo.cache` in the update; read in `rules.json`, not tried with a real update.
 - The first answer to an invitation switches on Thunderbird's local calendar; reminders then come from it.
 
 ## Left out or grey

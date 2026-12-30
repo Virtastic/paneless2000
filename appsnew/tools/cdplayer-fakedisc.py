@@ -3,7 +3,7 @@
 else (window, playlist, GStreamer pipeline, volume, sound server) is the shipped code. State goes to /tmp/t/state.json, and
 /tmp/t/disc-event = "something changed in the drive". fakedisc.json: {"status": "disc", "seconds": [..], "data": false}"""
 import json, os, sys, wave
-sys.path.insert(0, "/usr/lib/ment2k-accessories")
+sys.path.insert(0, "/usr/lib/paneless-accessories")
 from w2k import cddrive, cdengine, cdplayer
 from gi.repository import GLib, Gst
 J = "/tmp/t/fakedisc.json"

@@ -4,8 +4,8 @@ Microsoft Sans Serif 8 (the tree's pixel fonts), slides each over the crop, prin
 import os, sys
 from PIL import Image, ImageDraw, ImageFont
 P = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-F = {'Tahoma': '/fonts/rootfs/usr/share/fonts/truetype/ment2k/MENT2K-Tahoma11-Regular.ttf',
-     'MS Sans Serif': '/cmd/rootfs/usr/share/fonts/truetype/ment2k/MENT2K-MSSansSerif8.ttf'}
+F = {'Tahoma': '/fonts/rootfs/usr/share/fonts/truetype/paneless/PANELESS-Tahoma11-Regular.ttf',
+     'MS Sans Serif': '/cmd/rootfs/usr/share/fonts/truetype/paneless/PANELESS-MSSansSerif8.ttf'}
 for img, box, text in zip(*[iter(sys.argv[1:])] * 3):
     im = Image.open(img).convert('RGB').crop(tuple(map(int, box.split(',')))); W, H = im.size
     dark = {(x, y) for x in range(W) for y in range(H) if sum(im.getpixel((x, y))) < 200}

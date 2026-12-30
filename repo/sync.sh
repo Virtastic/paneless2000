@@ -6,7 +6,7 @@
 # The project folder itself is only read. What stays out: repo/gitignore.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CLONE="${CLONE:-/var/tmp/ment2k-repo}"
+CLONE="${CLONE:-/var/tmp/paneless-repo}"
 REPO=Virtastic/paneless2000
 BRANCH=windows-2000
 [ ! -e "$HERE/.git" ] || { echo "run this from the project folder, not from a clone"; exit 1; }

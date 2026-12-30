@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """pyrun must behave like python3 for our programs: same output, exit status and signals. Run inside the harness."""
 import os, signal, subprocess, sys, tempfile, time
-PY, RUN = ['/usr/bin/python3'], ['/usr/lib/ment2k/pyrun']
+PY, RUN = ['/usr/bin/python3'], ['/usr/lib/paneless/pyrun']
 GI = "import gi; gi.require_version('Gtk','3.0'); from gi.repository import Gtk, Gio, GLib\n"
 CASES = {
  'argv, file, name, doc': ("'''doc'''\nimport sys,os\nprint(sys.argv[1:], os.path.basename(__file__), __name__, __doc__, sys.path[0]==os.path.dirname(os.path.realpath(__file__)))", ['a b', '-x', '--', '-I'], None),

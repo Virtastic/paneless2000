@@ -1,7 +1,7 @@
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 07:05:20.470119471 -0500
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 07:05:20.481310672 -0500
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu	2026-12-22 07:05:20.470119471 -0500
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu	2026-12-22 07:05:20.481310672 -0500
 @@ -532,15 +532,24 @@
- GAMES_MENU = "/etc/xdg/menus/applications-merged/ment2k-games.menu"
+ GAMES_MENU = "/etc/xdg/menus/applications-merged/paneless-games.menu"
  
  
 +_ENGINE_CACHE = [None, set()]
@@ -9,7 +9,7 @@
 +
  def game_engine_ids():
 +    # Re-read whenever the file changes: the Start menu runs for the whole session, and
-+    # `sudo ment2k-games-install` writes this file after login (the menu is rebuilt on the
++    # `sudo paneless-games-install` writes this file after login (the menu is rebuilt on the
 +    # AppInfoMonitor "changed" signal, so the engine list must be fresh at that point too).
      try:
 -        with open(GAMES_MENU) as f:

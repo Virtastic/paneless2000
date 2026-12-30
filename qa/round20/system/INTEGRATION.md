@@ -5,21 +5,21 @@ Any order; no change to chroot-setup.sh, no new package. The new files belong to
 
 | Part | Files | What |
 |---|---|---|
-| admintools | libexec/ment2k-admintools-helper | new actions `paging-file <MB>`, `optimize applications|services`; `startup-options` takes a system id as third word |
-| admintools | polkit org.ment2k.admintools.policy | `auth_admin_keep` -> `auth_admin`: the password every time, for ALL actions of this helper |
+| admintools | libexec/paneless-admintools-helper | new actions `paging-file <MB>`, `optimize applications|services`; `startup-options` takes a system id as third word |
+| admintools | polkit org.paneless.admintools.policy | `auth_admin_keep` -> `auth_admin`: the password every time, for ALL actions of this helper |
 | admintools | devices.py, snap_devmgr.py | true device states; `devmgmt --device SYSPATH` opens a device's Properties |
 | admintools | snap_sysinfo.py, dxdiag.py | paging file without zram |
-| grub | 42_ment2k_f8 | writes /boot/grub/ment2k-systems (id, title; world-readable, no secrets); an unticked list stays off with several systems |
-| cpl2 | ment2k_pagefile.py (new) | the one place that counts paging files |
+| grub | 42_paneless_f8 | writes /boot/grub/paneless-systems (id, title; world-readable, no secrets); an unticked list stays off with several systems |
+| cpl2 | paneless_pagefile.py (new) | the one place that counts paging files |
 | cpl2 | hwinfo.py (new), mouse.py, telephon.py, printers.py | Hardware pages, modems, scanners |
 | shell3 | sysdlg.py | Performance Options, Virtual Memory, Startup and Recovery |
 | cplreal | mmsys.py, dlg/sysdm/DIALOG_41.txt (new), strings.txt | Sounds > Hardware on the original page; template and texts |
 | toolsreal | perfdata.py | commit counters as Task Manager counts, paging file without zram |
 | shellfolders, shellnet | hdwwiz.py, driveprops.py | status sentences |
 
-Must stay executable: the helper and 42_ment2k_f8.
+Must stay executable: the helper and 42_paneless_f8.
 
-**Two files are also changed in `qa/round20/consoles/`: `ment2k-admintools-helper` (its `disk-check`) and `driveprops.py`.** Copying whole
+**Two files are also changed in `qa/round20/consoles/`: `paneless-admintools-helper` (its `disk-check`) and `driveprops.py`.** Copying whole
 files would lose one side: use the patches there. Merged on 2026-12-27 with `diff3 -m`: no conflict, both results parse; not run together.
 
 ## Decisions
@@ -36,8 +36,8 @@ files would lose one side: use the patches there. Merged on 2026-12-27 with `dif
 ## Test after merging
 1. System > Advanced > Performance Options > Change: set another size, OK, password; System Information shows it; restart, still so.
 2. Same, but cancel the password: nothing has changed.
-3. `update-grub` on an installed machine: /boot/grub/ment2k-systems has one line; Startup and Recovery opens, list greyed.
-4. An updated machine: the update engine runs grub-mkconfig because 42_ment2k_f8 changed; look for the same file.
+3. `update-grub` on an installed machine: /boot/grub/paneless-systems has one line; Startup and Recovery opens, list greyed.
+4. An updated machine: the update engine runs grub-mkconfig because 42_paneless_f8 changed; look for the same file.
 5. Device Manager: disable and enable the sound card; Sounds > Hardware shows the same status.
 6. Pixelbook, by hand: Device Manager must show no new yellow marks (sound, Wi-Fi, SMBus, touchpad). Not testable here.
 7. The try-out session from the ISO: Virtual Memory greyed. Only simulated here.

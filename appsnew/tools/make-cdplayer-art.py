@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pe import PE
 from PIL import Image
 EXP, ROOT = sys.argv[1:3]
-OUT = os.path.join(ROOT, 'usr/share/ment2k/cdplayer'); os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join(ROOT, 'usr/share/paneless/cdplayer'); os.makedirs(OUT, exist_ok=True)
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_assets.py')).read()
 ns = {}
 exec('import io, struct\nfrom PIL import Image\ndef dib(d):' + src.split('def dib(d):')[1].split('def save(')[0], ns)
@@ -95,7 +95,7 @@ for n, f in ((505, 'tray-505'), (506, 'tray-506'), (507, 'tray-507'), (201, None
         else:
             for z, suf in ((1, ''), (2, '@2')):
                 q = os.path.join(ROOT, 'usr/share/icons/Win2K/%dx%d%s/apps' % (w, w, suf)); os.makedirs(q, exist_ok=True)
-                p.resize((w * z, w * z), Image.NEAREST).save(os.path.join(q, 'ment2k-cdplayer.png'))
+                p.resize((w * z, w * z), Image.NEAREST).save(os.path.join(q, 'paneless-cdplayer.png'))
 
 
 def frames(n):

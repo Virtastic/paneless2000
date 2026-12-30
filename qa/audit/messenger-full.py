@@ -1,6 +1,6 @@
-"""One user cannot stop the Messenger (review of 2026-12-28). As a normal user, service ment2k-messenger running."""
+"""One user cannot stop the Messenger (review of 2026-12-28). As a normal user, service paneless-messenger running."""
 import json, socket, time
-P = '/run/ment2k-messenger/socket'
+P = '/run/paneless-messenger/socket'
 def one():
     s = socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect(P); return s
 many = []

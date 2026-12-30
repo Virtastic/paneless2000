@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=org.paneless.Fax
+Exec=/bin/false
+User=uucp
+SystemdService=paneless-fax.service

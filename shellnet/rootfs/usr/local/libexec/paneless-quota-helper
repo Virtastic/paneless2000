@@ -1,0 +1,558 @@
+#!/usr/bin/python3 -I
+"""Disk quotas: drive Properties > Quota and the Quota Entries window (administrator's password every time), and the service that keeps them.
+
+  paneless-quota-helper            one JSON object on stdin: {"do": "settings", "mount": M, "on", "deny", "limit", "warn", "log_limit", "log_warn"}
+                                 {"do": "entries", "mount": M, "set": [{"uid", "limit", "warn"}...], "delete": [uid...]}
+  paneless-quota-helper serve      the service paneless-quota (root, started only while a drive has quotas)
+  paneless-quota-helper off        (root itself) switches the quotas of every drive off, before the program is taken off the computer
+
+Behind it: the quota files of the Linux kernel, journaled (.aquota.user in the root of the drive).  Nothing is written to fstab, to the boot loader or
+into the features of the file system: the mount options are set by this service while the system starts.  When something is wrong, quotas are off and
+the computer starts as ever.  What the administrator set is in /var/lib/paneless/quota/UUID.json; .aquota.user is made anew from it when needed."""
+import ctypes
+import fcntl
+import json
+import os
+import pwd
+import re
+import select
+import signal
+import socket
+import struct
+import subprocess
+import sys
+import time
+
+sys.path.append('/usr/lib/paneless')
+import diskquota as Q  # noqa: E402
+
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C'}
+FILE, NEVER, MOST = '.aquota.user', 0xffffff00, 1 << 60          # "grace" of 136 years: only the limit stops anybody, not the warning level
+ROOM, START = 64 << 20, 60                                      # nobody can log on without a byte to write: so much more until a session is a minute old
+EVENTS = {36: 'A user hit their quota threshold on volume %s.', 37: 'A user hit their quota limit on volume %s.',
+          38: 'The system has started rebuilding the user disk quota information on device %s with label "%s".',
+          39: 'The system has successfully rebuilt the user disk quota information on device %s with label "%s".'}
+MESSAGE_ID = '6d656e74326b4e7466735175%08x'
+rebuilding = set()
+
+
+def die(text, code=1):
+    print(text, file=sys.stderr)
+    sys.exit(code)
+
+
+def run(*cmd, limit=600):
+    p = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, env=ENV, timeout=limit)
+    if p.returncode:
+        raise OSError(5, '%s: %s' % (cmd[0], (p.stderr or p.stdout).strip()[-300:]))
+    return p.stdout
+
+
+def volumes():
+    """{mount point: (uuid, device, options)} of the ext4 drives; a drive that is mounted twice counts once"""
+    out, seen = {}, set()
+    for f in json.loads(run('findmnt', '-J', '-l', '-t', 'ext4', '-o', 'TARGET,SOURCE,UUID,OPTIONS,FSROOT') or '{}').get('filesystems', []):
+        if f['fsroot'] == '/' and f['uuid'] and f['uuid'] not in seen and re.fullmatch(r'[0-9a-f-]{36}', f['uuid']) and 'ro' not in f['options'].split(','):
+            seen.add(f['uuid'])
+            out[f['target']] = (f['uuid'], f['source'], f['options'])
+    return out
+
+
+def path(uuid):
+    return os.path.join(Q.DIR, uuid + '.json')
+
+
+def load(uuid):
+    try:
+        with open(path(uuid)) as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def save(uuid, d):
+    os.makedirs(Q.DIR, exist_ok=True)
+    os.chmod(Q.DIR, 0o755)                                               # that it is there tells Explorer to ask the kernel; the files are root's
+    new = path(uuid) + '.new'
+    with open(new, 'w') as f:
+        json.dump(d, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.chmod(new, 0o600)
+    os.replace(new, path(uuid))
+    sync(Q.DIR)
+
+
+def sync(folder):
+    fd = os.open(folder, os.O_RDONLY)
+    os.fsync(fd)
+    os.close(fd)
+
+
+class Lock:
+    def __enter__(self):
+        self.f = open('/run/paneless-quota.lock', 'w')
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+
+    def __exit__(self, *_):
+        self.f.close()
+
+
+def shown(mount):
+    if mount == '/':
+        return 'C:'
+    try:
+        src = run('findmnt', '-n', '-o', 'SOURCE', '--mountpoint', mount).strip()
+        m = re.search(r'^PANELESS_DRIVE_LETTER=([A-Z])$', run('udevadm', 'info', '-q', 'property', '-n', src), re.M)
+        return m.group(1) + ':' if m else mount
+    except OSError:
+        return mount
+
+
+def event(n, mount, uid=None):
+    """a record for Event Viewer: source Ntfs, the original's number and words"""
+    text = EVENTS[n] % ((shown(mount),) if n < 38 else (shown(mount), ''))
+    f = {'MESSAGE': text, 'PRIORITY': '6', 'SYSLOG_IDENTIFIER': 'ntfs-quota', 'MESSAGE_ID': MESSAGE_ID % n}
+    if uid is not None:
+        f['OBJECT_UID'] = str(uid)
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    try:
+        s.sendto(''.join('%s=%s\n' % kv for kv in f.items()).encode(), '/run/systemd/journal/socket')
+    except OSError:
+        pass
+    s.close()
+
+
+# ---------------------------------------------------------------- one drive
+def logging_on(uid):
+    """this user is not here, or has only just come"""
+    try:
+        with open('/run/systemd/users/%d' % uid) as f:
+            s = dict(l.rstrip('\n').split('=', 1) for l in f if '=' in l)
+        return s.get('STATE') not in ('active', 'online') or time.monotonic() - int(s.get('MONOTONIC') or 0) / 1e6 < START
+    except (OSError, ValueError):
+        return True
+
+
+def tell(uid, dev, limit):
+    """his limit, for his Explorer: the kernel's own is higher for a minute"""
+    p = '/run/paneless-quota/limit-%d' % uid
+    try:
+        with open(p) as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        d = {}
+    if d.get(dev, 0) != limit:
+        d[dev] = limit
+        with open(p + '.new', 'w') as f:
+            json.dump({k: v for k, v in d.items() if v}, f)
+        os.chown(p + '.new', uid, -1)
+        os.chmod(p + '.new', 0o400)
+        os.replace(p + '.new', p)
+
+
+def grace(fd):
+    Q.call(fd, Q.SETINFO, 0, ctypes.create_string_buffer(struct.pack('<QQII', NEVER, NEVER, 0, 3), 24))
+
+
+def limits(fd, d, only=None):
+    """gives the kernel what the entries say.  With "deny" the limit stops the user; without it nothing does, and the mark is the next level he reaches"""
+    now = Q.everybody(fd)
+    for p in pwd.getpwall():
+        if 1000 <= p.pw_uid < 60000 and str(p.pw_uid) not in d['entries']:
+            d['entries'][str(p.pw_uid)] = {'limit': d['limit'], 'warn': d['warn'], 'name': p.pw_name}       # a new user on this volume
+    for uid in set(now) | {int(u) for u in d['entries']}:
+        if only is not None and uid != only:
+            continue
+        e = d['entries'].get(str(uid), {})
+        used, soft0, hard0 = now.get(uid, (0, 0, 0))
+        lim, warn = (e.get('limit') or 0, e.get('warn') or 0) if not Q.administrator(uid) else (0, 0)
+        marks = [m for m in sorted({warn, lim}) if m]
+        soft, hard = next((m for m in marks if m > used), marks[-1] if marks else 0), 0
+        if d['deny'] and lim and logging_on(uid):
+            # the limit is only a mark until then.  The room is given once: it must not grow with what is written into it
+            hard = hard0 if only is not None and hard0 > lim else max(lim, used) + ROOM
+        elif d['deny']:
+            soft, hard = min(warn, lim) if lim else warn, lim
+        if 1000 <= uid < 60000 and os.path.isdir('/run/paneless-quota'):
+            tell(uid, str(os.fstat(fd).st_dev), lim if d['deny'] else 0)
+        kb = lambda n: (n + 1023) // 1024 * 1024  # noqa: E731
+        if (kb(soft), kb(hard)) != (soft0, hard0):
+            Q.put(fd, uid, soft, hard)
+
+
+def activate(mount, scan):
+    uuid, dev, options = volumes()[mount]
+    d = load(uuid)
+    fd = os.open(mount, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        if not Q.active(fd):
+            if 'usrjquota=' not in options:
+                run('mount', '-o', 'remount,usrjquota=%s,jqfmt=vfsv1' % FILE, mount)
+            if scan or not d.get('clean') or not os.path.exists(os.path.join(mount, FILE)):
+                event(38, mount)
+                rebuilding.add(mount)
+                run('quotacheck', '-ucm', '-F', 'vfsv1', mount)
+                rebuilding.discard(mount)
+                event(39, mount)
+            d['clean'] = False                                           # until the service has switched them off in order
+            save(uuid, d)
+            run('quotaon', '-u', mount)
+        grace(fd)
+        limits(fd, d)
+        save(uuid, d)
+    finally:
+        rebuilding.discard(mount)
+        os.close(fd)
+
+
+def deactivate(mount, forget):
+    """forget: without a trace"""
+    uuid, dev, options = volumes()[mount]
+    fd = os.open(mount, os.O_RDONLY | os.O_DIRECTORY)
+    on = Q.active(fd)
+    os.close(fd)
+    if on:
+        run('quotaoff', '-u', mount)
+    if forget:
+        if 'usrjquota=' in options:
+            run('mount', '-o', 'remount,usrjquota=', mount)
+        f = os.path.join(mount, FILE)
+        if os.path.exists(f):
+            run('chattr', '-i', f)
+            os.unlink(f)
+        sync(mount)
+        if os.path.exists(path(uuid)):
+            os.unlink(path(uuid))
+            sync(Q.DIR)
+    else:
+        d = load(uuid)
+        if d and on and subprocess.run(['systemctl', 'is-system-running'], capture_output=True, text=True, env=ENV).stdout.strip() == 'stopping':
+            d['clean'] = True                                            # nobody writes any more
+            save(uuid, d)
+
+
+def service(on):
+    run('systemctl', *(('enable', '--now', 'paneless-quota.service') if on else ('disable', '--now', 'paneless-quota.service')))
+
+
+# ---------------------------------------------------------------- requests of the windows
+def number(v):
+    if v is None or v == 0:
+        return 0
+    if isinstance(v, bool) or not isinstance(v, int) or not 1024 <= v <= MOST:
+        die('Invalid request.')
+    return v
+
+
+def flag(v):
+    if not isinstance(v, bool):
+        die('Invalid request.')
+    return v
+
+
+def request():
+    os.umask(0o077)
+    try:
+        r = json.loads(sys.stdin.buffer.read(1 << 20))
+        do, mount = r['do'], r['mount']
+    except (ValueError, KeyError, TypeError):
+        die('Invalid request.')
+    if mount not in volumes():
+        die('Quotas are not available on this drive.', 3)
+    uuid = volumes()[mount][0]
+    with Lock():
+        d = load(uuid)
+        if do == 'settings':
+            on = flag(r.get('on'))
+            new = {'deny': flag(r.get('deny')), 'limit': number(r.get('limit')), 'warn': number(r.get('warn')), 'log_limit': flag(r.get('log_limit')),
+                   'log_warn': flag(r.get('log_warn'))}
+            if not on:
+                if d:
+                    save(uuid, dict(d, enabled=False))
+                deactivate(mount, True)
+                if os.path.isdir(Q.DIR) and not os.listdir(Q.DIR):
+                    os.rmdir(Q.DIR)
+                return None if os.path.isdir(Q.DIR) else False
+            fresh = not d or not d.get('enabled')
+            if fresh:                                                    # whoever has an account now has no limit; the default is for new users
+                d = {'entries': {str(p.pw_uid): {'limit': 0, 'warn': 0, 'name': p.pw_name} for p in pwd.getpwall() if 1000 <= p.pw_uid < 60000}}
+            d.update(new, enabled=True)
+            save(uuid, d)
+            try:
+                activate(mount, fresh)
+            except (OSError, subprocess.SubprocessError):
+                if fresh:
+                    deactivate(mount, True)
+                raise
+            return True
+        elif do == 'entries' and d and d.get('enabled'):
+            for e in r.get('set') or []:
+                uid = e.get('uid')
+                if not isinstance(uid, int) or isinstance(uid, bool):
+                    die('Invalid request.')
+                lim, warn = number(e.get('limit')), number(e.get('warn'))
+                if Q.administrator(uid) and (lim or warn):
+                    die("A quota limit cannot be applied to the 'Administrators' account.", 5)
+                try:
+                    name = pwd.getpwuid(uid).pw_name
+                except KeyError:
+                    name = d['entries'].get(str(uid), {}).get('name')
+                    if name is None:
+                        die('Quota information cannot be added.  The user is unknown.', 6)
+                d['entries'][str(uid)] = {'limit': lim, 'warn': min(warn or lim, lim) if lim else warn, 'name': name}
+            fd = os.open(mount, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                for uid in r.get('delete') or []:
+                    if not isinstance(uid, int) or isinstance(uid, bool) or uid < 1000:
+                        die('Deletion of the quota entry for BUILTIN\\Administrators is not allowed.', 7)
+                    if Q.get(fd, uid)[0]:
+                        die('Disk space is charged to the account of a selected user.\nUsers charged with disk space cannot be deleted.', 8)
+                    try:                                                 # like any new user he gets the default limit with his next file
+                        d['entries'][str(uid)] = {'limit': d['limit'], 'warn': d['warn'], 'name': pwd.getpwuid(uid).pw_name, 'gone': True}
+                    except KeyError:
+                        d['entries'].pop(str(uid), None)
+                        Q.put(fd, uid, 0, 0)
+                limits(fd, d)
+            finally:
+                os.close(fd)
+            save(uuid, d)
+        else:
+            die('Quotas are not enabled on this drive.', 3)
+
+
+# ---------------------------------------------------------------- the service
+def overview(mount):
+    uuid = volumes()[mount][0]
+    d = load(uuid)
+    if not d or not d.get('enabled'):
+        return {'on': False}
+    out = {k: d.get(k) for k in ('deny', 'limit', 'warn', 'log_limit', 'log_warn')}
+    fd = os.open(mount, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        out.update(on=True, active=Q.active(fd), rebuilding=mount in rebuilding)
+        now = Q.everybody(fd)
+    finally:
+        os.close(fd)
+    system, rows = sum(v[0] for u, v in now.items() if u < 1000 or u >= 60000), []
+    for uid in sorted({u for u in now if 1000 <= u < 60000} | {int(u) for u in d['entries']}):
+        e = d['entries'].get(str(uid), {})
+        if e.get('gone') and not now.get(uid, (0,))[0]:
+            continue
+        rows.append({'uid': uid, 'used': now.get(uid, (0,))[0], 'limit': e.get('limit') or 0, 'warn': e.get('warn') or 0, 'name': e.get('name') or ''})
+    out['entries'] = [{'uid': 0, 'used': system, 'limit': 0, 'warn': 0, 'name': 'root'}] + rows
+    return out
+
+
+def netlink():
+    """the kernel's own notices about quotas (generic netlink, VFS_DQUOT)"""
+    s = socket.socket(socket.AF_NETLINK, socket.SOCK_RAW | socket.SOCK_CLOEXEC, 16)
+    s.bind((0, 0))
+    name = b'VFS_DQUOT\0'
+    attr = struct.pack('<HH', 4 + len(name), 2) + name + b'\0' * (-len(name) % 4)
+    body = struct.pack('<BBH', 3, 1, 0) + attr
+    s.send(struct.pack('<IHHII', 16 + len(body), 16, 1, 1, 0) + body)
+    a = attrs(s.recv(65536)[20:])
+    group = next(struct.unpack('<I', attrs(g)[2])[0] for g in attrs(a[7]).values())
+    s.setsockopt(270, 1, group)
+    s.setblocking(False)
+    return s
+
+
+def attrs(b):
+    out = {}
+    while len(b) >= 4:
+        n, k = struct.unpack('<HH', b[:4])
+        if n < 4:
+            break
+        out[k & 0x3fff] = b[4:n]
+        b = b[(n + 3) & ~3:]
+    return out
+
+
+def notice(b, last):
+    """a user has reached a level"""
+    a = attrs(b[20:])
+    try:
+        uid, what = struct.unpack('<Q', a[2])[0], struct.unpack('<I', a[3])[0]
+        dev = os.makedev(struct.unpack('<I', a[4])[0], struct.unpack('<I', a[5])[0])
+    except (KeyError, struct.error):
+        return
+    mount = next((m for m in volumes() if os.stat(m).st_dev == dev), None)
+    d = mount and load(volumes()[mount][0])
+    if not d or not d.get('enabled') or what not in (4, 6, 9, 10):
+        return
+    e = d['entries'].get(str(uid), {})
+    lim, warn = e.get('limit') or 0, e.get('warn') or 0
+    with Lock():
+        fd = os.open(mount, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            used, soft, hard = Q.get(fd, uid)
+            marked = not d['deny'] or hard > lim                         # nothing stops him at the limit: it is a mark like the warning level
+            if marked:
+                limits(fd, d, uid)                                       # the next level, up or down
+        finally:
+            os.close(fd)
+    if what in (9, 10):
+        return
+    hit = what == 4 or bool(lim) and marked and used >= lim
+    n = 37 if hit else 36
+    if (hit and d['log_limit'] or not hit and d['log_warn']) and (hit or warn < lim or not lim) and time.monotonic() - last.get((mount, uid, n), -1e9) > 60:
+        last[mount, uid, n] = time.monotonic()                           # a program that tries again and again writes one record a minute
+        event(n, mount, uid)
+
+
+def answer(c):
+    c.settimeout(3)
+    uid = struct.unpack('3i', c.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[1]
+    b = b''
+    while not b.endswith(b'\n') and len(b) < 4096:
+        x = c.recv(4096)
+        if not x:
+            return
+        b += x
+    r = json.loads(b)
+    if uid != 0 and not Q.administrator(uid):
+        out = {'error': 'Access is denied.'}
+    elif r.get('mount') not in volumes():
+        out = {'on': False}
+    else:
+        out = overview(r['mount'])
+    c.settimeout(10)
+    c.sendall(json.dumps(out).encode())
+
+
+def follow(tried):
+    """switches quotas on for the drives that have them and are there now"""
+    for mount, (uuid, *_r) in volumes().items():
+        d = load(uuid)
+        if not d or uuid in tried:
+            continue
+        tried.add(uuid)
+        try:
+            with Lock():
+                if d.get('enabled'):
+                    activate(mount, False)
+                else:
+                    deactivate(mount, True)                              # it was cut off while it was being removed
+        except (OSError, subprocess.SubprocessError, KeyError) as e:
+            print('Quotas of %s stay off: %s' % (shown(mount), e), flush=True)
+    here = {v[0] for v in volumes().values()}
+    tried &= here
+
+
+def ready():
+    if os.environ.get('NOTIFY_SOCKET'):
+        n = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+        a = os.environ['NOTIFY_SOCKET']
+        n.sendto(b'READY=1', '\0' + a[1:] if a[0] == '@' else a)
+
+
+def serve():
+    os.umask(0o077)
+    os.makedirs(os.path.dirname(Q.SOCKET), exist_ok=True)
+    tried, last, stop = set(), {}, []
+    r, w = os.pipe2(os.O_NONBLOCK | os.O_CLOEXEC)
+    signal.set_wakeup_fd(w)
+    signal.signal(signal.SIGTERM, lambda *_: stop.append(1))
+    follow(tried)
+    if not (os.path.isdir(Q.DIR) and [f for f in os.listdir(Q.DIR) if f.endswith('.json')]):
+        run('systemctl', 'disable', 'paneless-quota.service')
+        ready()
+        return
+    nl = netlink()
+    if os.path.exists(Q.SOCKET):
+        os.unlink(Q.SOCKET)
+    srv = socket.socket(socket.AF_UNIX)
+    srv.bind(Q.SOCKET)
+    os.chmod(os.path.dirname(Q.SOCKET), 0o755)
+    os.chmod(Q.SOCKET, 0o666)                                            # who asks is looked at there
+    srv.listen(8)
+    libc = ctypes.CDLL(None, use_errno=True)
+    watch = libc.inotify_init1(0o4000 | 0o2000000)
+    libc.inotify_add_watch(watch, b'/etc', 0x80 | 0x8)                   # passwd and group are always moved in place
+    libc.inotify_add_watch(watch, b'/run/systemd/users', 0x80 | 0x200)   # somebody logs on or off
+    due = 0
+    mounts = open('/proc/self/mountinfo')
+    p = select.poll()
+    for f, m in ((r, select.POLLIN), (nl, select.POLLIN), (srv, select.POLLIN), (watch, select.POLLIN), (mounts, select.POLLPRI)):
+        p.register(f, m)
+    ready()
+    while not stop:
+        events = p.poll(max(0, int((due - time.monotonic()) * 1000)) if due else None)
+        if due and time.monotonic() >= due:
+            due = 0
+            try:
+                users()
+            except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
+                print(e, flush=True)
+        for fd, _m in events:
+            try:
+                if fd == nl.fileno():
+                    notice(nl.recv(65536), last)
+                elif fd == srv.fileno():
+                    c, _a = srv.accept()
+                    with c:
+                        answer(c)
+                elif fd == watch:
+                    names = os.read(watch, 65536)
+                    if b'passwd\0' in names or b'group\0' in names:
+                        users()
+                    elif re.search(rb'(?<![0-9])[0-9]{4,5}\0', names):
+                        users()
+                        due = time.monotonic() + START + 1
+                elif fd == mounts.fileno():
+                    follow(tried)
+            except (OSError, ValueError, KeyError, StopIteration, subprocess.SubprocessError) as e:
+                print(e, flush=True)
+    with Lock():
+        for mount, (uuid, *_r) in volumes().items():
+            if (load(uuid) or {}).get('enabled'):
+                try:
+                    deactivate(mount, False)
+                except (OSError, subprocess.SubprocessError) as e:
+                    print(e, flush=True)
+
+
+def users():
+    """accounts have changed: new ones get the default limit, a new administrator loses his"""
+    with Lock():
+        for mount, (uuid, *_r) in volumes().items():
+            d = load(uuid)
+            if d and d.get('enabled'):
+                fd = os.open(mount, os.O_RDONLY | os.O_DIRECTORY)
+                try:
+                    if Q.active(fd):
+                        limits(fd, d)
+                        save(uuid, d)
+                finally:
+                    os.close(fd)
+
+
+if __name__ == '__main__':
+    if os.getuid() != 0:
+        die('Access is denied.')
+    if not os.path.exists('/usr/sbin/quotaon'):
+        die('The files for disk quotas are missing.', 3)
+    if sys.argv[1:] == ['serve']:
+        serve()
+    elif sys.argv[1:] == ['off'] and 'PKEXEC_UID' not in os.environ:
+        subprocess.run(['systemctl', 'disable', '--now', 'paneless-quota.service'], capture_output=True, env=ENV)
+        with Lock():
+            for m, (u, *_r) in volumes().items():
+                if load(u):
+                    deactivate(m, True)
+        if os.path.isdir(Q.DIR):
+            for n in os.listdir(Q.DIR):                                  # drives that are not here now
+                os.unlink(os.path.join(Q.DIR, n))
+            os.rmdir(Q.DIR)
+    elif len(sys.argv) == 1:
+        try:
+            on = request()
+            if on is not None:                                           # the service takes the same lock: only now
+                service(on)
+        except (OSError, subprocess.SubprocessError) as e:
+            die(str(e))
+    else:
+        die('Invalid request.')

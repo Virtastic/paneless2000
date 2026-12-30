@@ -1,5 +1,5 @@
---- a/winupdate/rootfs/usr/lib/ment2k/winupdate/app.py
-+++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/app.py
+--- a/winupdate/rootfs/usr/lib/paneless/winupdate/app.py
++++ b/winupdate/rootfs/usr/lib/paneless/winupdate/app.py
 @@ -553,6 +553,15 @@
  
  

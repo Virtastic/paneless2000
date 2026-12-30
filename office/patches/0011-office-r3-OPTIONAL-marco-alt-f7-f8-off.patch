@@ -1,10 +1,10 @@
-diff --git a/rootfs/usr/share/glib-2.0/schemas/93_ment2k-office.gschema.override b/rootfs/usr/share/glib-2.0/schemas/93_ment2k-office.gschema.override
+diff --git a/rootfs/usr/share/glib-2.0/schemas/93_paneless-office.gschema.override b/rootfs/usr/share/glib-2.0/schemas/93_paneless-office.gschema.override
 new file mode 100644
 index 0000000..b8a9c1f
 --- /dev/null
-+++ b/rootfs/usr/share/glib-2.0/schemas/93_ment2k-office.gschema.override
++++ b/rootfs/usr/share/glib-2.0/schemas/93_paneless-office.gschema.override
 @@ -0,0 +1,6 @@
-+# MENT2K office/: Windows 2000 has no Alt+F7 (move) or Alt+F8 (resize) window keys (Alt+Space
++# PANELESS office/: Windows 2000 has no Alt+F7 (move) or Alt+F8 (resize) window keys (Alt+Space
 +# opens the window menu for that). marco's defaults take Alt+F8 away from Office 2000's
 +# Tools > Macro > Macros... (Word, Excel, PowerPoint).
 +[org.mate.Marco.window-keybindings]

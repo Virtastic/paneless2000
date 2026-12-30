@@ -1,10 +1,10 @@
---- a/winupdate/rootfs/usr/lib/ment2k/winupdate/helper
-+++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/helper
+--- a/winupdate/rootfs/usr/lib/paneless/winupdate/helper
++++ b/winupdate/rootfs/usr/lib/paneless/winupdate/helper
 @@ -12,7 +12,7 @@
  started it does not stop it: dpkg is never interrupted."""
  import json, os, re, signal, subprocess, sys, time
  
--LOG = '/var/log/ment2k-winupdate.log'
+-LOG = '/var/log/paneless-winupdate.log'
 +LOG = '/var/log/windows-update.log'      # on Windows 2000: C:\\WINNT\\Windows Update.log
  ENV = dict(PATH='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', LANG='C.UTF-8', DEBIAN_FRONTEND='noninteractive', APT_LISTCHANGES_FRONTEND='none', NEEDRESTART_MODE='a', HOME='/root')
  CONF = ['--force-confdef', '--force-confold']
@@ -15,7 +15,7 @@
  
 +def plain(t):
 +    """no internal names in a file people may open"""
-+    return re.sub(r'(?i)ment2k', 'paneless', re.sub(r'(?i)\+ment2k[\w.]*', '', t))
++    return re.sub(r'(?i)paneless', 'paneless', re.sub(r'(?i)\+paneless[\w.]*', '', t))
 +
 +
  def log(t):

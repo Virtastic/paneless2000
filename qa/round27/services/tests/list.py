@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/usr/local/lib/ment2k/admintools')
+import sys; sys.path.insert(0,'/usr/local/lib/paneless/admintools')
 import systemd, collections
 l=systemd.list_services(); v=[s for s in l if systemd.shown(s)]
 print('all',len(l),'shown',len(v))

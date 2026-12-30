@@ -34,7 +34,7 @@ def prepare():
     w('a.rtf', r'{\rtf1 hello}'); w('a.bat', '@echo hello\r\n@pause\r\n'); w('a.vbs', 'WScript.Echo "hello"\r\n'); w('a.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>')
     w('a.eml', 'From: a@example.com\nSubject: x\n\nhello\n'); w('a.ics', 'BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n'); w('a.vcf', 'BEGIN:VCARD\nVERSION:3.0\nFN:A B\nN:B;A;;;\nEND:VCARD\n')
     w('a.mid', b'MThd\0\0\0\6\0\0\0\1\0\x60MTrk\0\0\0\4\0\xff\x2f\0'); w('a.torrent', b'd4:infod4:name1:aee'); w('a.desktop', '[Desktop Entry]\nType=Application\nName=a\nExec=xclock\n')
-    sh('cd %s; tar czf a.tar.gz a.txt; python3 -c "import zipfile; zipfile.ZipFile(\'a.zip\',\'w\').write(\'a.txt\')"; gzip -k a.log; cp /usr/share/ment2k/cpl2/img/*.png . 2>/dev/null' % D)
+    sh('cd %s; tar czf a.tar.gz a.txt; python3 -c "import zipfile; zipfile.ZipFile(\'a.zip\',\'w\').write(\'a.txt\')"; gzip -k a.log; cp /usr/share/paneless/cpl2/img/*.png . 2>/dev/null' % D)
     sh('cd %s; mv $(ls *.png | head -1) b.png; rm -f [!b]*.png; ffmpeg -loglevel quiet -y -i b.png b.jpg; ffmpeg -loglevel quiet -y -i b.png b.bmp; ffmpeg -loglevel quiet -y -i b.png b.gif; ffmpeg -loglevel quiet -y -i b.png b.tiff' % D)
     sh('cd %s; ffmpeg -loglevel quiet -y -f lavfi -i sine=d=1 a.wav; ffmpeg -loglevel quiet -y -i a.wav a.mp3; ffmpeg -loglevel quiet -y -i a.wav a.ogg; ffmpeg -loglevel quiet -y -f lavfi -i testsrc=d=1 a.avi; ffmpeg -loglevel quiet -y -f lavfi -i testsrc=d=1 a.mp4' % D)
     sh('cd %s; for t in ttf crt; do cp "$(find /usr/share/fonts /usr/share/ca-certificates -name "*.$t" | head -1)" a.$t; done; openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=argtest -keyout k.pem -out c.pem -days 9 2>/dev/null; openssl pkcs12 -export -in c.pem -inkey k.pem -passout pass: -out a.pfx; rm k.pem c.pem; truncate -s 3M a.iso; mkfs.vfat a.iso >/dev/null 2>&1' % D)
@@ -59,7 +59,7 @@ def program(pid):
 
 
 def commands():
-    cpl2 = 'ment2k-cpl2 '
+    cpl2 = 'paneless-cpl2 '
     dev = sh("nmcli -t -f DEVICE,TYPE dev | grep ':ethernet' | cut -d: -f1 | head -1").strip()
     uuid = sh('nmcli -g GENERAL.CON-UUID dev show ' + dev).strip()
     for c in ('connection %s "Local Area Connection" Card ethernet %s' % (dev, uuid), 'connection %s "Local Area Connection" Card ethernet ""' % dev, 'tcpip ' + uuid, 'tcpip ' + VPN, 'tcpip ' + PPPOE,
@@ -73,8 +73,8 @@ def commands():
         if unit.endswith('.timer'):
             yield 'taskprops ' + unit, cpl2 + 'taskprops system ' + unit
             break
-    for c in ('ment2k-netstatus ' + dev, 'ment2k-netstatus conn:' + VPN, 'ment2k-openwith %s/a.unknown' % D, 'ment2k-search %s' % D, 'ment2k-folderoptions', 'ment2k-taskbar-props',
-              'ment2k-explorer "shell:My Computer"', 'ment2k-explorer shell:network', 'ment2k-explorer shell:printers', 'ment2k-explorer shell:recycle', 'ment2k-explorer ' + D):
+    for c in ('paneless-netstatus ' + dev, 'paneless-netstatus conn:' + VPN, 'paneless-openwith %s/a.unknown' % D, 'paneless-search %s' % D, 'paneless-folderoptions', 'paneless-taskbar-props',
+              'paneless-explorer "shell:My Computer"', 'paneless-explorer shell:network', 'paneless-explorer shell:printers', 'paneless-explorer shell:recycle', 'paneless-explorer ' + D):
         yield c, c
     for n in sorted(os.listdir(D)):
         yield 'open ' + n, 'xdg-open "%s/%s"' % (D, n)

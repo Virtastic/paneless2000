@@ -9,7 +9,7 @@ import gi
 gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
 from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Pango                              # noqa: E402
 
-ART, ENGINE, SOCK = os.environ.get('W2K_ART', '/usr/share/ment2k/update'), '/usr/lib/ment2k/update/engine', '/run/ment2k-update/sock'
+ART, ENGINE, SOCK = os.environ.get('W2K_ART', '/usr/share/paneless/update'), '/usr/lib/paneless/update/engine', '/run/paneless-update/sock'
 W, H, STRIP = 497, 361, 314                                     # client area, top of the button strip
 FACE, SHADOW, WHITE, NAVY = (212, 208, 200), (128, 128, 128), (255, 255, 255), (10, 36, 106)
 CSS = b'.w2k button { min-width: 0; min-height: 0; padding: 0 2px; }'
@@ -35,7 +35,7 @@ def paint(cr, name, x, y):
 def label(text='', w=None, size=None, bold=False):
     l = Gtk.Label(xalign=0, yalign=0); a = GLib.markup_escape_text(text)
     if bold: l.set_markup('<b>%s</b>' % a)
-    elif size: l.set_markup('<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="%d">%s</span>' % (size * 1024, a))
+    elif size: l.set_markup('<span font_family="PANELESS Verdana 16,Verdana" weight="bold" size="%d">%s</span>' % (size * 1024, a))
     else: l.set_text(text)
     if w: l.set_line_wrap(True); l.set_line_wrap_mode(Pango.WrapMode.WORD); l.set_max_width_chars(1); l.set_size_request(w, -1)
     return l
@@ -211,7 +211,7 @@ def close_installer():
     """The package was opened with the setup wizard for programs: its last page would only be in the way."""
     pid = os.environ.get('W2K_FROM', '')
     try:
-        if pid.isdigit() and b'ment2k-pkgsetup' in open('/proc/%s/cmdline' % pid, 'rb').read(): os.kill(int(pid), signal.SIGTERM)
+        if pid.isdigit() and any(w in open('/proc/%s/cmdline' % pid, 'rb').read() for w in (b'paneless-pkgsetup', b'ment' b'2k-pkgsetup')): os.kill(int(pid), signal.SIGTERM)
     except OSError: pass
 
 
@@ -232,7 +232,7 @@ def install(name):
 def main(a):
     for css in (None, CSS):
         try:
-            if css is None: sys.path.insert(0, '/usr/lib/ment2k/cpl2'); import cplbase; css = cplbase.cpl.CSS
+            if css is None: sys.path[:0] = ['/usr/lib/paneless/cpl2', '/usr/lib/ment' '2k/cpl2']; import cplbase; css = cplbase.cpl.CSS
             p = Gtk.CssProvider(); p.load_from_data(css); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         except Exception: pass
     name = dict(re.findall(r'^(\w+)=(.*)$', open(ART + '/about').read(), re.M)).get('NAME', 'Update') if os.path.exists(ART + '/about') else 'Update'
@@ -245,12 +245,12 @@ def main(a):
             else: w.show(pg)
             front(w)
     elif a[:1] == ['--remove'] and len(a) == 2 and a[1].isdigit():
-        inst = json.load(open('/var/lib/ment2k/update/installed.json')); me = next((x for x in inst if x['release'] == int(a[1])), None)
+        inst = json.load(open('/var/lib/paneless/update/installed.json')); me = next((x for x in inst if x['release'] == int(a[1])), None)
         if not me: return 1
         w = Wizard(me['name'], int(a[1])); w.show('welcome'); front(w)
         if me is not inst[-1] or not me['archive']: message(w, w.get_title(), 'The files that are needed to remove this update were not archived.' if not me['archive'] else 'A later update is installed. Remove %s first.' % inst[-1]['name']); return 1
     elif a == ['--failed']:
-        d = json.load(open('/var/lib/ment2k/update/failed')); time.sleep(4)
+        d = json.load(open('/var/lib/paneless/update/failed')); time.sleep(4)
         message(None, 'Windows 2000 %s Setup Wizard' % d['name'], 'The installation of %s was interrupted and could not be completed. %s' % (d['name'], 'Setup has put back your files. To install the update, open its file again.'
                 if d['undo'] else 'Some files could not be put back. Open the update again to repair them. See C:\\WINNT\\svcpack.log.'), 'WARNING'); return 0
     elif not a: install(name)

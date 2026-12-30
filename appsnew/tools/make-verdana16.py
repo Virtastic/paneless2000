@@ -45,8 +45,8 @@ for c in chars:
 fb = FontBuilder(1600, isTTF=True)
 fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(glyphs); fb.setupHorizontalMetrics(metrics)
 fb.setupHorizontalHeader(ascent=ASC * U, descent=-DESC * U)
-fb.setupNameTable({'familyName': 'MENT2K Verdana 16', 'styleName': 'Bold', 'uniqueFontIdentifier': 'MENT2K Verdana 16 Bold',
-                   'fullName': 'MENT2K Verdana 16 Bold', 'psName': 'Verdana16-Bold', 'version': 'Version 1.0'})
+fb.setupNameTable({'familyName': 'PANELESS Verdana 16', 'styleName': 'Bold', 'uniqueFontIdentifier': 'PANELESS Verdana 16 Bold',
+                   'fullName': 'PANELESS Verdana 16 Bold', 'psName': 'Verdana16-Bold', 'version': 'Version 1.0'})
 fb.setupOS2(sTypoAscender=ASC * U, sTypoDescender=-DESC * U, sTypoLineGap=0, usWinAscent=ASC * U, usWinDescent=DESC * U, fsSelection=0x20,
             usWeightClass=700)
 fb.font['head'].macStyle = 1

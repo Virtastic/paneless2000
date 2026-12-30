@@ -1,0 +1,8 @@
+#!/bin/sh
+# Account policies: a rule in /etc/pam.d whose module a package change took away is switched off again, so that nobody is kept out
+# paneless-watch: /etc/pam.d/common-auth
+# paneless-watch: /etc/pam.d/common-password
+# Recipe interface: $1 = check | apply; exit 0 = nothing to do, 10 = drift found / redone
+P=/usr/local/lib/paneless/security/acctpolicy.py
+[ -f "$P" ] || exit 0
+if [ "$1" = apply ]; then exec /usr/bin/python3 -I "$P" repair; else exec /usr/bin/python3 -I "$P" check; fi

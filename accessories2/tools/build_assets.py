@@ -8,8 +8,8 @@ from pe import PE
 from PIL import Image
 
 EXP, ROOT = sys.argv[1:3]
-ACC = os.path.join(ROOT, 'usr/share/ment2k-accessories')
-CARDS = os.path.join(ROOT, 'usr/share/ment2k/cards')
+ACC = os.path.join(ROOT, 'usr/share/paneless-accessories')
+CARDS = os.path.join(ROOT, 'usr/share/paneless/cards')
 _pe = {}
 
 
@@ -121,7 +121,7 @@ print('cards', len(os.listdir(CARDS)), 'sysfont', strip.size, height)
 
 # ---------------------------------------------------------------- dialog templates, in cpl2's text format (w2kdlg.py)
 CLS = {0x80: 'BUTTON', 0x81: 'EDIT', 0x82: 'STATIC', 0x83: 'LISTBOX', 0x84: 'SCROLLBAR', 0x85: 'COMBOBOX'}
-DLG = os.path.join(ROOT, 'usr/share/ment2k/cpl2/dlg')
+DLG = os.path.join(ROOT, 'usr/share/paneless/cpl2/dlg')
 
 
 def sz(d, o):
@@ -266,7 +266,7 @@ for i, n in enumerate(('bold', 'italic', 'underline')):
 save(key(bmp('CharMap.exe', 110).crop((0, 0, 100, 12)), (0, 0, 255), (0, 0, 252), (0, 0, 248)), ACC, 'charmap', 'fonts.png')
 
 # ---------------------------------------------------------------- textures of the OpenGL screen savers
-TEX = os.path.join(ROOT, 'usr/share/ment2k/screensavers/textures')
+TEX = os.path.join(ROOT, 'usr/share/paneless/screensavers/textures')
 
 
 def ss_tex(d):

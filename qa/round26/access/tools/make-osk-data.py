@@ -1,4 +1,4 @@
-"""make-osk-data.py WORK OUT PROJECT: makes keys.json and the small pictures of the On-Screen Keyboard (share/ment2k-accessories/osk) from the CD's osk.exe.
+"""make-osk-data.py WORK OUT PROJECT: makes keys.json and the small pictures of the On-Screen Keyboard (share/paneless-accessories/osk) from the CD's osk.exe.
 WORK holds what was taken out of osk.exe: tables.json (its four key tables by address: 128 records each, as numbers), res/*.bmp (its bitmaps by name),
 MENUKEYUP.png and MENUKEYDN.png (its two icons). The finished files are in the project; this is only needed to make them again."""
 import json, cairo, os, re, struct, sys

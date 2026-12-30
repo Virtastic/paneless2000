@@ -1,0 +1,5 @@
+# PANELESS: session environment for integer HiDPI scaling (Qt, Java, Xcursor).
+# Sourced by /etc/X11/Xsession (sh) before the session starts; see paneless-hidpi.
+if [ -x /usr/local/bin/paneless-hidpi ]; then
+  eval "$(/usr/local/bin/paneless-hidpi --env 2>/dev/null)"
+fi

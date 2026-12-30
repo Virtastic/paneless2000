@@ -51,6 +51,6 @@ Imaging > Send and the high contrast look at 2x, switching to a lower resolution
 
 ## Merging
 `INTEGRATION.md`. The 8 patches apply on the tree and after the others' patches. Before merging: `mdi.py` from `consoles` is needed by sysedit, and
-`libment2k-deskmenu.so` must be built again after `shell`'s and my patch. On 2026-12-24, 07:45, patches of `look`, `shell`, `system` and `consoles`
+`libpaneless-deskmenu.so` must be built again after `shell`'s and my patch. On 2026-12-24, 07:45, patches of `look`, `shell`, `system` and `consoles`
 clash with each other (`explorer.py`, `views.py`, `search.py`, `taskbar.py`, `w2kui.py`, `winnet`).
 No new Ubuntu packages, no new rights, no password questions.

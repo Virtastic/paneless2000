@@ -1,7 +1,7 @@
 #!/bin/bash
 # mkpatches.sh : rootfs/ against the untouched project -> patches/*.patch (one topic each, tools/topics.tsv) + BINARIES.txt, then checks that
 # applying them in sequence to a copy of the untouched files gives exactly rootfs/
-set -e; cd "$(dirname "$0")/.."; P=$PWD/../../..; T=$(mktemp -d /tmp/ment2k-scratch/r12-sheets/mk.XXXX)
+set -e; cd "$(dirname "$0")/.."; P=$PWD/../../..; T=$(mktemp -d /tmp/paneless-scratch/r12-sheets/mk.XXXX)
 mkdir -p "$T/a" "$T/b"; : > "$T/bin"; cp -a rootfs/. "$T/b/"; find "$T/b" -name __pycache__ -prune -exec rm -r {} +
 (cd "$T/b"; find . -type l | sort | while read -r l; do printf 'link\tnew\t%s\t-> %s\n' "${l#./}" "$(readlink "$l")"; done) > "$T/links"
 (cd "$T/b"; find . -type l -delete; find . -type d -empty -delete; find . -type f | sed 's,^\./,,' | sort) > "$T/all"

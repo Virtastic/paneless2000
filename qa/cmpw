@@ -1,2 +1,2 @@
 #!/bin/sh
-exec /tmp/ment2k-scratch/venv/bin/python -I "$(dirname "$0")/cmp.py" "$@"
+exec /tmp/paneless-scratch/venv/bin/python -I "$(dirname "$0")/cmp.py" "$@"

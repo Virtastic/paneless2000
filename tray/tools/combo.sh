@@ -1,6 +1,6 @@
 #!/bin/bash
 # combo.sh PATCH...: for every patch that touches a file of mine, does it apply before / after tray/patches?
-P="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.."; pwd)"; cd "$P"; C=/var/tmp/ment2k-tray/combo
+P="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.."; pwd)"; cd "$P"; C=/var/tmp/paneless-tray/combo
 touches() { grep -E '^\+\+\+ ' "$1" | sed -E 's/^\+\+\+ (b\/)?//; s/[[:space:]].*//' | sort -u; }
 fresh() { mkdir -p $C/t; find $C/t -mindepth 1 -delete; for f in $(cat tray/patches/*.patch | grep -E '^\+\+\+ ' | sed 's/^+++ b\///'; touches "$1"); do [ -f "$f" ] && mkdir -p $C/t/$(dirname $f) && cp "$f" $C/t/$f; done; }
 app() { (cd $C/t && patch -p1 -f --no-backup-if-mismatch < "$P/$1" > $C/log 2>&1); }

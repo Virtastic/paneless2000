@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Encrypting File System
-Comment=Opens the encrypted files after a change of the password
-Exec=sh -c '[ -e /var/lib/ment2k/efs/config.json ] && exec ment2k-efs logon'
-NoDisplay=true
-X-GNOME-Autostart-enabled=true

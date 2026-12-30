@@ -1,14 +1,14 @@
 #!/bin/bash
-# MENT2K theme-fixes: patch the installed MENT2K GTK theme and the Redmond97 Millennium marco
+# PANELESS theme-fixes: patch the installed PANELESS GTK theme and the Redmond97 Millennium marco
 # theme to Windows 2000 exactness. Run inside the build chroot AFTER
-#   - the MENT2K theme (/usr/share/themes/MENT2K, incl. gtk4's gtk-4.0) and Redmond97 are installed
+#   - the PANELESS theme (/usr/share/themes/PANELESS, incl. gtk4's gtk-4.0) and Redmond97 are installed
 #   - theme-fixes/rootfs/ has been copied over /
 # and BEFORE fonts' marco-vectorize-buttons.py (if that already ran, this re-runs it).
 # usage: apply.sh [ROOT]   (ROOT defaults to /, used for testing against a copy)
 set -euo pipefail
 R=${1:-}
-LIB=${LIBDIR:-$R/usr/local/lib/ment2k/theme-fixes}
-TH=$R/usr/share/themes/MENT2K
+LIB=${LIBDIR:-$R/usr/local/lib/paneless/theme-fixes}
+TH=$R/usr/share/themes/PANELESS
 RM="$R/usr/share/themes/Redmond97 Millennium"
 PY=${PYTHON:-python3}
 say() { echo "  -- theme-fixes: $*"; }
@@ -23,8 +23,8 @@ sed -i -E \
   -e 's/^(@define-color bg_shade )shade\(@bg_color, 0\.66\);/\1#808080;/' \
   -e 's/^(@define-color bg_bright )shade\(white, 0\.99\);/\1#ffffff;/' \
   "$G3"
-grep -q 'ment2k-fixes.css' "$G3" || printf '\n/* MENT2K theme-fixes (Win2K exact), must stay last */\n@import url("ment2k-fixes.css");\n' >> "$G3"
-say "GTK3 palette + ment2k-fixes.css"
+grep -q 'paneless-fixes.css' "$G3" || printf '\n/* PANELESS theme-fixes (Win2K exact), must stay last */\n@import url("paneless-fixes.css");\n' >> "$G3"
+say "GTK3 palette + paneless-fixes.css"
 
 # 2. GTK2 palette
 G2=$TH/gtk-2.0/gtkrc
@@ -53,8 +53,8 @@ if [ -f "$MO" ]; then
 fi
 
 # 6. GtkMessageDialog -> Win2K MessageBox module (rebuild against the image's glibc)
-if command -v gcc >/dev/null && [ -f "$LIB/ment2k-msgbox-module.c" ]; then
-  gcc -shared -fPIC -O2 -fno-stack-protector -o "$LIB/libment2k-msgbox.so" "$LIB/ment2k-msgbox-module.c"
-  say "built libment2k-msgbox.so"
+if command -v gcc >/dev/null && [ -f "$LIB/paneless-msgbox-module.c" ]; then
+  gcc -shared -fPIC -O2 -fno-stack-protector -o "$LIB/libpaneless-msgbox.so" "$LIB/paneless-msgbox-module.c"
+  say "built libpaneless-msgbox.so"
 fi
 say "done"

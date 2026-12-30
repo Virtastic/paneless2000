@@ -3,7 +3,7 @@
 # wmpolish test window KIND (tools/win.py), open its window menu (Alt+Space, or a click on the
 # title-bar icon), grab the screen.  Leaves the harness running (NAME=${NAME:-wm1}).
 H="$(cd "$(dirname "$0")/../../helpbtn/tools" && pwd)"; D="$(cd "$(dirname "$0")" && pwd)"
-S=/tmp/ment2k-scratch
+S=/tmp/paneless-scratch
 export NAME=${NAME:-wm1}
 KIND=$1; OUT=$2; SC=${3:-1}; HOW=${4:-key}
 "$H/run.sh" start $SC >/dev/null

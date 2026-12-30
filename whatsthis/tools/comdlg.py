@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Original texts of the common dialogs (Open, Save As, Print) from the CD's windows.hlp -> comdlg.json, {topic name: text | [text, bitmap...]}.
-Used by filedlg/ through ment2k_whatsthis.topic(name)."""
+Used by filedlg/ through paneless_whatsthis.topic(name)."""
 import json, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import hlptext
-SRC = os.path.join(HERE, '../src/hdec/windows'); OUT = os.path.join(HERE, '../rootfs/usr/share/ment2k/whatsthis')
+SRC = os.path.join(HERE, '../src/hdec/windows'); OUT = os.path.join(HERE, '../rootfs/usr/share/paneless/whatsthis')
 ctx = hlptext.load(SRC + '/windows.hpj', SRC + '/windows.rtf')[1]
 out = {}
 for k, (t, imgs) in ctx.items():

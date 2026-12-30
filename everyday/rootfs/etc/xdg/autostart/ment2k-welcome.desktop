@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Getting Started
-Exec=ment2k-welcome --startup
-Icon=ment2k-welcome
-OnlyShowIn=XFCE;
-NoDisplay=true
-X-GNOME-Autostart-Delay=4

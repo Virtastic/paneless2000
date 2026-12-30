@@ -5,7 +5,7 @@ Emulated tests: `bash pixelhw/tests/run-tests.sh` (fake DMI/sysfs in bubblewrap)
 ## Fixed (patches 0001-0004, merged)
 1. **Speakers (high):** the apt hook's `--ucm-only` run copied the hot ChromeOS profile *through* the symlink onto Intel's safe Google-Eve-1.0 profile (+18 dB, 3.00 A on every stream open). Now `cp --remove-destination`, no cros overlay for the three eve codecs, and a self-check marker `/var/lib/pixelbook-kit/ucm-suspect`.
 2. **Speakers (high):** amp-guard only clamped at boot/card hotplug. Now `pixelbook-amp-guard --watch` re-clamps on any mixer change (alsactl monitor), service `Type=simple`, and the WirePlumber cap also matches the new "AVS I2S MAX98927" card name.
-3. **Keyboard (medium):** newer systemd hwdb remaps the eve top row, which would break the keyd layout. `62-ment2k-eve-keyboard.hwdb` pins F1-F10 (eve only).
+3. **Keyboard (medium):** newer systemd hwdb remaps the eve top row, which would break the keyd layout. `62-paneless-eve-keyboard.hwdb` pins F1-F10 (eve only).
 4. **Other PCs (medium):** global TLP `TLP_DEFAULT_MODE=BAT` turned turbo off on desktops/VMs; removed.
 5. **Boot (low):** `systemctl --no-reload` in early-boot setup.
 6. **Diagnostics (low):** `pixelbook-check` now fails on a hot speaker profile, a missing watcher, or missing key pin; firmware check gated on eve.
@@ -25,7 +25,7 @@ Emulated tests: `bash pixelhw/tests/run-tests.sh` (fake DMI/sysfs in bubblewrap)
 |---|---|
 | Whole kit | no single undo: use the rows below. `sudo rm /var/lib/pixelbook-kit/done` and a reboot does the opposite, it applies every setting again (log: `/var/lib/pixelbook-kit/setup.log`) |
 | keyd layout | `sudo systemctl disable --now keyd; sudo rm /etc/keyd/cros.conf` |
-| Keyboard hwdb | `sudo rm /etc/udev/hwdb.d/61-pixel*-keyboard.hwdb /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb && sudo systemd-hwdb update && sudo udevadm trigger -s input` |
+| Keyboard hwdb | `sudo rm /etc/udev/hwdb.d/61-pixel*-keyboard.hwdb /etc/udev/hwdb.d/62-paneless-eve-keyboard.hwdb && sudo systemd-hwdb update && sudo udevadm trigger -s input` |
 | AVS audio driver | `sudo rm /etc/modprobe.d/snd-avs.conf`, reboot (HDMI audio only afterwards) |
 | UCM profiles | `sudo apt install --reinstall alsa-ucm-conf`; remove `/etc/apt/apt.conf.d/99pixelbook-ucm` to stop the hook |
 | Amp guard | do not disable while using the speakers; test only: `sudo systemctl stop pixelbook-amp-guard` |

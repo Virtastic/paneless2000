@@ -8,16 +8,16 @@ the tree as of 2026-12-22 09:20, after the deskmenu/ and hidpi2/ merges), not ap
 
 | Piece | File(s) | Behaviour |
 |---|---|---|
-| Setup Wizard | `/usr/local/bin/ment2k-pkgsetup`, `/usr/lib/ment2k/pkginstall/pkginfo.py`, art in `/usr/share/ment2k/pkginstall/` | Double-clicking a `.deb`, `.AppImage`, `.flatpakref`, `.flatpak`, `.snap` or `.run` file (Explorer, desktop, IE downloads, Add/Remove's CD or Floppy) opens "<Name> Setup": Welcome, License Agreement (only if the package ships one; Debian DEP-5 copyright files are shown as plain licence text), Ready to Install the Program, Installing <Name> (progress bar + MSI status texts), Completing the <Name> Setup Wizard. Errors give "Setup Wizard ended prematurely" / MSI error 1925 texts; Cancel asks "Are you sure you want to cancel <Name> installation?". InstallShield 6 geometry (504x379 window, 164 px watermark, 57 px header band), crisp @2 art. Named `ment2k-pkgsetup` because installer/ owns `ment2k-setup`. |
-| Back ends | `/usr/lib/ment2k/pkginstall/helper` (root, run with pkexec) + polkit action `org.ment2k.pkginstall.run` (auth_admin) | `.deb`: `apt-get install ./file.deb` (resolves dependencies; runs `apt-get update` and retries once on failure). `.AppImage`: copied to `/opt/<Name>/` (= `C:\Program Files\<Name>\`, winpaths/) + `/usr/local/share/applications/appimage-<id>.desktop` + record in `/var/lib/ment2k/appimages/<id>.json`. `.snap`: `snap install --dangerous [--classic]`. Flatpak: per-user `flatpak install --user` (no password; installs the `flatpak` package + Flathub remote through the helper first if missing), exported launcher linked into `~/.local/share/applications`. `.run`/makeself: runs in a terminal window, optionally through pkexec ("Run the installation program as Administrator" box on the Ready page). |
-| Uninstall window | `ment2k-pkgsetup --uninstall KIND:ID [--product NAME]` | msiexec-style "Please wait while Windows configures <Name>" box with progress bar (deb/snap/appimage through the helper, flatpak per-user). Note: `--name` cannot be used, GTK eats it. |
-| Start menu | (startmenu/'s `rebuild` action) | After an install or removal the wizard touches `~/.local/share/applications` and calls `gapplication action org.ment2k.StartMenu rebuild` (now and after 1.5 s), so the new program is in Start > Programs (third-party apps go to the Programs root) the first time the menu opens. No re-login. |
-| Administrator prompt | `/usr/local/bin/ment2k-polkit-agent`, `/etc/xdg/autostart/ment2k-polkit-agent.desktop`, `/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1007.txt`, `/usr/share/ment2k/cpl2/ico/shell32-194-32(@2).png` | Polkit authentication agent laid out from the original shell32 DIALOG 1007 "Run As Other User" (key icon 194, MACHINE\user, User name / Password / Domain, OK/Cancel, close-only caption). Wrong password: "Unable to log on because of the following reason: Logon failure: unknown user name or bad password." and the box again (3 tries). It serves the `org.freedesktop.PolicyKit1.AuthenticationAgent` D-Bus interface itself and uses `PolkitAgent.Session` for PAM (PolkitAgent.Listener subclassing crashes libpolkit-agent under PyGObject: the async callback loses its user_data). The box only opens when PAM asks for a password. If registration fails it execs mate-polkit (then gnome/xfce agents) so authentication never breaks. `--askpass` mode prints the password (sudo `SUDO_ASKPASS`, via `/usr/local/bin/ment2k-askpass`); `--demo` shows the box. |
-| Add/Remove Programs providers | `/usr/lib/ment2k/arp.d/{deb,appimage,flatpak,snap}` | One JSON object per line (spec below). `deb`: packages that own a visible `.desktop` launcher and are not in the base image (`/usr/share/ment2k/pkginstall/base-packages.txt`, written at build time) nor required/important/Essential/ment2k*. `snap`: non-seeded snaps with a desktop file. `flatpak`: `flatpak list --app` (user + system). `appimage`: the helper's records. |
-| Add/Remove Programs reader | `patches/cpl2-appwiz-arp-providers.patch` (cpl2/appwiz.py) | Runs every file in `arp.d` in parallel (30 s cap; a file without the x bit is run through its `#!` line), merges by `id`, keeps the old dpkg list only when there are no providers. Rows: icon (theme name or absolute path, 16 px pixel-doubled at 2x via hidpi2's ment2k_crisp), Size, Used (rarely/occasionally/frequently), Last Used On, "Click here for support information." (Support Info: publisher, version, Installed On), `Change/Remove` or separate `Change` + `Remove` when a provider gives `change`. Remove asks appwiz string 12325 "Are you sure you want to remove %s from your computer?" (skipped when the provider sets `confirm: false`), then runs the provider's `uninstall` argv and refreshes the list when it exits. Add New Programs > CD or Floppy > Browse filters "Setup Programs" (deb/AppImage/flatpak/snap/run/exe/msi/bat/cmd/com) + All Files and shows/accepts Win2K paths (Explorer's shellns); Finish runs `ment2k-pkgsetup` for Linux packages and `xdg-open` (wine/ handler) for Windows ones. Windows Update button: everyday's `ment2k-windowsupdate`. |
-| Automatic Updates | `/usr/local/bin/ment2k-update-notifier`, `/etc/xdg/autostart/ment2k-update-notifier.desktop` | Replaces Ubuntu's update-notifier. 3 min after logon and then hourly: apt (`/usr/lib/update-notifier/apt-check`, else `apt-get -s upgrade`) + `snap refresh --list`. Tray icon + balloon "New updates are ready to install / Click here to review updates and install them on your computer." -> `ment2k-windowsupdate --updates`. `/var/run/reboot-required`: "Updating your computer is almost complete. You must restart your computer for the updates to take effect." -> Restart Now / Restart Later. Balloons go through filedlg's ment2k-balloon. `--once`, `--demo-updates N`, `--demo-restart` for testing. |
+| Setup Wizard | `/usr/local/bin/paneless-pkgsetup`, `/usr/lib/paneless/pkginstall/pkginfo.py`, art in `/usr/share/paneless/pkginstall/` | Double-clicking a `.deb`, `.AppImage`, `.flatpakref`, `.flatpak`, `.snap` or `.run` file (Explorer, desktop, IE downloads, Add/Remove's CD or Floppy) opens "<Name> Setup": Welcome, License Agreement (only if the package ships one; Debian DEP-5 copyright files are shown as plain licence text), Ready to Install the Program, Installing <Name> (progress bar + MSI status texts), Completing the <Name> Setup Wizard. Errors give "Setup Wizard ended prematurely" / MSI error 1925 texts; Cancel asks "Are you sure you want to cancel <Name> installation?". InstallShield 6 geometry (504x379 window, 164 px watermark, 57 px header band), crisp @2 art. Named `paneless-pkgsetup` because installer/ owns `paneless-setup`. |
+| Back ends | `/usr/lib/paneless/pkginstall/helper` (root, run with pkexec) + polkit action `org.paneless.pkginstall.run` (auth_admin) | `.deb`: `apt-get install ./file.deb` (resolves dependencies; runs `apt-get update` and retries once on failure). `.AppImage`: copied to `/opt/<Name>/` (= `C:\Program Files\<Name>\`, winpaths/) + `/usr/local/share/applications/appimage-<id>.desktop` + record in `/var/lib/paneless/appimages/<id>.json`. `.snap`: `snap install --dangerous [--classic]`. Flatpak: per-user `flatpak install --user` (no password; installs the `flatpak` package + Flathub remote through the helper first if missing), exported launcher linked into `~/.local/share/applications`. `.run`/makeself: runs in a terminal window, optionally through pkexec ("Run the installation program as Administrator" box on the Ready page). |
+| Uninstall window | `paneless-pkgsetup --uninstall KIND:ID [--product NAME]` | msiexec-style "Please wait while Windows configures <Name>" box with progress bar (deb/snap/appimage through the helper, flatpak per-user). Note: `--name` cannot be used, GTK eats it. |
+| Start menu | (startmenu/'s `rebuild` action) | After an install or removal the wizard touches `~/.local/share/applications` and calls `gapplication action org.paneless.StartMenu rebuild` (now and after 1.5 s), so the new program is in Start > Programs (third-party apps go to the Programs root) the first time the menu opens. No re-login. |
+| Administrator prompt | `/usr/local/bin/paneless-polkit-agent`, `/etc/xdg/autostart/paneless-polkit-agent.desktop`, `/usr/share/paneless/cpl2/dlg/shell32/DIALOG_1007.txt`, `/usr/share/paneless/cpl2/ico/shell32-194-32(@2).png` | Polkit authentication agent laid out from the original shell32 DIALOG 1007 "Run As Other User" (key icon 194, MACHINE\user, User name / Password / Domain, OK/Cancel, close-only caption). Wrong password: "Unable to log on because of the following reason: Logon failure: unknown user name or bad password." and the box again (3 tries). It serves the `org.freedesktop.PolicyKit1.AuthenticationAgent` D-Bus interface itself and uses `PolkitAgent.Session` for PAM (PolkitAgent.Listener subclassing crashes libpolkit-agent under PyGObject: the async callback loses its user_data). The box only opens when PAM asks for a password. If registration fails it execs mate-polkit (then gnome/xfce agents) so authentication never breaks. `--askpass` mode prints the password (sudo `SUDO_ASKPASS`, via `/usr/local/bin/paneless-askpass`); `--demo` shows the box. |
+| Add/Remove Programs providers | `/usr/lib/paneless/arp.d/{deb,appimage,flatpak,snap}` | One JSON object per line (spec below). `deb`: packages that own a visible `.desktop` launcher and are not in the base image (`/usr/share/paneless/pkginstall/base-packages.txt`, written at build time) nor required/important/Essential/paneless*. `snap`: non-seeded snaps with a desktop file. `flatpak`: `flatpak list --app` (user + system). `appimage`: the helper's records. |
+| Add/Remove Programs reader | `patches/cpl2-appwiz-arp-providers.patch` (cpl2/appwiz.py) | Runs every file in `arp.d` in parallel (30 s cap; a file without the x bit is run through its `#!` line), merges by `id`, keeps the old dpkg list only when there are no providers. Rows: icon (theme name or absolute path, 16 px pixel-doubled at 2x via hidpi2's paneless_crisp), Size, Used (rarely/occasionally/frequently), Last Used On, "Click here for support information." (Support Info: publisher, version, Installed On), `Change/Remove` or separate `Change` + `Remove` when a provider gives `change`. Remove asks appwiz string 12325 "Are you sure you want to remove %s from your computer?" (skipped when the provider sets `confirm: false`), then runs the provider's `uninstall` argv and refreshes the list when it exits. Add New Programs > CD or Floppy > Browse filters "Setup Programs" (deb/AppImage/flatpak/snap/run/exe/msi/bat/cmd/com) + All Files and shows/accepts Win2K paths (Explorer's shellns); Finish runs `paneless-pkgsetup` for Linux packages and `xdg-open` (wine/ handler) for Windows ones. Windows Update button: everyday's `paneless-windowsupdate`. |
+| Automatic Updates | `/usr/local/bin/paneless-update-notifier`, `/etc/xdg/autostart/paneless-update-notifier.desktop` | Replaces Ubuntu's update-notifier. 3 min after logon and then hourly: apt (`/usr/lib/update-notifier/apt-check`, else `apt-get -s upgrade`) + `snap refresh --list`. Tray icon + balloon "New updates are ready to install / Click here to review updates and install them on your computer." -> `paneless-windowsupdate --updates`. `/var/run/reboot-required`: "Updating your computer is almost complete. You must restart your computer for the updates to take effect." -> Restart Now / Restart Later. Balloons go through filedlg's paneless-balloon. `--once`, `--demo-updates N`, `--demo-restart` for testing. |
 | No Ubuntu software windows | shims `/usr/local/bin/{gdebi-gtk,snap-store,gnome-software,update-manager}`; MIME defaults; `patches/branding-hide-gdebi-snapstore-updatemanager.patch` | A package file given to gdebi/snap-store/gnome-software opens the Setup Wizard, otherwise Add/Remove Programs; `update-manager` opens Windows Update. snap:// and apt:// links open Windows Update. The branding patch makes gdebi, snap-store ("Add/Remove Programs") and update-manager ("Windows Update") NoDisplay without MIME claims, so they leave the Start menu, Open With and the default-app lists (the real Add/Remove Programs and Windows Update entries are cpl2's and everyday's). |
-| MIME | `/usr/share/mime/packages/ment2k-pkginstall.xml`, `/usr/share/applications/ment2k-pkgsetup*.desktop`, `/usr/share/ment2k/pkginstall/mimeapps.list` | New type `application/x-makeself` ("Setup Program", `*.run`). `.sh` files are only offered in Open With ("Setup Wizard"), never the default: double-clicking a script must not become "install". |
+| MIME | `/usr/share/mime/packages/paneless-pkginstall.xml`, `/usr/share/applications/paneless-pkgsetup*.desktop`, `/usr/share/paneless/pkginstall/mimeapps.list` | New type `application/x-makeself` ("Setup Program", `*.run`). `.sh` files are only offered in Open With ("Setup Wizard"), never the default: double-clicking a script must not become "install". |
 
 ## chroot-setup.sh
 
@@ -29,18 +29,18 @@ log "pkginstall: Win2K Setup Wizard for .deb/AppImage/flatpak/snap, Run As promp
 apt-get "${APT[@]}" install -y -qq --no-install-recommends gir1.2-polkit-1.0 squashfs-tools libglib2.0-bin \
   >/dev/null || echo "  !! some pkginstall packages missing"
 cp -a "$S/pkginstall/rootfs/." /
-chmod 755 /usr/local/bin/ment2k-pkgsetup /usr/local/bin/ment2k-polkit-agent /usr/local/bin/ment2k-update-notifier \
-          /usr/local/bin/ment2k-askpass /usr/local/bin/gdebi-gtk /usr/local/bin/snap-store \
+chmod 755 /usr/local/bin/paneless-pkgsetup /usr/local/bin/paneless-polkit-agent /usr/local/bin/paneless-update-notifier \
+          /usr/local/bin/paneless-askpass /usr/local/bin/gdebi-gtk /usr/local/bin/snap-store \
           /usr/local/bin/gnome-software /usr/local/bin/update-manager \
-          /usr/lib/ment2k/pkginstall/helper /usr/lib/ment2k/arp.d/*
-chown root:root /usr/lib/ment2k/pkginstall/helper /usr/share/polkit-1/actions/org.ment2k.pkginstall.policy
-install -d -m755 /var/lib/ment2k/appimages
+          /usr/lib/paneless/pkginstall/helper /usr/lib/paneless/arp.d/*
+chown root:root /usr/lib/paneless/pkginstall/helper /usr/share/polkit-1/actions/org.paneless.pkginstall.policy
+install -d -m755 /var/lib/paneless/appimages
 update-mime-database /usr/share/mime
-cat /usr/share/ment2k/pkginstall/mimeapps.list >> /etc/xdg/mimeapps.list
+cat /usr/share/paneless/pkginstall/mimeapps.list >> /etc/xdg/mimeapps.list
 update-desktop-database -q /usr/share/applications /usr/local/share/applications || true
 # Ubuntu's software-update popups and the MATE password box are replaced (binaries stay: fallback)
 for f in update-notifier ubuntu-advantage-notification polkit-mate-authentication-agent-1; do
-  dpkg-divert --local --rename --divert /etc/xdg/autostart/$f.desktop.ment2k-off \
+  dpkg-divert --local --rename --divert /etc/xdg/autostart/$f.desktop.paneless-off \
     --add /etc/xdg/autostart/$f.desktop >/dev/null
 done
 ```
@@ -49,11 +49,11 @@ And as the very last step before "cleanup" (after every apt install of the build
 Programs lists only what the user installed later:
 
 ```sh
-dpkg-query -W -f '${Package}\n' | sort -u > /usr/share/ment2k/pkginstall/base-packages.txt
+dpkg-query -W -f '${Package}\n' | sort -u > /usr/share/paneless/pkginstall/base-packages.txt
 ```
 
 Optional (sudo from our own tools shows the Run As box instead of a terminal prompt):
-`echo 'Path askpass /usr/local/bin/ment2k-askpass' >> /etc/sudo.conf`. Not needed by pkginstall
+`echo 'Path askpass /usr/local/bin/paneless-askpass' >> /etc/sudo.conf`. Not needed by pkginstall
 itself (it uses pkexec), so it is left to the main session.
 
 ## Patches (apply from the project root, in this order or any order: they touch different files)
@@ -67,13 +67,13 @@ Both `patch -p1 --dry-run` clean on 2026-12-22 09:20 (the cpl2 one was rebased o
 
 ## arp.d provider interface (shared with wine/)
 
-Executables (or `#!` scripts) in `/usr/lib/ment2k/arp.d/` are run as the logged-on user with no arguments;
+Executables (or `#!` scripts) in `/usr/lib/paneless/arp.d/` are run as the logged-on user with no arguments;
 each prints one JSON object per line:
 
 ```json
-{"id": "deb:pinballpro", "name": "Pinball Pro", "publisher": "MENT2K Test Software", "version": "1.2.0",
+{"id": "deb:pinballpro", "name": "Pinball Pro", "publisher": "PANELESS Test Software", "version": "1.2.0",
  "size_bytes": 65536, "icon": "pinballpro", "install_date": "2026-12-22",
- "uninstall": ["ment2k-pkgsetup", "--uninstall", "deb:pinballpro", "--product", "Pinball Pro"],
+ "uninstall": ["paneless-pkgsetup", "--uninstall", "deb:pinballpro", "--product", "Pinball Pro"],
  "change": null}
 ```
 
@@ -105,8 +105,8 @@ each prints one JSON object per line:
   reboot-required balloon (`ours-update-*.png`, `ours-windowsupdate-from-balloon.png`).
 - Installed system (installed from the ISO with subiquity, logon as the test user from
   `qa/install/REPORT.txt`, the chroot steps above run by hand + the two patched files, then log off/on):
-  autostart runs ment2k-polkit-agent and ment2k-update-notifier, no mate-polkit and no update-notifier
-  process; desktop double-click on the .deb -> wizard (active) -> Run As MENT2K-PKG\test -> installed ->
+  autostart runs paneless-polkit-agent and paneless-update-notifier, no mate-polkit and no update-notifier
+  process; desktop double-click on the .deb -> wizard (active) -> Run As PANELESS-PKG\test -> installed ->
   Start > Programs > Pinball Pro; Add/Remove lists only Pinball Pro (base-packages.txt filter); the real
   106 pending apt updates give the Automatic Updates tray icon and tooltip (`ours-installed-*.png`).
 - Compares: `screenshots/compare-wizard-{welcome,license,ready,done}.png` (vs real InstallShield 6 on Win2K),

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Update
+Comment=Get the latest updates for your computer
+Exec=paneless-windowsupdate
+Icon=system-software-update
+Categories=System;PackageManager;
+Terminal=false

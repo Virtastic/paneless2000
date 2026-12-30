@@ -1,7 +1,0 @@
-#!/bin/sh
-# Only Office's own process has this folder in its PATH (/usr/local/bin/ment2k-office).  LibreOffice shows its help by writing a page NewHelp<n>.html
-# that leads to the right article and giving it to xdg-open: here it goes to Office's Help window.  Everything else goes where it always went.
-case "$1" in
-  file:*/NewHelp[0-9]*.html) exec /usr/lib/ment2k/office-help/officehelp.py --from "$1" ;;
-esac
-exec /usr/bin/xdg-open "$@"

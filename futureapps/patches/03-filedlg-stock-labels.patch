@@ -1,5 +1,5 @@
---- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k-filedlg
-+++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k-filedlg
+--- a/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless-filedlg
++++ b/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless-filedlg
 @@ -57,7 +57,12 @@
          r.current_name = a.name
          r.current_file = a.file

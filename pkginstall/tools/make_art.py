@@ -7,8 +7,8 @@ usage: python3 make_art.py <project-root> <shell32 GROUP_ICON_194.ico or ''>"""
 import os, sys
 from PIL import Image, ImageDraw
 root, ico = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else '')
-OUT = os.path.join(root, 'pkginstall/rootfs/usr/share/ment2k/pkginstall')
-CPL2 = os.path.join(root, 'cpl2/rootfs/usr/share/ment2k/cpl2')
+OUT = os.path.join(root, 'pkginstall/rootfs/usr/share/paneless/pkginstall')
+CPL2 = os.path.join(root, 'cpl2/rootfs/usr/share/paneless/cpl2')
 os.makedirs(OUT, exist_ok=True)
 BG, FG = (3, 2, 64, 255), (2, 1, 128, 255)
 
@@ -38,7 +38,7 @@ watermark(1).save(os.path.join(OUT, 'watermark.png'))
 watermark(2).save(os.path.join(OUT, 'watermark@2.png'))
 if ico and os.path.exists(ico):
     im = Image.open(ico); im.size = (32, 32); im = im.convert('RGBA')
-    ICO = os.path.join(root, 'pkginstall/rootfs/usr/share/ment2k/cpl2/ico'); os.makedirs(ICO, exist_ok=True)
+    ICO = os.path.join(root, 'pkginstall/rootfs/usr/share/paneless/cpl2/ico'); os.makedirs(ICO, exist_ok=True)
     im.save(os.path.join(ICO, 'shell32-194-32.png'))
     im.resize((64, 64), Image.NEAREST).save(os.path.join(ICO, 'shell32-194-32@2.png'))
 print('ok', OUT)

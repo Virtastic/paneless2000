@@ -1,0 +1,89 @@
+#!/bin/bash
+# PANELESS "Shut Down..." / "Log Off..." — the reliable path for the Win2K logoff sound.
+#
+#   paneless-shutdown                 Win2K "Shut Down Windows" dialog (Start > Shut Down...)
+#   paneless-shutdown --logoff-prompt Win2K "Log Off Windows" confirmation (Start > Log Off...)
+#   paneless-shutdown --logout | --halt | --reboot | --suspend | --hibernate
+#                                   act directly (panel buttons, shortcuts, scripts)
+#
+# Log off / shut down / restart first ask every program to close (end_session.py: "Do you want to
+# save the changes?", Cancel stops here), then show "Please wait... Saving your settings...".
+# Log off plays the logoff sound while the session ends; shut down and restart wait for it
+# (capped at LOGOFF_MAX_SECONDS, default 5 s) behind the box, or the power would cut it off.
+# Stand by / Hibernate are silent and ask nothing, as in Win2K.
+# If there is no audio, the sound step returns at once; if xfce4-session-logout
+# is missing we fall back to systemd/loginctl so the action still happens.
+set -u
+# shellcheck disable=SC1091
+. /usr/local/lib/paneless/sound-lib.sh
+LOGOUT=/usr/bin/xfce4-session-logout          # the one in /usr/local/bin comes back here
+
+DIALOG=/usr/local/lib/paneless/shutdown-dialog.py
+
+have_gtk() { command -v python3 >/dev/null 2>&1 && [ -d /usr/lib/python3/dist-packages/gi ] && [ -f "$DIALOG" ]; }
+
+choice="" box=""
+# "Disable Logoff" (gpedit.msc)
+case "${1:-}" in --logout|--logoff-prompt)
+  if [ -s /etc/paneless/policies.json ] || [ -e "/etc/paneless/policies.d/$(id -u)" ]; then /usr/local/lib/paneless/policy.py NoLogoff || exit 1; fi ;;
+esac
+case "${1:-}" in
+  --logout|--halt|--reboot)
+    choice="${1#--}"
+    if have_gtk; then
+      out=$(python3 "$DIALOG" ask "$choice"); rc=$?
+      # 10 = Cancel at a program's question, 128+ = a newer Log Off took over. Any other failure is ours: go on,
+      # a fault in the helper must not keep anybody from logging off.
+      if [ $rc = 10 ] || [ $rc -ge 128 ]; then exit 0; fi
+      [ $rc = 0 ] && read -r choice box <<<"$out"
+    fi ;;
+  --suspend|--hibernate) choice="${1#--}" ;;
+  --logoff-prompt|"")
+    mode=shutdown; [ "${1:-}" = --logoff-prompt ] && mode=logoff
+    # only look for the files: loading GTK here just to test it made the box about 0.3 s slower
+    if have_gtk; then
+      out=$(python3 "$DIALOG" "$mode") || exit 0          # Cancel / closed, here or at a program's question
+      read -r choice box <<<"$out"
+    else
+      # No GTK bindings: use the stock XFCE dialog; paneless-session-sounds plays
+      # the sound as a (best-effort) fallback when the session starts ending.
+      exec "$LOGOUT"
+    fi ;;
+  -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+  *) echo "usage: paneless-shutdown [--logoff-prompt|--logout|--halt|--reboot|--suspend|--hibernate]" >&2; exit 2 ;;
+esac
+[ -n "$choice" ] || exit 0
+SCRIPTS=/usr/local/lib/paneless/gpscripts.py      # Group Policy: the logoff scripts, as this user, with a time limit
+case "$choice" in
+  logout|halt|reboot)
+    [ -s /etc/paneless/GroupPolicy/scripts.json ] && [ -x "$SCRIPTS" ] && "$SCRIPTS" logoff </dev/null >/dev/null 2>&1
+    [ -s /etc/paneless/policies.json ] || ls /etc/paneless/policies.d/"$(id -u)" >/dev/null 2>&1 &&
+      python3 /usr/local/lib/paneless/popups/policywatch.py --logoff </dev/null >/dev/null 2>&1 ;;
+esac
+
+case "$choice" in
+  logout)      # no DISPLAY: the player must outlive the X server; the sound server stays some seconds longer
+    ( trap '' HUP; unset DISPLAY; paneless_play_logoff ) </dev/null >/dev/null 2>&1 & ;;
+  halt|reboot)
+    paneless_play_logoff
+    [ -n "$box" ] && kill -USR1 "$box" 2>/dev/null ;;      # "Windows is shutting down..."
+esac
+
+if [ "$choice" = hibernate ]; then
+  # Hibernation turned off meanwhile, or another user is logged on, too (it is refused then): standby, as the battery alarm does
+  [ "$(busctl --system call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate 2>/dev/null)" = 's "yes"' ] ||
+    choice=suspend
+fi
+if [ -x "$LOGOUT" ] && [ -n "${SESSION_MANAGER:-}${XDG_CURRENT_DESKTOP:-}" ]; then
+  "$LOGOUT" "--$choice" && exit 0
+fi
+# Fallbacks (no xfce4-session reachable)
+rm -f "$PANELESS_LOGOFF_MARK"
+[ -n "$box" ] && ( sleep 20; kill "$box" ) >/dev/null 2>&1 &   # still here by then: it did not work, show the desktop again
+case "$choice" in
+  logout)    loginctl terminate-session "${XDG_SESSION_ID:-}" ;;
+  halt)      systemctl poweroff ;;
+  reboot)    systemctl reboot ;;
+  suspend)   systemctl suspend ;;
+  hibernate) systemctl hibernate ;;
+esac

@@ -7,7 +7,7 @@ files = {}
 for d in sys.argv[2:]:
     for f in glob.glob(d + "/*"):
         if os.path.isfile(f): files.setdefault(os.path.basename(f).lower().rsplit(".", 1)[0], []).append(f)
-for t in sorted(glob.glob(sys.argv[1] + "/*/rootfs/usr/share/ment2k/cpl2/dlg/*/DIALOG_*.txt")):
+for t in sorted(glob.glob(sys.argv[1] + "/*/rootfs/usr/share/paneless/cpl2/dlg/*/DIALOG_*.txt")):
     m = re.search(r"style=([0-9a-f]+)", open(t, encoding="utf-8", errors="replace").readline())
     if not m or int(m[1], 16) & 0x48 != 0x48: continue
     mod, i = t.split("/")[-2], int(re.search(r"_(\d+)\.txt", t)[1]); kind = "CD file not at hand"

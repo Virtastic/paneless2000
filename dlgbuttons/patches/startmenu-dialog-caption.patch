@@ -1,6 +1,6 @@
-diff -ruN a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 02:48:36.872151483 -0500
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 03:05:00.449386729 -0500
+diff -ruN a/startmenu/rootfs/usr/local/bin/paneless-startmenu b/startmenu/rootfs/usr/local/bin/paneless-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu	2026-12-22 02:48:36.872151483 -0500
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu	2026-12-22 03:05:00.449386729 -0500
 @@ -1188,6 +1188,8 @@
          self.set_application(app)
          self.set_resizable(False)

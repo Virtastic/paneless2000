@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate office/rootfs/usr/lib/libreoffice/share/registry/ment2k-office.xcd
-(system-wide LibreOffice defaults for MENT2K: Office 2000 look and behaviour)."""
+"""Generate office/rootfs/usr/lib/libreoffice/share/registry/paneless-office.xcd
+(system-wide LibreOffice defaults for PANELESS: Office 2000 look and behaviour)."""
 import os, sys
 from xml.sax.saxutils import escape
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "rootfs/usr/lib/libreoffice/share/registry/ment2k-office.xcd")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "rootfs/usr/lib/libreoffice/share/registry/paneless-office.xcd")
 
 def prop(name, typ, val, loc=False):
     if isinstance(val, bool):
@@ -104,14 +104,14 @@ comp("org.openoffice.Office", "Writer",
 # extra keys go to the same function through its "slot:" number (menus never look those up):
 # slot:5501 Open, 5502 Save As, 5505 Save, 5311 Paste Special (no key in any Office 2000
 # menu), 5961 Find & Replace (the Replace... item). Calc-only commands keep their key through
-# an argument the command ignores (".uno:X?Ment2kKey:bool=true"), as F5 Go To does in Writer.
+# an argument the command ignores (".uno:X?PanelessKey:bool=true"), as F5 Go To does in Writer.
 ACC = {
     "com.sun.star.text.TextDocument": {
         "F_MOD1": ".uno:SearchDialog", "H_MOD1": "slot:5961",
-        "G_MOD1": ".uno:GotoPage", "F5": ".uno:GotoPage?Ment2kKey:bool=true",
+        "G_MOD1": ".uno:GotoPage", "F5": ".uno:GotoPage?PanelessKey:bool=true",
         "F7": ".uno:SpellingAndGrammarDialog", "F2_MOD1": ".uno:PrintPreview",    # stock: Fields
         "F12": "slot:5502", "F12_SHIFT": "slot:5505", "F12_MOD1": "slot:5501",
-        "F4": ".uno:Repeat", "D_MOD1": ".uno:FontDialog?Ment2kKey:bool=true",
+        "F4": ".uno:Repeat", "D_MOD1": ".uno:FontDialog?PanelessKey:bool=true",
         "1_MOD1": ".uno:SpacePara1", "2_MOD1": ".uno:SpacePara2", "5_MOD1": ".uno:SpacePara15",
         "M_MOD1": ".uno:IncrementIndent", "M_SHIFT_MOD1": ".uno:DecrementIndent",
         "SPACE_MOD1": ".uno:ResetAttributes", "Q_MOD1": ".uno:SetDefault",
@@ -130,7 +130,7 @@ ACC = {
         "F12": "slot:5502", "F12_SHIFT": "slot:5505", "F12_MOD1": "slot:5501",
         "R_MOD1": ".uno:FillRight", "9_MOD1": ".uno:HideRow", "0_MOD1": ".uno:HideColumn",
         "F1_SHIFT": None, "J_SHIFT_MOD1": None,
-        "V_SHIFT_MOD1": "slot:5311", "SUBTRACT_MOD1": ".uno:DeleteCell?Ment2kKey:bool=true",
+        "V_SHIFT_MOD1": "slot:5311", "SUBTRACT_MOD1": ".uno:DeleteCell?PanelessKey:bool=true",
         "F8_MOD2": ".uno:MacroDialog", "F11_MOD2": ".uno:BasicIDEAppear",
     },
     "com.sun.star.presentation.PresentationDocument": {
@@ -144,9 +144,9 @@ ACC = {
         "F8_MOD2": ".uno:RunMacro", "F11_MOD2": ".uno:BasicIDEAppear",   # PowerPoint's Macros... = RunMacro
     },
 }
-# the window without a document: Ctrl+N means the program that was open last (extensions/ment2k-office)
-for d in ACC.values():                                         # the menu shows Ctrl+N beside New...; pressed, it opens a blank document (ment2k_titles.py)
-    d["N_MOD1"] = "ment2k.office:NewDialog"
+# the window without a document: Ctrl+N means the program that was open last (extensions/paneless-office)
+for d in ACC.values():                                         # the menu shows Ctrl+N beside New...; pressed, it opens a blank document (paneless_titles.py)
+    d["N_MOD1"] = "paneless.office:NewDialog"
 ACC["com.sun.star.frame.StartModule"] = dict(ACC["com.sun.star.text.TextDocument"], N_SHIFT_MOD1=None,
                                              O_SHIFT_MOD1=None, Q_MOD1=None, Y_SHIFT_MOD1=None)
 # global keys Office 2000 does not have or show (Save As, New..., Print Preview, Exit); Shift+F1: LibreOffice's What's This carries the clicked command out (Print prints)
@@ -183,8 +183,8 @@ comp("org.openoffice.Office.UI", "Controller",
               "org.apache.openoffice.comp.framework.NewToolbarController",   # New: no doc-type arrow
               "OpenToolbarController", "WriterOpenToolbarController",        # Open: no recent-files arrow
               "CalcOpenToolbarController", "SaveToolbarController"))) +       # Save: no Save As arrow
-          node("StatusBar", node("org.ment2k.office.Status",                   # the whole bar is one item: pythonpath/ment2k_status.py
-               prop("Command", "s", ".uno:Ment2kStatus") + prop("Module", "s", "") + prop("Controller", "s", "org.ment2k.office.Status"), op="replace"))))
+          node("StatusBar", node("org.paneless.office.Status",                   # the whole bar is one item: pythonpath/paneless_status.py
+               prop("Command", "s", ".uno:PanelessStatus") + prop("Module", "s", "") + prop("Controller", "s", "org.paneless.office.Status"), op="replace"))))
 # Menu pictures: LibreOffice looks a picture up only for commands with the image flag
 # (Properties bit 1). Stock .uno:SendMailDocAsMS (Word/Excel File > Send To > Mail Recipient)
 # has none, so our envelope would never show.
@@ -198,23 +198,23 @@ comp("org.openoffice.Office.UI", "ChartCommands", node("UserInterface", node("Co
          ("FormatSelection", "Format Selected Object"), ("DiagramType", "Chart Type"), ("ToggleLegend", "Legend"), ("InsertMenuDataTable", "Data Table"),
          ("DataInRows", "By Row"), ("DataInColumns", "By Column"))))))
 comp("org.openoffice.Office.UI", "GenericCommands", node("UserInterface", node("Commands",
-     node(".uno:Ment2kTable", prop("Label", "s", "Insert Table", loc=True) + prop("Properties", "i", 1), op="replace") +
-     node("ment2k.office:New", prop("Label", "s", "New", loc=True) + prop("Properties", "i", 1), op="replace") +
-     node("ment2k.office:NewDialog", prop("Label", "s", "~New...", loc=True) + prop("Properties", "i", 1), op="replace"))))
-comp("org.openoffice.Office", "ProtocolHandler", node("HandlerSet", node("org.ment2k.office.Commands",
-     '<prop oor:name="Protocols" oor:type="oor:string-list"><value>ment2k.office:* vnd.sun.star.script.ment2k:*</value></prop>', op="replace")))
+     node(".uno:PanelessTable", prop("Label", "s", "Insert Table", loc=True) + prop("Properties", "i", 1), op="replace") +
+     node("paneless.office:New", prop("Label", "s", "New", loc=True) + prop("Properties", "i", 1), op="replace") +
+     node("paneless.office:NewDialog", prop("Label", "s", "~New...", loc=True) + prop("Properties", "i", 1), op="replace"))))
+comp("org.openoffice.Office", "ProtocolHandler", node("HandlerSet", node("org.paneless.office.Commands",
+     '<prop oor:name="Protocols" oor:type="oor:string-list"><value>paneless.office:* vnd.sun.star.script.paneless:*</value></prop>', op="replace")))
 # LibreOffice looks for pictures of .uno: commands only; make-startmodule.py takes ours out of the icon theme
-comp("org.openoffice.Office", "Addons", node("AddonUI", node("Images", "".join(node("org.ment2k.office." + url.partition(":")[2].lower(),
+comp("org.openoffice.Office", "Addons", node("AddonUI", node("Images", "".join(node("org.paneless.office." + url.partition(":")[2].lower(),
      prop("URL", "s", url) + node("UserDefinedImages", "".join(
-         prop(size, "s", f"file:///usr/lib/libreoffice/share/extensions/ment2k-office/{pic}.png") for size in ("ImageSmallURL", "ImageBigURL"))),
-     op="replace") for pic, url in (("new", "ment2k.office:New"), ("new", "ment2k.office:NewDialog"), ("table", ".uno:Ment2kTable"))))))
+         prop(size, "s", f"file:///usr/lib/libreoffice/share/extensions/paneless-office/{pic}.png") for size in ("ImageSmallURL", "ImageBigURL"))),
+     op="replace") for pic, url in (("new", "paneless.office:New"), ("new", "paneless.office:NewDialog"), ("table", ".uno:PanelessTable"))))))
 comp("org.openoffice.Office.UI", "StartModuleWindowState", node("UIElements", node("States",
      node("private:resource/toolbar/standardbar",
           prop("DockPos", "s", "0,0") + prop("Docked", "b", True) + prop("Visible", "b", True) + prop("UIName", "s", "Standard", loc=True),
           op="replace"))))
 
 xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
-       '<!-- MENT2K office/: Office 2000 defaults for LibreOffice. Generated by office/tools/make-xcd.py -->\n'
+       '<!-- PANELESS office/: Office 2000 defaults for LibreOffice. Generated by office/tools/make-xcd.py -->\n'
        '<oor:data xmlns:xs="http://www.w3.org/2001/XMLSchema" '
        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
        'xmlns:oor="http://openoffice.org/2001/registry">'

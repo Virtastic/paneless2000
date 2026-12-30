@@ -1,0 +1,105 @@
+/* Paneless 2000 Outlook Express: Thunderbird's settings pages (Advanced Settings, account settings, add-ons, import, information) with Windows 2000
+ * controls. Only the look; texts, order and what a control does stay Thunderbird's. The controls themselves come from tbdialog.css. */
+@import url("tbdialog.css");
+@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+:root, body {
+  background: #d4d0c8 !important; color: #000 !important; font: var(--dfont) !important; line-height: 13px !important; text-shadow: none !important;
+  --in-content-page-background: #d4d0c8 !important; --in-content-page-color: #000 !important; --in-content-text-color: #000 !important; --in-content-deemphasized-text: #000 !important;
+  --in-content-box-background: #fff !important; --in-content-box-info-background: #d4d0c8 !important; --in-content-border-color: #808080 !important; --in-content-box-border-color: #808080 !important;
+  --in-content-primary-button-background: #d4d0c8 !important; --in-content-primary-button-text-color: #000 !important; --in-content-accent-color: #0a246a !important; --in-content-link-color: #00f !important; --in-content-link-color-hover: #00f !important;
+  --in-content-item-selected: #0a246a !important; --in-content-item-selected-text: #fff !important; --in-content-button-background: #d4d0c8 !important; --in-content-table-background: #fff !important; --in-content-table-header-background: #d4d0c8 !important;
+  --in-content-table-header-color: #000 !important; --selected-item-color: #0a246a !important; --selected-item-text-color: #fff !important; --border-radius-small: 0 !important; --border-radius-medium: 0 !important; --border-radius-large: 0 !important;
+  --card-box-shadow: none !important; --card-background-color: #d4d0c8 !important; --link-color: #00f !important; --focus-outline: 1px dotted #000 !important; --font-size-root: 11px !important; --font-size-xxlarge: 11px !important; --font-size-xlarge: 11px !important;
+}
+*, *::before, *::after { border-radius: 0 !important; transition: none !important; animation: none !important; text-shadow: none; font-family: "PANELESS Tahoma 11", Tahoma, sans-serif !important; }
+h1, h2, h3, h4, h5, h6, legend, .header-name, .title, .subcategory { font: var(--dfont) !important; font-weight: bold !important; margin: 0 !important; padding: 0 !important; color: #000 !important; border: 0 !important; }
+p, description, li, td, th, a, label, span, div, input, button, summary, details { font-size: 11px !important; }
+a, .text-link, xul|label.text-link { color: #00f !important; text-decoration: underline !important; }
+code, pre, textarea.mono { font: 13px "Courier New" !important; }
+img:is([src*="/skin/icons/"], [src$=".svg"]), .info-icon-container { display: none !important; }
+
+/* ---- list of pages at the left: a white list box, the shown page in the selection colour */
+#pref-category-box, .sidebar, #categories-box, #sidebar { background: #d4d0c8 !important; width: 156px !important; min-width: 156px !important; max-width: 156px !important; padding: 8px 0 8px 8px !important; margin: 0 !important; border: 0 !important; box-sizing: border-box !important; }
+#categories, #accounttree, #accountTreeBox > * > ul { appearance: none !important; background: #fff !important; border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #d4d0c8 !important; padding: 3px !important; margin: 0 !important; width: auto !important; overflow: auto !important; }
+#categories > .category, #categories > xul|richlistitem, categories-box .category, .category {
+  appearance: none !important; min-height: 17px !important; height: 17px !important; margin: 0 !important; padding: 0 4px !important; border: 0 !important; background: none !important; color: #000 !important; width: auto !important; opacity: 1 !important; }
+.category[selected], .category:is([selected="true"], [selected=""]), .category:is([aria-selected="true"]) { background: #0a246a !important; color: #fff !important; outline: 1px dotted #f5db95 !important; outline-offset: -1px !important; }
+.category-icon, .sidebar-footer-icon { display: none !important; } .category-name, .sidebar-footer-label { font: var(--dfont) !important; margin: 0 !important; padding: 0 !important; color: inherit !important; font-weight: normal !important; }
+.sidebar-footer-list { margin: 8px 0 0 !important; padding: 0 !important; gap: 5px !important; } .sidebar-footer-link { min-height: 0 !important; height: auto !important; margin: 0 0 6px 2px !important; padding: 0 !important; background: none !important; text-decoration: none !important; color: #000 !important; }
+.sidebar-footer-label { color: #00f !important; text-decoration: underline !important; cursor: pointer !important; }
+
+/* ---- the page itself */
+#preferencesContainer, .main-content, #prefBox { background: #d4d0c8 !important; padding: 0 !important; }
+#preferencesContainer { padding: 8px 10px 8px 12px !important; } .paneDeckContainer { width: auto !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; } #paneDeck { padding: 0 !important; }
+.sticky-container { position: static !important; background: none !important; padding: 0 !important; margin: 0 0 6px !important; } .sticky-inner-container { padding: 0 !important; margin: 0 !important; }
+#policies-container { display: none !important; }
+#searchInput { background-image: none !important; width: 190px !important; }
+fieldset { margin: 0 0 8px !important; padding: 5px 9px 8px !important; min-width: 0 !important; } legend { font-weight: normal !important; padding: 0 3px !important; margin: 0 !important; }
+xul|groupbox { appearance: none !important; border: 1px solid #808080 !important; box-shadow: 1px 1px 0 #fff, inset 1px 1px 0 #fff !important; margin: 4px 0 8px !important; padding: 7px 9px !important; background: none !important; }
+hr, xul|separator.groove { border: 0 !important; border-top: 1px solid #808080 !important; border-bottom: 1px solid #fff !important; height: 0 !important; margin: 6px 0 !important; opacity: 1 !important; }
+.subcategory { margin: 4px 0 6px !important; } .subcategory:not(:first-of-type) { border-top: 0 !important; }
+.tip-caption, .deemphasized, .help-text { color: #000 !important; opacity: 1 !important; } .badge { display: none !important; }
+.indent { margin-inline-start: 18px !important; } .accessory-button { margin-inline-start: 6px !important; }
+input[type="color"] { appearance: none !important; width: 38px !important; height: 21px !important; padding: 3px !important; border: 1px solid !important; border-color: #fff #404040 #404040 #fff !important; background: #d4d0c8 !important; box-shadow: inset -1px -1px 0 #808080 !important; }
+input[type="range"] { accent-color: #0a246a; }
+xul|button[class*="menu"] .button-menu-dropmarker, .button-menu-dropmarker { appearance: none !important; width: 9px !important; height: 5px !important; background: url("ctl/combo-down.svg") no-repeat center !important; }
+.back-button, button.back-button { background: #d4d0c8 !important; }
+/* tables of values (not the ones that only line up fields) */
+:is(#application-basics, #graphics-diagnostics, #features, #processes, table.data, #action-box ~ *) table, table:has(> thead), #contents table { border-collapse: separate !important; border-spacing: 0 !important; border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; box-shadow: inset 1px 1px 0 #404040 !important; background: #fff !important; }
+#contents :is(th, td), table:has(> thead) :is(th, td) { background: #fff !important; color: #000 !important; border: 0 !important; padding: 2px 6px !important; }
+#contents th, table:has(> thead) th { background: #d4d0c8 !important; font-weight: normal !important; border: 1px solid !important; border-color: #fff #404040 #404040 #fff !important; padding: 1px 6px 2px !important; text-align: left !important; }
+/* cards, toggles, message bars */
+.card, moz-card, .addon.card, message-bar, moz-message-bar { background: #d4d0c8 !important; border: 1px solid #808080 !important; box-shadow: 1px 1px 0 #fff, inset 1px 1px 0 #fff !important; padding: 8px !important; margin: 0 0 8px !important; color: #000 !important; }
+
+/* selected line of the page list */
+#categories > xul|richlistitem.category:is([selected="true"], [selected=""]), #categories > xul|richlistitem.category[selected], #categories:focus > xul|richlistitem.category:is([selected="true"], [selected=""]) { background: #0a246a !important; color: #fff !important; outline: 1px dotted #f5db95 !important; outline-offset: -1px !important; }
+#systemDefaultsGroup > xul|vbox:has(#accountHub), #systemDefaultsGroup > xul|separator { display: none !important; }
+/* account settings */
+#accountTreeBox { background: #d4d0c8 !important; width: 176px !important; min-width: 176px !important; padding: 8px 0 8px 8px !important; box-sizing: border-box !important; border: 0 !important; margin: 0 !important; }
+#accountTreeHeaderBar { padding: 0 0 7px !important; margin: 0 !important; justify-content: flex-start !important; background: none !important; } #accountTreeHeaderBar > button { margin: 0 !important; background-image: none !important; }
+#accounttree { flex: 1 !important; list-style: none !important; } #accounttree li > .container { min-height: 16px !important; height: 16px !important; padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; outline: 0 !important; }
+#accounttree ul { padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; } #accounttree li { padding: 0 !important; margin: 0 !important; color: #000 !important; background: none !important; }
+#accounttree .name { padding: 1px 3px !important; margin: 0 !important; flex: none !important; color: #000 !important; } #accounttree li.selected > .container .name { background: #0a246a !important; color: #fff !important; }
+#accounttree :is(.icon, .default-icon) { display: none !important; }
+#accounttree .twisty { width: 12px !important; } #accounttree .twisty-icon { display: none !important; }
+aside:has(> #contentFrame), aside:has(#contentFrame) { flex: 1 1 0 !important; min-width: 0 !important; padding: 8px 0 8px 10px !important; margin: 0 !important; box-sizing: border-box !important; overflow: hidden !important; background: #d4d0c8 !important; }
+#contentFrame { background: #d4d0c8 !important; margin: 0 !important; width: 100% !important; min-width: 0 !important; }
+#resetColor { min-width: 60px !important; } #resetColor::after { content: "Default"; }
+/* add-ons */
+#full { display: flex !important; } #full > #content, #full > #content > #main { background: #d4d0c8 !important; margin: 0 !important; max-width: none !important; width: auto !important; min-width: 0 !important; } #full > #content { flex: 1 !important; padding: 8px 12px !important; }
+#full > #sidebar { position: static !important; display: block !important; height: auto !important; } categories-box { display: block !important; background: #fff !important; border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; box-shadow: inset 1px 1px 0 #404040 !important; padding: 3px !important; margin: 0 !important; }
+categories-box > button, button.category { display: block !important; width: 100% !important; min-width: 0 !important; height: 17px !important; min-height: 17px !important; border: 0 !important; box-shadow: none !important; background: none !important; text-align: left !important; padding: 0 4px !important; margin: 0 !important; }
+categories-box > button[selected] { background: #0a246a !important; color: #fff !important; } categories-box > button[hidden], [hidden] { display: none !important; }
+addon-page-header, .main-heading, .main-search { background: none !important; padding: 0 !important; margin: 0 0 8px !important; position: static !important; box-shadow: none !important; } .search-container, .main-search { display: none !important; }
+.addon-badge, .more-options-button::before { border-radius: 0 !important; } button.more-options-button, .page-options-menu button { min-width: 26px !important; width: 26px !important; background-image: url("ctl/combo-down.svg") !important; background-repeat: no-repeat !important; background-position: center !important; }
+/* import and export: pages of a wizard */
+#main.main, body > main#main { max-width: none !important; margin: 0 !important; padding: 8px 12px !important; } .tabPane, .tabPane section, body > main section { background: #d4d0c8 !important; box-shadow: none !important; border: 0 !important; } #stepNav { display: none !important; }
+.tabPane > section { padding: 10px 20px !important; margin: 0 !important; } .tabPane h1 { margin-bottom: 4px !important; } .tabPane h2 { font-weight: normal !important; margin-bottom: 10px !important; } .toggle-container-with-text { padding-block: 3px !important; }
+.buttons-container { padding: 0 !important; }
+#accounttree li > .container { padding-left: 2px !important; } #accounttree ul li > .container { padding-left: 18px !important; } #accounttree .twisty { display: none !important; }
+moz-page-nav, moz-page-nav nav, moz-page-nav .page-nav-container { display: block !important; padding: 0 !important; margin: 0 !important; width: auto !important; min-width: 0 !important; background: none !important; height: auto !important; } moz-page-nav :is(#heading, h1, .page-nav-heading-wrapper, .page-nav-header) { display: none !important; }
+moz-page-nav #secondary-nav-group, moz-page-nav .secondary-nav-group, moz-page-nav #secondary-nav-group::before { border-top: 0 !important; margin-top: 8px !important; }
+moz-page-nav-button button, moz-page-nav-button a { display: block !important; width: 100% !important; min-width: 0 !important; height: 17px !important; min-height: 17px !important; border: 0 !important; box-shadow: none !important; background: none !important; text-align: left !important; padding: 0 4px !important; margin: 0 !important; line-height: 17px !important; }
+moz-page-nav-button[selected] button, moz-page-nav-button button[selected] { background: #0a246a !important; color: #fff !important; } moz-page-nav-button :is(.page-nav-icon, img) { display: none !important; }
+moz-button[iconsrc]:not([label]) button, moz-button[type*="icon"]:not([label]) button, addon-page-header .page-options-menu button { min-width: 23px !important; width: 23px !important; padding: 0 !important; background: #d4d0c8 url("ctl/combo-down.svg") no-repeat center !important; }
+moz-button button { white-space: nowrap; } #action-box, .notice-box, #contents > .action-box { background: #d4d0c8 !important; border: 1px solid #808080 !important; box-shadow: 1px 1px 0 #fff, inset 1px 1px 0 #fff !important; }
+#os-theme-row { display: none !important; } #contents button, .copy-buttons button { white-space: nowrap !important; width: auto !important; }
+/* no drawings on the plain text pages */
+.container, .title, body, #warningBackground, .license-header, .title-text { background-image: none !important; } .title { padding: 0 !important; margin: 0 0 8px !important; } body.config-background, .config-background { background-image: none !important; }
+.license-header { min-height: 0 !important; height: auto !important; margin: 0 0 8px !important; padding: 0 !important; width: auto !important; } #toolbar, .sticky-container { background: #d4d0c8 !important; border: 0 !important; } body:has(> .license-header) { margin: 10px 14px !important; max-width: none !important; }
+/* the parts of the add-ons page that live in their own small trees */
+button:has(> .page-nav-icon), a:has(> .page-nav-icon) { display: block !important; width: 100% !important; min-width: 0 !important; height: 17px !important; min-height: 17px !important; border: 0 !important; box-shadow: none !important; background: none !important; text-align: left !important; padding: 0 4px !important; margin: 0 !important; line-height: 17px !important; color: #000 !important; }
+button[aria-selected="true"]:has(> .page-nav-icon) { background: #0a246a !important; color: #fff !important; } .page-nav-icon { display: none !important; } nav:has(> .primary-nav-group) { display: block !important; padding: 0 !important; margin: 0 !important; width: auto !important; } nav:has(> .primary-nav-group) > hr { display: none !important; } #page-nav-header, .page-nav-heading-wrapper, #page-nav-heading { display: none !important; } #secondary-nav-group { margin-top: 10px !important; display: block !important; } .primary-nav-group { display: block !important; }
+#main-button { padding: 0 6px !important; } #main-button > [part="button"] { background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; min-height: 0 !important; color: #000 !important; border-radius: 0 !important; } #main-button > [part="button"] > img { display: none !important; }
+#main-button:has(> [type~="icon"]), #main-button:has(> [type*="icon"]) { width: 23px !important; min-width: 23px !important; background: #d4d0c8 url("ctl/combo-down.svg") no-repeat center !important; }
+button { white-space: nowrap !important; } #main-button, .page-options-menu button { min-width: 0 !important; }
+button { flex-shrink: 0 !important; width: auto !important; } :root { --background-color-box: #d4d0c8 !important; --background-color-canvas: #d4d0c8 !important; --box-background: #d4d0c8 !important; }
+#main-button[aria-haspopup]::after, #main-button[aria-expanded]::after { content: attr(title); }
+/* Appearance: the accent color, title bar, tab bar and card list belong to parts Outlook Express does not have */
+#colorGroup, #layoutGroup, label[control="appearanceViewStyle"], #appearanceViewStyle, #cardsViewOptions { display: none !important; }
+/* Export for Mobile: plain dialog boxes; the code itself keeps its white margin so a phone can read it */
+.qr-panel, .qr-subpanel { background: #d4d0c8 !important; border: 0 !important; box-shadow: none !important; padding: 4px 0 !important; margin: 4px 0 !important; max-width: none !important; }
+.qr-panel button { text-transform: none !important; }
+.appearance-options { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; }
+.appearance-options > radio { display: flex !important; flex-direction: row !important; align-items: center !important; min-height: 17px !important; padding: 0 !important; margin: 1px 0 !important; background-image: none !important; width: auto !important; }
+.appearance-options .radio-icon { display: none !important; } .appearance-options .radio-label-box { display: flex !important; flex-direction: row !important; } .appearance-options .radio-check { position: static !important; display: block !important; visibility: visible !important; opacity: 1 !important; }

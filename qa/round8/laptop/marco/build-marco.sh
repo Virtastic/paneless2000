@@ -4,7 +4,7 @@
 # (1003), hidpi2's 2x caption-icon patch (1004), taskbar2's system menu for taskbar buttons (1005), the caption animation (1006, this folder)
 # and keys' keyboard focus fix (1007),
 # its focus below topmost windows (1008) and the keyboard after a crash (1009),
-# and qa/round8/laptop's full step for Size and Move by keyboard at 2x (1010), as .debs versioned 1.26.2-4.1build1+ment2k9.
+# and qa/round8/laptop's full step for Size and Move by keyboard at 2x (1010), as .debs versioned 1.26.2-4.1build1+paneless9.
 #
 # Meant for the build chroot (root, Ubuntu 26.04, apt configured):
 #     bash animations/marco/build-marco.sh [OUTDIR]     (OUTDIR default: animations/marco/debs)
@@ -14,15 +14,15 @@
 #
 # Env: SKIP_APT=1   don't install/purge build-deps (they are already there; used for testing
 #                   unprivileged under bwrap, together with FAKEROOT=1 -> dpkg-buildpackage -rfakeroot)
-#      WORK=dir     scratch dir (default /tmp/ment2k-marco-build, removed at the end)
+#      WORK=dir     scratch dir (default /tmp/paneless-marco-build, removed at the end)
 set -euo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HB="$(cd "$H/../../helpbtn" && pwd)"; WP="$(cd "$H/../../wmpolish" && pwd)"; G2="$(cd "$H/../../games2/marco" && pwd)"; HD="$(cd "$H/../../hidpi2/marco" && pwd)"
 TB="$(cd "$H/../../taskbar2/marco" && pwd)"; KY="$(cd "$H/../../keys/marco" && pwd)"; LT="$(cd "$H/../../qa/round8/laptop/marco" && pwd)"
 OUT="$(mkdir -p "${1:-$H/debs}" && cd "${1:-$H/debs}" && pwd)"
-WORK=${WORK:-/tmp/ment2k-marco-build}
+WORK=${WORK:-/tmp/paneless-marco-build}
 VER=1.26.2-4.1build1
-NEWVER=$VER+ment2k9
+NEWVER=$VER+paneless9
 say() { echo "  -- animations/build-marco: $*"; }
 
 (cd "$HB/marco/source" && sha256sum -c --quiet SHA256SUMS)
@@ -44,17 +44,17 @@ cd "$WORK"
 cp "$HB"/marco/source/marco_* .
 dpkg-source --no-check -x "marco_$VER.dsc" src >/dev/null
 cd src
-cp "$HB/marco/1001_ment2k-context-help-button.patch" "$WP/marco/1002_ment2k-win2k-window-menu.patch" "$G2/1003_ment2k-no-owner-title-suffix.patch" "$HD/1004_ment2k-hidpi-mini-icon.patch" "$TB/1005_ment2k-taskbar-system-menu.patch" "$H/1006_ment2k-caption-animation.patch" "$KY/1007_ment2k-keyboard-focus.patch" "$KY/1008_ment2k-focus-under-topmost.patch" "$KY/1009_ment2k-keyboard-after-crash.patch" "$LT/1010_ment2k-keyboard-size-step.patch" debian/patches/
-printf '%s\n' 1001_ment2k-context-help-button.patch 1002_ment2k-win2k-window-menu.patch 1003_ment2k-no-owner-title-suffix.patch 1004_ment2k-hidpi-mini-icon.patch 1005_ment2k-taskbar-system-menu.patch 1006_ment2k-caption-animation.patch 1007_ment2k-keyboard-focus.patch 1008_ment2k-focus-under-topmost.patch 1009_ment2k-keyboard-after-crash.patch 1010_ment2k-keyboard-size-step.patch >> debian/patches/series
+cp "$HB/marco/1001_paneless-context-help-button.patch" "$WP/marco/1002_paneless-win2k-window-menu.patch" "$G2/1003_paneless-no-owner-title-suffix.patch" "$HD/1004_paneless-hidpi-mini-icon.patch" "$TB/1005_paneless-taskbar-system-menu.patch" "$H/1006_paneless-caption-animation.patch" "$KY/1007_paneless-keyboard-focus.patch" "$KY/1008_paneless-focus-under-topmost.patch" "$KY/1009_paneless-keyboard-after-crash.patch" "$LT/1010_paneless-keyboard-size-step.patch" debian/patches/
+printf '%s\n' 1001_paneless-context-help-button.patch 1002_paneless-win2k-window-menu.patch 1003_paneless-no-owner-title-suffix.patch 1004_paneless-hidpi-mini-icon.patch 1005_paneless-taskbar-system-menu.patch 1006_paneless-caption-animation.patch 1007_paneless-keyboard-focus.patch 1008_paneless-focus-under-topmost.patch 1009_paneless-keyboard-after-crash.patch 1010_paneless-keyboard-size-step.patch >> debian/patches/series
 { printf 'marco (%s) resolute; urgency=medium\n\n' "$NEWVER"
-  printf '  * MENT2K: Windows 2000 context help ("?") caption button (appmenu slot,\n'
-  printf '    _NET_WM_CONTEXT_HELP / _MENT2K_CONTEXT_HELP).\n'
-  printf '  * MENT2K: Windows 2000 system menu (Restore/Move/Size/Minimize/Maximize/\n'
+  printf '  * PANELESS: Windows 2000 context help ("?") caption button (appmenu slot,\n'
+  printf '    _NET_WM_CONTEXT_HELP / _PANELESS_CONTEXT_HELP).\n'
+  printf '  * PANELESS: Windows 2000 system menu (Restore/Move/Size/Minimize/Maximize/\n'
   printf '    Close, Win2K glyphs and metrics; Move/[Size]/Close on dialogs), opened\n'
   printf '    at the caption bottom-left from Alt+Space and the title-bar icon.\n'
-  printf '  * MENT2K: no "(as superuser)"/"(as user)"/"(on host)" caption suffixes\n'
+  printf '  * PANELESS: no "(as superuser)"/"(as user)"/"(on host)" caption suffixes\n'
   printf '    (Win2K has none; Flatpak sandbox PIDs made every Flatpak "superuser").\n'
-  printf '  * MENT2K: at window scale 2 the caption icon is the 16 px mini icon\n'
+  printf '  * PANELESS: at window scale 2 the caption icon is the 16 px mini icon\n'
   printf '    pixel-doubled, not the 32/48 px icon shrunk (Win2K art at 2x).\n'
   printf '  * The system menu for taskbar buttons (_GTK_SHOW_WINDOW_MENU): above the\n'
   printf '    pointer, Restore/Maximize/Close for minimized windows.\n'
@@ -62,7 +62,7 @@ printf '%s\n' 1001_ment2k-context-help-button.patch 1002_ment2k-win2k-window-men
   printf '  * The keyboard always has a window: closing the last one next to the On-Screen\n    Keyboard no longer leaves the focus with nobody.\n'
   printf '  * New windows get the focus also below an always-on-top window.\n'
   printf '  * Size and Move with the arrow keys take a full step at window scale 2.\n\n'
-  printf ' -- MENT2K build <root@localhost>  Tue, 22 Dec 2026 00:00:00 +0000\n\n'
+  printf ' -- PANELESS build <root@localhost>  Tue, 22 Dec 2026 00:00:00 +0000\n\n'
   cat debian/changelog; } > debian/changelog.new
 mv debian/changelog.new debian/changelog
 

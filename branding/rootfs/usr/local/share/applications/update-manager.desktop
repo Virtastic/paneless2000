@@ -1,8 +1,8 @@
-# MENT2K branding override of /usr/share/applications/update-manager.desktop (owner: everyday). Presentation only.
+# PANELESS branding override of /usr/share/applications/update-manager.desktop (owner: everyday). Presentation only.
 [Desktop Entry]
 Name=Windows Update
 Comment=Keeps your computer up to date with the latest updates
-Exec=ment2k-windowsupdate
+Exec=paneless-windowsupdate
 Icon=system-software-update
 Terminal=false
 Type=Application

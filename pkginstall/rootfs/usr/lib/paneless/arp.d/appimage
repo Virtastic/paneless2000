@@ -1,0 +1,20 @@
+#!/usr/bin/python3 -I
+"""Add/Remove Programs provider: AppImages installed by PANELESS Setup into C:\\Program Files (/opt)."""
+import glob, json, os, time
+
+for f in sorted(glob.glob('/var/lib/paneless/appimages/*.json')):
+    try:
+        r = json.load(open(f, encoding='utf-8'))
+        size = sum(os.path.getsize(p) for p in (r.get('exe'), r.get('icon')) if p and os.path.exists(p))
+        last = ''
+        st = os.stat(r['exe'])
+        if st.st_atime > max(st.st_mtime, st.st_ctime) + 60:
+            last = time.strftime('%Y-%m-%d', time.localtime(st.st_atime))
+        print(json.dumps({
+            'id': 'appimage:' + r['id'], 'name': r['name'], 'publisher': r.get('publisher', ''),
+            'version': r.get('version', ''), 'size_bytes': size, 'icon': r.get('icon') or 'application-x-executable',
+            'install_date': r.get('install_date', ''), 'last_used': last,
+            'uninstall': ['paneless-pkgsetup', '--uninstall', 'appimage:' + r['id'], '--product', r['name']],
+            'change': None, 'confirm': True}), flush=True)
+    except (OSError, ValueError, KeyError):
+        continue

@@ -1,0 +1,14 @@
+[Unit]
+Description=Printer Hours
+After=cups.service
+Requisite=cups.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# nothing to do on a computer where no printer and no document has hours
+ExecCondition=/bin/sh -c 'test -e /run/systemd/system/paneless-printhours.timer.d/times.conf || grep -qsE "paneless-(hours|only|wait)" /etc/cups/printers.conf /var/spool/cups/c*'
+ExecStart=/usr/local/libexec/paneless-printhours
+
+[Install]
+WantedBy=cups.service

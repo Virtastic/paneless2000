@@ -1,8 +1,8 @@
 #!/bin/bash
 # with keys/ loaded: a letter typed elsewhere never answers a box; the balloon service stays while its box is open. t-letters.sh
-K=/tmp/ment2k-scratch/popups; cd "$(dirname "$0")"; export KEYS=1; ./run.sh stop >/dev/null 2>&1; ./mklayer.sh
-B=$K/new/usr/local/lib/ment2k/filedlg/ment2k-balloon; sed -i 's/^IDLE_EXIT = .*/IDLE_EXIT = 6/' $B; grep -n "^IDLE_EXIT" $B; NOLAYER=1 ./cycle.sh 1 balloon tray xfpm >/dev/null
-c() { ./run.sh in "python3 /tmp/k/ctl.py $*"; }; bal() { ./run.sh in "pgrep -f '[f]iledlg/ment2k-balloon' >/dev/null && echo '  service running' || echo '  service gone'"; }
+K=/tmp/paneless-scratch/popups; cd "$(dirname "$0")"; export KEYS=1; ./run.sh stop >/dev/null 2>&1; ./mklayer.sh
+B=$K/new/usr/local/lib/paneless/filedlg/paneless-balloon; sed -i 's/^IDLE_EXIT = .*/IDLE_EXIT = 6/' $B; grep -n "^IDLE_EXIT" $B; NOLAYER=1 ./cycle.sh 1 balloon tray xfpm >/dev/null
+c() { ./run.sh in "python3 /tmp/k/ctl.py $*"; }; bal() { ./run.sh in "pgrep -f '[f]iledlg/paneless-balloon' >/dev/null && echo '  service running' || echo '  service gone'"; }
 win() { echo "$1: $(./run.sh x xdotool search --onlyvisible --name "$2" 2>/dev/null | wc -l) window(s)"; }; key() { ./run.sh x xdotool key "$1"; sleep 1; }
 c ac 0; c batt 10 2 3; sleep 2; win "low battery" 'Low Battery'; sleep 15; win "15 s later" 'Low Battery'; bal; key o; win "after letter o" 'Low Battery'; key Return; win "after Return" 'Low Battery'; sleep 14; bal
 ./run.sh in "notify-send 'Printer added' test"; sleep 1; echo "after a notice"; bal

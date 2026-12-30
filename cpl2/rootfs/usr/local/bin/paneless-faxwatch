@@ -1,0 +1,4 @@
+#!/bin/sh
+# the Fax Monitor (/usr/lib/paneless/cpl2/faxmon.py); without a modem there is nothing to watch
+[ -s /etc/paneless/modems.json ] || [ -n "$(ls /dev/ttyACM* 2>/dev/null)" ] || exit 0
+exec paneless-cpl2 faxwatch

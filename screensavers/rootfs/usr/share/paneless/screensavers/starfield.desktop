@@ -1,0 +1,14 @@
+[Desktop Entry]
+# PANELESS screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+Type=Application
+Name=Starfield Simulation
+Comment=Flying through a starfield
+# xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
+Exec=/usr/local/bin/paneless-ssaver starfield
+X-Paneless-Id=starfield
+X-Paneless-Theme=screensavers-paneless-starfield
+X-Paneless-Configure=/usr/local/bin/paneless-ssaver starfield /c
+X-Paneless-HasSettings=true
+X-Paneless-Preview=/usr/local/bin/paneless-ssaver starfield --preview %w
+X-Paneless-Fullscreen=/usr/local/bin/paneless-ssaver starfield /s
+NoDisplay=false

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Character Map
+Comment=Selects special characters and copies them to your document.
+Exec=paneless-charmap
+Icon=charmap
+Categories=Utility;
+X-PANELESS-StartMenu=Programs/Accessories/System Tools

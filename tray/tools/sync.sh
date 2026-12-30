@@ -13,11 +13,11 @@ if [ "$1" = b ]; then
   cp -a $P/tray/rootfs/. $R/ 2>/dev/null || true
 fi
 # as chroot-setup does after all theme edits: drop CSS GTK rejects, doubled @2 bitmaps
-unshare -r chroot $R /usr/bin/python3 /usr/local/lib/ment2k/gtk-theme-add-2x.py /usr/share/themes/MENT2K >/dev/null 2>&1 || echo "add-2x failed"
-cp $P/theme-fixes/gtk3-css-clean.py $R/tmp/ && unshare -r chroot $R /usr/bin/python3 /tmp/gtk3-css-clean.py /usr/share/themes/MENT2K/gtk-3.0 >/dev/null 2>&1 || true
+unshare -r chroot $R /usr/bin/python3 /usr/local/lib/paneless/gtk-theme-add-2x.py /usr/share/themes/PANELESS >/dev/null 2>&1 || echo "add-2x failed"
+cp $P/theme-fixes/gtk3-css-clean.py $R/tmp/ && unshare -r chroot $R /usr/bin/python3 /tmp/gtk3-css-clean.py /usr/share/themes/PANELESS/gtk-3.0 >/dev/null 2>&1 || true
 unshare -r chroot $R /usr/bin/glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true
 unshare -r chroot $R gtk-update-icon-cache -f -t -q /usr/share/icons/hicolor || true
 unshare -r chroot $R gtk-update-icon-cache -f -t -q /usr/share/icons/Win2K || true
-# the build's last step: our programs start through /usr/lib/ment2k/pyrun, with cached bytecode
-chmod 755 $R/usr/lib/ment2k/pyrun; unshare -r chroot $R /usr/bin/python3 -B /usr/local/lib/ment2k/perf/finalize.py --no-icons 2>&1 | tail -3
+# the build's last step: our programs start through /usr/lib/paneless/pyrun, with cached bytecode
+chmod 755 $R/usr/lib/paneless/pyrun; unshare -r chroot $R /usr/bin/python3 -B /usr/local/lib/paneless/perf/finalize.py --no-icons 2>&1 | tail -3
 echo "synced $1"

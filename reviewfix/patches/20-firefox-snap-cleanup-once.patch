@@ -1,26 +1,26 @@
---- a/logon-browser/firefox/rootfs/etc/systemd/system/ment2k-firefox-snap-cleanup.service
-+++ b/logon-browser/firefox/rootfs/etc/systemd/system/ment2k-firefox-snap-cleanup.service
+--- a/logon-browser/firefox/rootfs/etc/systemd/system/paneless-firefox-snap-cleanup.service
++++ b/logon-browser/firefox/rootfs/etc/systemd/system/paneless-firefox-snap-cleanup.service
 @@ -2,7 +2,7 @@
- Description=MENT2K: remove the Firefox snap (Firefox is the Mozilla .deb)
+ Description=PANELESS: remove the Firefox snap (Firefox is the Mozilla .deb)
  After=snapd.seeded.service
  Wants=snapd.seeded.service
 -ConditionPathExists=/snap/bin/firefox
-+ConditionPathExists=!/var/lib/ment2k/firefox-snap-cleanup.done
++ConditionPathExists=!/var/lib/paneless/firefox-snap-cleanup.done
  
  [Service]
  Type=oneshot
---- a/logon-browser/firefox/rootfs/usr/local/sbin/ment2k-firefox-snap-cleanup
-+++ b/logon-browser/firefox/rootfs/usr/local/sbin/ment2k-firefox-snap-cleanup
+--- a/logon-browser/firefox/rootfs/usr/local/sbin/paneless-firefox-snap-cleanup
++++ b/logon-browser/firefox/rootfs/usr/local/sbin/paneless-firefox-snap-cleanup
 @@ -1,7 +1,14 @@
  #!/bin/sh
--# MENT2K: Firefox is the Mozilla .deb (restyled as IE5). If the seeded snap still got
+-# PANELESS: Firefox is the Mozilla .deb (restyled as IE5). If the seeded snap still got
 -# installed (seed not edited, or an older image), remove it once.
 -if command -v snap >/dev/null 2>&1 && snap list firefox >/dev/null 2>&1; then
 -  snap remove --purge firefox || true
-+# MENT2K: Firefox is the Mozilla .deb (restyled as IE5). The base image still brings the Firefox
++# PANELESS: Firefox is the Mozilla .deb (restyled as IE5). The base image still brings the Firefox
 +# snap; remove it once, on the first boot. Never again after that: a Firefox snap the owner installs
 +# later is theirs, with a profile in it.
-+MARK=/var/lib/ment2k/firefox-snap-cleanup.done
++MARK=/var/lib/paneless/firefox-snap-cleanup.done
 +[ -e "$MARK" ] && exit 0
 +if command -v snap >/dev/null 2>&1; then
 +  snap list >/dev/null 2>&1 || exit 0          # snapd not ready: next boot

@@ -5,14 +5,14 @@
  },
  {
   "path": "^/etc/skel/Desktop/.*\\.desktop$",
-  "why": "Exec= rewritten to ment2k-explorer (checked in invariants)"
+  "why": "Exec= rewritten to paneless-explorer (checked in invariants)"
  },
  {
-  "path": "^/usr/share/themes/MENT2K/gtk-[34]\\.0/(gtk|ment2k-fixes|apps/mousepad)\\.css$",
+  "path": "^/usr/share/themes/PANELESS/gtk-[34]\\.0/(gtk|paneless-fixes|apps/mousepad)\\.css$",
   "why": "imports appended, then cleaned by gtk3-css-clean.py (checked in invariants)"
  },
  {
-  "path": "^/usr/local/lib/ment2k/.*/libment2k-[a-z]+\\.so$",
+  "path": "^/usr/local/lib/paneless/.*/libpaneless-[a-z]+\\.so$",
   "why": "recompiled inside the image (checked in gtk-modules)"
  },
  {
@@ -24,12 +24,12 @@
   "why": "generated"
  },
  {
-  "path": "^/etc/apt/apt\\.conf\\.d/99ment2k-notepad$",
+  "path": "^/etc/apt/apt\\.conf\\.d/99paneless-notepad$",
   "why": "removed on purpose: now updatesafe recipe 10-notepad"
  },
  {
   "path": "^/usr/share/icons/(Win2K|Idk2k)/.*\\.png$",
   "why": "futureapps prune-icons gives third-party programs their own icons back; office step replaces document icons"
  },
-  {"path": "^/usr/share/applications/ment2k-[a-z0-9-]+\\.desktop$", "why": "animations adds StartupNotify=true (busy pointer)"}
+  {"path": "^/usr/share/applications/paneless-[a-z0-9-]+\\.desktop$", "why": "animations adds StartupNotify=true (busy pointer)"}
 ]

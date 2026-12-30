@@ -1,0 +1,11 @@
+--- a/updatesafe/rootfs/usr/local/sbin/paneless-oe-update
++++ b/updatesafe/rootfs/usr/local/sbin/paneless-oe-update
+@@ -48,6 +48,7 @@
+ ! running || { say "Outlook Express was opened meanwhile; trying again tomorrow"; exit 0; }
+ mv "$DEST" "$DEST.old"
+ mv "$DEST.new" "$DEST" || { mv "$DEST.old" "$DEST"; exit 1; }
+-install -Dm644 "$work/messenger.properties" "$OE/locale/messenger.properties"
++# every text file the script wrote (folder names, delete questions, message window): old ones could miss strings the new version asks for
++for f in "$work"/*.properties; do install -Dm644 "$f" "$OE/locale/${f##*/}"; done
+ rm -rf "$DEST.old"
+ say "updated to $new"

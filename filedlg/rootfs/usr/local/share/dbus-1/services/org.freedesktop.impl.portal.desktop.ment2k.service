@@ -1,3 +1,0 @@
-[D-BUS Service]
-Name=org.freedesktop.impl.portal.desktop.ment2k
-Exec=/usr/local/lib/ment2k/filedlg/ment2k-portal

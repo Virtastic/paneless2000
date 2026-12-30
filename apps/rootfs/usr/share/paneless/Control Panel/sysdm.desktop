@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=System
+Comment=Provides system information and changes environment settings
+Icon=paneless-sysdm
+Exec=paneless-cpl system
+Terminal=false
+StartupNotify=true

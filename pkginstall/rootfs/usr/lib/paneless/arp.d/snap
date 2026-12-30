@@ -1,0 +1,44 @@
+#!/usr/bin/python3 -I
+"""Add/Remove Programs provider: snaps with a launcher, minus the snaps seeded in the image
+(firefox, snap-store, core, gnome, ... = Windows components, not programs)."""
+import glob, json, os, re, shutil, subprocess, time
+
+if not shutil.which('snap'):
+    raise SystemExit(0)
+seeded = set()
+try:
+    seeded = set(re.findall(r'^\s*-?\s*name:\s*(\S+)', open('/var/lib/snapd/seed/seed.yaml').read(), re.M))
+except OSError:
+    pass
+out = subprocess.run(['snap', 'list', '--unicode=never', '--color=never'], capture_output=True, text=True,
+                     timeout=30).stdout.splitlines()[1:]
+for line in out:
+    p = line.split()
+    if len(p) < 4:
+        continue
+    name, ver, rev = p[0], p[1], p[2]
+    notes = p[-1] if len(p) >= 6 else ''
+    publisher = p[4] if len(p) >= 6 else ''
+    if name in seeded or any(k in notes for k in ('base', 'core', 'snapd', 'gadget', 'kernel')):
+        continue
+    desks = sorted(glob.glob('/var/lib/snapd/desktop/applications/%s_*.desktop' % name))
+    if not desks:
+        continue
+    kv = {}
+    for l in open(desks[0], encoding='utf-8', errors='replace'):
+        if '=' in l and not l.startswith('#'):
+            k, v = l.rstrip('\n').split('=', 1)
+            kv.setdefault(k, v)
+    snapf = '/var/lib/snapd/snaps/%s_%s.snap' % (name, rev)
+    try:
+        st = os.stat(snapf)
+        size, idate = st.st_size, time.strftime('%Y-%m-%d', time.localtime(st.st_mtime))
+    except OSError:
+        size, idate = 0, ''
+    nm = kv.get('Name', name)
+    print(json.dumps({
+        'id': 'snap:' + name, 'name': nm, 'publisher': publisher.rstrip('*').replace('**', ''),
+        'version': ver, 'size_bytes': size, 'icon': kv.get('Icon', 'application-x-executable'),
+        'install_date': idate,
+        'uninstall': ['paneless-pkgsetup', '--uninstall', 'snap:' + name, '--product', nm],
+        'change': None, 'confirm': True}), flush=True)

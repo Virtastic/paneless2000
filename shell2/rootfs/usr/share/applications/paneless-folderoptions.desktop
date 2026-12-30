@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Folder Options
+Comment=Customizes the display of files and folders, changes file associations, and makes network files available offline.
+Exec=paneless-folderoptions
+Icon=paneless-folder-options
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+Categories=Settings;

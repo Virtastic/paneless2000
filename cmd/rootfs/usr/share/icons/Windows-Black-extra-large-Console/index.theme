@@ -1,5 +1,5 @@
 [Icon Theme]
 Name=Command Prompt
-Comment=The arrow where Vte asks for a text pointer (ment2k-console)
+Comment=The arrow where Vte asks for a text pointer (paneless-console)
 Inherits=Windows-Black-extra-large
 Hidden=true

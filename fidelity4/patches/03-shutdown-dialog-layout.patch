@@ -1,5 +1,5 @@
---- a/sounds/rootfs/usr/local/lib/ment2k/shutdown-dialog.py
-+++ b/sounds/rootfs/usr/local/lib/ment2k/shutdown-dialog.py
+--- a/sounds/rootfs/usr/local/lib/paneless/shutdown-dialog.py
++++ b/sounds/rootfs/usr/local/lib/paneless/shutdown-dialog.py
 @@ -7,6 +7,7 @@
  
  usage: shutdown-dialog.py shutdown|logoff
@@ -9,9 +9,9 @@
  import os
  import subprocess
 @@ -21,6 +22,17 @@
- LAST = os.path.join(os.path.expanduser("~"), ".config", "ment2k", "shutdown-last")
+ LAST = os.path.join(os.path.expanduser("~"), ".config", "paneless", "shutdown-last")
  HELP = 99                              # after Cancel, like Win2K (RESPONSE_HELP goes left)
- ART = "/usr/share/ment2k/security"     # msgina banner + stripe (security/), 411 px wide
+ ART = "/usr/share/paneless/security"     # msgina banner + stripe (security/), 411 px wide
 +# Win2K's own Shut Down Windows icon (shell32.dll icon resource 262, 32x32, matches the real
 +# dialog pixel for pixel); doubled with nearest-neighbour on HiDPI like the other theme bitmaps.
 +SHUTDOWN_ICON = (
@@ -46,8 +46,8 @@
 +
 +
 +CSS_EXTRA = b"""
-+#ment2k-shutdown { -GtkDialog-content-area-border: 0; }
-+#ment2k-shutdown button:not(.combo) { margin: 0; padding: 2px 0 4px 0; }  /* exact 75x23, label as Win2K */
++#paneless-shutdown { -GtkDialog-content-area-border: 0; }
++#paneless-shutdown button:not(.combo) { margin: 0; padding: 2px 0 4px 0; }  /* exact 75x23, label as Win2K */
 +"""
 +
 +
@@ -80,7 +80,7 @@
 -    css = Gtk.CssProvider()            # banner flush with the frame
 -    css.load_from_data(b"dialog { -GtkDialog-content-area-border: 0; }")
 -    d.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-+    d.set_name("ment2k-shutdown")
++    d.set_name("paneless-shutdown")
 +    css = Gtk.CssProvider()            # banner flush with the frame; Win2K control sizes (below)
 +    css.load_from_data(CSS_EXTRA)
 +    Gtk.StyleContext.add_provider_for_screen(d.get_screen(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)

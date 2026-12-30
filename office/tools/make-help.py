@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Help topics of Word, Excel and PowerPoint: office/tools/helptext/*.txt -> office/rootfs/usr/share/ment2k/office-help/<program>/{contents.txt,topics/*.htm}.
+"""Help topics of Word, Excel and PowerPoint: office/tools/helptext/*.txt -> office/rootfs/usr/share/paneless/office-help/<program>/{contents.txt,topics/*.htm}.
 All texts are our own, written after what the programs do here; none are Microsoft's.  Excel's function reference: names of functions and arguments as in Excel 2000,
 the descriptions are LibreOffice's (helptext/functions.json, MPL 2.0).
 Source: "@@ Book" (without a name: back to the top), "@ file | Title | keyword; keyword", then lines: "1. step", "* item", "! note", "== heading", "[a.htm] [b.htm]" links,
@@ -11,7 +11,7 @@ import re
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TEXT = os.path.join(HERE, 'office/tools/helptext')
-OUT = os.path.join(HERE, 'office/rootfs/usr/share/ment2k/office-help')
+OUT = os.path.join(HERE, 'office/rootfs/usr/share/paneless/office-help')
 SAME = [('CTRL+N', 'New'), ('CTRL+O', 'Open'), ('CTRL+S', 'Save'), ('F12', 'Save As'), ('CTRL+P', 'Print'), ('CTRL+W', 'Close'), ('CTRL+Z', 'Undo'), ('CTRL+X', 'Cut'), ('CTRL+C', 'Copy'), ('CTRL+V', 'Paste'),
         ('CTRL+A', 'Select all'), ('CTRL+F', 'Find'), ('CTRL+H', 'Replace'), ('CTRL+K', 'Insert a hyperlink'), ('F7', 'Check spelling'), ('CTRL+B', 'Bold'), ('CTRL+I', 'Italic'), ('CTRL+U', 'Underline')]
 KEYS = {

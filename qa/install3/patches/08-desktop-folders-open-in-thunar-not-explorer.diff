@@ -36,5 +36,5 @@
 +t.write(p, encoding="UTF-8", xml_declaration=True)
 +EOF
  
- log "Plymouth: MENT2K boot + shutdown screens"
- T=/usr/share/plymouth/themes/ment2k
+ log "Plymouth: PANELESS boot + shutdown screens"
+ T=/usr/share/plymouth/themes/paneless

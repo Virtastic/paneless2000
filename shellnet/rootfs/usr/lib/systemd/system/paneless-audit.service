@@ -1,0 +1,30 @@
+[Unit]
+Description=Auditing of files and folders
+ConditionPathExists=|/etc/paneless/audit.json
+ConditionPathExists=|/etc/paneless/audit-categories.json
+DefaultDependencies=no
+After=local-fs.target systemd-journald.socket
+# early: the kernel records only programs that were started after it was told to
+Before=sysinit.target systemd-user-sessions.service shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=notify
+ExecStart=/usr/local/libexec/paneless-audit-helper serve
+ExecReload=/bin/kill -HUP $MAINPID
+ExecStopPost=/usr/local/libexec/paneless-audit-helper stop
+Restart=on-failure
+RestartSec=5
+# the computer starts in any case
+TimeoutStartSec=20
+TimeoutStopSec=5
+MemoryMax=96M
+CapabilityBoundingSet=CAP_AUDIT_CONTROL CAP_AUDIT_READ CAP_DAC_READ_SEARCH CAP_NET_ADMIN CAP_SYS_PTRACE CAP_SYSLOG
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateNetwork=no
+RestrictAddressFamilies=AF_NETLINK AF_UNIX
+
+[Install]
+WantedBy=sysinit.target

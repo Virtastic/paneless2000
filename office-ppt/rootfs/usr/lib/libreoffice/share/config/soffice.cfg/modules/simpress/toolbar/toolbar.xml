@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE toolbar:toolbar PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "toolbar.dtd">
-<!-- MENT2K office-ppt: PowerPoint 2000 Drawing toolbar (docked at the bottom) -->
+<!-- PANELESS office-ppt: PowerPoint 2000 Drawing toolbar (docked at the bottom) -->
 <toolbar:toolbar xmlns:toolbar="http://openoffice.org/2001/toolbar" xmlns:xlink="http://www.w3.org/1999/xlink">
  <toolbar:toolbaritem xlink:href=".uno:SelectObject"/>
  <toolbar:toolbaritem xlink:href=".uno:ToggleObjectRotateMode"/>

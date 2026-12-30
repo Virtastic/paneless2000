@@ -1,0 +1,197 @@
+#!/usr/bin/python3 -I
+"""PANELESS Automatic Updates: replaces Ubuntu's update-notifier (diverted off by pkginstall) so updates
+never open the Software Updater window.
+
+- Checks apt (/usr/lib/update-notifier/apt-check, or apt-get -s upgrade) and snap refreshes 3 minutes
+  after logon, then hourly. When updates are waiting: the Automatic Updates tray icon (globe) and a
+  Win2K balloon "New updates are ready to install"; clicking either opens Windows Update
+  (paneless-windowsupdate --updates; everyday/).
+- Once a day it also asks whether a service pack of this system is offered (winupdate/ svcpack.py). It only says so: a service pack is
+  never downloaded or installed by itself. Automatic Updates turned off in Control Panel = it does not ask.
+- When unattended-upgrades or Windows Update left /var/run/reboot-required: balloon + the Automatic
+  Updates restart dialog ("Updating your computer is almost complete...", Restart Now / Restart Later).
+
+  paneless-update-notifier [--once] [--demo-updates N] [--demo-restart]
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import warnings
+warnings.filterwarnings("ignore", category=DeprecationWarning)   # Gtk.StatusIcon (XFCE systray)
+
+import gi
+gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk, Gdk, Gio, GLib  # noqa: E402
+import paneless_policy  # noqa: E402
+
+TITLE = 'Automatic Updates'
+ICON = 'system-software-update'
+REBOOT_FLAG = '/var/run/reboot-required'
+FIRST, EVERY = 180, 3600
+
+
+def apt_count():
+    if os.access('/usr/lib/update-notifier/apt-check', os.X_OK):
+        try:
+            p = subprocess.run(['/usr/lib/update-notifier/apt-check'], capture_output=True, text=True, timeout=120)
+            m = re.match(r'\s*(\d+);(\d+)', p.stderr or p.stdout)
+            if m:
+                return int(m.group(1))
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        p = subprocess.run(['apt-get', '-s', '-q', 'upgrade'], capture_output=True, text=True, timeout=120)
+        return len(re.findall(r'^Inst ', p.stdout, re.M))
+    except (OSError, subprocess.SubprocessError):
+        return 0
+
+
+def snap_count():
+    if not shutil.which('snap'):
+        return 0
+    try:
+        p = subprocess.run(['snap', 'refresh', '--list'], capture_output=True, text=True, timeout=60)
+        return max(0, len([l for l in p.stdout.splitlines() if l.strip()]) - 1)
+    except (OSError, subprocess.SubprocessError):
+        return 0
+
+
+def svcpack_count():
+    try:
+        p = subprocess.run(['/usr/bin/python3', '-I', '/usr/lib/paneless/winupdate/svcpack.py', 'daily'], capture_output=True, text=True, timeout=60)
+        return 1 if json.loads(p.stdout or '{}').get('release') else 0
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        return 0
+
+
+class Notifier:
+    def __init__(self, demo_n=None, demo_restart=False):
+        self.icon = None
+        self.notified = (None, False)
+        self.bus = None
+        self.ids = {}
+        try:
+            self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            self.bus.signal_subscribe('org.freedesktop.Notifications', 'org.freedesktop.Notifications',
+                                      'ActionInvoked', '/org/freedesktop/Notifications', None,
+                                      Gio.DBusSignalFlags.NONE, self.on_action)
+        except GLib.Error:
+            self.bus = None
+        self.demo_n, self.demo_restart = demo_n, demo_restart
+
+    # -- balloon through the notification daemon (filedlg/ paneless-balloon draws it as a Win2K balloon)
+    def balloon(self, kind, title, body):
+        if self.bus is None:
+            return
+        try:
+            r = self.bus.call_sync('org.freedesktop.Notifications', '/org/freedesktop/Notifications',
+                                   'org.freedesktop.Notifications', 'Notify',
+                                   GLib.Variant('(susssasa{sv}i)', ('Automatic Updates', 0, ICON, title, body,
+                                                                    ['default', 'Open'],
+                                                                    {'urgency': GLib.Variant('y', 1)}, 15000)),
+                                   GLib.VariantType('(u)'), Gio.DBusCallFlags.NONE, 3000, None)
+            self.ids[r.unpack()[0]] = kind
+        except GLib.Error:
+            pass
+
+    def on_action(self, conn, sender, path, iface, signal, params):
+        nid, action = params.unpack()
+        kind = self.ids.pop(nid, None)
+        if kind == 'updates':
+            self.open_update()
+        elif kind == 'restart':
+            self.restart_dialog()
+
+    # -- tray icon
+    def show_icon(self, tip, kind):
+        if self.icon is None:
+            sys.path.insert(0, '/usr/local/lib/paneless/tray')
+            try:                                             # docks under its Windows name: the panel sorts by it (tray/)
+                import trayconf
+                self.icon = trayconf.status_icon(TITLE)
+                self.icon.set_from_icon_name(ICON)
+            except ImportError:
+                self.icon = Gtk.StatusIcon.new_from_icon_name(ICON)
+            self.icon.connect('activate', lambda *_: self.on_icon())
+        self.icon.kind = kind
+        self.icon.set_tooltip_text(tip)
+        self.icon.set_visible(True)
+
+    def hide_icon(self):
+        if self.icon is not None:
+            self.icon.set_visible(False)
+
+    def on_icon(self):
+        if getattr(self.icon, 'kind', '') == 'restart':
+            self.restart_dialog()
+        else:
+            self.open_update()
+
+    def open_update(self):
+        exe = shutil.which('paneless-windowsupdate')
+        if exe:
+            subprocess.Popen([exe, '--updates'], start_new_session=True)
+        self.hide_icon()
+
+    def restart_dialog(self):
+        d = Gtk.MessageDialog(modal=False, message_type=Gtk.MessageType.INFO, buttons=Gtk.ButtonsType.NONE,
+                              title=TITLE,
+                              text='Updating your computer is almost complete. You must restart your computer '
+                                   'for the updates to take effect.\n\nDo you want to restart your computer now?')
+        d.add_button('Restart _Later', 2)          # GTK's order: libpaneless-msgbox.so turns it round
+        d.add_button('Restart _Now', 1)
+        d.set_default_response(1)
+        d.set_keep_above(True)
+        r = d.run(); d.destroy()
+        if r == 1:
+            for argv in (['paneless-shutdown', '--reboot'], ['systemctl', 'reboot']):
+                if shutil.which(argv[0]):
+                    subprocess.Popen(argv, start_new_session=True)
+                    break
+
+    # -- check
+    def check(self):
+        if paneless_policy.on('DisableWindowsUpdateAccess'):          # gpedit.msc
+            return True
+        restart = self.demo_restart or (self.demo_n is None and os.path.exists(REBOOT_FLAG))
+        n = self.demo_n if self.demo_n is not None else (apt_count() + snap_count() + svcpack_count())
+        if restart:
+            self.show_icon('Updating your computer is almost complete. Click here to restart.', 'restart')
+            if not self.notified[1]:
+                self.balloon('restart', TITLE, 'Updating your computer is almost complete. You must restart your '
+                             'computer for the updates to take effect. Click here to restart.')
+        elif n > 0:
+            self.show_icon('New updates are ready to install. Click here to review and install them.', 'updates')
+            if self.notified[0] != n:
+                self.balloon('updates', 'New updates are ready to install',
+                             'Click here to review updates and install them on your computer.')
+        else:
+            self.hide_icon()
+        self.notified = (n, restart)
+        return True
+
+
+def main(a):
+    demo_n = int(a[a.index('--demo-updates') + 1]) if '--demo-updates' in a else None
+    nt = Notifier(demo_n, '--demo-restart' in a)
+    if '--once' in a or demo_n is not None or '--demo-restart' in a:
+        GLib.timeout_add_seconds(1, lambda: nt.check() and False)
+        GLib.timeout_add_seconds(60 if '--once' not in a else 20, lambda: Gtk.main_quit() or False)
+    else:
+        GLib.timeout_add_seconds(FIRST, lambda: nt.check() and False)
+        GLib.timeout_add_seconds(EVERY, nt.check)
+        # reboot-required appears while we run (unattended-upgrades): watch the flag
+        mon = Gio.File.new_for_path(REBOOT_FLAG).monitor_file(Gio.FileMonitorFlags.NONE, None)
+        mon.connect('changed', lambda *_: GLib.timeout_add_seconds(5, lambda: nt.check() and False))
+        nt._mon = mon
+    Gtk.main()
+
+
+if __name__ == '__main__':
+    # try-out session: updates would only fill the memory, and the balloon would lie over Setup
+    if os.path.isdir('/cdrom/casper') and len(sys.argv) == 1:
+        sys.exit(0)
+    main(sys.argv[1:])

@@ -6,7 +6,7 @@ usage: python -I build_wordpad_art.py <peres.py output dir of wordpad.exe> <apps
 wordpad.exe comes from WORDPAD.EX_ on the Win2K SP4 ISO (see refs/SOURCES.md); resources were
 dumped with ../everyday/tools/peres.py. In the toolbar strips the button face colour
 (192,192,192) is the transparent key (TBSTYLE / CreateMappedBitmap behaviour).
-Outputs (usr/share/ment2k-wordpad/):
+Outputs (usr/share/paneless-wordpad/):
   tb-standard.png   BITMAP 140, 17 glyphs 16x16 (New Open Save Print Preview Find Cut Copy Paste Undo
                     DateTime Pen Period Space Backspace NewLine Font)
   tb-format.png     BITMAP 139, 8 glyphs 16x16 (Bold Italic Underline Color Left Center Right Bullets)
@@ -16,7 +16,7 @@ import os, sys
 from PIL import Image
 
 src, root = sys.argv[1], sys.argv[2]
-out = os.path.join(root, "usr/share/ment2k-wordpad")
+out = os.path.join(root, "usr/share/paneless-wordpad")
 os.makedirs(out, exist_ok=True)
 
 

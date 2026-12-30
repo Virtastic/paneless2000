@@ -3,7 +3,7 @@
 another folder never ends up in our patches. Stops if a text to replace is not there exactly once."""
 import os, shutil, subprocess, sys
 B = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); T = os.path.dirname(B)
-A = 'admintools/rootfs/usr/local/lib/ment2k/admintools/'
+A = 'admintools/rootfs/usr/local/lib/paneless/admintools/'
 TOPICS = []
 def topic(name, *edits): TOPICS.append((name, edits))
 exec(open(os.path.join(B, 'tools', 'edits.py')).read())

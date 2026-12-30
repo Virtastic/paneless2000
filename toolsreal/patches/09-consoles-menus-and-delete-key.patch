@@ -1,5 +1,5 @@
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/mmc.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/mmc.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/mmc.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/mmc.py
 @@ -274,8 +274,8 @@
          self.widget = fr
  
@@ -80,8 +80,8 @@
          if ev.keyval == Gdk.KEY_F5:
              self.do_refresh()
              return True
---- a/systools/rootfs/usr/lib/ment2k-systools/mmc.py
-+++ b/systools/rootfs/usr/lib/ment2k-systools/mmc.py
+--- a/systools/rootfs/usr/lib/paneless-systools/mmc.py
++++ b/systools/rootfs/usr/lib/paneless-systools/mmc.py
 @@ -274,8 +274,8 @@
          self.widget = fr
  

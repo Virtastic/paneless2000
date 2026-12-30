@@ -13,10 +13,10 @@ dpkg cannot ask, archive, undo, or skip a file the owner changed.
                  -> Service Pack Setup Wizard (as the user, talks to the engine over a socket that only this user can open) -> restart
 
 The password is asked once: whoever installed the package with it has already allowed root code from this file; the engine only takes fixed words
-(`start`, `cancel`, `undo`, `info`) from that same user. Later releases skip the first wizard (patch for `ment2k-pkgsetup` in INTEGRATION.md).
+(`start`, `cancel`, `undo`, `info`) from that same user. Later releases skip the first wizard (patch for `paneless-pkgsetup` in INTEGRATION.md).
 
 ## Releases
-`/usr/share/ment2k/release` (`RELEASE=`, `NAME=`, `BUILT=`) from the next image on. final11 has none: it is release 1 and recognised by its files
+`/usr/share/paneless/release` (`RELEASE=`, `NAME=`, `BUILT=`) from the next image on. final11 has none: it is release 1 and recognised by its files
 (`identify`: the known release that most of the machine's files of ours match; below 60 % = "not a Windows 2000 this update knows").
 `update/releases/N.json.xz` keeps every release's list (path, type, mode, owner, SHA-256; packages with version and `pkgsum`), so the old ISO is not needed again.
 
@@ -40,13 +40,13 @@ other and need no hand-written list. Pixelbook pieces: `pixelbook-setup` runs ag
 profile and `--ucm-check` must agree afterwards.
 
 ## Order and safety
-1. check (version, space, power, dpkg healthy) 2. unpack the payload to `/var/lib/ment2k/update/stage`, every file against its SHA-256
+1. check (version, space, power, dpkg healthy) 2. unpack the payload to `/var/lib/paneless/update/stage`, every file against its SHA-256
 3. work out the plan and write it down 4. archive what will be replaced, and pack the installed versions of the packages into .debs
 -- until here nothing is touched and Cancel works --
 5. mark `applying` on disk (fsync) 6. diversions, files, packages, services, caches 7. initrd and boot menu 8. release file, mark `done`.
 
 - Every file: temp file beside it, fsync, rename. Every step looks at the machine first, so doing it twice does no harm.
-- Killed: systemd starts the engine again and it goes on. Power lost: `ment2k-update-resume.service` goes on before the logon screen. Three failed
+- Killed: systemd starts the engine again and it goes on. Power lost: `paneless-update-resume.service` goes on before the logon screen. Three failed
   tries: everything is put back from the archive. It never blocks the start (time limit, no dependency).
 - Boot files: dracut and grub-mkconfig write over the live file in stock Ubuntu (a cut there = no start). Here they write to a new file, it is
   checked, synced and renamed, and the old one stays under a second name until the next good start (GRUB does not read ext4's journal).
@@ -60,6 +60,32 @@ profile and `--ucm-check` must agree afterwards.
 "was X, is now Y". At each account's next logon `userstep` changes a value only if it is still X. What cannot be derived (values that our first-logon
 scripts set) goes by hand into `update/user-steps.json`. Each account remembers the last release it went through, so a value the owner sets back
 later is left alone.
+
+## The new name (release 24)
+
+Release 24 changes the internal name of everything: files, services, commands, settings. Two parts deal with the old one.
+
+**Data that nobody migrates** (a stick, a network folder, an old backup): `paneless_oldname.py` is the only module that knows the old word. The programs
+read both names and write the new one. An encrypted file's mark, a Deny entry, the keys of an encrypted backup and a shortcut's commands are looked up
+there. Of two Deny entries the one that fits the file's present list counts, so none is lost. Never put the old word anywhere else.
+
+**The computer** (`target/crossing.py`, used by the engine only while release 23's release file is there). A running session cannot lose its programs, so
+Setup only unpacks, checks and plans; the old system stays complete. It then makes the link `/system-update`, and the next start is systemd's own offline
+update: no logon, no other service. There the plan is made again (people went on working), everything is archived, the files are changed, the state folders
+in `/var/lib`, `/var/log`, `/opt` are renamed, packages and alternatives are changed, each local account's settings are carried over, and the computer starts
+again. New files come first, the old ones go last.
+- After a power cut the computer starts normally, `paneless-update-resume` sees `pending` and goes back into the offline update; every step looks first
+  whether it is done. After three failed tries the update is undone.
+- `rootfs/usr/lib/paneless/oldname/carry.py` changes one account's settings, always run as that person. It also runs at each logon
+  (`Xsession.d/19paneless-oldname`) for accounts that were away. Only listed places are touched; documents and paths into a person's own folders never.
+- Undo goes the same way at the next start. What was set since the update is worked out first (`since()`) and comes back under the old names.
+  An account that is away then finds `/etc/X11/Xsession.d/19*-carry` at its next logon.
+- `wine-*-look` has a new package name and cannot be installed beside the old one: one `dpkg -i` replaces it, the old entry is purged afterwards. The undo
+  removes the new one first, then installs the archived old one.
+- The .deb has two old paths, taken away at the end: `usr/share/<old>/update/about` and the link `usr/lib/<old>/update/setup`. Release 23's Windows Update
+  reads the one and starts the other.
+- Not carried back: a backup of encrypted files made by release 24 and Deny entries set by it are not known to release 23 (the file's list, which is
+  what refuses the access, stays).
 
 ## Where updates come from
 See `ONLINE.md` (plan only).

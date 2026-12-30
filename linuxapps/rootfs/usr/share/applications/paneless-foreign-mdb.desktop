@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Microsoft Excel
+Comment=Shows the tables of a database of Microsoft Access.
+Exec=paneless-foreign %F
+TryExec=paneless-foreign
+Icon=msoffice-excel
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+MimeType=application/vnd.ms-access;

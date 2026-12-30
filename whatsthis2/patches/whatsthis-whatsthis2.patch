@@ -1,5 +1,5 @@
---- a/whatsthis/rootfs/usr/lib/python3/dist-packages/ment2k_whatsthis.py
-+++ b/whatsthis/rootfs/usr/lib/python3/dist-packages/ment2k_whatsthis.py
+--- a/whatsthis/rootfs/usr/lib/python3/dist-packages/paneless_whatsthis.py
++++ b/whatsthis/rootfs/usr/lib/python3/dist-packages/paneless_whatsthis.py
 @@ -4,12 +4,16 @@
  the Win2K CD: each applet's HELPINFO table (control ID -> help context ID) resolved against the WinHelp
  popup topics of the .hlp file it calls (display.hlp, access.hlp, mouse.hlp, windows.hlp, ...).

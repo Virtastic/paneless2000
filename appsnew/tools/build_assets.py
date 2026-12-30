@@ -8,7 +8,7 @@ from pe import PE
 from PIL import Image
 
 EXP, ROOT = sys.argv[1:3]
-SHARE = os.path.join(ROOT, 'usr/share/ment2k/cpl2')
+SHARE = os.path.join(ROOT, 'usr/share/paneless/cpl2')
 DLG, ICO = os.path.join(SHARE, 'dlg'), os.path.join(SHARE, 'ico')
 
 

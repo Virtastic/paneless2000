@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GTK4 / libadwaita widget sampler for visually testing the MENT2K gtk-4.0 theme.
+"""GTK4 / libadwaita widget sampler for visually testing the PANELESS gtk-4.0 theme.
 
 usage: gtk4_test.py [main|menu|popover|alert|message|prefs|dropdown|plain]
   main     AdwApplicationWindow + AdwToolbarView + AdwHeaderBar with most widgets
@@ -157,7 +157,7 @@ def build_menu():
 
 class App(Adw.Application):
     def __init__(self):
-        super().__init__(application_id="org.ment2k.Gtk4Test", flags=Gio.ApplicationFlags.NON_UNIQUE)
+        super().__init__(application_id="org.paneless.Gtk4Test", flags=Gio.ApplicationFlags.NON_UNIQUE)
         for a in ("new", "open", "prefs", "keys", "about", "quit", "sub"):
             act = Gio.SimpleAction.new(a, None); self.add_action(act)
 
@@ -180,11 +180,11 @@ class App(Adw.Application):
             if DUMP:
                 GLib.timeout_add(2500, lambda: dump(dlg) or False)
             return
-        win = Adw.ApplicationWindow(application=self, title="MENT2K GTK4 Test")
+        win = Adw.ApplicationWindow(application=self, title="PANELESS GTK4 Test")
         win.set_default_size(900, 640)
         tbv = Adw.ToolbarView()
         hb = Adw.HeaderBar()
-        hb.set_title_widget(Adw.WindowTitle(title="MENT2K GTK4 Test", subtitle="libadwaita"))
+        hb.set_title_widget(Adw.WindowTitle(title="PANELESS GTK4 Test", subtitle="libadwaita"))
         menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=build_menu())
         hb.pack_end(menu_btn)
         hb.pack_start(Gtk.Button(icon_name="list-add-symbolic"))

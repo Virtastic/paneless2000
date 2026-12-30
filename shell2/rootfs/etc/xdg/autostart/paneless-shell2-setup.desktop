@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Windows 2000 shell setup
+Exec=/usr/lib/paneless-shell2/session-setup
+NoDisplay=true
+OnlyShowIn=XFCE;
+X-XFCE-Autostart-Override=true

@@ -1,16 +1,16 @@
-# MENT2K classic Start menu: design
+# PANELESS classic Start menu: design
 
 ## Mechanism (chosen): resident GTK3 app with real GtkMenus
-`/usr/local/bin/ment2k-startmenu` is a small Python/GTK3 `Gtk.Application`
-(`org.ment2k.StartMenu`). It starts from autostart, builds the menu once, and stays
+`/usr/local/bin/paneless-startmenu` is a small Python/GTK3 `Gtk.Application`
+(`org.paneless.StartMenu`). It starts from autostart, builds the menu once, and stays
 resident. It exports the actions `toggle`, `toggle-keyboard`, `show`, `run`, `rebuild`
 and `quit`. The Start button is a panel **launcher** plugin. It runs
-`ment2k-startmenu-toggle`, a shell client that calls `org.gtk.Actions.Activate` over
+`paneless-startmenu-toggle`, a shell client that calls `org.gtk.Actions.Activate` over
 D-Bus with `gdbus` (about 10 ms, no Python start-up). The menu is made of real
 `GtkMenu`/`GtkMenuItem` widgets: cascading, keyboard navigation, mnemonics, hover
 delay and grabs all behave natively. It is styled by an app-scoped CSS provider
-(`/usr/share/ment2k/startmenu/startmenu.css`, priority APPLICATION), so the global
-MENT2K theme is not touched.
+(`/usr/share/paneless/startmenu/startmenu.css`, priority APPLICATION), so the global
+PANELESS theme is not touched.
 
 Rejected:
 - **whiskermenu** (the current plugin-5): a single-pane search menu. It cannot cascade
@@ -61,7 +61,7 @@ Results from `tools/make_compares.py` (ours on the left, real Win2K on the right
 - Submenu icons come from the Win2K/Idk2k icon theme.
 
 ## Menu contents
-Each Win2K role uses the first available backend, in this order: MENT2K's own replica
+Each Win2K role uses the first available backend, in this order: PANELESS's own replica
 (a sibling workstream command, when it is installed), then a .desktop id, then a
 command. A role with no backend is hidden, as Win2K hides missing components. The
 candidate lists are `PREFER` and `W2K_APPS` in the script.
@@ -95,18 +95,18 @@ installers did):
 | Communications | HyperTerminal | gtkterm/cutecom/putty if installed |
 | | Network and Dial-up Connections | nm-connection-editor |
 | Entertainment | CD Player | sound-juicer if installed |
-| | Sound Recorder | ment2k-sndrec32 |
+| | Sound Recorder | paneless-sndrec32 |
 | | Volume Control | pavucontrol |
-| | Windows Media Player | ment2k-mplayer2, else Parole |
-| Games | FreeCell | ment2k-freecell |
-| | Minesweeper | ment2k-winmine, else gnome-mines |
+| | Windows Media Player | paneless-mplayer2, else Parole |
+| Games | FreeCell | paneless-freecell |
+| | Minesweeper | paneless-winmine, else gnome-mines |
 | | Pinball | none, hidden |
-| | Solitaire | ment2k-sol, else aisleriot |
+| | Solitaire | paneless-sol, else aisleriot |
 | System Tools | Backup | deja-dup if installed |
-| | Character Map | ment2k-charmap, else gucharmap |
+| | Character Map | paneless-charmap, else gucharmap |
 | | Disk Cleanup | bleachbit if installed |
 | | Disk Defragmenter | none, hidden |
-| | Scheduled Tasks | ment2k-cpl schedtasks |
+| | Scheduled Tasks | paneless-cpl schedtasks |
 | | System Information | hardinfo if installed |
 
 **Kept out of the Start menu:**
@@ -121,20 +121,20 @@ installers did):
 **Other submenus:**
 - Documents: My Documents, a separator, then the 15 newest existing files from
   `recently-used.xbel`, listed A–Z with no extension.
-- Settings: Control Panel (ment2k-control-panel), Network and Dial-up Connections,
+- Settings: Control Panel (paneless-control-panel), Network and Dial-up Connections,
   Printers, Taskbar & Start Menu...
 - Search: For Files or Folders... (catfish), On the Internet..., For People...
-- Help (ment2k-help, else yelp). Run... (built in). Shut Down... (`ment2k-shutdown`).
+- Help (paneless-help, else yelp). Run... (built in). Shut Down... (`paneless-shutdown`).
   Log Off is optional (`show_logoff`, off as in Win2K).
 - Mnemonic underlines show only when the menu is opened from the keyboard (Win key,
   Ctrl+Esc), as in Win2K.
 
 The full menu tree for the Xubuntu 26.04 app set is in
-`screenshots/menu-tree-xubuntu-26.04.txt`, plus a version without the MENT2K replicas.
+`screenshots/menu-tree-xubuntu-26.04.txt`, plus a version without the PANELESS replicas.
 
 ## Run dialog
 - A pixel layout (`Gtk.Fixed`) with Win2K bevels for the buttons and the sunken combo.
-- The MRU list lives in `~/.config/ment2k/run-mru`.
+- The MRU list lives in `~/.config/paneless/run-mru`.
 - It understands URLs, `www.`, `mailto:`, `\\server` (smb), paths and PATH programs,
   plus Win2K names: cmd, notepad, calc, mspaint, explorer, control, write, iexplore,
   msimn, charmap, taskmgr, regedit, msconfig, winver, sndvol32, *.msc, *.cpl...

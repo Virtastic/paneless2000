@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- made by office/tools/make-startmodule.py from the menus of Word, Excel and PowerPoint (based on LibreOffice, MPL 2.0) -->
 <toolbar:toolbar xmlns:toolbar="http://openoffice.org/2001/toolbar" xmlns:xlink="http://www.w3.org/1999/xlink">
- <toolbar:toolbaritem xlink:href="ment2k.office:New" />
+ <toolbar:toolbaritem xlink:href="paneless.office:New" />
  <toolbar:toolbaritem xlink:href=".uno:Open" />
  <toolbar:toolbaritem xlink:href=".uno:Save" />
  <toolbar:toolbaritem xlink:href=".uno:SendMail" />
@@ -19,7 +19,7 @@
  <toolbar:toolbaritem xlink:href=".uno:Redo" toolbar:visible="false" />
  <toolbar:toolbarseparator />
  <toolbar:toolbaritem xlink:href=".uno:HyperlinkDialog" />
- <toolbar:toolbaritem xlink:href=".uno:Ment2kTable" />
+ <toolbar:toolbaritem xlink:href=".uno:PanelessTable" />
  <toolbar:toolbaritem xlink:href=".uno:FormatColumns" toolbar:visible="false" />
  <toolbar:toolbaritem xlink:href=".uno:InsertDraw" toolbar:visible="false" />
  <toolbar:toolbaritem xlink:href=".uno:Navigator" toolbar:visible="false" />

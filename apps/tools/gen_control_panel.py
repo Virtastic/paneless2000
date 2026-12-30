@@ -3,30 +3,30 @@
 
 usage: python3 -I gen_control_panel.py <rootfs dir>
 
-Writes, under <rootfs>/usr/share/ment2k/:
+Writes, under <rootfs>/usr/share/paneless/:
   Control Panel/*.desktop             the 22 applets of a clean Win2K Pro SP4 Control Panel,
                                       exact names, original icons (reference: GUIdebook
                                       "Settings menu (Control Panel)" screenshot, 22 object(s))
   Control Panel/.allsettings.desktop  Xfce's own Settings Manager; a dot file, so it is hidden
                                       like Win2K (Ctrl+H in Thunar shows it)
-  Control Panel/.ment2k-folder.json   machine-readable folder description for the Explorer
+  Control Panel/.paneless-folder.json   machine-readable folder description for the Explorer
                                       replacement (web-view pane text, links, status bar, items)
   Administrative Tools/...            same, for the tools that exist on this system
 
 Thunar 4.20 shows a trusted .desktop file by its Name= and Icon= and sorts by that name, so
 the file names only need to be unique. Every command exists in the Xubuntu 26.04
-minimal/standard squashfs or is shipped by MENT2K (ment2k-cpl, ment2k-control-panel).
+minimal/standard squashfs or is shipped by PANELESS (paneless-cpl, paneless-control-panel).
 """
 import json, os, sys
 
 ROOT = sys.argv[1]
-BASE = '/usr/share/ment2k'
+BASE = '/usr/share/paneless'
 CP = os.path.join(ROOT, BASE.lstrip('/'), 'Control Panel')
 AT = os.path.join(ROOT, BASE.lstrip('/'), 'Administrative Tools')
 
 
 def sheet(title, icon, cmd):
-    return 'ment2k-cpl sheet --title "%s" --icon %s -- %s' % (title, icon, cmd)
+    return 'paneless-cpl sheet --title "%s" --icon %s -- %s' % (title, icon, cmd)
 
 
 # file, Name (exact Win2K applet name), Win2K description (web-view pane / tooltip), Icon, Exec
@@ -35,49 +35,49 @@ CONTROL_PANEL = [
      'preferences-desktop-accessibility',
      sheet('Accessibility Options', 'preferences-desktop-accessibility', 'xfce4-accessibility-settings')),
     ('hdwwiz', 'Add/Remove Hardware', 'Installs, removes, and troubleshoots hardware',
-     'ment2k-hdwwiz', 'ment2k-cpl devmgr'),
+     'paneless-hdwwiz', 'paneless-cpl devmgr'),
     ('appwiz', 'Add/Remove Programs', 'Installs and removes programs and Windows components',
      'system-software-install', 'synaptic-pkexec'),
     ('admintools', 'Administrative Tools', 'Configures administrative settings for your computer',
-     'applications-administration', 'ment2k-control-panel "%s/Administrative Tools"' % BASE),
+     'applications-administration', 'paneless-control-panel "%s/Administrative Tools"' % BASE),
     ('timedate', 'Date/Time', 'Sets the date, time, and time zone for your computer',
      'preferences-system-time', 'time-admin'),
     ('desk', 'Display', 'Customizes your desktop display and screen saver',
-     'preferences-desktop-display', 'ment2k-cpl display'),
+     'preferences-desktop-display', 'paneless-cpl display'),
     ('folders', 'Folder Options', 'Customizes the display of files and folders, changes file associations, '
-     'and makes network files available offline', 'ment2k-folder-options', 'ment2k-folderoptions'),
+     'and makes network files available offline', 'paneless-folder-options', 'paneless-folderoptions'),
     ('fonts', 'Fonts', 'Displays and manages fonts on your computer',
      'preferences-desktop-font', 'gnome-font-viewer'),
-    ('fax', 'Fax', 'Changes your personal Fax options', 'ment2k-fax', 'ment2k-cpl2 fax'),
+    ('fax', 'Fax', 'Changes your personal Fax options', 'paneless-fax', 'paneless-cpl2 fax'),
     ('joy', 'Game Controllers', 'Adds, removes, and configures game controller hardware such as joysticks and gamepads',
-     'input-gaming', 'ment2k-cpl joy'),
+     'input-gaming', 'paneless-cpl joy'),
     ('inetcpl', 'Internet Options', 'Configures your Internet display and connections settings',
-     'ment2k-inetcpl', 'ment2k-inetcpl'),
+     'paneless-inetcpl', 'paneless-inetcpl'),
     ('keyboard', 'Keyboard', 'Customizes your keyboard settings, such as the cursor blink rate and the '
      'character repeat rate.', 'input-keyboard',
-     'ment2k-cpl keyboard'),
+     'paneless-cpl keyboard'),
     ('mouse', 'Mouse', 'Customizes your mouse settings, such as the button configuration, double-click '
      'speed, mouse pointers, and motion speed.', 'input-mouse',
-     'ment2k-cpl mouse'),
+     'paneless-cpl mouse'),
     ('ncpa', 'Network and Dial-up Connections', 'Connects to other computers, networks, and the Internet',
-     'ment2k-ncpa-folder', 'nm-connection-editor'),
+     'paneless-ncpa-folder', 'nm-connection-editor'),
     ('telephon', 'Phone and Modem Options', 'Configures your telephone dialing rules and modem properties',
-     'phone', 'ment2k-cpl telephon'),
+     'phone', 'paneless-cpl telephon'),
     ('powercfg', 'Power Options', 'Configures energy-saving settings for your computer',
      'preferences-system-power',
      sheet('Power Options Properties', 'preferences-system-power', 'xfce4-power-manager-settings')),
     ('printers', 'Printers', 'Adds, removes, and configures local and network printers',
-     'ment2k-printers', 'system-config-printer'),
+     'paneless-printers', 'system-config-printer'),
     ('intl', 'Regional Options', 'Customizes settings for display of languages, numbers, times, and dates',
      'preferences-desktop-locale', 'gnome-language-selector'),
     ('sticpl', 'Scanners and Cameras', 'Configures installed scanners and cameras',
-     'ment2k-scanners', 'simple-scan'),
+     'paneless-scanners', 'simple-scan'),
     ('schedtasks', 'Scheduled Tasks', 'Schedules computer tasks to run automatically',
-     'ment2k-schedtasks', 'ment2k-cpl schedtasks'),
+     'paneless-schedtasks', 'paneless-cpl schedtasks'),
     ('mmsys', 'Sounds and Multimedia', 'Assigns sounds to events and configures sound devices',
-     'ment2k-sounds', 'ment2k-cpl sounds'),
+     'paneless-sounds', 'paneless-cpl sounds'),
     ('sysdm', 'System', 'Provides system information and changes environment settings',
-     'ment2k-sysdm', 'ment2k-cpl system'),
+     'paneless-sysdm', 'paneless-cpl system'),
     ('users', 'Users and Passwords', 'Manages users and passwords for this computer',
      'system-users', 'users-admin'),
 ]
@@ -88,12 +88,12 @@ HIDDEN = [
 
 ADMIN_TOOLS = [
     ('compmgmt', 'Computer Management', 'Manages disks and provides access to other tools to manage local '
-     'and remote computers.', 'org.gnome.DiskUtility', 'ment2k-cpl compmgmt'),
+     'and remote computers.', 'org.gnome.DiskUtility', 'paneless-cpl compmgmt'),
     ('eventvwr', 'Event Viewer', 'Displays monitoring and troubleshooting messages from Windows and other '
-     'programs.', 'ment2k-eventvwr', 'ment2k-cpl eventvwr'),
+     'programs.', 'paneless-eventvwr', 'paneless-cpl eventvwr'),
     ('perfmon', 'Performance', 'Displays graphs of system performance and configures data logs and alerts.',
-     'ment2k-perfmon', 'ment2k-cpl perfmon'),
-    ('services', 'Services', 'Starts and stops services.', 'ment2k-services', 'ment2k-cpl services'),
+     'paneless-perfmon', 'paneless-cpl perfmon'),
+    ('services', 'Services', 'Starts and stops services.', 'paneless-services', 'paneless-cpl services'),
 ]
 
 FOLDERS = {
@@ -103,9 +103,9 @@ FOLDERS = {
         'description': 'Use the settings in Control Panel to personalize your computer.',
         'hint': 'Select an item to view its description.',
         'links': [
-            # exec = MENT2K tool (everyday/), fallback_exec = stock Xubuntu program
-            {'text': 'Windows Update', 'exec': 'ment2k-windowsupdate', 'fallback_exec': 'update-manager'},
-            {'text': 'Windows 2000 Support', 'exec': 'ment2k-help', 'fallback_exec': 'yelp'},
+            # exec = PANELESS tool (everyday/), fallback_exec = stock Xubuntu program
+            {'text': 'Windows Update', 'exec': 'paneless-windowsupdate', 'fallback_exec': 'update-manager'},
+            {'text': 'Windows 2000 Support', 'exec': 'paneless-help', 'fallback_exec': 'yelp'},
         ],
         'items': CONTROL_PANEL, 'hidden': HIDDEN,
     },
@@ -132,13 +132,13 @@ def write_desktop(d, fn, name, comment, icon, exe):
 for d, spec in FOLDERS.items():
     os.makedirs(d, exist_ok=True)
     for f in os.listdir(d):
-        if f.endswith('.desktop') or f == '.ment2k-folder.json':
+        if f.endswith('.desktop') or f == '.paneless-folder.json':
             os.remove(os.path.join(d, f))
     for item in spec['items'] + spec['hidden']:
         write_desktop(d, *item)
     items = sorted(spec['items'], key=lambda i: i[1].lower())
     meta = {
-        'schema': 'ment2k-folder/1',
+        'schema': 'paneless-folder/1',
         'path': os.path.join(BASE, os.path.basename(d)),
         'title': spec['title'],                       # window title + address bar text
         'address': spec['title'],
@@ -158,7 +158,7 @@ for d, spec in FOLDERS.items():
         'hidden_items': [{'file': fn + '.desktop', 'name': name, 'description': comment, 'icon': icon,
                           'exec': exe} for fn, name, comment, icon, exe in spec['hidden']],
     }
-    with open(os.path.join(d, '.ment2k-folder.json'), 'w') as fh:
+    with open(os.path.join(d, '.paneless-folder.json'), 'w') as fh:
         json.dump(meta, fh, indent=2, ensure_ascii=False)
         fh.write('\n')
     print(d, len(spec['items']), 'items +', len(spec['hidden']), 'hidden')

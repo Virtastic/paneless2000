@@ -19,7 +19,7 @@ Versions (Word)	open	-	Greyed: LibreOffice keeps versions only in its own file k
 Comments	open	-	Stay LibreOffice's in the margin; Office 2000 had a pane at the bottom
 Menus and boxes inside an opened chart	open	looked at in Word, 2x: chart opens and its menus work	They are Excel's menus with much of it grey, in Word too; Word 2000 shows Microsoft Graph's. Boxes: part excel-boxes. Not looked at in PowerPoint
 Status bar	right	measured: 21 lines, light line on top, as in the real picture (closed in round 21)	-
-Word: status bar used a whole core with table cells chosen	works	four cells chosen: 8 of 500 ticks in 5 s, before all	ment2k_status.py
+Word: status bar used a whole core with table cells chosen	works	four cells chosen: 8 of 500 ticks in 5 s, before all	paneless_status.py
 Sheet tabs (Excel)	works	shared.py sheets at 1x and 2x: click, double click renames, drag moves; compare-tabs.png against the real picture; High Contrast Black at 1x and 2x	With more than about ten sheets some room stays free at the right end of the row; the arrows work
 Button pictures in High Contrast Black	works	looked at in Word, Excel, PowerPoint	White or green sets chosen when Office starts: Office must be started anew after a change of the scheme
 Words, tabs and previews of our boxes in High Contrast Black	works	looked at, also Borders and Shading, Table Properties (Word), Format AutoShape (PowerPoint): compare-highcontrast.png	The scheme's colours are used in window.py, boxes.py, wordboxes.py. NAVY stays a fixed value on purpose: wordformat.py compares with it

@@ -1,4 +1,0 @@
-#!/bin/sh
-# Windows 2000 Search Results (Start > Search > For Files or Folders...): Explorer with its Search bar.
-#   ment2k-search [FOLDER | SEARCH.fnd] [--named PATTERN] [--containing TEXT] [--now] | --computers [NAME]
-exec ment2k-explorer --search "$@"

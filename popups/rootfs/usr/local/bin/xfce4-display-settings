@@ -3,6 +3,6 @@
 # newmonitor.py in the Windows 2000 look; Xfce's own window still opens if it cannot be shown.
 case $1 in
 -m|--minimal)
-  /usr/lib/ment2k/pyrun /usr/local/lib/ment2k/popups/newmonitor.py && exit 0 ;;
+  /usr/lib/paneless/pyrun /usr/local/lib/paneless/popups/newmonitor.py && exit 0 ;;
 esac
 exec /usr/bin/xfce4-display-settings "$@"

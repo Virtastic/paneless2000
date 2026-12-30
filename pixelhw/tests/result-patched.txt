@@ -39,7 +39,7 @@ Testing the patched tree ($TMPDIR/pixelhw-test.I2RANO/tree)
 
 == 3. EVE: pixelbook-setup (first boot), then apt Post-Invoke (--ucm-only) twice
   PASS first run exits 0
-  PASS /etc/keyd/cros.conf = MENT2K layout
+  PASS /etc/keyd/cros.conf = PANELESS layout
   PASS modprobe snd-avs.conf installed (dsp_driver=4)
   PASS no max98357a speaker kill on EVE (no MX98357A ACPI device)
   PASS WirePlumber speaker cap installed

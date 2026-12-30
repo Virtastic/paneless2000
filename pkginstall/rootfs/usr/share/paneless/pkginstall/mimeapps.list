@@ -1,0 +1,16 @@
+# appended to /etc/xdg/mimeapps.list by chroot-setup (pkginstall/INTEGRATION.md)
+[Default Applications]
+application/vnd.debian.binary-package=paneless-pkgsetup.desktop
+application/x-debian-package=paneless-pkgsetup.desktop
+application/vnd.appimage=paneless-pkgsetup.desktop
+application/x-iso9660-appimage=paneless-pkgsetup.desktop
+application/vnd.flatpak.ref=paneless-pkgsetup.desktop
+application/vnd.flatpak=paneless-pkgsetup.desktop
+application/vnd.snap=paneless-pkgsetup.desktop
+application/x-makeself=paneless-pkgsetup.desktop
+x-scheme-handler/snap=paneless-windowsupdate.desktop
+x-scheme-handler/apt=paneless-windowsupdate.desktop
+
+[Removed Associations]
+application/vnd.debian.binary-package=gdebi.desktop;snap-store_snap-store.desktop;
+x-scheme-handler/snap=snap-store_snap-store.desktop;

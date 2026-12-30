@@ -134,9 +134,9 @@ if [ $UCM_ONLY = 1 ]; then install_ucm; echo "UCM re-applied"; exit 0; fi
 
 # --- Keyboard: Chromebook top row -> back/refresh/fullscreen/brightness/media via keyd,
 #     Search key -> Super (opens the Start menu), as cros-keyboard-map does on EVE.
-# MENT2K layout = cros-pixel.conf + Search+arrows/Backspace/-/= for Home/End/PgUp/PgDn/Del/F11/F12
-if [ -f "$KIT/ment2k/keyd-eve.conf" ]; then
-  install -Dm644 "$KIT/ment2k/keyd-eve.conf" /etc/keyd/cros.conf
+# PANELESS layout = cros-pixel.conf + Search+arrows/Backspace/-/= for Home/End/PgUp/PgDn/Del/F11/F12
+if [ -f "$KIT/paneless/keyd-eve.conf" ]; then
+  install -Dm644 "$KIT/paneless/keyd-eve.conf" /etc/keyd/cros.conf
 else
   install -Dm644 "$KIT/keyboard/cros-pixel.conf" /etc/keyd/cros.conf
 fi
@@ -144,8 +144,8 @@ install -Dm644 "$KIT/keyboard/61-pixel-keyboard.hwdb" /etc/udev/hwdb.d/61-pixel-
 # Pin the top row to F1-F10 for keyd. systemd >= v263 ships an Eve entry in 60-keyboard.hwdb
 # that turns the top row into back/refresh/zoom/... at the kernel level; keyd's layout (and
 # Search+top row = F1-F10, Alt+F4) would then never see F-keys. 62-* sorts after 60-/61-.
-[ -f "$KIT/ment2k/62-ment2k-eve-keyboard.hwdb" ] && \
-  install -Dm644 "$KIT/ment2k/62-ment2k-eve-keyboard.hwdb" /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb
+[ -f "$KIT/paneless/62-paneless-eve-keyboard.hwdb" ] && \
+  install -Dm644 "$KIT/paneless/62-paneless-eve-keyboard.hwdb" /etc/udev/hwdb.d/62-paneless-eve-keyboard.hwdb
 mkdir -p /etc/libinput
 if ! grep -qs "keyd virtual keyboard" /etc/libinput/local-overrides.quirks; then
   cat "$KIT/keyboard/local-overrides.quirks" >> /etc/libinput/local-overrides.quirks
@@ -167,16 +167,16 @@ install_ucm
 mkdir -p /etc/wireplumber/wireplumber.conf.d
 install -m644 "$KIT"/audio/conf/common/51-*.conf /etc/wireplumber/wireplumber.conf.d/
 # No software over-amplification (>100 %) on the internal speakers
-install -m644 "$KIT/ment2k/52-pixelbook-speaker-cap.conf" /etc/wireplumber/wireplumber.conf.d/
+install -m644 "$KIT/paneless/52-pixelbook-speaker-cap.conf" /etc/wireplumber/wireplumber.conf.d/
 
 # --- Power: EVE-specific TLP overrides (turbo kept on battery with balance_power EPP,
-#     USB autosuspend for webcam/Bluetooth). Read after 90-ment2k-pixelbook.conf.
-install -Dm644 "$KIT/ment2k/tlp-91-pixelbook-eve.conf" /etc/tlp.d/91-pixelbook-eve.conf
+#     USB autosuspend for webcam/Bluetooth). Read after 90-paneless-pixelbook.conf.
+install -Dm644 "$KIT/paneless/tlp-91-pixelbook-eve.conf" /etc/tlp.d/91-pixelbook-eve.conf
 #     Lid, idle and dim defaults, Firefox without AV1. Undo: pixelbook-power-defaults --revert
 [ -x /usr/local/sbin/pixelbook-power-defaults ] && /usr/local/sbin/pixelbook-power-defaults
 
 # --- Tablet: "Screen Rotation Lock" launcher (Start menu > Settings)
-install -Dm644 "$KIT/ment2k/pixelbook-rotation-lock.desktop" /usr/local/share/applications/pixelbook-rotation-lock.desktop
+install -Dm644 "$KIT/paneless/pixelbook-rotation-lock.desktop" /usr/local/share/applications/pixelbook-rotation-lock.desktop
 
 # --- Services this laptop never uses (only touched on EVE; re-enable with systemctl enable)
 #     ModemManager: EVE has no WWAN modem. gpu-manager: single Intel GPU, nothing to switch.

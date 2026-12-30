@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Render the MENT2K Start menu headless and take screenshots.
+"""Render the PANELESS Start menu headless and take screenshots.
 
 usage: <venv>/bin/python -I test_xvfb.py <startmenu dir> [scale] [display]
 
 Needs on the host: Xvfb, xdotool, dbus-run-session, python3-gobject (GTK3), and the
-MENT2K theme / Win2K icon theme / wine Tahoma from the build tree (paths below).
-Starts its own Xvfb (and kills it), runs ment2k-startmenu inside a private D-Bus
+PANELESS theme / Win2K icon theme / wine Tahoma from the build tree (paths below).
+Starts its own Xvfb (and kills it), runs paneless-startmenu inside a private D-Bus
 session with a throw-away HOME, drives it with xdotool and saves PNGs into
 <startmenu>/screenshots/.
 """
@@ -22,8 +22,8 @@ S = os.path.abspath(sys.argv[1])
 SCALE = int(sys.argv[2]) if len(sys.argv) > 2 else 1
 DISP = sys.argv[3] if len(sys.argv) > 3 else ":92"
 WS = os.path.dirname(S)
-T = "/tmp/ment2k-scratch/smenv"
-UPPER = "/var/tmp/ment2k-build/upper"
+T = "/tmp/paneless-scratch/smenv"
+UPPER = "/var/tmp/paneless-build/upper"
 # .desktop files of the Xubuntu 26.04 ISO (unsquashfs'd usr/share/applications); when
 # present the test menu is built from these (Exec stubbed to `true`) instead of the
 # host's own applications, so the screenshots show what the image will show.
@@ -43,9 +43,9 @@ def setup_env():
         os.symlink(src, dst)
     link(os.path.join(WS, "icons/theme/Win2K"), "share/icons/Win2K")
     link(UPPER + "/usr/share/icons/Idk2k", "share/icons/Idk2k")
-    link(UPPER + "/usr/share/themes/MENT2K", "share/themes/MENT2K")
+    link(UPPER + "/usr/share/themes/PANELESS", "share/themes/PANELESS")
     with open(os.path.join(T, "config/gtk-3.0/settings.ini"), "w") as f:
-        f.write("[Settings]\ngtk-theme-name=MENT2K\ngtk-icon-theme-name=Win2K\n"
+        f.write("[Settings]\ngtk-theme-name=PANELESS\ngtk-icon-theme-name=Win2K\n"
                 "gtk-font-name=Tahoma 8\n")
     with open(os.path.join(T, "fonts.conf"), "w") as f:
         f.write('<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>'
@@ -124,7 +124,7 @@ def setup_env():
         "GDK_BACKEND": "x11",
         "GDK_SCALE": str(SCALE),
         "NO_AT_BRIDGE": "1",
-        "MENT2K_STARTMENU_SHARE": os.path.join(S, "rootfs/usr/share/ment2k/startmenu"),
+        "PANELESS_STARTMENU_SHARE": os.path.join(S, "rootfs/usr/share/paneless/startmenu"),
         "PATH": os.path.join(S, "rootfs/usr/local/bin") + ":" +
                 "".join(os.path.join(WS, w, "rootfs/usr/local/bin") + ":" for w in
                         ("sounds", "accessories", "apps", "everyday", "security")) +
@@ -167,14 +167,14 @@ def main():
         procs.append(bar)
         # private session bus, resident start menu inside it
         dbus = subprocess.Popen(["dbus-run-session", "--", "/usr/bin/python3",
-                                 os.path.join(S, "rootfs/usr/local/bin/ment2k-startmenu")],
+                                 os.path.join(S, "rootfs/usr/local/bin/paneless-startmenu")],
                                 env=env, stdout=open(os.path.join(T, "app.log"), "w"),
                                 stderr=subprocess.STDOUT)
         procs.append(dbus)
         time.sleep(3.0)
         # the client must talk to the same bus: find its address from the child env
         addr = None
-        for pid in subprocess.run(["pgrep", "-f", "rootfs/usr/local/bin/ment2k-startmenu"],
+        for pid in subprocess.run(["pgrep", "-f", "rootfs/usr/local/bin/paneless-startmenu"],
                                   capture_output=True, text=True).stdout.split():
             try:
                 envs = open("/proc/%s/environ" % pid, "rb").read().split(b"\0")
@@ -199,13 +199,13 @@ def main():
             if a and a[0] in ("--toggle", "--keyboard", "--run"):
                 arg = [] if a[0] == "--toggle" else [a[0]]
                 r = subprocess.run(
-                    [os.path.join(S, "rootfs/usr/local/bin/ment2k-startmenu-toggle")] + arg,
+                    [os.path.join(S, "rootfs/usr/local/bin/paneless-startmenu-toggle")] + arg,
                     env=cenv)
                 if r.returncode:
                     print("toggle client failed:", r.returncode)
                 return
             subprocess.run(["/usr/bin/python3",
-                            os.path.join(S, "rootfs/usr/local/bin/ment2k-startmenu")] + list(a),
+                            os.path.join(S, "rootfs/usr/local/bin/paneless-startmenu")] + list(a),
                            env=cenv)
 
         xdo("mousemove", 600 * s, 300 * s)
@@ -282,7 +282,7 @@ def main():
         time.sleep(0.5)
         out = open(os.path.join(T, "app.log"), errors="replace").read()
         errs = [ln for ln in out.splitlines()
-                if ("ment2k" in ln.lower() or "Traceback" in ln or "Error" in ln
+                if ("paneless" in ln.lower() or "Traceback" in ln or "Error" in ln
                     or "WARNING" in ln) and "portal" not in ln and "dbus-daemon" not in ln
                 and "Theme parsing error" not in ln]
         if errs:

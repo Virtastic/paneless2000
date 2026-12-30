@@ -1,10 +1,10 @@
 #!/usr/bin/python3 -I
 """merge-part.py FOLDER [--write] [--base COMMIT]: takes the files of FOLDER/rootfs/ (and FOLDER/update/) into the project, three ways: several parts change the same files.
-The base of a file is what its author started from: the version, among the project's own history (repository copy in /var/tmp/ment2k-repo) and today's file, that is nearest to the author's
+The base of a file is what its author started from: the version, among the project's own history (repository copy in /var/tmp/paneless-repo) and today's file, that is nearest to the author's
 file. Without --write it only says what would happen. A conflict writes nothing at all."""
 import difflib, glob, os, shutil, subprocess, sys, tempfile, time
 top = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); os.chdir(top)
-REPO, SINCE, STATES = '/var/tmp/ment2k-repo', '2026-12-26', '/var/tmp/ment2k-update/merge-states'
+REPO, SINCE, STATES = '/var/tmp/paneless-repo', '2026-12-26', '/var/tmp/paneless-update/merge-states'
 part, write = sys.argv[1].rstrip('/'), '--write' in sys.argv
 git = lambda *a: subprocess.run(['git', '-C', REPO, *a], capture_output=True)
 
@@ -54,11 +54,11 @@ for root in ('rootfs', 'update'):
                 for name, data in (('project', ours), ('base', b), (os.path.basename(part), theirs)):
                     p.append(os.path.join(t, name)); open(p[-1], 'wb').write(data)
                 r = subprocess.run(['git', 'merge-file', '-p', *p], capture_output=True)
-            if r.returncode: bad += 1; os.makedirs('/var/tmp/ment2k-update/conflicts', exist_ok=True); open('/var/tmp/ment2k-update/conflicts/' + dst.replace('/', '%'), 'wb').write(r.stdout)
+            if r.returncode: bad += 1; os.makedirs('/var/tmp/paneless-update/conflicts', exist_ok=True); open('/var/tmp/paneless-update/conflicts/' + dst.replace('/', '%'), 'wb').write(r.stdout)
             jobs.append(('CONFLICT' if r.returncode else 'merged', src, dst, r.stdout))
 for what, src, dst, _d in jobs: print('%-8s %s' % (what, dst))
 if not write: sys.exit(bool(bad))
-if bad: sys.exit('%d conflicts: nothing written; see /var/tmp/ment2k-update/conflicts' % bad)
+if bad: sys.exit('%d conflicts: nothing written; see /var/tmp/paneless-update/conflicts' % bad)
 state = os.path.join(STATES, time.strftime('%Y%m%d-%H%M%S'))
 for what, src, dst, data in jobs:
     if os.path.isfile(dst) and not os.path.islink(dst): os.makedirs(os.path.dirname(os.path.join(state, dst)), exist_ok=True); shutil.copy2(dst, os.path.join(state, dst))

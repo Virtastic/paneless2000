@@ -1,13 +1,13 @@
 #!/usr/bin/python3
 """Scheduled Tasks without a logon: crontab lines and missed runs. Run as a user in a test machine; the crontab is put back."""
 import datetime as dt, subprocess, sys, time
-sys.path[:0] = ['/usr/lib/ment2k']
+sys.path[:0] = ['/usr/lib/paneless']
 import schedtasks as st
 sh = lambda *a, i=None: subprocess.run(a, input=i, capture_output=True, text=True).stdout
 before = sh('crontab', '-l')
 sh('crontab', '-', i='# mine\n5 4 * * * echo own line %\n')
 T = lambda **k: dict(st.DEFAULTS, made=1, **k)
-L = lambda s: [l.split(' /usr/bin')[0] for l in st.cron_lines('ment2k-task-x', s)]
+L = lambda s: [l.split(' /usr/bin')[0] for l in st.cron_lines('paneless-task-x', s)]
 assert L(T(away=False)) == [] and L(T(away=True, enabled=False)) == []
 assert L(T(away=True, time='09:05')) == ['5 9 * * *']
 assert L(T(away=True, kind='startup')) == ['@reboot']

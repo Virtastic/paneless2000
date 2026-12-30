@@ -1,0 +1,112 @@
+#!/usr/bin/python3 -IS
+"""run-ours --wait|--start FOLDER NAME [ARGS...]: a Windows program asks for a program of Windows 2000 (Wine's side: include/wine/paneless.h).
+
+NAME is a name of /usr/share/paneless/startmenu/programs.txt (notepad, regedit, "control mouse", timedate.cpl ...) or one of
+  explorer [--select] FILE|FOLDER|::{CLASS}    folder window        open FILE|ADDRESS    the program for this type of file
+  prompt [/k COMMAND...]                       Command Prompt       regfile FILE         add a .reg file to the registry (asks first)
+--wait: ends with the program, with its exit code. --start: returns at once.
+Exit code 125: not one of ours, Wine's own program goes on."""
+import os
+import re
+import shlex
+import sys
+import time
+
+TABLE = '/usr/share/paneless/startmenu/programs.txt'
+NOT_OURS = 125
+
+
+def find(prog):
+    for d in [''] if '/' in prog else os.environ.get('PATH', '/usr/local/bin:/usr/bin').split(':'):
+        p = os.path.join(d, prog)
+        if os.path.isfile(p) and os.access(p, os.X_OK):
+            return p
+    return None
+
+
+def lookup(name):
+    """NAME -> argv, as Start > Run finds it"""
+    try:
+        lines = open(TABLE, encoding='utf-8').read().split('\n')
+    except OSError:
+        return None
+    for line in lines:
+        f = line.split('\t')
+        if len(f) < 2 or line.startswith('#') or f[0] != name or (len(f) > 2 and f[2] and not os.path.exists(f[2])):
+            continue
+        argv = shlex.split(f[1])
+        argv[0] = find(argv[0])
+        if argv[0]:
+            return argv
+    return None
+
+
+def plain(arg):
+    """/home/x/.wine/dosdevices/c:/... -> the folder itself, which Explorer shows by its Windows name"""
+    if '/dosdevices/' not in arg:
+        return arg
+    head = os.path.realpath(os.path.dirname(arg))
+    return os.path.join(head, os.path.basename(arg)) if os.path.isdir(head) else arg
+
+
+def command(name, args):
+    args = [plain(a) for a in args]
+    if name == 'iexplore' and args and args[-1].startswith('/') and os.path.isdir(args[-1]):
+        name, args = 'explorer', args[-1:]       # Internet Explorer shows a folder as Explorer does
+    if name == 'explorer':
+        return [find('paneless-explorer')] + args
+    if name == 'prompt':
+        return [find('cmd')] + args
+    if name == 'regfile':
+        return ['/usr/local/lib/paneless/winprogs', 'regfile'] + args
+    if name == 'open' and len(args) == 1:
+        if re.match(r'(https?|ftp|mailto|news):', args[0], re.I):
+            return [find('exo-open'), args[0]]
+        if not os.path.exists(args[0]):
+            return None
+        if os.path.isfile(args[0]) and open(args[0], 'rb').read(4) == b'\x7fELF':
+            return None
+        # Explorer opens it like a double-click, with "Open With" for an unknown type
+        return ['/usr/bin/gdbus', 'call', '--session', '--dest', 'org.xfce.FileManager', '--object-path', '/org/xfce/FileManager',
+                '--method', 'org.xfce.FileManager.Launch', args[0], os.environ.get('DISPLAY', ''), stamp()]
+    argv = lookup(name)
+    return argv + args if argv else None
+
+
+def stamp():
+    """the X server's clock is CLOCK_MONOTONIC: with it the new window gets the focus, as after a click"""
+    return 'paneless-wine-%d_TIME%d' % (os.getpid(), int(time.monotonic() * 1000) & 0xffffffff)
+
+
+def environment():
+    e = {k: v for k, v in os.environ.items() if not k.startswith('WINE') or k == 'WINEPREFIX'}
+    e['DESKTOP_STARTUP_ID'] = stamp()
+    return e
+
+
+def main():
+    if len(sys.argv) < 4 or sys.argv[1] not in ('--wait', '--start') or not (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
+        return NOT_OURS
+    how, folder, name = sys.argv[1:4]
+    argv = command(name.lower(), sys.argv[4:])
+    if not argv or not argv[0] or not os.path.exists(argv[0]):
+        return NOT_OURS
+    try:
+        os.chdir(os.path.realpath(folder))
+    except OSError:
+        os.chdir('/')
+    env = environment()
+    if how == '--start' and os.fork():
+        return 0
+    if how == '--start':
+        os.setsid()
+    null = os.open('/dev/null', os.O_RDWR)       # messages of our programs are not the Windows program's output
+    for fd in (0, 1, 2):
+        os.dup2(null, fd)
+    os.execve(argv[0], argv, env)
+
+
+try:
+    sys.exit(main())
+except (OSError, ValueError):
+    sys.exit(NOT_OURS)

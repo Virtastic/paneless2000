@@ -1,5 +1,5 @@
---- a/apps/rootfs/usr/local/bin/ment2k-cpl
-+++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+--- a/apps/rootfs/usr/local/bin/paneless-cpl
++++ b/apps/rootfs/usr/local/bin/paneless-cpl
 @@ -1367,7 +1367,7 @@
                             'from which you are dialing.', wrap=True, width=52), False, False, 4)
          p.pack_start(label('Locations:'), False, False, 0)

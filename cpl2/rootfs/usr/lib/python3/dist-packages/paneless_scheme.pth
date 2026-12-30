@@ -1,0 +1,1 @@
+import os; os.geteuid() and __import__('paneless_scheme_hook')

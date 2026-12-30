@@ -1,5 +1,5 @@
---- a/apps/rootfs/usr/local/bin/ment2k-notepad
-+++ b/apps/rootfs/usr/local/bin/ment2k-notepad
+--- a/apps/rootfs/usr/local/bin/paneless-notepad
++++ b/apps/rootfs/usr/local/bin/paneless-notepad
 @@ -252,16 +252,19 @@
          except OSError as e:
              message(self, '%s\n%s' % (path, e.strerror))

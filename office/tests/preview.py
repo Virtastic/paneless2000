@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Print Preview of Word and Excel 2000, and that PowerPoint has none; worked by keyboard and mouse (XTEST), every result asked from LibreOffice.
 In a throw-away machine, as the user, with a new Office and nothing else on the screen, once for each program:
-  ment2k-office word --writer --norestore --accept='pipe,name=probe;urp'          (excel --calc, powerpoint --impress)
+  paneless-office word --writer --norestore --accept='pipe,name=probe;urp'          (excel --calc, powerpoint --impress)
   preview.py [STEP ...]     one line for each check; exit code 1 if one failed; Word about a minute, Excel 40 seconds, PowerPoint 5
 Steps: Word: enter glass help pages box ruler edit shrink full bars second leave    Excel: enter turn zoom margins setup breaks print empty second    PowerPoint: none closed
 """

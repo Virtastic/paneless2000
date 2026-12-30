@@ -28,7 +28,7 @@ program menu with HexChat). Known items of other folders are left out.
 | Surface | How reached | Why |
 |---|---|---|
 | Network connection editor (nm-connection-editor) | Internet Options > Connections, VPN and PPPoE | needs a new wizard and property sheets; belongs to network/ + inetcpl/ |
-| Xfce Display window | the screen key (XF86Display) | one line in keys/ `keyboard-shortcuts.xml`: call `ment2k-cpl2 display` |
+| Xfce Display window | the screen key (XF86Display) | one line in keys/ `keyboard-shortcuts.xml`: call `paneless-cpl2 display` |
 | system-config-printer | Print > Find Printer; only as fallback elsewhere | shellfolders/ and filedlg/ own it |
 | Media Player's own Parole windows | open with Parole | appsreal/11 makes our Media Player the default |
 | Firefox Certificate Manager | Internet Options > Content > Certificates | security box: content left as it is |

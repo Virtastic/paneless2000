@@ -1,0 +1,6 @@
+#!/usr/lib/paneless/pyrun -I
+"""paneless-scrap FILE.shs: opens a scrap in WordPad.  paneless-scrap --new FOLDER: makes one there from what is on stdin (deskmenu/)."""
+import sys
+sys.path.insert(0, '/usr/lib/paneless-explorer')
+import scraps  # noqa: E402
+sys.exit(scraps.main(sys.argv[1:]))

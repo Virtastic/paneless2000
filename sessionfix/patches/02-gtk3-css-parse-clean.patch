@@ -5,7 +5,7 @@
  systemctl --global mask xfce4-notifyd.service || true    # its autostart tries `systemctl --user start` first
  
 +log "GTK3 theme: drop CSS the GTK parser rejects (silences ~24 warnings per app in ~/.xsession-errors)"
-+python3 "$S/theme-fixes/gtk3-css-clean.py" /usr/share/themes/MENT2K/gtk-3.0   # after every theme CSS edit
++python3 "$S/theme-fixes/gtk3-css-clean.py" /usr/share/themes/PANELESS/gtk-3.0   # after every theme CSS edit
 +
  log "cleanup"
  apt-get "${APT[@]}" autoremove -y -qq >/dev/null
@@ -14,7 +14,7 @@
 +++ b/theme-fixes/gtk3-css-clean.py
 @@ -0,0 +1,74 @@
 +#!/usr/bin/env python3
-+"""Remove the CSS that GTK 3's parser rejects from the MENT2K gtk-3.0 theme.
++"""Remove the CSS that GTK 3's parser rejects from the PANELESS gtk-3.0 theme.
 +
 +Every GTK 3 process printed ~24 "Theme parsing error" warnings (plus a blank line each,
 +GLib's log writer puts one before every WARNING) into ~/.xsession-errors. GTK drops a
@@ -22,7 +22,7 @@
 +cannot parse, so deleting exactly those changes nothing on screen (verified pixel-exact,
 +see sessionfix/INTEGRATION.md). Run after every other step that edits the theme CSS.
 +
-+usage: gtk3-css-clean.py /usr/share/themes/MENT2K/gtk-3.0
++usage: gtk3-css-clean.py /usr/share/themes/PANELESS/gtk-3.0
 +"""
 +import re
 +import sys
@@ -86,4 +86,4 @@
 +
 +
 +if __name__ == "__main__":
-+    main(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/themes/MENT2K/gtk-3.0")
++    main(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/themes/PANELESS/gtk-3.0")

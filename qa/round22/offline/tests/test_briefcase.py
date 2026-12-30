@@ -2,7 +2,7 @@
 """The Briefcase without windows: test_briefcase.py [folder for the Briefcase [folder for the originals]] (default: two temporary folders)."""
 import json, os, shutil, sys, tempfile, time, errno
 sys.dont_write_bytecode = True
-sys.path[:0] = [p for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), '../rootfs/offline/rootfs/usr/lib/ment2k-explorer'), '/usr/lib/ment2k-explorer') if os.path.isdir(p)]
+sys.path[:0] = [p for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), '../rootfs/offline/rootfs/usr/lib/paneless-explorer'), '/usr/lib/paneless-explorer') if os.path.isdir(p)]
 import briefcase as B, safecopy as sc
 A = tempfile.mkdtemp(dir=sys.argv[1] if len(sys.argv) > 1 else None); H = tempfile.mkdtemp(dir=sys.argv[2] if len(sys.argv) > 2 else None)
 if B.home_of(A): sys.exit('a Briefcase already')

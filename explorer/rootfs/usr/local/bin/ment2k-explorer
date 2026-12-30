@@ -1,8 +1,0 @@
-#!/bin/sh
-# MENT2K Explorer (Windows 2000 Windows Explorer). Usage:
-#   ment2k-explorer [LOCATION]            folder, file (opens its folder, selected), C:\path, URI, or
-#                                         mycomputer|mydocs|recycle|controlpanel|network|desktop|c
-#   ment2k-explorer /e,C:\path            Explore (with the Folders tree), like explorer.exe
-#   ment2k-explorer --select FILE | --properties FILE | --daemon
-D=${MENT2K_EXPLORER_DIR:-/usr/lib/ment2k-explorer}
-exec /usr/bin/python3 "$D/explorer.py" "$@"

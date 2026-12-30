@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Scanners and Cameras
+Comment=Configures installed scanners and cameras
+Icon=paneless-scanners
+Exec=simple-scan
+Terminal=false
+StartupNotify=true

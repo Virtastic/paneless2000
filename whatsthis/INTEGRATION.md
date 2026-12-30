@@ -31,17 +31,17 @@ control on every tab of the shipped windows under the Xvfb harness.
   text. Most of the rest are static labels, icons, and dialogs whose help is computed in code.
 
 ## What ships
-- `rootfs/usr/share/ment2k/whatsthis/` (292 KB) holds:
+- `rootfs/usr/share/paneless/whatsthis/` (292 KB) holds:
   - `<module>.json`, one per Win2K module: desk, plustab, deskperf, access, timedate, intl, main, powercfg,
     batmeter, shell32, explorer, sysdm, cscui, ntshrui, devmgr. Each file is keyed by dialog ID, then:
     - `c`: control ID → text. An empty string means Win2K NO_HELP. A list means the text has inline bitmaps.
     - `own`: caption → ID.
     - `assoc`: the caption of the label in front of a field → ID.
   - `propsheet.json`: OK/Cancel/Apply on property sheets.
-  - `windows.json`: maps a MENT2K window title (plus tab) to the Win2K dialog(s), for windows that are not built from
+  - `windows.json`: maps a PANELESS window title (plus tab) to the Win2K dialog(s), for windows that are not built from
     templates.
   - `img/*.bmp`: the WinHelp inline bitmaps (`{bmc bm0.bmp}`, the little `?` button in "Click ? at the top…").
-- `rootfs/usr/lib/python3/dist-packages/ment2k_whatsthis.py` provides `lookup(widget)`. It tries three things in order:
+- `rootfs/usr/lib/python3/dist-packages/paneless_whatsthis.py` provides `lookup(widget)`. It tries three things in order:
   1. **cpl2 template pages:** the exact Win2K control ID (`DlgPage.module/.dlg_id` plus `page.w`/`page.outer`).
   2. **Other windows:** `windows.json` picks the Win2K dialog by title, class and tab. The control is then matched by
      its caption, or for an entry, combo, list or slider by the label in front of it. Mnemonics, `&` and `...` are
@@ -49,7 +49,7 @@ control on every tab of the shipped windows under the Xvfb harness.
      Properties and File Properties.
   3. **Property-sheet frame:** OK/Cancel/Apply below a notebook.
 - Patches (`patches/`, apply from the project root, both dry-run clean against the current tree):
-  - `helpbtn-whatsthis.patch` changes `ment2k_helpbtn.py`:
+  - `helpbtn-whatsthis.patch` changes `paneless_helpbtn.py`:
     - **Lookup order:** `set_help()`, then the real Win2K text, then the tooltip, then "No Help topic…". NO_HELP
       means no popup at all.
     - **Inline bitmaps:** drawn through Pango shape attributes, pixel-doubled at 2x.
@@ -59,7 +59,7 @@ control on every tab of the shipped windows under the Xvfb harness.
       - text inset 18/5/9/7, which gives a 44 px box for 2 lines, the same as the capture;
       - the popup opens centred with its top just below the click, as both real captures show. Before, it opened
         above the click. It opens above only if there is no room below.
-    - Everything is guarded by `try: import ment2k_whatsthis`. Without this folder it behaves as before, apart from the
+    - Everything is guarded by `try: import paneless_whatsthis`. Without this folder it behaves as before, apart from the
       metrics.
   - `cpl2-whatsthis.patch` adds one line to `w2kdlg.DlgPage`: `self.dlg_id = dlg_id`.
 
@@ -125,7 +125,7 @@ the Mouse capture.
 - **NO_HELP (-1)** is treated as "no popup", following WinHelp's convention. It affects 2 controls.
 - **Not covered:** the Folder Options *Advanced settings* tree and the Taskbar *Start Menu Settings* list. Win2K reads
   per-item help IDs for these from the registry, not from a table.
-- **Not covered:** the drive label and file name fields, and the drive Hardware list. Their MENT2K labels differ from
+- **Not covered:** the drive label and file name fields, and the drive Hardware list. Their PANELESS labels differ from
   Win2K's ("All disk drives:" vs "Devices:").
 - **Paragraph spacing:** WinHelp puts 5 px (`\sb75`) between paragraphs of a multi-paragraph popup (e.g. Read-only).
   Ours runs them on.

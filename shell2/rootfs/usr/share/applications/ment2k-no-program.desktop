@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Unknown application
-Comment=What a double-click does with a file whose type was deleted in Folder Options: it asks for the program
-Exec=ment2k-openwith %f
-Icon=unknown
-NoDisplay=true

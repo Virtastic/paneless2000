@@ -13,7 +13,7 @@ try {
   await IOUtils.write(T + "/box/Work.sbd/Plans.mbox", L1(S + m("Plan", "sub"))); await IOUtils.write(T + "/box/Work", L1(S + m("Work", "w"))); await IOUtils.write(T + "/box/Outbox", L1(S + m("Unsent", "u"))); await IOUtils.write(T + "/box/notes.txt", L1("From nobody 10:10\n"));
   for (const i of [1, 2, 3]) await IOUtils.write(T + `/eml/m${i}.eml`, L1(m("Eml" + i, "text " + i).replace(/\n/g, "\r\n"))); await IOUtils.write(T + "/dbx/Inbox.dbx", L1("xx"));
   const pg = w => page(w), next = async w => { press(w, w.document.querySelectorAll("button")[1].textContent.trim() == "Finish" ? "Finish" : "Next >"); await sleep(700); }, subj = f => [...f.messages].map(h => h.mime2DecodedSubject).sort().join();
-  const text = async h => { const u = h.folder.getUriForMsg(h), B = ChromeUtils.importESModule("chrome://ment2k-oe/content/dialogs/mbox.sys.mjs"); return B.source(h.folder, h); };
+  const text = async h => { const u = h.folder.getUriForMsg(h), B = ChromeUtils.importESModule("chrome://paneless-oe/content/dialogs/mbox.sys.mjs"); return B.source(h.folder, h); };
   await closeAll();
   if (args[0] != "look") {
   // no location, nothing found, *.dbx
@@ -30,7 +30,7 @@ try {
   run("file.import.messages"); w = await dlg(); press(w, "Cancel"); ok(/not been performed yet/.test(boxText(await box())), "Cancel asks"); press(boxes().at(-1), "No"); await sleep(400); ok(!w.closed, "No stays"); press(w, "Cancel"); await box(); press(boxes().at(-1), "Yes"); await sleep(400); ok(w.closed, "Yes closes");
   // export everything, read it back
   run("file.export.messages"); ok(/mail folder files/.test(boxText(await box())), "says what the export makes"); press(boxes().at(-1), "OK"); w = await dlg(); P = pg(w); const rows = P.$(1002).list.rows.length; picked = T + "/to"; press(w, "OK"); let b; for (let t = 0; t < 300 && !(b = boxes().at(-1)); t++) await sleep(100); await box(); const res = boxText(b); ok(/exported to/.test(res) && !/Not all/.test(res), rows + " folders: " + res); press(b, "OK"); await sleep(500);
-  const B = ChromeUtils.importESModule("chrome://ment2k-oe/content/dialogs/mbox.sys.mjs"), top = (await IOUtils.getChildren(T + "/to"))[0], sc = await B.scan(B.file(top)), back = {}; for (const f of sc.folders) { const l = []; await B.readMbox(f.files[0], async r => l.push(B.clean(r, true))); back[f.path.join("/")] = l; }
+  const B = ChromeUtils.importESModule("chrome://paneless-oe/content/dialogs/mbox.sys.mjs"), top = (await IOUtils.getChildren(T + "/to"))[0], sc = await B.scan(B.file(top)), back = {}; for (const f of sc.folders) { const l = []; await B.readMbox(f.files[0], async r => l.push(B.clean(r, true))); back[f.path.join("/")] = l; }
   const src = root.getChildNamed("Projects"), k = Object.keys(back).find(x => /Projects$/.test(x)); ok(back[k]?.length == 4, "Projects read back: " + back[k]?.length); const norm = t => t.replace(/\r/g, "").replace(/^X-Mozilla[^\n]*\n/gm, "").trimEnd(); let same = 0; for (const h of src.messages) { const w = norm(B.clean(await text(h), false).text); if (back[k]?.some(x => x.text.trimEnd() == w)) same++; } ok(same == 4, "identical after the round trip: " + same + " of 4");
   let all = 0, miss = []; for (const s of MS.accounts.allServers) if (["none", "imap"].includes(s.type)) for (const f of s.rootFolder.descendants) if (B.exportable(f)) all += [...f.messages].length; ok(Object.values(back).flat().length == all, `messages in the files ${Object.values(back).flat().length}, in the folders ${all}`);
   }

@@ -1,14 +1,14 @@
---- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/shellns.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/shellns.py
 @@ -100,9 +100,25 @@
  
  
  ALIASES = _aliases()                       # [(real path, 'C:\\Win\\path')], longest real path first
 +
 +# Windows programs (wine/): C:\Program Files is the per-user Wine prefix's Program Files, where
-+# installers put their programs (the system's /opt folders are linked into it by ment2k-wine).
++# installers put their programs (the system's /opt folders are linked into it by paneless-wine).
 +# "/Program Files" (the C:\ root link) opens it, and its real path is shown as C:\Program Files.
-+WINE_PF = os.path.join(os.environ.get('MENT2K_WINEPREFIX') or os.environ.get('WINEPREFIX')
++WINE_PF = os.path.join(os.environ.get('PANELESS_WINEPREFIX') or os.environ.get('WINEPREFIX')
 +                       or os.path.join(HOME, '.wine'), 'drive_c', 'Program Files')
 +for _p in {WINE_PF, os.path.realpath(WINE_PF)}:
 +    ALIASES.append((_p, 'C:\\Program Files'))
@@ -54,17 +54,17 @@
  
  
  def parent_of(uri):
---- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/explorer.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/explorer.py
 @@ -23,6 +23,10 @@
  from props import PropertiesDialog
  
- APP_ID = 'org.ment2k.Explorer'
+ APP_ID = 'org.paneless.Explorer'
 +# Windows programs and installers run through wine/'s launcher (silent prefix, Win2K paths)
 +import re as _re
-+WINE_RUN = '/usr/lib/ment2k/wine/ment2k-wine'
++WINE_RUN = '/usr/lib/paneless/wine/paneless-wine'
 +WINE_EXT = _re.compile(r'\.(exe|com|pif|scr|msi|bat|cmd|lnk)$', _re.I)
- CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k-explorer')
+ CONF = os.path.join(GLib.get_user_config_dir(), 'paneless-explorer')
  
  CSS = b"""
 @@ -2219,6 +2223,11 @@

@@ -1,0 +1,16 @@
+[Unit]
+Description=TCP/IP Filtering
+DefaultDependencies=no
+ConditionPathExists=/etc/paneless/tcpfilter.json
+After=local-fs.target systemd-modules-load.service
+Before=network-pre.target shutdown.target
+Wants=network-pre.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/paneless-tcpfilter-helper load
+
+[Install]
+WantedBy=sysinit.target

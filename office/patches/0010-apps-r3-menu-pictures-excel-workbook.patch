@@ -20,13 +20,13 @@ index 7ad08b6..2481d58 100644
       <menu:menuitem menu:id=".uno:MacroRecorder" menu:label="~Record New Macro..."/>
       <menu:menuseparator/>
       <menu:menuitem menu:id=".uno:BasicIDEAppear" menu:label="~Visual Basic Editor"/>
-diff --git a/office-excel/rootfs/usr/lib/libreoffice/share/template/common/ment2k-excel/Workbook.ots b/office-excel/rootfs/usr/lib/libreoffice/share/template/common/ment2k-excel/Workbook.ots
+diff --git a/office-excel/rootfs/usr/lib/libreoffice/share/template/common/paneless-excel/Workbook.ots b/office-excel/rootfs/usr/lib/libreoffice/share/template/common/paneless-excel/Workbook.ots
 new file mode 120000
 index 0000000..d0310eb
 --- /dev/null
-+++ b/office-excel/rootfs/usr/lib/libreoffice/share/template/common/ment2k-excel/Workbook.ots
++++ b/office-excel/rootfs/usr/lib/libreoffice/share/template/common/paneless-excel/Workbook.ots
 @@ -0,0 +1 @@
-+/usr/share/ment2k/excel/Book.ots
++/usr/share/paneless/excel/Book.ots
 \ No newline at end of file
 diff --git a/office-ppt/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/simpress/menubar/menubar.xml b/office-ppt/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/simpress/menubar/menubar.xml
 index 1797151..19440f5 100644

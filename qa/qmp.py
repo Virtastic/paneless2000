@@ -1,5 +1,5 @@
 import json, socket, sys, time
-s = socket.socket(socket.AF_UNIX); s.connect("/tmp/ment2k-scratch/qa8.sock")
+s = socket.socket(socket.AF_UNIX); s.connect("/tmp/paneless-scratch/qa8.sock")
 f = s.makefile("rw")
 def rd():
     while True:

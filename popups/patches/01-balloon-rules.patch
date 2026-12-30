@@ -1,17 +1,17 @@
---- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k-balloon
-+++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k-balloon
+--- a/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless-balloon
++++ b/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless-balloon
 @@ -52,6 +52,12 @@
  import dbus.service  # noqa: E402
  from dbus.mainloop.glib import DBusGMainLoop  # noqa: E402
  
-+sys.path.insert(0, '/usr/local/lib/ment2k/popups')
++sys.path.insert(0, '/usr/local/lib/paneless/popups')
 +try:
 +    import balloon_rules               # popups/: Win2K wording for the system's own notices
 +except ImportError:
 +    balloon_rules = None
 +
  BUS_NAME = 'org.freedesktop.Notifications'
- IDLE_EXIT = int(os.environ.get('MENT2K_BALLOON_IDLE', '300'))     # seconds
+ IDLE_EXIT = int(os.environ.get('PANELESS_BALLOON_IDLE', '300'))     # seconds
  OBJ_PATH = '/org/freedesktop/Notifications'
 @@ -417,7 +423,7 @@
          self.idle = GLib.timeout_add_seconds(IDLE_EXIT, self._leave)
@@ -30,7 +30,7 @@
 +            try:
 +                r = balloon_rules.rewrite(n)
 +            except Exception as e:                             # never lose a notice over its wording
-+                print('ment2k-balloon: rules:', e, file=sys.stderr)
++                print('paneless-balloon: rules:', e, file=sys.stderr)
 +                r = n
 +            if r is None or 'box' in r:                        # noise, or a message box instead of a balloon
 +                nid = rid or self.next_id

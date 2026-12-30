@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Program Manager
-Exec=ment2k-progman
-Icon=software-properties
-Terminal=false
-StartupNotify=true
-StartupWMClass=progman
-NoDisplay=true

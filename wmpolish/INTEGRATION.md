@@ -1,7 +1,7 @@
 # wmpolish: Win2K window (system) menu + 3 px fixed-window frames
 
 ## What it does
-1. **System menu** (Alt+Space or a click on the title-bar icon): marco patch `marco/1002_ment2k-win2k-window-menu.patch`,
+1. **System menu** (Alt+Space or a click on the title-bar icon): marco patch `marco/1002_paneless-win2k-window-menu.patch`,
    applied on top of helpbtn's 1001.
    - Normal windows: Restore, Move, Size, Minimize, Maximize, separator, **Close  Alt+F4** (bold default item).
      Unavailable items are greyed (embossed), not removed. Maximized: Restore on; Move, Size, Maximize greyed.
@@ -19,7 +19,7 @@
 
 ## Chroot-setup change (replace the helpbtn block in chroot-setup.sh, around line 175)
 ```bash
-log "helpbtn + wmpolish: Win2K '?' button, system menu, 3 px fixed frames (patched marco +ment2k2)"
+log "helpbtn + wmpolish: Win2K '?' button, system menu, 3 px fixed frames (patched marco +paneless2)"
 if apt-get "${APT[@]}" install -y -qq --allow-downgrades "$S"/wmpolish/debs/*.deb >/dev/null; then
   apt-mark hold marco marco-common libmarco-private2 >/dev/null   # keep the patched marco across updates
 else
@@ -40,7 +40,7 @@ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude 'compare
 ```
 
 ## Debs
-`debs/` holds marco, marco-common and libmarco-private2 at 1.26.2-4.1build1+ment2k2, with `debs/SHA256SUMS`.
+`debs/` holds marco, marco-common and libmarco-private2 at 1.26.2-4.1build1+paneless2, with `debs/SHA256SUMS`.
 They were rebuilt with `build-marco.sh` (helpbtn's script plus patch 1002 and the version bump), unprivileged under bwrap with
 SKIP_APT=1 FAKEROOT=1 against the Ubuntu 26.04 userland. To rebuild in the chroot as root: `bash wmpolish/build-marco.sh`.
 

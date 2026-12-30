@@ -1,42 +1,42 @@
---- a/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py	2026-12-22 04:42:08.784686865 -0500
-+++ b/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py	2026-12-22 05:05:57.456417255 -0500
+--- a/helpbtn/rootfs/usr/lib/python3/dist-packages/paneless_helpbtn.py	2026-12-22 04:42:08.784686865 -0500
++++ b/helpbtn/rootfs/usr/lib/python3/dist-packages/paneless_helpbtn.py	2026-12-22 05:05:57.456417255 -0500
 @@ -2,7 +2,8 @@
  
-     import ment2k_helpbtn
-     ment2k_helpbtn.enable(window)                 # any Gtk.Window, before or after realize
--    ment2k_helpbtn.set_help(widget, "text")       # optional; else the widget's tooltip is used
-+    ment2k_helpbtn.set_help(widget, "text")       # optional; else the original Win2K text (whatsthis/),
+     import paneless_helpbtn
+     paneless_helpbtn.enable(window)                 # any Gtk.Window, before or after realize
+-    paneless_helpbtn.set_help(widget, "text")       # optional; else the widget's tooltip is used
++    paneless_helpbtn.set_help(widget, "text")       # optional; else the original Win2K text (whatsthis/),
 +                                                  # else the widget's tooltip
  
  enable() lists _NET_WM_CONTEXT_HELP in the window's WM_PROTOCOLS (the KDE/xfwm4 convention).
- The MENT2K-patched marco then draws "?" left of Close, for windows without Minimize/Maximize
+ The PANELESS-patched marco then draws "?" left of Close, for windows without Minimize/Maximize
 @@ -26,6 +27,10 @@
  from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo
  
  NO_TOPIC = "No Help topic is associated with this item."
 +try:
-+    import ment2k_whatsthis   # original Win2K popup texts (whatsthis/)
++    import paneless_whatsthis   # original Win2K popup texts (whatsthis/)
 +except ImportError:
-+    ment2k_whatsthis = None
- _PROP = "_MENT2K_CONTEXT_HELP"
- _DEBUG = bool(os.environ.get("MENT2K_HELPBTN_DEBUG"))
++    paneless_whatsthis = None
+ _PROP = "_PANELESS_CONTEXT_HELP"
+ _DEBUG = bool(os.environ.get("PANELESS_HELPBTN_DEBUG"))
  
 @@ -95,11 +100,22 @@
  
  
  def _help_for(widget):
 +    """set_help() text, else the original Win2K text, else a tooltip. May return
-+    ment2k_whatsthis.NO_HELP (Win2K maps the control to "no help": no popup) or [text, image...]."""
++    paneless_whatsthis.NO_HELP (Win2K maps the control to "no help": no popup) or [text, image...]."""
      w = widget
      while w is not None:
-         t = getattr(w, "_ment2k_help", None)
+         t = getattr(w, "_paneless_help", None)
          if t:
              return t
 +        if isinstance(w, Gtk.Window):
 +            break
 +        w = w.get_parent()
-+    if ment2k_whatsthis:
-+        t = ment2k_whatsthis.lookup(widget)
++    if paneless_whatsthis:
++        t = paneless_whatsthis.lookup(widget)
 +        if t is not None:
 +            return t
 +    w = widget
@@ -70,11 +70,11 @@
 +        # WinHelp popup topics use exact line spacing \\sl-235; Win2K's capture shows a 15 px line pitch
 +        lh = Pango.attr_line_height_new_absolute(15 * Pango.SCALE)
 +        attrs.insert(lh)
-+        if images and ment2k_whatsthis:
++        if images and paneless_whatsthis:
 +            b = text.encode()
 +            idx = [i for i in range(len(b)) if b[i:i + 3] == "\ufffc".encode()]
 +            for i, name in zip(idx, images):
-+                pb = ment2k_whatsthis.image(name)
++                pb = paneless_whatsthis.image(name)
 +                if pb is None:
 +                    continue
 +                r = Pango.Rectangle()
@@ -115,7 +115,7 @@
          target = _widget_at(self.win, x, y)
 -        self.show_popup(_help_for(target) or NO_TOPIC, int(rx), int(ry))
 +        text = _help_for(target)
-+        if ment2k_whatsthis and text is ment2k_whatsthis.NO_HELP:
++        if paneless_whatsthis and text is paneless_whatsthis.NO_HELP:
 +            _dbg("no help for", target)
 +            return True                  # Win2K: control mapped to NO_HELP -> no popup at all
 +        self.show_popup(text or NO_TOPIC, int(rx), int(ry))

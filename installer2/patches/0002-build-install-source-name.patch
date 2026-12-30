@@ -4,13 +4,13 @@
  text = text.replace(old, f"""  id: xubuntu-desktop
    locale_support: langpack
    name:
--    en: Xubuntu MENT2K (Pixelbook)
+-    en: Xubuntu PANELESS (Pixelbook)
 +    en: Windows 2000 Professional
    path: {layer}.squashfs""")
 +# name/description are display-only (installer "Applications" and review pages); id/path/variant decide
  text = text.replace("en: A full featured Xubuntu Desktop.",
--                    "en: Full Xubuntu with the MENT2K Windows 2000 look and Pixelbook tuning.")
+-                    "en: Full Xubuntu with the PANELESS Windows 2000 look and Pixelbook tuning.")
 +                    "en: Windows 2000 Professional with the Pixelbook drivers and settings.")
  import re
- # Drop the "Xubuntu Minimal" choice: it would install plain Xubuntu without MENT2K.
+ # Drop the "Xubuntu Minimal" choice: it would install plain Xubuntu without PANELESS.
  text, n = re.subn(r"- default: false\n  description:\n    en: A minimal installation of the Xubuntu Desktop\.\n(?:  .*\n)*?  variant: desktop\n", "", text)

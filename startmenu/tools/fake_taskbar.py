@@ -13,7 +13,7 @@ gi.require_version("PangoCairo", "1.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gtk, Pango, PangoCairo  # noqa: E402
 
-ICON = sys.argv[1] if len(sys.argv) > 1 else "/var/tmp/ment2k-build/upper/etc/windowsstart2.png"
+ICON = sys.argv[1] if len(sys.argv) > 1 else "/var/tmp/paneless-build/upper/etc/windowsstart2.png"
 
 
 def draw(w, cr):

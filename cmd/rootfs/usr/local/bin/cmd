@@ -5,4 +5,4 @@
 #     titled "C:\WINNT\System32\cmd.exe";
 #   * cmd /c <command> runs the command and exits, cmd /k <command> runs it and stays.
 # --run FILE [ARGS]: a batch file by its real name (nothing in the name is read as a command).
-exec /usr/local/lib/ment2k/cmd/cmdlang --window "$@"
+exec /usr/local/lib/paneless/cmd/cmdlang --window "$@"

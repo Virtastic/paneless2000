@@ -1,4 +1,4 @@
-#!/tmp/ment2k-scratch/venv/bin/python
+#!/tmp/paneless-scratch/venv/bin/python
 """compare-pictures.py SHOTDIR OUT: real update.exe (left, refs/) beside ours (right, whole-screen pictures cut to the window)."""
 import os, sys
 from PIL import Image, ImageDraw

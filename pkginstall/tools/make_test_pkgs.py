@@ -30,10 +30,10 @@ def ar(members):
 ico = open(icon, 'rb').read()
 lic = b"""Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Pinball Pro
-Source: MENT2K test package
+Source: PANELESS test package
 
 Files: *
-Copyright: 2026 MENT2K Test Software
+Copyright: 2026 PANELESS Test Software
 License: MIT
  Permission is hereby granted, free of charge, to any person obtaining a copy
  of this software and associated documentation files (the "Software"), to deal
@@ -52,7 +52,7 @@ License: MIT
 desk = b"""[Desktop Entry]
 Type=Application
 Name=Pinball Pro
-Comment=MENT2K test program
+Comment=PANELESS test program
 Exec=pinballpro
 Icon=pinballpro
 Categories=Utility;
@@ -65,24 +65,24 @@ data = tar_gz([('./usr/bin/pinballpro', script, 0o755),
 control = b"""Package: pinballpro
 Version: 1.2.0
 Architecture: all
-Maintainer: MENT2K Test Software <test@example.invalid>
+Maintainer: PANELESS Test Software <test@example.invalid>
 Installed-Size: 64
 Depends: zenity
 Section: games
 Priority: optional
-Description: Pinball Pro (MENT2K test package)
- Tiny package used to test the MENT2K Setup Wizard.
+Description: Pinball Pro (PANELESS test package)
+ Tiny package used to test the PANELESS Setup Wizard.
 """
 ctl = tar_gz([('./control', control, 0o644)])
 open(os.path.join(out, 'pinballpro_1.2.0_all.deb'), 'wb').write(
     ar([('debian-binary', b'2.0\n'), ('control.tar.gz', ctl), ('data.tar.gz', data)]))
 
 # AppImage-like executable: shell script carrying a payload tarball
-payload = tar_gz([('./PixelPad.desktop', b"[Desktop Entry]\nType=Application\nName=PixelPad\nComment=MENT2K AppImage test\n"
+payload = tar_gz([('./PixelPad.desktop', b"[Desktop Entry]\nType=Application\nName=PixelPad\nComment=PANELESS AppImage test\n"
                    b"Exec=PixelPad %F\nIcon=pixelpad\nCategories=Graphics;\nX-AppImage-Version=2.1\n", 0o644),
                   ('./pixelpad.png', ico, 0o644), ('./.DirIcon', ico, 0o644)])
 import base64
-sh = ("#!/bin/sh\n# AppImage-like test executable (MENT2K pkginstall QA)\n"
+sh = ("#!/bin/sh\n# AppImage-like test executable (PANELESS pkginstall QA)\n"
       "if [ \"$1\" = --appimage-extract ]; then mkdir -p squashfs-root; "
       "sed -n '/^__PAYLOAD__$/,$p' \"$0\" | tail -n +2 | base64 -d | tar -xz -C squashfs-root; exit 0; fi\n"
       "exec zenity --info --title=PixelPad --text='PixelPad 2.1 (AppImage) is running.'\nexit 0\n__PAYLOAD__\n").encode()

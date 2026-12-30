@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """make-boxes.py: writes ie5/skin/boxes.css and the slider part of lists.css' neighbour from the pictures that exist already
-(oe/skin/ctl/*.svg = the check boxes and radio buttons of Windows 2000; ment2k-trackbar.svg = the slider's thumb).
+(oe/skin/ctl/*.svg = the check boxes and radio buttons of Windows 2000; paneless-trackbar.svg = the slider's thumb).
 Run it after a change of those pictures; the results go into both copies (oesweep/rootfs and rootfs)."""
 import os, re, sys
 P = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CTL = P + "/rootfs/usr/share/ment2k/oe/skin/ctl/"; THUMB = P + "/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-trackbar.svg"
+CTL = P + "/rootfs/usr/share/paneless/oe/skin/ctl/"; THUMB = P + "/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-trackbar.svg"
 def pixels(name):
     return [(c, int(x), int(y), int(w)) for c, x, y, w in re.findall(r'fill="(#\w+)" d="M(\d+) (\d+)h(\d+)v1', open(CTL + name + ".svg").read())]
 def url(px, w, h):
@@ -31,8 +31,8 @@ head = "\n".join((
  base + "@NOT@::after { content: none !important; }",
  base + "@NOT@:focus-visible { outline: 1px dotted #000; outline-offset: 1px; }"))
 thumb = url([(c, int(x), int(y), int(w)) for x, y, w, c in re.findall(r'<rect x="(\d+)" y="(\d+)" width="(\d+)" height="1" fill="(#\w+)"', open(THUMB).read())], 11, 21)
-FIELD = re.search(r'border-image: (url\(".*?"\)) 2 stretch', open(P + "/rootfs/usr/share/ment2k/ie5/skin/lists.css").read()).group(1)
-slide = f'''/* MENT2K: sliders and progress bars of web pages as Windows 2000 draws them (made by oesweep/tools/make-boxes.py). An author sheet, as lists.css:
+FIELD = re.search(r'border-image: (url\(".*?"\)) 2 stretch', open(P + "/rootfs/usr/share/paneless/ie5/skin/lists.css").read()).group(1)
+slide = f'''/* PANELESS: sliders and progress bars of web pages as Windows 2000 draws them (made by oesweep/tools/make-boxes.py). An author sheet, as lists.css:
  * Firefox gives up its own drawing only for a page's rules, and :where() lets every rule of the page itself win. */
 @namespace url("http://www.w3.org/1999/xhtml");
 @-moz-document url-prefix("http://"), url-prefix("https://"), url-prefix("file://"), url-prefix("data:") {{
@@ -47,5 +47,5 @@ slide = f'''/* MENT2K: sliders and progress bars of web pages as Windows 2000 dr
 '''
 actor = open(os.path.dirname(os.path.abspath(__file__)) + "/boxes.sys.mjs.in").read().replace("@CSS@", (head + "\n" + "\n".join(css)).replace("\\", "\\\\").replace("`", "\\`"))
 for r in ("/oesweep/rootfs", "/rootfs"):
-    d = P + r + "/usr/share/ment2k/ie5/"
+    d = P + r + "/usr/share/paneless/ie5/"
     open(d + "boxes.sys.mjs", "w").write(actor); open(d + "skin/sliders.css", "w").write(slide)

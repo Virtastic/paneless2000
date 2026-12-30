@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the letters of our pixel fonts (MENT2K Tahoma 8-16, regular and bold) from the real Tahoma.
+"""Draw the letters of our pixel fonts (PANELESS Tahoma 8-16, regular and bold) from the real Tahoma.
 
 Wine's bitmaps, used until 2026-12-22, are close for the regular face but wrong for the bold one: at 11 px (every title bar)
 most words were some pixels off, and at 13, 15 and 16 px "bold" was simply the regular letters.  The letters now come from the
@@ -8,7 +8,7 @@ user's Windows 2000 CD (I386/TAHOMA.TT_, TAHOMABD.TT_) through FreeType's black-
 Prompt" in real screenshots match pixel for pixel.  Only the finished bitmaps go into our files.  Joined letters (fi, fl) are
 switched off: Windows never joins them.
 
-Run after make-ment2k-fonts.py:  real-strikes.py REAL_TAHOMA.TTF REAL_TAHOMABD.TTF FONT_DIR     (python3-fonttools, freetype-py)
+Run after make-paneless-fonts.py:  real-strikes.py REAL_TAHOMA.TTF REAL_TAHOMABD.TTF FONT_DIR     (python3-fonttools, freetype-py)
 """
 import os
 import re
@@ -57,7 +57,7 @@ def main():
     real = {'Regular': ft.Face(sys.argv[1]), 'Bold': ft.Face(sys.argv[2])}
     folder = sys.argv[3]
     for file in sorted(os.listdir(folder)):
-        m = re.fullmatch(r'MENT2K-Tahoma(\d+)-(Regular|Bold)\.ttf', file)
+        m = re.fullmatch(r'PANELESS-Tahoma(\d+)-(Regular|Bold)\.ttf', file)
         if not m:
             continue
         n, face = int(m[1]), real[m[2]]

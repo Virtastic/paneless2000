@@ -109,12 +109,12 @@ ForegroundPositive=0,128,0
 ForegroundVisited=128,0,128
 
 [General]
-ColorScheme=MENT2K
+ColorScheme=PANELESS
 fixed=DejaVu Sans Mono,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-font=MENT2K Tahoma 11,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-menuFont=MENT2K Tahoma 11,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-smallestReadableFont=MENT2K Tahoma 11,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-toolBarFont=MENT2K Tahoma 11,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+font=PANELESS Tahoma 11,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=PANELESS Tahoma 11,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=PANELESS Tahoma 11,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=PANELESS Tahoma 11,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [Icons]
 Theme=Win2K
@@ -136,4 +136,4 @@ inactiveBackground=128,128,128
 inactiveForeground=212,208,200
 
 [UiSettings]
-ColorScheme=MENT2K
+ColorScheme=PANELESS

@@ -1,13 +1,13 @@
 # cmdpaths: the Command Prompt uses Explorer's Win2K folder table
 
 Apply from the project root: `patch -p1 < cmdpaths/patches/01-cmd-winpaths-shared-table.patch`
-(changes `cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd` and `cmd/rootfs/usr/share/ment2k/cmd/cmdrc`).
+(changes `cmd/rootfs/usr/local/lib/paneless/cmd/wincmd` and `cmd/rootfs/usr/share/paneless/cmd/cmdrc`).
 No chroot-setup.sh change is needed.
 
 ## What changes
 - `wincmd` no longer has its own idea of system folders. `aliases()` loads `explorer/`'s `shellns.py`
-  (from `$MENT2K_EXPLORER_DIR`, default `/usr/lib/ment2k-explorer`) and uses `shellns.ALIASES`. That is the
-  same list Explorer builds from branding's `/usr/share/ment2k/drive-c`, with the same casing and order.
+  (from `$PANELESS_EXPLORER_DIR`, default `/usr/lib/paneless-explorer`) and uses `shellns.ALIASES`. That is the
+  same list Explorer builds from branding's `/usr/share/paneless/drive-c`, with the same casing and order.
   Nothing is duplicated, so a new link in drive-c shows up in cmd and in Explorer at the same time.
   - `winpath`: the aliases come first, as in `shellns.win_path`: `/usr/bin` gives `C:\WINNT\system32`,
     `/opt` gives `C:\Program Files`, `/var/tmp` gives `C:\WINNT\Temp`, and `~/.config` gives `...\Application Data`.
@@ -20,7 +20,7 @@ No chroot-setup.sh change is needed.
 
     Matching is case-insensitive, and `..` is folded inside the Windows text, as cmd.exe does it.
   - A new `wincmd aliases` prints the table.
-- `cmdrc` reads the table once per session into `$MENT2K_CMD_ALIASES`. That costs one Python run of about
+- `cmdrc` reads the table once per session into `$PANELESS_CMD_ALIASES`. That costs one Python run of about
   80 ms at startup. The variable is exported, so `dir` and `cd` helper calls skip the GIO import. The
   prompt does the mapping in pure bash: no process runs per prompt. The `cd`, `path`, `dir`/`tree` headers
   and the prompt all use the table.

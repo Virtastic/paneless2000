@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""registry/res/ment2k-officedlg.xcd: Office 2000 names in the "Files of type" / "Save as type" list. Only UIName (the text
+"""registry/res/paneless-officedlg.xcd: Office 2000 names in the "Files of type" / "Save as type" list. Only UIName (the text
 shown) changes; the filters' own names, which macros, defaults and --infilter use, stay."""
 import os
 N = [   # filter, Office 2000 name
@@ -17,7 +17,7 @@ N = [   # filter, Office 2000 name
     ("OpenDocument Presentation Flat XML", "OpenDocument Presentation (Flat XML)"), ("impress_html_Export", "Web Page (PowerPoint)"),
     ("impress8_draw", "OpenDocument Drawing (PowerPoint)"),
 ]
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../rootfs/usr/lib/libreoffice/share/registry/res/ment2k-officedlg.xcd")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../rootfs/usr/lib/libreoffice/share/registry/res/paneless-officedlg.xcd")
 assert len({n for _, n in N}) == len(N), "two filters with one name: LibreOffice finds a filter by the name shown"
 with open(OUT, "w") as o:
     o.write('<?xml version="1.0"?>\n<oor:data xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '

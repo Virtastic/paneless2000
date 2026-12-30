@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- MENT2K: osk.exe key colours, written by popups/tools/build_osk.py -->
+<!-- PANELESS: osk.exe key colours, written by popups/tools/build_osk.py -->
 <color_scheme name="Windows 2000" format="2.1">
     <window type="key-popup"><color element="border" rgb="#000000" opacity="1.0"/></window>
     <layer><color element="background" rgb="#0a246a" opacity="1.0"/></layer>

@@ -1,18 +1,18 @@
 # MS-DOS programs, part 2 (after qa/round26/dosbox)
 
 ## Files (whole under rootfs/, text files also as patches/, the two binaries have none; start from the tree of 2026-12-29)
-1. wine/rootfs/usr/lib/ment2k/ntvdm/VDM.COM and dosview.so (binary: copy; they belong together and to dosrun.py, never merge one alone)
-2. wine/rootfs/usr/lib/ment2k/wine/dosrun.py
-3. wine/rootfs/usr/lib/ment2k/wine/ment2k-wine (shared; wine_env, your time stamp)
-4. cmd/rootfs/usr/local/lib/ment2k/cmd/cmdlang (shared; external(): no second ^C)
-5. cmd/rootfs/usr/local/bin/ment2k-console (shared; third field of the mark file: Alt+Enter belongs to the program)
+1. wine/rootfs/usr/lib/paneless/ntvdm/VDM.COM and dosview.so (binary: copy; they belong together and to dosrun.py, never merge one alone)
+2. wine/rootfs/usr/lib/paneless/wine/dosrun.py
+3. wine/rootfs/usr/lib/paneless/wine/paneless-wine (shared; wine_env, your time stamp)
+4. cmd/rootfs/usr/local/lib/paneless/cmd/cmdlang (shared; external(): no second ^C)
+5. cmd/rootfs/usr/local/bin/paneless-console (shared; third field of the mark file: Alt+Enter belongs to the program)
 Sources: src/ (replaces qa/round26/dosbox/src). No new packages.
 Build: nasm -f bin vdm.asm -o VDM.COM
        gcc -O2 -Wall -Wextra -fPIC -shared -s -o dosview.so dosview.c -lX11 -lXext -lpthread -ldl
 
 ## What was wrong
 - Empty lines before the first text: DOS's own output came back through int 10h/29h, so each line went into the scroll buffer twice.
-- ment2k-wine stopped with "DESKTOP_STARTUP_ID: unbound variable" whenever no start ID was set (seen with Open With and from a script):
+- paneless-wine stopped with "DESKTOP_STARTUP_ID: unbound variable" whenever no start ID was set (seen with Open With and from a script):
   the program did not start. The line is in the merged tree now, in wine_env, so Windows programs are likely affected too (not tried).
 - Ctrl+C in a program in its own window gave the "NTVDM CPU" box; a batch file did not ask "Terminate batch job (Y/N)?".
 - Ending a program by End Task left the console on the wrong page.

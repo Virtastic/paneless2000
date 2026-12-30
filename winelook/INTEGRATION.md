@@ -1,25 +1,25 @@
 # winelook/ - Windows programs under Wine look like Windows 2000 (round 2)
 
 Round 1 (merged) set the registry look: colours, metrics, fonts, crash box and icons. Round 2 adds **one patch set on
-Ubuntu's Wine source**, rebuilt and shipped as the package `wine-ment2k-look`. It also extends the `apply-look` hook.
+Ubuntu's Wine source**, rebuilt and shipped as the package `wine-paneless-look`. It also extends the `apply-look` hook.
 
 Everything below was tested in my own VM. The VM ran the current trial ISO in a live session at 2400x1600, with marco and
-the MENT2K theme. Wine was Ubuntu's `10.0~repack-12ubuntu1`, with the real `wine/rootfs/.../ment2k-wine` and its
+the PANELESS theme. Wine was Ubuntu's `10.0~repack-12ubuntu1`, with the real `wine/rootfs/.../paneless-wine` and its
 prefix (Gecko included). The real Win2K Arial, Times New Roman and Courier New from `office/` were installed. Scales
 were 1x and 2x. See "Test status" for what that covers and what it does not.
 
 ## Files
 | Path | What |
 |---|---|
-| `rootfs/usr/lib/ment2k/wine/apply-look` | Hook for wine/ (LOOK_VERSION 4). Idempotent. Takes `WINEPREFIX` from the environment and runs at prefix creation and at every login. See the table below. |
-| `rootfs/usr/lib/ment2k/wine/w2kicons.dll` | **Rebuilt.** Every image now also has a 32 bpp copy whose alpha comes from the AND mask. This removes the black boxes behind places-bar and Look-in icons at 1x. **My Computer** now uses explorer.exe #100 (Win2K's DefaultIcon is `explorer.exe,0`). **My Documents** now uses mydocs.dll #100. Round 1 had used shell32 #16, and mydocs #101, which is *My Pictures*. Sources are in `src/icons/` (alpha versions) and `src/w2kicons.rc`, made with `tools/ico-add-alpha.py`. |
-| `rootfs/usr/lib/ment2k/wine/drwtsn32.exe` | Unchanged since round 1 (Win2K crash box). |
-| `debs/wine-ment2k-look_10.0~repack-12ubuntu1+ment2k1_amd64.deb` | **The rebuilt Wine files** (10 files, 9.7 MB, sha256 `fafa5bcf...dec51b`). It holds `x86_64-unix/win32u.so` and `winex11.so`, plus `user32.dll`, `comdlg32.dll`, `shell32.dll` and `winecfg.exe` for both `x86_64-windows` (64-bit programs) and `i386-windows` (32-bit programs through WoW64). |
-| `patches/wine-10.0~repack-12ubuntu1-ment2k.patch` | The source patch: 22 files, about 1370 lines, with a header that says what each DLL gets. It dry-runs clean against the pristine Ubuntu source (`git archive` of the quilt-applied tree). After `-p1` plus `src/wine/copy-into-tree.sh`, the six DLL directories are byte-identical to the tree I built and tested. |
+| `rootfs/usr/lib/paneless/wine/apply-look` | Hook for wine/ (LOOK_VERSION 4). Idempotent. Takes `WINEPREFIX` from the environment and runs at prefix creation and at every login. See the table below. |
+| `rootfs/usr/lib/paneless/wine/w2kicons.dll` | **Rebuilt.** Every image now also has a 32 bpp copy whose alpha comes from the AND mask. This removes the black boxes behind places-bar and Look-in icons at 1x. **My Computer** now uses explorer.exe #100 (Win2K's DefaultIcon is `explorer.exe,0`). **My Documents** now uses mydocs.dll #100. Round 1 had used shell32 #16, and mydocs #101, which is *My Pictures*. Sources are in `src/icons/` (alpha versions) and `src/w2kicons.rc`, made with `tools/ico-add-alpha.py`. |
+| `rootfs/usr/lib/paneless/wine/drwtsn32.exe` | Unchanged since round 1 (Win2K crash box). |
+| `debs/wine-paneless-look_10.0~repack-12ubuntu1+paneless1_amd64.deb` | **The rebuilt Wine files** (10 files, 9.7 MB, sha256 `fafa5bcf...dec51b`). It holds `x86_64-unix/win32u.so` and `winex11.so`, plus `user32.dll`, `comdlg32.dll`, `shell32.dll` and `winecfg.exe` for both `x86_64-windows` (64-bit programs) and `i386-windows` (32-bit programs through WoW64). |
+| `patches/wine-10.0~repack-12ubuntu1-paneless.patch` | The source patch: 22 files, about 1370 lines, with a header that says what each DLL gets. It dry-runs clean against the pristine Ubuntu source (`git archive` of the quilt-applied tree). After `-p1` plus `src/wine/copy-into-tree.sh`, the six DLL directories are byte-identical to the tree I built and tested. |
 | `src/wine/` + `copy-into-tree.sh` | Binary resources the patch refers to, because diff cannot carry them: Win2K message-box icons, Open-dialog places and toolbar art, the About banner (1x and 2x, from branding/'s winver art), and the Win2K Desktop icon. |
 | `tools/configure-wine-source.sh`, `tools/build-wine-look-deb.sh` | Rebuild recipe (see "Wine updates"). |
 | `patches/01-build-stage-winelook-debs.patch` | **Project patch** for build.sh: stage `winelook/debs`. Dry-runs clean with no fuzz on the current build.sh. |
-| `patches/02-chroot-install-wine-ment2k-look.patch` | **Project patch** for chroot-setup.sh: `dpkg -i` the package after flatpak-share and before cleanup, so before updatesafe. It installs only if the package's `Depends` names the exact installed libwine; otherwise it prints `!! wine-ment2k-look not installed`. Dry-runs clean with no fuzz; `bash -n` passes. |
+| `patches/02-chroot-install-wine-paneless-look.patch` | **Project patch** for chroot-setup.sh: `dpkg -i` the package after flatpak-share and before cleanup, so before updatesafe. It installs only if the package's `Depends` names the exact installed libwine; otherwise it prints `!! wine-paneless-look not installed`. Dry-runs clean with no fuzz; `bash -n` passes. |
 | `screenshots/compare-*.png`, `ours-*.png` | Real Win2K on the left, ours on the right. The 2x references are the real screenshot nearest-doubled, which is the target. |
 | `refs/` | Real Win2K references. `ms-browseforfolder.gif` is new; see `refs/SOURCES.md`. |
 
@@ -28,9 +28,9 @@ apply it separately.
 
 ## Merge steps
 1. `winelook/rootfs` is already copied by chroot-setup.sh (`cp -a "$S/winelook/rootfs/." /`). Nothing to add.
-2. `patch -p1 < winelook/patches/01-build-stage-winelook-debs.patch` and `patch -p1 < winelook/patches/02-chroot-install-wine-ment2k-look.patch`.
+2. `patch -p1 < winelook/patches/01-build-stage-winelook-debs.patch` and `patch -p1 < winelook/patches/02-chroot-install-wine-paneless-look.patch`.
 3. Build log: `winelook: Windows 2000 builds of Wine's ...` with no `!!` line after it.
-4. Nothing for wine/ to change. `ment2k-wine` already calls apply-look when it creates the prefix, at every login
+4. Nothing for wine/ to change. `paneless-wine` already calls apply-look when it creates the prefix, at every login
    (`prefix --background`), and after a Wine update.
 
 Without step 2 the image still gets everything that apply-look does: the registry look, Win2K names, icons, and doubled
@@ -56,38 +56,38 @@ bar, no virtual desktop). Round 2 adds or changes:
 
 | Area | Setting | Why |
 |---|---|---|
-| Fonts | Real Win2K **Arial / Times New Roman / Courier New** whenever `/usr/share/fonts/truetype/ment2k-win2k/{arial,times,cour}.ttf` exist (office/): their Wine `Fonts\Replacements` rows are deleted, so Wine finds the real faces through fontconfig. Liberation is used only for a missing file. The font state is part of the stamp (`fonts=www`; `l` = Liberation), so the look is reapplied when office/ adds or removes them. | Tested with the files installed (`fonts=www`), and earlier with them absent. |
+| Fonts | Real Win2K **Arial / Times New Roman / Courier New** whenever `/usr/share/fonts/truetype/paneless-win2k/{arial,times,cour}.ttf` exist (office/): their Wine `Fonts\Replacements` rows are deleted, so Wine finds the real faces through fontconfig. Liberation is used only for a missing file. The font state is part of the stamp (`fonts=www`; `l` = Liberation), so the look is reapplied when office/ adds or removes them. | Tested with the files installed (`fonts=www`), and earlier with them absent. |
 | Desktop names | `LocalizedString` / default: My Documents, Recycle Bin, My Network Places. The "/" (Unix root) desktop item is removed: the Linux file system stays reachable as Z:. My Network Places and Recycle Bin are added to the desktop namespace. Written to both registry views (64-bit and Wow6432Node). | Wine says "Documents", "Trash", and has a "/" item. |
 | Wine's own programs | Image File Execution Options `dpiAwareness=0` for clock, control, dxdiag, hh, msiexec, msinfo32, notepad, oleview, regedit, taskmgr, uninstaller, view, winecfg, winedbg, winefile, winemine, winver and wordpad (both views). | Their manifests declare them DPI-aware, so at 2x they drew natively (1-px lines, other font sizes; 2.7% of regedit's blocks were not doubled). Now they are doubled like every Win2K program (regedit: 0 apart from the mouse cursor). This includes the **MSI installer UI**. |
 | Prefix DLL copies | Every login, at the cost of one `stat` per file: if the prefix's `system32`/`syswow64` copies of user32, comdlg32, shell32 or winecfg differ from the installed ones, they are copied over. Only copies carrying Wine's "Wine builtin DLL" mark are touched. | Wine loads DLLs from /usr/lib, but icons are read from the prefix copies (the Desktop icon is `shell32.dll,-35`), and wineboot refreshes those only when the Wine version changes. Covers installing and removing the package on existing prefixes. Tested: the first run copied, the next run took 0.08 s. |
 | Stamp | `look=4 scale=S fonts=XXX wine=<wine --version>` | A Wine update re-applies the look, since `wineboot -u` resets some shell32 keys. |
 
 ## Wine updates (coordinate with updatesafe/)
-- `wine-ment2k-look` has `Depends: libwine (= 10.0~repack-12ubuntu1)`. Its preinst diverts the 10 stock files to
-  `FILE.ubuntu` (`dpkg-divert --package wine-ment2k-look --rename`), and its postrm removes the diversions, which moves
+- `wine-paneless-look` has `Depends: libwine (= 10.0~repack-12ubuntu1)`. Its preinst diverts the 10 stock files to
+  `FILE.ubuntu` (`dpkg-divert --package wine-paneless-look --rename`), and its postrm removes the diversions, which moves
   the stock files back.
 - **`apt upgrade` and unattended-upgrades** never remove packages. A new libwine/wine/wine64 is therefore **held back**:
   Wine stays at the version our DLLs were built for and never mixes builds. Cost: Wine security updates wait for a
   rebuild of this package. They are rare; wine is in universe.
-- **`apt full-upgrade`** (or `apt install wine`) removes `wine-ment2k-look`, whose postrm restores the stock files, and
+- **`apt full-upgrade`** (or `apt install wine`) removes `wine-paneless-look`, whose postrm restores the stock files, and
   then upgrades Wine. The result is coherent stock Wine plus the registry look, which apply-look re-applies because
-  the stamp contains the Wine version. ment2k-wine's `wineboot -u` and apply-look's copy refresh then make the prefix
+  the stamp contains the Wine version. paneless-wine's `wineboot -u` and apply-look's copy refresh then make the prefix
   copies stock as well. What is lost: the (pkg) items above, until a rebuilt package is installed.
 - **Tested in a throwaway fake-root Ubuntu 26.04** with the real debs, a libwine repacked as `10.0~repack-12ubuntu2`,
   and stubs for two libraries the test root lacked:
-  - `dpkg -i` added 10 diversions, and `dpkg --verify libwine wine-ment2k-look` was clean.
+  - `dpkg -i` added 10 diversions, and `dpkg --verify libwine wine-paneless-look` was clean.
   - `dpkg -r` restored the stock md5s and left no `.ubuntu` files.
-  - `apt-get install ./libwine_ubuntu2.deb` gave "REMOVED: wine-ment2k-look", then the upgrade. Afterwards there were
+  - `apt-get install ./libwine_ubuntu2.deb` gave "REMOVED: wine-paneless-look", then the upgrade. Afterwards there were
     0 diversions, `dpkg --verify libwine` was clean, and no leftovers remained.
   - libwine's zlib1.dll trigger is unaffected, because our package does not ship zlib1.dll.
-- **updatesafe:** `ment2k-reapply --build` skips every path that dpkg has diverted (`p in div`) and records only
-  local (`:`) diversions. Our files belong to `wine-ment2k-look` with matching md5sums, so they are neither "divert" nor
-  "lost" entries, and ment2k-reapply never restores our DLLs over a newer Wine. I checked this against its source and
-  did not run it. The package version `10.0~repack-12ubuntu1+ment2k1` sorts below `...ubuntu1.1` and `ubuntu2`, so
+- **updatesafe:** `paneless-reapply --build` skips every path that dpkg has diverted (`p in div`) and records only
+  local (`:`) diversions. Our files belong to `wine-paneless-look` with matching md5sums, so they are neither "divert" nor
+  "lost" entries, and paneless-reapply never restores our DLLs over a newer Wine. I checked this against its source and
+  did not run it. The package version `10.0~repack-12ubuntu1+paneless1` sorts below `...ubuntu1.1` and `ubuntu2`, so
   pins and security-safe-version rules are not affected.
 - **Rebuild for a new Ubuntu Wine (about 15 min on 12 threads):**
   1. `apt-get source wine=<new>`.
-  2. `patch -p1 < winelook/patches/wine-...-ment2k.patch`, then `src/wine/copy-into-tree.sh <tree>`.
+  2. `patch -p1 < winelook/patches/wine-...-paneless.patch`, then `src/wine/copy-into-tree.sh <tree>`.
   3. Install the Build-Depends.
   4. Run `tools/configure-wine-source.sh`.
   5. `make -j12 dlls/win32u/all dlls/winex11.drv/all dlls/user32/all dlls/comdlg32/all dlls/shell32/all programs/winecfg/all`.
@@ -98,13 +98,13 @@ bar, no virtual desktop). Round 2 adds or changes:
 ## Other checks asked for
 - **Wine Start-menu or Open With entries:** the file lists of wine, wine64, libwine, wine-common and fonts-wine contain no
   `/usr/share/applications`, menu or mime files. They ship only `/usr/share/doc/wine/examples/wine.desktop`, which is not
-  installed as an entry, a hicolor `wine-stable.svg` and the `*-stable` launchers. Nothing to hide. ment2k-wine
+  installed as an entry, a hicolor `wine-stable.svg` and the `*-stable` launchers. Nothing to hide. paneless-wine
   already disables winemenubuilder while it builds the prefix.
 - **Top-left windows:** fixed by the cascade above (pkg). Without the package, Wine still asks for (0,0) and marco
   honours it.
 
 ## Test status
-**Tested** (my VM, the real ment2k-wine, real Win2K fonts, the exact files of the shipped deb, 64-bit `ctltest.exe` and
+**Tested** (my VM, the real paneless-wine, real Win2K fonts, the exact files of the shipped deb, 64-bit `ctltest.exe` and
 32-bit `ctltest32.exe` from `tools/ctltest.c`):
 - message boxes (four types)
 - Open, Save As and Look in
@@ -122,7 +122,7 @@ bar, no virtual desktop). Round 2 adds or changes:
 - Wine came from bind-mounted package contents, not from `dpkg -i` in the VM: the live /cow was too small for libwine.
   The package install, remove and update path was tested in a fake-root Ubuntu instead, so the two halves were tested
   separately.
-- The scale was switched with `MENT2K_SCALE` / `ment2k-hidpi --apply`, not on a Pixelbook.
+- The scale was switched with `PANELESS_SCALE` / `paneless-hidpi --apply`, not on a Pixelbook.
 
 **Not tested:**
 - the chroot-setup block in a real build
@@ -156,6 +156,6 @@ bar, no virtual desktop). Round 2 adds or changes:
 
 Round-1 images (`compare-notepad-*`, `compare-regedit-1x`, `compare-crash-1x`, `ours-controls-*`) are unchanged.
 
-## +ment2k3 (2026-12-25)
+## +paneless3 (2026-12-25)
 Adds the script host (vbscript, jscript, wscript, cscript, wshom.ocx, scrrun) and user32's own message box layout. The four icons of wscript.exe (`w2k_*.ico`) are binary: the patch
 does not carry them, they lie in `src/wine/tree/programs/wscript/`. `apply-look` is at LOOK_VERSION 8 (`script_types()`). What it does and how it was tested: `winapps/PLAN.md`.

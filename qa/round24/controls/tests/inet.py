@@ -2,7 +2,7 @@
 """inet.py (inside the session, Internet Explorer running): Internet Options, every setting of the pages by its own control: changed, Apply,
 read back from the running browser, put back, read back.  Also every level of Security and what Programs writes."""
 import os, sys
-for p in ('/usr/lib/ment2k/cpl2', '/usr/lib/ment2k/inetcpl'):
+for p in ('/usr/lib/paneless/cpl2', '/usr/lib/paneless/inetcpl'):
     sys.path.insert(0, p)
 import cplbase
 from cplbase import Gtk

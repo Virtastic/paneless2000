@@ -1,7 +1,7 @@
 #!/bin/bash
 # Windows Security flow screenshots (run inside xrun.sh, marco running)
 export PATH=$SP/fakebin:$PATH      # fake passwd: current password "oldpw"
-L=$MENT2K_SECURITY_LIB
+L=$PANELESS_SECURITY_LIB
 python3 $L/security_dialog.py >$E/sec.log 2>&1 &
 P=$!; sleep 2.5
 import -window root $SEC/screenshots/security-dialog.png

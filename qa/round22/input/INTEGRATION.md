@@ -3,9 +3,9 @@
 English only, no indicator, nothing started, until a user adds another input locale.
 
 ## Merge
-1. Merge `rootfs/<part>/` three ways into the same parts (`patches/` holds the changed text files; new files, pictures, `libment2k-keys.so` and the debs are only in `rootfs/`).
+1. Merge `rootfs/<part>/` three ways into the same parts (`patches/` holds the changed text files; new files, pictures, `libpaneless-keys.so` and the debs are only in `rootfs/`).
    Conflicts to expect: `winelook/.../apply-look` with `netmeeting` (keep both, one new `LOOK_VERSION`), `admintools/.../procnames.py` with `vpn` (one line, keep all names).
-2. marco is `+ment2k15` (patch 1017: title bars and taskbar show one-character and Chinese, Japanese, Korean titles). Change `+ment2k14` to `+ment2k15` in `build.sh` (line 100), and the comments in `chroot-setup.sh` (line 208) and CLAUDE.md.
+2. marco is `+paneless15` (patch 1017: title bars and taskbar show one-character and Chinese, Japanese, Korean titles). Change `+paneless14` to `+paneless15` in `build.sh` (line 100), and the comments in `chroot-setup.sh` (line 208) and CLAUDE.md.
 3. The packages of `packages.txt` into `PKG22` in `chroot-setup.sh`, all with `--no-install-recommends`. Take `fcitx5-table-array30-large`, not `fcitx5-table-array30`.
 4. `keys/`: the ready-made .so is included and ships; rebuild it only if another part changes the module too.
 5. No new polkit action, unit or group. `Set default...` uses the question that "Your locale" already had (`locale-gen NAME`, every time).
@@ -13,13 +13,13 @@ English only, no indicator, nothing started, until a user adds another input loc
 ## Parts
 | Where | What |
 |---|---|
-| `tray/…/langicon.py`, `inputs.py` | indicator, its menu, locale of each window, key sequences; the user's list is `~/.config/ment2k/inputlocales` |
+| `tray/…/langicon.py`, `inputs.py` | indicator, its menu, locale of each window, key sequences; the user's list is `~/.config/paneless/inputlocales` |
 | `tray/…/ime.py`, `imewin.py` | starts and stops Fcitx, is its panel: bars, composition and candidate windows, on-screen keyboard |
-| `tray/…/Xsession.d/71ment2k-input` | undoes im-config; sets the environment only if the user has an input method |
+| `tray/…/Xsession.d/71paneless-input` | undoes im-config; sets the environment only if the user has an input method |
 | `tray/…/applications`, `dbus-1/services` | hide Fcitx's five menu entries, forbid others to start it |
 | `cpl2/…/intl.py`, `shell3/…/keyboard.py` | the pages; dialogs 108, 109, 111 to 115; `codepages.tsv` |
 | `keys/` | Enter, Esc, F10 and arrows belong to the input method while something is being composed |
-| `wine/ment2k-wine`, `winelook/apply-look` | input method, system locale and Asian fonts for Windows programs |
+| `wine/paneless-wine`, `winelook/apply-look` | input method, system locale and Asian fonts for Windows programs |
 | `tools/` | make the tables and pictures again from the CD (paths as arguments) |
 
 ## Test after merging

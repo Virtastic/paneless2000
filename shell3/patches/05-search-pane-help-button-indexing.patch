@@ -1,5 +1,5 @@
---- a/shell2/rootfs/usr/lib/ment2k-shell2/search.py
-+++ b/shell2/rootfs/usr/lib/ment2k-shell2/search.py
+--- a/shell2/rootfs/usr/lib/paneless-shell2/search.py
++++ b/shell2/rootfs/usr/lib/paneless-shell2/search.py
 @@ -14,7 +14,7 @@
  
  from w2kui import (Gtk, Gdk, GLib, Gio, Pango, button, label, sunken, message, Bitmap, FolderOptions,
@@ -13,17 +13,17 @@
  
  FACE = (0xd4 / 255., 0xd0 / 255., 0xc8 / 255.)
  CSS = b"""
--.ment2k-search-pane, .ment2k-search-pane viewport { background-color: #d4d0c8; }
-+.ment2k-search-pane, .ment2k-search-pane viewport { background-color: #ffffff; }
-+.ment2k-search-frame { background-color: #d4d0c8; border: 1px solid; border-color: #808080 #ffffff #ffffff #808080;
+-.paneless-search-pane, .paneless-search-pane viewport { background-color: #d4d0c8; }
++.paneless-search-pane, .paneless-search-pane viewport { background-color: #ffffff; }
++.paneless-search-frame { background-color: #d4d0c8; border: 1px solid; border-color: #808080 #ffffff #ffffff #808080;
 +  box-shadow: inset -1px -1px #808080; padding: 0 1px 1px 0; }
- .ment2k-search-pane entry { min-height: 17px; padding-top: 1px; padding-bottom: 1px; }
- .ment2k-search-title { font-weight: bold; }
- .ment2k-banner-title { font-family: Verdana, Tahoma, sans-serif; font-weight: bold; font-size: 12pt; }
--.ment2k-optbox-head { padding: 1px 3px 2px 3px; }
- .ment2k-optbox-head label { color: #ffffff; }
- treeview.ment2k-results { background-color: #ffffff; }
- treeview.ment2k-results:selected { background-color: #0a246a; color: #ffffff; }
+ .paneless-search-pane entry { min-height: 17px; padding-top: 1px; padding-bottom: 1px; }
+ .paneless-search-title { font-weight: bold; }
+ .paneless-banner-title { font-family: Verdana, Tahoma, sans-serif; font-weight: bold; font-size: 12pt; }
+-.paneless-optbox-head { padding: 1px 3px 2px 3px; }
+ .paneless-optbox-head label { color: #ffffff; }
+ treeview.paneless-results { background-color: #ffffff; }
+ treeview.paneless-results:selected { background-color: #0a246a; color: #ffffff; }
 @@ -65,6 +66,24 @@
      return roots
  
@@ -189,7 +189,7 @@
 +                               'Indexing Service is currently building an index of files on your local drives.'),
 +                 241), 7, 39, 241, 21)
 +        fr = Gtk.Frame(label='Do you want to enable Indexing Service?')
-+        fr.get_style_context().add_class('ment2k-group')
++        fr.get_style_context().add_class('paneless-group')
 +        put(fr, 7, 63, 242, 48)
 +        self.yes = Gtk.RadioButton.new_with_mnemonic(
 +            None, '_Yes, enable Indexing Service and run when my computer is idle.')
@@ -242,7 +242,7 @@
 +                Gtk.MessageType.WARNING, 'Indexing Service Settings')
 +
 +    def advanced(self):
-+        spawn(['compmgmt'] if have('compmgmt') else ['ment2k-cpl', 'compmgmt'])
++        spawn(['compmgmt'] if have('compmgmt') else ['paneless-cpl', 'compmgmt'])
 +
 +    def run_dialog(self):
 +        self.run()
@@ -256,9 +256,9 @@
      # ------------------------------------------------------------------ Search pane
      def build_pane(self):
          outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
--        outer.get_style_context().add_class('ment2k-search-pane')
+-        outer.get_style_context().add_class('paneless-search-pane')
 -        outer.connect('draw', lambda w, cr: (cr.set_source_rgb(*FACE), cr.paint()) and False)
-+        outer.get_style_context().add_class('ment2k-search-frame')
++        outer.get_style_context().add_class('paneless-search-frame')
          outer.pack_start(PaneHeader('Search', self.toggle_pane), False, False, 0)
 +        # fixed toolbar: New | Help on searching (shell32's own tooltips)
 +        tr = Gtk.Box(spacing=0)
@@ -279,7 +279,7 @@
 +        outer.pack_start(tr, False, False, 0)
          sw = Gtk.ScrolledWindow()
          sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-         sw.get_style_context().add_class('ment2k-search-pane')
+         sw.get_style_context().add_class('paneless-search-pane')
 @@ -426,52 +587,36 @@
          v.set_margin_start(12)
          v.set_margin_end(12)
@@ -394,7 +394,7 @@
          outer.set_size_request(200, -1)
 @@ -526,7 +671,10 @@
          head = Gtk.EventBox()
-         head.get_style_context().add_class('ment2k-optbox-head')
+         head.get_style_context().add_class('paneless-optbox-head')
          hl = Gtk.Label(xalign=0)
 -        hl.set_markup('<span foreground="white">Search Options &lt;&lt;</span>')
 +        hl.set_markup('<span foreground="white">Search Options  &lt;&lt;</span>')
@@ -423,7 +423,7 @@
          self.opt_link.set_visible(not show)
  
 -    def indexing_info(self):
--        message(self, 'MENT2K uses the system file index (plocate, refreshed daily) to speed up searches of '
+-        message(self, 'PANELESS uses the system file index (plocate, refreshed daily) to speed up searches of '
 -                      'whole drives by name. Your own folders are always searched directly.',
 -                title='Indexing Service')
 +    def show_index_state(self):
@@ -434,8 +434,8 @@
 +        self.show_index_state()
 +
 +    def search_help(self):
-+        if have('ment2k-help'):
-+            spawn(['ment2k-help', 'search.htm'])
++        if have('paneless-help'):
++            spawn(['paneless-help', 'search.htm'])
  
      # ------------------------------------------------------------------ results
      def build_results(self):

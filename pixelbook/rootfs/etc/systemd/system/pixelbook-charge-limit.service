@@ -1,6 +1,6 @@
 [Unit]
 Description=Pixelbook (EVE) battery charge limiter (opt-in; uses EC charge_behaviour)
-Documentation=file:/usr/share/pixelbook-kit/ment2k/README-charge-limit
+Documentation=file:/usr/share/pixelbook-kit/paneless/README-charge-limit
 ConditionFirmware=smbios-field(product_name $= [Ee][Vv][Ee])
 After=tlp.service
 

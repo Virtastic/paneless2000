@@ -1,22 +1,22 @@
---- a/apps/rootfs/usr/local/bin/ment2k-cpl
-+++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+--- a/apps/rootfs/usr/local/bin/paneless-cpl
++++ b/apps/rootfs/usr/local/bin/paneless-cpl
 @@ -49,13 +49,14 @@
  /* Win2K 3D client edge (WS_EX_CLIENTEDGE): grey/white outer, dark/face inner */
- .ment2k-sunken {
+ .paneless-sunken {
    margin: 0; padding: 1px;
 -  border-style: solid; border-width: 1px; border-image: none; border-radius: 0;
 +  border-style: solid; border-width: 1px; border-radius: 0;
-+  border-image: -gtk-scaled(url("/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-sunken.png"), url("/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-sunken@2.png")) 2 / 2px;
++  border-image: -gtk-scaled(url("/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-sunken.png"), url("/usr/share/themes/PANELESS/gtk-3.0/assets/paneless-sunken@2.png")) 2 / 2px;
    border-color: #808080 #ffffff #ffffff #808080;
    box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8;
    background-color: #ffffff; }
- .ment2k-white, .ment2k-white text, .ment2k-white viewport { background-color: #ffffff; }
- treeview.ment2k-white:selected, treeview.ment2k-white:selected:backdrop { background-color: #0a246a; color: #ffffff; }
--.ment2k-button { min-width: 67px; min-height: 17px; padding: 2px 3px; }
-+.ment2k-button { min-width: 67px; min-height: 17px; padding: 1px 3px 3px 3px; }
- .ment2k-sheet > stack { padding: 6px; }
+ .paneless-white, .paneless-white text, .paneless-white viewport { background-color: #ffffff; }
+ treeview.paneless-white:selected, treeview.paneless-white:selected:backdrop { background-color: #0a246a; color: #ffffff; }
+-.paneless-button { min-width: 67px; min-height: 17px; padding: 2px 3px; }
++.paneless-button { min-width: 67px; min-height: 17px; padding: 1px 3px 3px 3px; }
+ .paneless-sheet > stack { padding: 6px; }
  /* Win2K group box: etched line (shadow grey + highlight white) */
- frame.ment2k-group > border {
+ frame.paneless-group > border {
 @@ -215,6 +216,32 @@
          self.ok.grab_default()
          self.connect('key-press-event', self.on_key)

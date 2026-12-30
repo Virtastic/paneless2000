@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Address Book
+Comment=Manages your contacts and finds people and businesses using directory services.
+Exec=paneless-outlook-express -oe-vcard %f
+TryExec=paneless-outlook-express
+Icon=paneless-wab
+MimeType=text/vcard;text/x-vcard;text/directory;
+Terminal=false
+StartupNotify=true
+NoDisplay=true

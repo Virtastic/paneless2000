@@ -1,6 +1,6 @@
 """test_engine.py WORKDIR: the synchronizing itself; a plain folder plays the server, the copies are changed the way offlinefs.c marks them"""
 import os, shutil, sys, tempfile, time
-sys.path[:0] = [p for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), '../rootfs/offline/rootfs/usr/lib/ment2k/offline'), '/usr/lib/ment2k/offline') if os.path.isdir(p)]
+sys.path[:0] = [p for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), '../rootfs/offline/rootfs/usr/lib/paneless/offline'), '/usr/lib/paneless/offline') if os.path.isdir(p)]
 import engine, store
 from gi.repository import Gio
 W = tempfile.mkdtemp(dir=sys.argv[1]); SRV = W + '/srv'; os.mkdir(SRV)

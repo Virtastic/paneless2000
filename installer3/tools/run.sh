@@ -1,11 +1,11 @@
 #!/bin/bash
-# installer3 test harness: the REAL built MENT2K root (Ubuntu userland + the ISO's minimal.standard.ment2k
+# installer3 test harness: the REAL built PANELESS root (Ubuntu userland + the ISO's minimal.standard.paneless
 # layer + this folder's changes, as a read-only overlay in bwrap) under its own Xvfb, with the session's own
 # marco, xfsettingsd, xfdesktop and xfce4-panel. /snap is a stand-in for the installer (tools/snap).
 # No network, no real /dev, no sound socket, private PID namespace; everything dies with "stop".
 # usage: NAME=x RES=1280x800 tools/run.sh start | cmd 'shell line' | shot out.png | x CMD... | stop
-S=/tmp/ment2k-scratch
-FULL=$S/tf/full; LAYER=$S/i3/iso/ment2k-layer
+S=/tmp/paneless-scratch
+FULL=$S/tf/full; LAYER=$S/i3/iso/paneless-layer
 NAME=${NAME:-a}; T=$S/i3/h-$NAME
 FD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOP=${TOP:-$S/i3/top}          # changed/new files (made by tools/mktop.sh)
@@ -29,7 +29,7 @@ start)
     --ro-bind $FD/tools/snap /snap --bind $T /tmp/t --ro-bind $FD /tmp/fd \
     --unshare-net --unshare-pid --unshare-ipc --clearenv \
     --setenv HOME /home/xubuntu --setenv USER xubuntu --setenv LOGNAME xubuntu --setenv DISPLAY $D \
-    --setenv GTK_THEME MENT2K --setenv NO_AT_BRIDGE 1 --setenv GTK_OVERLAY_SCROLLING 0 --setenv LANG C.UTF-8 \
+    --setenv GTK_THEME PANELESS --setenv NO_AT_BRIDGE 1 --setenv GTK_OVERLAY_SCROLLING 0 --setenv LANG C.UTF-8 \
     --setenv XDG_RUNTIME_DIR /run/user --setenv XDG_CURRENT_DESKTOP XFCE --setenv XDG_CONFIG_DIRS /etc/xdg/xdg-xubuntu:/etc/xdg \
     --setenv XDG_DATA_DIRS /usr/share/xubuntu:/usr/local/share:/usr/share \
     --setenv PATH /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin --setenv GDK_BACKEND x11 \

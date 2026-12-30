@@ -1,5 +1,5 @@
---- a/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/fontdlg.py
-+++ b/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/fontdlg.py
+--- a/accessories2/rootfs/usr/lib/paneless-accessories/w2k/fontdlg.py
++++ b/accessories2/rootfs/usr/lib/paneless-accessories/w2k/fontdlg.py
 @@ -2,7 +2,7 @@
  
  choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz") -> the changed font dict, or None.
@@ -17,7 +17,7 @@
 +def choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz", effects=True):
      font = dict(font)
      fams = {f.get_name(): f for f in (parent or Gtk.Window()).get_pango_context().list_families()}
-     names = sorted((n for n in fams if not n.startswith((".", "MENT2K "))), key=str.lower)
+     names = sorted((n for n in fams if not n.startswith((".", "PANELESS "))), key=str.lower)
 @@ -134,8 +134,8 @@
              if cid in p.outer:
                  p.outer[cid].set_no_show_all(True)

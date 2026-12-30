@@ -131,7 +131,7 @@ else echo "  (XFCONF_ROOT not set: xfconfd test skipped)"; fi
 
 echo "== 4. pixelbook-setup calls it (first boot on eve, other PC)"
 KITFX=$PROJ/pixelhw/tests/fixtures; STUBS=$PROJ/pixelhw/tests/stubs
-setup_env() { new "$1"; mkdir -p "$V"/{vl,sbin,log,alsa,ul,wk2}; cp -a "$KITFX/kit/." "$V/kit/pixelbook-kit/"; cp -a "$PB/usr/share/pixelbook-kit/ment2k/." "$V/kit/pixelbook-kit/ment2k/"
+setup_env() { new "$1"; mkdir -p "$V"/{vl,sbin,log,alsa,ul,wk2}; cp -a "$KITFX/kit/." "$V/kit/pixelbook-kit/"; cp -a "$PB/usr/share/pixelbook-kit/paneless/." "$V/kit/pixelbook-kit/paneless/"
   cp -a "$KITFX/ucm2" "$V/alsa/"; mkdir -p "$V/ul/sbin"; cp "$DEF" "$V/ul/sbin/"; }
 sbs() { local prod=$1; shift; echo "$prod" > "$V/sys/class/dmi/id/product_name"
   FAKE_LOG=$V/log/calls PATH="$STUBS:$PATH" bwrap --ro-bind / / --dev /dev --proc /proc --bind "$V/sys" /sys --bind "$V/etc" /etc --bind "$V/ff" /usr/lib/firefox \

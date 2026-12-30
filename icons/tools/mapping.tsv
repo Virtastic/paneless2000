@@ -96,7 +96,7 @@ shell32.dll:152	mimetypes	Text Document	text-x-generic text-plain
 wscript.exe:101	mimetypes	VBScript Script File	text-vbscript text-vbscript.encode application-x-ms-wsf
 wscript.exe:102	mimetypes	JScript Script File	text-javascript application-javascript application-x-javascript text-x-javascript text-jscript.encode
 wscript.exe:100	mimetypes	Windows Script Host Settings File	application-x-ms-wsh
-wscript.exe:1	apps	Windows Script Host	ment2k-wscript
+wscript.exe:1	apps	Windows Script Host	paneless-wscript
 shell32.dll:153	mimetypes	Batch file	application-x-shellscript text-x-script
 shell32.dll:154	mimetypes	System file / DLL	application-x-sharedlib application-x-firmware application-x-addon
 mshtml.dll:2661	mimetypes	HTML document	text-html application-xhtml+xml

@@ -1,8 +1,0 @@
-[Unit]
-Description=Shared Start Menu folder
-[Service]
-Type=oneshot
-# an installer writes many files: wait, then read them once
-ExecStartPre=/bin/sleep 5
-ExecStart=/usr/local/lib/ment2k/panelmenus/allusers
-Nice=10

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Desktop Themes
+Exec=paneless-cpl2 themes %f
+Icon=preferences-desktop-theme
+MimeType=application/x-theme;
+NoDisplay=true
+Terminal=false
+StartupNotify=true

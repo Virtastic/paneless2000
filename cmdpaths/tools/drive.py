@@ -4,8 +4,8 @@ console window) and print the screen text. usage: drive.py <libdir with wincmd+c
 import os, pty, re, select, sys, time
 
 lib, cmds = sys.argv[1], sys.argv[2]
-env = dict(os.environ, MENT2K_CMD_LIB=lib, TERM="dumb", HISTFILE="/dev/null", COLUMNS="100")
-env.pop("MENT2K_CMD_ALIASES", None)
+env = dict(os.environ, PANELESS_CMD_LIB=lib, TERM="dumb", HISTFILE="/dev/null", COLUMNS="100")
+env.pop("PANELESS_CMD_ALIASES", None)
 pid, fd = pty.fork()
 if pid == 0:
     os.execvpe("bash", ["bash", "--rcfile", os.path.join(lib, "cmdrc"), "-i"], env)

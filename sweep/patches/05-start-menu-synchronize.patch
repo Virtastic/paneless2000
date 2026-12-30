@@ -1,12 +1,12 @@
-diff -ruN a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+diff -ruN a/startmenu/rootfs/usr/local/bin/paneless-startmenu b/startmenu/rootfs/usr/local/bin/paneless-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu
 @@ -365,7 +365,7 @@
                 "pinta.desktop", "com.github.maoschanz.drawing.desktop", "gimp.desktop"], None),
      "imaging": (["org.xfce.ristretto.desktop", "ristretto.desktop", "eog.desktop"], None),
      "wordpad": (["abiword.desktop", "libreoffice-writer.desktop"], None),
 -    "sync": (["gigolo.desktop", "org.xfce.gigolo.desktop"], None),
-+    "sync": ([], ["ment2k-cpl2", "sync"]),
++    "sync": ([], ["paneless-cpl2", "sync"]),
      "charmap": (["gucharmap.desktop", "org.gnome.Characters.desktop"], None),
      # Accessories > Accessibility
      "magnifier": (["org.kde.kmag.desktop", "kmag.desktop", "magnus.desktop"], ["xzoom"]),

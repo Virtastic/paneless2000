@@ -1,0 +1,3 @@
+// PANELESS: re-apply the "Untitled - Notepad" title patch to libmousepad after
+// every dpkg run (a mousepad upgrade restores the original library).
+DPkg::Post-Invoke { "if [ -x /usr/local/sbin/paneless-notepad-patch ]; then /usr/local/sbin/paneless-notepad-patch --quiet || true; fi"; };

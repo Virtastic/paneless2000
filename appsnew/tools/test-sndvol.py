@@ -158,7 +158,7 @@ check("closing one window leaves the other", bool(win()))
 
 # the same with all devices on one card, as a laptop has them: columns for each input, "Select" moves the default source
 inside("""cat > /tmp/t/onecard.py <<'E'
-import sys; sys.path[:0] = ['/usr/lib/ment2k-accessories', '/usr/lib/ment2k/cpl2']
+import sys; sys.path[:0] = ['/usr/lib/paneless-accessories', '/usr/lib/paneless/cpl2']
 from w2k import sndvol32 as v
 v.Model.key = staticmethod(lambda ln: 'card0')
 v.App.__init__ = lambda s: v.Gtk.Application.__init__(s, application_id='org.test.x', flags=v.Gio.ApplicationFlags.HANDLES_COMMAND_LINE)

@@ -12,7 +12,7 @@ row() {  # row OUT.png col1.png col2.png ...
 }
 three() {  # three NAME "title" [ref ref-caption ref-crop]
   col $TMP/a.png $S/before/$1.png "before: current tree"
-  col $TMP/b.png $S/ours/$1.png "MENT2K + whatsthis2: $2"
+  col $TMP/b.png $S/ours/$1.png "PANELESS + whatsthis2: $2"
   col $TMP/c.png "$3" "$4" "$5"
   row $S/compare-$1.png $TMP/a.png $TMP/b.png $TMP/c.png
 }

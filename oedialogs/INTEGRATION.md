@@ -4,8 +4,8 @@ Every dialog around the main, message and compose windows of oexpress/. Thunderb
 Texts, sizes and positions come from the templates in the Windows 2000 CD's own DLLs. No DLL is shipped.
 
 ## Merge
-1. Merge oexpress/ first (it owns `ment2k.cfg`, the loader and the message box).
-2. `cp -a oedialogs/rootfs/. rootfs/` (only new files, all under `/usr/share/ment2k/oe/`). No patches, nothing in chroot-setup.sh.
+1. Merge oexpress/ first (it owns `paneless.cfg`, the loader and the message box).
+2. `cp -a oedialogs/rootfs/. rootfs/` (only new files, all under `/usr/share/paneless/oe/`). No patches, nothing in chroot-setup.sh.
 3. Keep it before `perf/` and `updatesafe/`, like every step that adds files.
 
 ### Pieces: to leave one out, do not copy its one module file

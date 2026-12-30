@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the Explorer bitmap resources from the real Windows 2000 reference screenshots in refs/.
 
-usage: python3 -I tools/make_resources.py refs/ rootfs/usr/lib/ment2k-explorer/res/
+usage: python3 -I tools/make_resources.py refs/ rootfs/usr/lib/paneless-explorer/res/
 
 The Standard Buttons bitmaps of Windows 2000 Explorer (browseui.dll/shell32.dll toolbar strips) are not
 icons, so they are not in the SP4 icon dump used by icons/. They are cut here, pixel for pixel, out of the

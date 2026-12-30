@@ -1,5 +1,5 @@
---- a/rootfs/usr/share/ment2k/oe/modules/25-message.sys.mjs
-+++ b/rootfs/usr/share/ment2k/oe/modules/25-message.sys.mjs
+--- a/rootfs/usr/share/paneless/oe/modules/25-message.sys.mjs
++++ b/rootfs/usr/share/paneless/oe/modules/25-message.sys.mjs
 @@ -158,7 +158,11 @@
          }, 0);
          continue;

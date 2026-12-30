@@ -1,5 +1,5 @@
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/mmc.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/mmc.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/mmc.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/mmc.py
 @@ -587,9 +587,11 @@
              self.view.refresh()
  
@@ -25,8 +25,8 @@
  
      def do_help(self):
          text = (self.node.help_text if self.node and self.node.help_text else self.help_text)
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_events.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_events.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/snap_events.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/snap_events.py
 @@ -290,12 +290,11 @@
  
      def clear_all(self):
@@ -44,8 +44,8 @@
          ok, err = privileged.run('journal-clear')
          if not ok and err:
              w2kui.msgbox(self.win, err, 'Event Viewer', 'error')
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_devmgr.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_devmgr.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/snap_devmgr.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/snap_devmgr.py
 @@ -5,7 +5,7 @@
  import gi
  
@@ -75,15 +75,15 @@
 +            ctx = self.get_display().get_app_launch_context()
 +            ctx.set_timestamp(Gtk.get_current_event_time())
 +            try:
-+                Gio.AppInfo.create_from_commandline('ment2k-windowsupdate', None, 0).launch([], ctx)
++                Gio.AppInfo.create_from_commandline('paneless-windowsupdate', None, 0).launch([], ctx)
 +            except GLib.Error as e:
 +                w2kui.msgbox(self, e.message, 'Update Driver', 'error')
 +
      def _details(self, mi):
          d = w2kui.PropertySheet(self, 'Driver File Details', width=380, apply_button=False,
                                  buttons=[('OK', lambda: d.destroy())])
---- a/admintools/rootfs/usr/local/libexec/ment2k-admintools-helper
-+++ b/admintools/rootfs/usr/local/libexec/ment2k-admintools-helper
+--- a/admintools/rootfs/usr/local/libexec/paneless-admintools-helper
++++ b/admintools/rootfs/usr/local/libexec/paneless-admintools-helper
 @@ -71,6 +71,8 @@
          if holds_mounted_disk(p):
              die('This device cannot be disabled: a disk that Windows is using is connected to it.')

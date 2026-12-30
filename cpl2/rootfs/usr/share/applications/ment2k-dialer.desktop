@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Phone Dialer
-Comment=Dials telephone numbers and makes calls over the Internet or your network.
-Exec=dialer %u
-Icon=ment2k-dialer
-MimeType=x-scheme-handler/tel;
-NoDisplay=true

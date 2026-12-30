@@ -1,0 +1,14 @@
+#!/bin/sh
+# Run by LightDM (root) for every X server it starts, before the logon box or an automatic logon: the logon screen's blue and the
+# hourglass instead of X's black screen and "X" pointer. Both stay on the root window until the desktop is drawn, so they also fill
+# the gaps between the logon box, "Loading your personal settings..." and the desktop. Takes about 20 ms.
+c=$(sed -n 's/^background=\(#[0-9A-Fa-f]\{6\}\)[[:space:]]*$/\1/p' /etc/lightdm/paneless-greeter.conf 2>/dev/null | head -n 1)
+t=$(sed -n 's/^cursor-theme-name=\([A-Za-z0-9_. -]*\)$/\1/p' /etc/lightdm/paneless-greeter.conf 2>/dev/null | head -n 1)
+size=$(sed -n 's/^cursor-size=\([0-9][0-9]*\)$/\1/p' /etc/lightdm/paneless-greeter.conf 2>/dev/null | head -n 1); size=${size:-24}
+two=1
+for m in /sys/class/drm/*/modes; do             # the same limit as the logon screen: from 1440 lines on everything is doubled
+  h=; IFS=x read -r _ h < "$m" 2>/dev/null
+  case "$h" in ''|*[!0-9]*) ;; *) [ "$h" -ge 1440 ] && two=2 ;; esac
+done
+XCURSOR_THEME="${t:-Chicago95_Standard_Cursors}" XCURSOR_SIZE=$((size * two)) timeout 2 xsetroot -solid "${c:-#3a6ea5}" -cursor_name watch 2>/dev/null
+exit 0

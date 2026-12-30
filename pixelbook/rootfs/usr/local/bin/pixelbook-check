@@ -1,5 +1,5 @@
 #!/bin/bash
-# pixelbook-check: read-only hardware status report for the Google Pixelbook (EVE) under MENT2K.
+# pixelbook-check: read-only hardware status report for the Google Pixelbook (EVE) under PANELESS.
 # Changes nothing. Run as your user; run with sudo for the extra GPU/PSR/GuC details.
 #   pixelbook-check            full report
 #   pixelbook-check --no-color plain text (for pasting into a bug report)
@@ -91,11 +91,11 @@ fi
 hdr "Keyboard"
 if systemctl is-active -q keyd 2>/dev/null; then ok "keyd running"; else { [ "${product,,}" = "eve" ] && bad "keyd not running" || info "keyd not running (normal off EVE)"; }; fi
 if [ -r /etc/keyd/cros.conf ]; then
-  grep -q 'MENT2K keyd layout' /etc/keyd/cros.conf && ok "/etc/keyd/cros.conf is the MENT2K EVE layout (Search=Super, Search+arrows=Home/End/PgUp/PgDn)" || info "/etc/keyd/cros.conf is the upstream cros-keyboard-map layout"
+  grep -q 'PANELESS keyd layout' /etc/keyd/cros.conf && ok "/etc/keyd/cros.conf is the PANELESS EVE layout (Search=Super, Search+arrows=Home/End/PgUp/PgDn)" || info "/etc/keyd/cros.conf is the upstream cros-keyboard-map layout"
 fi
 grep -q 'keyd virtual keyboard' /proc/bus/input/devices 2>/dev/null && ok "keyd virtual keyboard present"
-[ -e /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb ] && ok "Top row pinned to F1-F10 for keyd (62-ment2k-eve-keyboard.hwdb)" \
-  || { [ "${product,,}" = "eve" ] && warn "62-ment2k-eve-keyboard.hwdb missing: a newer systemd hwdb may bypass keyd's top-row layout"; }
+[ -e /etc/udev/hwdb.d/62-paneless-eve-keyboard.hwdb ] && ok "Top row pinned to F1-F10 for keyd (62-paneless-eve-keyboard.hwdb)" \
+  || { [ "${product,,}" = "eve" ] && warn "62-paneless-eve-keyboard.hwdb missing: a newer systemd hwdb may bypass keyd's top-row layout"; }
 kb=/sys/class/leds/chromeos::kbd_backlight
 [ -e "$kb" ] && ok "Keyboard backlight: $(rd $kb/brightness)/$(rd $kb/max_brightness) (Alt+Brightness keys)" || { [ "${product,,}" = "eve" ] && warn "No chromeos::kbd_backlight (cros_kbd_led_backlight)"; }
 
@@ -133,7 +133,7 @@ hdr "Wi-Fi and Bluetooth"
 wifi=""
 for d in /sys/bus/pci/devices/*; do case "$(rd "$d/class")" in 0x0280*) wifi="$(rd "$d/vendor"):$(rd "$d/device") driver=$(basename "$(readlink "$d/driver" 2>/dev/null)" 2>/dev/null)"; ok "Wi-Fi card: $wifi" ;; esac; done
 if [ -z "$wifi" ] && [ "${product,,}" = "eve" ]; then
-  bad "The Wi-Fi card is not on the PCI bus (firmware $(rd /sys/class/dmi/id/bios_version)): versions before MrChromebox-2603 lose it with this kernel, see /usr/share/pixelbook-kit/ment2k/README-power"
+  bad "The Wi-Fi card is not on the PCI bus (firmware $(rd /sys/class/dmi/id/bios_version)): versions before MrChromebox-2603 lose it with this kernel, see /usr/share/pixelbook-kit/paneless/README-power"
 fi
 [ -e /sys/class/bluetooth/hci0 ] && ok "Bluetooth adapter present" || { [ "${product,,}" = "eve" ] && warn "No Bluetooth adapter"; }
 
@@ -166,10 +166,10 @@ if have xfconf-query && xfconf-query -l >/dev/null 2>&1; then
 fi
 [ -r /sys/power/suspend_stats/success ] && info "suspend successes/failures since boot: $(rd /sys/power/suspend_stats/success)/$(rd /sys/power/suspend_stats/fail)"
 grep -q -E 'swap|zram' /proc/swaps 2>/dev/null && info "swap: $(awk 'NR>1{printf "%s(%s KiB) ", $1, $3}' /proc/swaps)"
-if [ -e /etc/systemd/sleep.conf.d/90-ment2k-hibernate.conf ]; then
+if [ -e /etc/systemd/sleep.conf.d/90-paneless-hibernate.conf ]; then
   info "Hibernate: turned on (Control Panel > Power Options > Hibernate), file /hiberfil.sys $(($(stat -c %s /hiberfil.sys 2>/dev/null || echo 0) >> 20)) MB"
   journalctl -k -b --no-pager -o cat 2>/dev/null | grep -q 'PM: hibernation: hibernation exit' && ok "Came back from hibernation since the last start"
-  journalctl -b --no-pager -o cat -t ment2k-hibernate 2>/dev/null | tail -n 3 | while read -r l; do info "        $l"; done
+  journalctl -b --no-pager -o cat -t paneless-hibernate 2>/dev/null | tail -n 3 | while read -r l; do info "        $l"; done
 else
   info "Hibernate: turned off (Control Panel > Power Options > Hibernate). Not tried on every Pixelbook yet: save everything before the first time"
 fi

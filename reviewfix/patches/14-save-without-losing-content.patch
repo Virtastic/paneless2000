@@ -1,5 +1,5 @@
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/mspaint.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/mspaint.py
 @@ -1153,6 +1153,10 @@
              return False
          if not os.path.splitext(fn)[1]:
@@ -11,8 +11,8 @@
          self.path = fn
          self.title()
          return self.save()
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/sndrec32.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/sndrec32.py
 @@ -471,6 +471,10 @@
              return False
          if not fn.lower().endswith(".wav"):
@@ -24,8 +24,8 @@
          self.path = fn
          self.set_title()
          return self.save()
---- a/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/wordpad.py
-+++ b/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/wordpad.py
+--- a/apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/wordpad.py
++++ b/apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/wordpad.py
 @@ -10,6 +10,7 @@
  via `soffice --headless --convert-to rtf` when LibreOffice is installed.
  """

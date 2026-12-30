@@ -1,5 +1,5 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py
 @@ -163,7 +163,7 @@
  
  class GroupBox(Gtk.DrawingArea):
@@ -54,8 +54,8 @@
 +                page.w[cid].set_can_default(True)
 +                page.w[cid].grab_default()
      d.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
-     if ment2k_helpbtn and has_context_help(module, dlg_id):
-         ment2k_helpbtn.enable(d)   # Win2K: "? X"
+     if paneless_helpbtn and has_context_help(module, dlg_id):
+         paneless_helpbtn.enable(d)   # Win2K: "? X"
 @@ -759,13 +763,16 @@
  
  def fit_sheet(sheet, page_w=None):
@@ -73,11 +73,11 @@
      for b in (sheet.ok, sheet.cancel, sheet.apply):          # 50 x 14 DLU
 -        b.set_size_request(75, 23)
 +        b.set_size_request(75, 24)                           # draws 23 rows, like Win2K's
-         b.get_style_context().add_class('ment2k-cpl2-sized')
+         b.get_style_context().add_class('paneless-cpl2-sized')
  
  
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/mouse.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/mouse.py
 @@ -1,7 +1,10 @@
 -"""Mouse Properties: the apps/ sheet (cpl.MouseProperties) with main.cpl's original Buttons artwork:
 +"""Mouse Properties: the apps/ sheet (cpl.MouseProperties) on main.cpl's original pages and artwork:
@@ -182,8 +182,8 @@
 +    p.w[1411].set_mnemonic_widget(sheet.dev_view)
 +    for cid, t in ((1415, maker), (1416, 'Not available'), (1417, 'Unknown'), (1414, 'This device is working properly.')):
 +        p.text(cid, p.ctrl[cid].text + ' ' + t)
-+    p.click(1418, lambda: spawn(['ment2k-help', '--index', icon_name.split('-')[1]]))
-+    p.click(1419, lambda: spawn(['ment2k-cpl', 'devmgr']))
++    p.click(1418, lambda: spawn(['paneless-help', '--index', icon_name.split('-')[1]]))
++    p.click(1419, lambda: spawn(['paneless-cpl', 'devmgr']))
 +    sheet.dev_view.get_selection().select_path(Gtk.TreePath.new_first())
 +    return p
 +
@@ -221,7 +221,7 @@
 +
 +class CursorCell(Gtk.CellRenderer):
 +    """The picture part of the owner-drawn pointer list: hot spot 28 px from the right, 11 px down."""
-+    __gtype_name__ = 'Ment2kCursorCell'
++    __gtype_name__ = 'PanelessCursorCell'
 +    cursor = None
 +
 +    def do_get_preferred_width(self, w):
@@ -268,7 +268,7 @@
 +        p = self.btn = add_page(self, DlgPage('main', '100', custom={
 +            101: lambda c: radio(c, self.rh), 100: lambda c: radio(c, self.lh), 103: lambda c: MousePicture(self),
 +            113: lambda c: radio(c, self.sc1), 112: lambda c: radio(c, self.dc1),
-+            111: picture('ment2k-mouse-click'), 106: lambda c: JackInTheBox()}))
++            111: picture('paneless-mouse-click'), 106: lambda c: JackInTheBox()}))
 +        p.move_ctrl(111, w=32, h=32)
 +        self.rh.connect('toggled', lambda *_: p.w[103].queue_draw())
 +        self.dcs = Slider(p.w[105], 14, lambda v: (v - 200) / 50, lambda n: 200 + 50 * n, dct, self.changed, ticks=14)
@@ -284,7 +284,7 @@
 +        p = self.mot = add_page(self, DlgPage('main', '103', custom={
 +            i: (lambda c, r=r: radio(c, r)) for i, (r, _) in zip((112, 113, 114, 115), self.acc)}))
 +        for cid, name in ((106, 'speed'), (111, 'speed'), (110, 'snap')):
-+            p.w[cid].set_from_icon_name('ment2k-mouse-' + name, Gtk.IconSize.DND)
++            p.w[cid].set_from_icon_name('paneless-mouse-' + name, Gtk.IconSize.DND)
 +            p.w[cid].set_pixel_size(32)
 +            p.move_ctrl(cid, w=32, h=32)
 +        p.sensitive(109, False)
@@ -336,8 +336,8 @@
 +        r = self.rh.get_active()
 +        self.btn.text(109, a if r else b)
 +        self.btn.text(110, b if r else a)
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/intl.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/intl.py
 @@ -7,7 +7,8 @@
  import os
  import re
@@ -368,7 +368,7 @@
 +
 +class LangBox(Gtk.CellRenderer):
 +    """The white 16 x 16 box with the language's letters."""
-+    __gtype_name__ = 'Ment2kLangBox'
++    __gtype_name__ = 'PanelessLangBox'
 +    code = ''
 +
 +    def do_get_preferred_width(self, w):
@@ -490,27 +490,27 @@
          if self.inputs != self.inputs0:
              xset(KB, '/Default/XkbDisable', 'bool', False)
              xset(KB, '/Default/XkbLayout', 'string', ','.join(l for l, v in self.inputs))
---- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
-+++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+--- a/cpl2/rootfs/usr/local/bin/paneless-cpl2
++++ b/cpl2/rootfs/usr/local/bin/paneless-cpl2
 @@ -19,7 +19,9 @@
                                Explorer (shellfolders/); with --window, or without Explorer, as a small window
-   ment2k-cpl2 printers        Printers folder (CUPS; Properties -> system-config-printer)
-   ment2k-cpl2 scanners        Scanners and Cameras
--  ment2k-cpl2 mouse           Mouse Properties (apps/ sheet with the original Buttons bitmaps)
-+  ment2k-cpl2 mouse [TAB]     Mouse Properties (apps/ settings code on the original main.cpl pages)
-+  ment2k-cpl2 keyboard [TAB]  Keyboard Properties (likewise)
-+  ment2k-cpl2 sysdlg performance|startup|signing [XID]   System Properties' dialogs, over window XID
+   paneless-cpl2 printers        Printers folder (CUPS; Properties -> system-config-printer)
+   paneless-cpl2 scanners        Scanners and Cameras
+-  paneless-cpl2 mouse           Mouse Properties (apps/ sheet with the original Buttons bitmaps)
++  paneless-cpl2 mouse [TAB]     Mouse Properties (apps/ settings code on the original main.cpl pages)
++  paneless-cpl2 keyboard [TAB]  Keyboard Properties (likewise)
++  paneless-cpl2 sysdlg performance|startup|signing [XID]   System Properties' dialogs, over window XID
  
- TAB is a 0-based page index or the tab title. MENT2K_CPL_DRYRUN=1 never changes the system.
+ TAB is a 0-based page index or the tab title. PANELESS_CPL_DRYRUN=1 never changes the system.
  """
 @@ -45,6 +47,7 @@
  /* cpl2: Win2K dialog-template pages (Gtk.Fixed at dialog-unit positions) */
- .ment2k-sheet > stack { padding: 0; }
- .ment2k-dlgpage .ment2k-button, .ment2k-cpl2-sized { min-width: 0; min-height: 0; padding: 0 2px; }
-+.ment2k-cpl2-sized { padding-bottom: 2px; }
- .ment2k-cpl2-flat { background-color: #ffffff; }
- entry.ment2k-cpl2-readonly { background-color: #d4d0c8; }
- treeview.ment2k-cpl2-disabled-list, treeview.ment2k-cpl2-disabled-list:selected { background-color: #d4d0c8; color: #000000; }
+ .paneless-sheet > stack { padding: 0; }
+ .paneless-dlgpage .paneless-button, .paneless-cpl2-sized { min-width: 0; min-height: 0; padding: 0 2px; }
++.paneless-cpl2-sized { padding-bottom: 2px; }
+ .paneless-cpl2-flat { background-color: #ffffff; }
+ entry.paneless-cpl2-readonly { background-color: #d4d0c8; }
+ treeview.paneless-cpl2-disabled-list, treeview.paneless-cpl2-disabled-list:selected { background-color: #d4d0c8; color: #000000; }
 @@ -81,6 +84,8 @@
      'scanners': ('printers', 'ScannersAndCameras'),
      'sticpl': ('printers', 'ScannersAndCameras'),
@@ -520,14 +520,14 @@
  }
  
  
---- a/apps/rootfs/usr/local/bin/ment2k-cpl
-+++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+--- a/apps/rootfs/usr/local/bin/paneless-cpl
++++ b/apps/rootfs/usr/local/bin/paneless-cpl
 @@ -2100,6 +2117,8 @@
-         os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'mouse'] + list(args))     # cpl2: original Buttons artwork
+         os.execvp('paneless-cpl2', ['paneless-cpl2', 'mouse'] + list(args))     # cpl2: original Buttons artwork
      elif what == 'mouse':
          MouseProperties()
-+    elif what == 'keyboard' and GLib.find_program_in_path('ment2k-cpl2'):
-+        os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'keyboard'] + list(args))
++    elif what == 'keyboard' and GLib.find_program_in_path('paneless-cpl2'):
++        os.execvp('paneless-cpl2', ['paneless-cpl2', 'keyboard'] + list(args))
      elif what == 'keyboard':
          KeyboardProperties()
      elif what == 'joy':

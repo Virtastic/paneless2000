@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Automatic Updates
+Comment=Configures Automatic Updates
+Icon=paneless-wuaucpl
+Exec=paneless-cpl2 wuaucpl
+Terminal=false
+StartupNotify=true

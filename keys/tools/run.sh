@@ -1,11 +1,11 @@
 #!/bin/bash
 # keys/ harness: Xvfb (-displayfd, never an existing display) + the real Ubuntu 26.04 userland with the merged build
 # tree overlaid on it (tools/mkroot.sh) + a full desktop session: xfsettingsd (xfce4-keyboard-shortcuts), patched marco,
-# xfce4-panel, xfdesktop + deskmenu, Start menu, tray, and the real ment2k-session-setup.
+# xfce4-panel, xfdesktop + deskmenu, Start menu, tray, and the real paneless-session-setup.
 # usage: tools/run.sh start [scale] | in 'shell line' (output printed) | bg 'shell line' | x CMD... | shot out.png | stop | left
 # At scale 2 this Xvfb keeps the pointer inside 1280x1024 whatever RES is: click only in that corner.
 #   PATCHED=dir   extra lower dir laid over the build tree (used to test keys/patches)
-S=/tmp/ment2k-scratch; TF=$S/tf; FULL=$TF/full; K=$S/keys-t
+S=/tmp/paneless-scratch; TF=$S/tf; FULL=$TF/full; K=$S/keys-t
 NAME=${NAME:-keys}; T=$K/run-$NAME
 FD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; P="$(dirname "$FD")"
 send() { local n=$1; shift; printf '%s\n' "$*" > "$T/c/$n.sh"; timeout 5 bash -c "echo $n > '$T/fifo'"; }
@@ -24,9 +24,9 @@ start)
     --bind "$T" /tmp/t --ro-bind "$FD/tools" /tmp/k --unshare-pid \
     --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv SC $SC --setenv LANG C.UTF-8 \
     --setenv XDG_RUNTIME_DIR /tmp/rt --setenv XDG_CURRENT_DESKTOP XFCE --setenv XDG_SESSION_TYPE x11 --setenv PATH /usr/local/bin:/usr/bin:/usr/sbin:/bin \
-    --setenv XDG_CONFIG_DIRS /etc/xdg/xdg-xubuntu:/etc/xdg --setenv XDG_DATA_DIRS /usr/local/share:/usr/share --setenv GTK_THEME MENT2K \
+    --setenv XDG_CONFIG_DIRS /etc/xdg/xdg-xubuntu:/etc/xdg --setenv XDG_DATA_DIRS /usr/local/share:/usr/share --setenv GTK_THEME PANELESS \
     --setenv FONTCONFIG_FILE /tmp/x/fonts.conf --setenv NO_AT_BRIDGE 1 --setenv GTK_OVERLAY_SCROLLING 0 --setenv GDK_SCALE $SC --setenv GDK_BACKEND x11 --setenv GSETTINGS_BACKEND keyfile \
-    --setenv GTK3_MODULES /usr/local/lib/ment2k/branding/libment2k-about.so:/usr/local/lib/ment2k/theme-fixes/libment2k-msgbox.so:/usr/local/lib/ment2k/filedlg/libment2k-filedlg.so:/usr/local/lib/ment2k/combos/libment2k-combos.so:/usr/local/lib/ment2k/deskmenu/libment2k-deskmenu.so${PATCHED:+:/usr/local/lib/ment2k/keys/libment2k-keys.so} \
+    --setenv GTK3_MODULES /usr/local/lib/paneless/branding/libpaneless-about.so:/usr/local/lib/paneless/theme-fixes/libpaneless-msgbox.so:/usr/local/lib/paneless/filedlg/libpaneless-filedlg.so:/usr/local/lib/paneless/combos/libpaneless-combos.so:/usr/local/lib/paneless/deskmenu/libpaneless-deskmenu.so${PATCHED:+:/usr/local/lib/paneless/keys/libpaneless-keys.so} \
     --unsetenv WAYLAND_DISPLAY --unsetenv DBUS_SESSION_BUS_ADDRESS --unsetenv XDG_CONFIG_HOME --unsetenv XAUTHORITY \
     --unsetenv PULSE_SERVER --unsetenv SESSION_MANAGER \
     dbus-run-session -- bash /tmp/t/session.sh >"$T/bw.log" 2>&1 &

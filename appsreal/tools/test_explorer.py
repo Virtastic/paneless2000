@@ -2,7 +2,7 @@
 import faulthandler, os, subprocess, sys
 faulthandler.enable()
 faulthandler.dump_traceback_later(45, exit=True)
-sys.path.insert(0, "/usr/lib/ment2k-explorer")
+sys.path.insert(0, "/usr/lib/paneless-explorer")
 os.chdir("/tmp")
 import explorer as ex
 from gi.repository import Gio, GLib, Gtk
@@ -82,8 +82,8 @@ win.navigate(GLib.filename_to_uri(base, None))
 spin(1)
 win.view.select_uri(GLib.filename_to_uri(base + "/one.txt", None))
 spin(0.3)
-sys.path.append("/usr/local/lib/ment2k/filedlg")
-from ment2k_filedlg import browse
+sys.path.append("/usr/local/lib/paneless/filedlg")
+from paneless_filedlg import browse
 
 
 def pick():

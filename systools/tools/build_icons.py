@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build the Windows 2000 icons used by the MENT2K System Tools.
+"""Build the Windows 2000 icons used by the PANELESS System Tools.
 
 usage: <venv>/bin/python -I build_icons.py <systools dir>          (needs Pillow)
 
 Input:  <systools>/icon-sources/**.ico  original Win2K SP4 resources (from the same archive.org dump as
         ../icons: https://archive.org/details/icons_win2k_sp4_en), copied in with their resource names.
-Output: rootfs/usr/lib/ment2k-systools/icons/{16,32,16@2,32@2}/<name>.png   (private, loaded by name)
-        rootfs/usr/share/icons/Win2K/{16,22,24,32,48}x*{,@2}/apps/ment2k-<app>.png (launchers)
+Output: rootfs/usr/lib/paneless-systools/icons/{16,32,16@2,32@2}/<name>.png   (private, loaded by name)
+        rootfs/usr/share/icons/Win2K/{16,22,24,32,48}x*{,@2}/apps/paneless-<app>.png (launchers)
 Frames: per size the deepest frame <= 8 bpp (what Win2K at 256 colours / classic shows), falling back to
 the best frame available; a missing 16 px frame is the 32 px one reduced; @2 = nearest-neighbour x2.
 """
@@ -17,7 +17,7 @@ from PIL import Image
 
 A = os.path.abspath(sys.argv[1])
 SRC = os.path.join(A, 'icon-sources')
-PRIV = os.path.join(A, 'rootfs/usr/lib/ment2k-systools/icons')
+PRIV = os.path.join(A, 'rootfs/usr/lib/paneless-systools/icons')
 THEME = os.path.join(A, 'rootfs/usr/share/icons/Win2K')
 
 ICONS = [
@@ -57,8 +57,8 @@ ICONS = [
     ('folder-open',    'shell32.dll_14_5.ico'),
     ('file',           'shell32.dll_14_1.ico'),
 ]
-LAUNCHERS = {'cleanmgr': 'ment2k-cleanmgr', 'ntbackup': 'ment2k-ntbackup', 'magnify': 'ment2k-magnify',
-             'dfrg': 'ment2k-dfrg'}
+LAUNCHERS = {'cleanmgr': 'paneless-cleanmgr', 'ntbackup': 'paneless-ntbackup', 'magnify': 'paneless-magnify',
+             'dfrg': 'paneless-dfrg'}
 
 
 def frames(path):

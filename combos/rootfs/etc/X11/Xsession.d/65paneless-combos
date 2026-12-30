@@ -1,0 +1,12 @@
+# PANELESS (combos): Windows 2000 drop-down lists for every GTK3 GtkComboBox. The theme
+# (paneless-combos.css) already opens the list below the field; libpaneless-combos.so adds the
+# 13 px item pitch and the 8-item drop height with a scrollbar. Appended after filedlg's
+# 64paneless-filedlg, so libpaneless-about/-msgbox/-filedlg stay loaded.
+# PANELESS_REAL_COMBOS=1 turns the module off for one app.
+if [ -r /usr/local/lib/paneless/combos/libpaneless-combos.so ]; then
+  case ":${GTK3_MODULES:-}:" in
+    *:/usr/local/lib/paneless/combos/libpaneless-combos.so:*) ;;
+    *) GTK3_MODULES=${GTK3_MODULES:+$GTK3_MODULES:}/usr/local/lib/paneless/combos/libpaneless-combos.so
+       export GTK3_MODULES ;;
+  esac
+fi

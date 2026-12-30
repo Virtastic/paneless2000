@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Runs in the harness: presses the Calculator's buttons and compares with the answers of calc.exe (5.0, 32 digits)."""
 import sys, time
-sys.path.insert(0, '/usr/lib/ment2k-accessories')
+sys.path.insert(0, '/usr/lib/paneless-accessories')
 from w2k import calc
 from w2k.common import Gtk
 c = calc.Calculator(); ok = bad = 0

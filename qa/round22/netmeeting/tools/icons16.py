@@ -13,11 +13,11 @@ def icon(f, gid, size):
     if not best: return None
     bpp, w, h, c, pl, rid = best; data = ic[str(rid)]
     return Image.open(io.BytesIO(struct.pack('<HHH', 0, 1, 1) + struct.pack('<BBBBHHII', w, h, c, 0, pl, bpp, len(data), 22) + data)).convert('RGBA')
-B = R + '/usr/share/ment2k/netmeeting/'
+B = R + '/usr/share/paneless/netmeeting/'
 for i in (111, 112, 148, 149, 135, 185, 603, 604, 606, 607, 608, 609, 610, 611, 613): icon('conf.exe', i, 16).save(B + 'st-%d.png' % i)
 for i in (101, 102): icon('nmft.dll', i, 16).save(B + 'ft-%d.png' % i)
 for name, f, i in (('netmeeting', 'conf.exe', 2), ('nm-chat', 'nmchat.dll', 105), ('nm-files', 'nmft.dll', 100), ('nm-board', 'nmwb.dll', 1), ('nm-share', 'nmas.dll', 101), ('nm-shared', 'nmas.dll', 102), ('mnmsrvc', 'mnmsrvc.exe', 100), ('nm-camera', 'conf.exe', 193)):
     for s in (16, 32):
         im = icon(f, i, s)
         for suf, k in (('', 1), ('@2', 2)):
-            d = '%s/usr/share/icons/Win2K/%dx%d%s/apps' % (R, s, s, suf); os.makedirs(d, exist_ok=True); im.resize((s * k, s * k), 0).save('%s/ment2k-%s.png' % (d, name))
+            d = '%s/usr/share/icons/Win2K/%dx%d%s/apps' % (R, s, s, suf); os.makedirs(d, exist_ok=True); im.resize((s * k, s * k), 0).save('%s/paneless-%s.png' % (d, name))

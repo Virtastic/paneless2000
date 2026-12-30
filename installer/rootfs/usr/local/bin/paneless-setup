@@ -1,0 +1,70 @@
+#!/bin/sh
+# PANELESS "Windows 2000 Setup": the Win2K Setup Welcome page, then our own Setup pages (setup-wizard.py),
+# which drive the installation engine of the real installer (ubuntu-desktop-bootstrap snap). Safe by
+# construction: if a page can't run or fails before the disk is touched, the real installer is started.
+#   PANELESS_SETUP_STOCK=1        the real installer's own pages instead of ours
+#                               (also: a file /etc/paneless/setup-stock; PANELESS_SETUP_STOCK=0 wins over it)
+#   PANELESS_SETUP_NO_WELCOME=1   skip the welcome page
+#   PANELESS_SETUP_NO_BACKDROP=1  no Setup background and no caption bar on the installer (installer3/)
+#   PANELESS_SETUP_NO_CAPTION=1   background only
+#   any argument                passed to the installer as-is (welcome page skipped)
+REAL=/snap/bin/ubuntu-desktop-bootstrap
+WELCOME=/usr/local/lib/paneless/installer/setup-welcome.py
+BACKDROP=/usr/local/lib/paneless/installer/setup-backdrop-run
+WIZARD=/usr/local/lib/paneless/installer/setup-wizard.py
+[ -z "${PANELESS_SETUP_STOCK:-}" ] && [ -e /etc/paneless/setup-stock ] && PANELESS_SETUP_STOCK=1
+
+if [ ! -x "$REAL" ]; then
+  # installed system (the installer only exists in the live session)
+  msg="Windows 2000 is already installed on this computer."
+  command -v zenity >/dev/null && zenity --info --title="Windows 2000 Setup" --text="$msg" 2>/dev/null || echo "$msg" >&2
+  exit 0
+fi
+
+# Setup background under everything, from the welcome page until the installer is gone (installer3/).
+# Detached (not a child of the installer) and never waited for: if it fails, nothing else changes.
+# It watches this PID, which becomes the installer's at the exec below.
+if [ "${PANELESS_SETUP_NO_BACKDROP:-0}" != 1 ] && [ -x "$BACKDROP" ] && command -v setsid >/dev/null; then
+  if setsid -f "$BACKDROP" $$ </dev/null >/dev/null 2>&1; then
+    # the background program gives the installer a normal Win2K caption, so GTK's own border goes
+    [ "${PANELESS_SETUP_NO_CAPTION:-0}" != 1 ] && [ "${GTK_THEME:-}" = PANELESS ] \
+      && [ -r /usr/share/themes/PANELESS/gtk-3.0/gtk-setup.css ] && SETUP_THEME=PANELESS:setup
+  fi
+fi
+
+while :; do
+  if [ $# -eq 0 ] && [ "${PANELESS_SETUP_NO_WELCOME:-0}" != 1 ] && [ -r "$WELCOME" ] && command -v python3 >/dev/null; then
+    python3 "$WELCOME"
+    rc=$?
+    [ "$rc" = 10 ] && exit 0        # Close box / Esc on the welcome page = cancel Setup
+  fi                                # 0 = Next; anything else = welcome failed -> installer anyway
+  [ $# -eq 0 ] && [ "${PANELESS_SETUP_STOCK:-0}" != 1 ] && [ -r "$WIZARD" ] && command -v python3 >/dev/null || break
+  python3 "$WIZARD"
+  rc=$?
+  case $rc in
+    0|10) exit 0 ;;                 # finished, or quit before anything was changed
+    11) [ "${PANELESS_SETUP_NO_WELCOME:-0}" = 1 ] && exit 0 ;;   # Back: the Welcome page again
+    *) break ;;                     # the wizard can't be used: the real installer. It shows the progress
+  esac                              # of an installation that is already running, so this is safe after a crash too
+done
+
+# Raise/focus the installer window once it maps (best effort, gives up after 90 s).
+# It can't be maximized: the Flutter app maps a fixed-size dialog (WM_NORMAL_HINTS min = max =
+# 970x690, _NET_WM_WINDOW_TYPE_DIALOG, no maximize action), centred - like Win2K's fixed-size
+# Setup wizard. Asking marco to maximize it is a no-op, so we only activate it.
+if command -v wmctrl >/dev/null; then
+  (
+    i=0
+    while [ $i -lt 180 ]; do
+      id=$(wmctrl -lx 2>/dev/null | awk 'tolower($3) ~ /bootstrap/ {print $1; exit}')
+      if [ -n "$id" ]; then
+        sleep 0.5
+        wmctrl -i -a "$id" 2>/dev/null
+        exit 0
+      fi
+      sleep 0.5; i=$((i + 1))
+    done
+  ) &
+fi
+[ -n "${SETUP_THEME:-}" ] && export GTK_THEME="$SETUP_THEME"
+exec "$REAL" "$@"

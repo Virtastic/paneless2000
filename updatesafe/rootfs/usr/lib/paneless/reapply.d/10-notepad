@@ -1,0 +1,15 @@
+#!/bin/sh
+# Notepad title patch (a program edited in place): redo it on a new libmousepad.
+# paneless-notepad-patch checks the bytes it changes, so an unknown build is left alone.
+# paneless-watch: /usr/lib/*/libmousepad.so.0.*
+# Recipe interface: $1 = check | apply; exit 0 = nothing to do, 10 = drift found / redone (one line each)
+patch=/usr/local/sbin/paneless-notepad-patch
+[ -x "$patch" ] || exit 0
+lib=$(ls /usr/lib/*/libmousepad.so.0.* 2>/dev/null | head -n1)
+[ -n "$lib" ] || exit 0
+grep -q ' - Notepad' "$lib" && exit 0
+[ "$1" = apply ] || { echo "$lib: Ubuntu's version, titles say \"Mousepad\""; exit 10; }
+"$patch" --quiet
+grep -q ' - Notepad' "$lib" || { echo "$lib: could not be patched"; exit 1; }
+echo "$lib: Notepad titles patched again"
+exit 10

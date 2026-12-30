@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Regenerate theme/gtk-4.0/assets/ from the MENT2K gtk-3.0 PNGs, recoloured to the exact
+"""Regenerate theme/gtk-4.0/assets/ from the PANELESS gtk-3.0 PNGs, recoloured to the exact
 Windows 2000 system palette.
 
-The MENT2K gtk-3.0 PNGs are inherited from Chicago95 and still carry Win95 greys:
+The PANELESS gtk-3.0 PNGs are inherited from Chicago95 and still carry Win95 greys:
 #c0c0c0 (Win95 buttonface / 3DLight), #868686 and #000000 bevel shadows. Win2K uses
 #d4d0c8 for buttonface AND 3DLight, #808080 for buttonshadow and #404040 for
 buttondkshadow. Glyph pixels (check marks, radio dots, arrows) stay #000000, as in Win2K.
@@ -244,7 +244,7 @@ for d in ("up", "down", "left", "right"):
     stepper(d, pressed=True).save(os.path.join(dst, f"stepper-{d}-pressed.png"))
     stepper(d, disabled=True).save(os.path.join(dst, f"stepper-{d}-disabled.png"))
 
-# tree expanders (Win2K +/- boxes) straight from MENT2K
+# tree expanders (Win2K +/- boxes) straight from PANELESS
 for n in ("expander_plus.png", "expander_minus.png"):
     shutil.copy(os.path.join(src, "assets", n), dst)
 

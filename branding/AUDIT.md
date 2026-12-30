@@ -38,8 +38,8 @@ All 80 overrides drop every localized Name/Comment/Keywords line, so no locale o
 | GIMP, LibreOffice, HexChat, Transmission, Rhythmbox, Thunderbird, Firefox | third-party | left as installed third-party programs (Firefox/IE: logon-browser) |
 
 **XDG_DATA_DIRS:** Xubuntu's session puts `/usr/share/xubuntu:/usr/share/xfce4` in front of
-`/usr/local/share`, so its stubs would beat our overrides. `/etc/X11/Xsession.d/62ment2k-branding`
-moves `/usr/local/share` to the front (it only holds MENT2K files on this image).
+`/usr/local/share`, so its stubs would beat our overrides. `/etc/X11/Xsession.d/62paneless-branding`
+moves `/usr/local/share` to the front (it only holds PANELESS files on this image).
 
 ## 2. Built-in UI strings (gettext)
 | String | Where | Fix (L) |
@@ -64,7 +64,7 @@ glibc `gettext -d thunar "File System"` under `LANG=en_US.UTF-8`.
 ## 3. About dialogs
 | Item | Fix |
 |---|---|
-| Every GtkAboutDialog (Thunar, Mousepad, Ristretto, Parole, panel + plugins, xfdesktop, Catfish...) | M: GTK3 module overrides GtkAboutDialog's "show" handler and runs `winver --gtk-about <program>`. Shell parts show **About Windows**, apps show **About Notepad** etc. with their icon (as Win2K's ShellAbout does). Falls back to the real dialog if winver can't start. `MENT2K_REAL_ABOUT=1` disables it. Tested under Xvfb with a real GtkAboutDialog |
+| Every GtkAboutDialog (Thunar, Mousepad, Ristretto, Parole, panel + plugins, xfdesktop, Catfish...) | M: GTK3 module overrides GtkAboutDialog's "show" handler and runs `winver --gtk-about <program>`. Shell parts show **About Windows**, apps show **About Notepad** etc. with their icon (as Win2K's ShellAbout does). Falls back to the real dialog if winver can't start. `PANELESS_REAL_ABOUT=1` disables it. Tested under Xvfb with a real GtkAboutDialog |
 | xfce4-about (Help > About Xfce) | divert + .desktop -> winver |
 | Help > Contents (Thunar, Settings): libxfce4ui opens docs.xfce.org | **gap**: needs a URL hook (everyday's Windows Help or logon-browser's browser). Proposed: the browser wrapper maps `docs.xfce.org/help.php?package=X` to the matching Windows Help topic |
 

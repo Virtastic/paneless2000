@@ -1,17 +1,17 @@
---- a/apps/rootfs/usr/local/bin/ment2k-notepad
-+++ b/apps/rootfs/usr/local/bin/ment2k-notepad
+--- a/apps/rootfs/usr/local/bin/paneless-notepad
++++ b/apps/rootfs/usr/local/bin/paneless-notepad
 @@ -4,8 +4,10 @@
  Exact Win2K menus (File, Edit, Format, Help), title "<name> - Notepad" with the extension hidden
  like Explorer does, white edit area with a sunken client edge and both scroll bars, Lucida Console
  10 (fontconfig maps it to DejaVu Sans Mono), single-level Undo that toggles like Notepad 5.0,
 -Find / Replace / Go To dialogs, Time/Date (F5), Word Wrap, Font..., Page Setup / Print,
--CRLF/LF preserved on save.  Settings: ~/.config/ment2k/notepad.ini
+-CRLF/LF preserved on save.  Settings: ~/.config/paneless/notepad.ini
 +Time/Date (F5), Word Wrap.  Page Setup (with header and footer), Find, Replace, Goto line and Font are laid
 +out from notepad.exe's and comdlg32's own templates (w2k/notepad_dlg.py, loaded on first use); Save As has
 +the Encoding list (w2k/filetools.py).  Line endings and encoding of a file stay as they are.
-+Settings: ~/.config/ment2k/notepad.ini
++Settings: ~/.config/paneless/notepad.ini
  
- usage: ment2k-notepad [FILE]
+ usage: paneless-notepad [FILE]
  """
 @@ -15,13 +17,15 @@
  gi.require_version('Gtk', '3.0')
@@ -21,16 +21,16 @@
 -from gi.repository import Gtk, Gdk, GLib, Gio, Pango, PangoCairo  # noqa: E402
 +from gi.repository import Gtk, Gdk, GLib, Gio, Pango  # noqa: E402
  import configparser, os, signal, sys, time  # noqa: E402
-+sys.path.insert(0, os.environ.get('MENT2K_ACC_LIB', '/usr/lib/ment2k-accessories'))
++sys.path.insert(0, os.environ.get('PANELESS_ACC_LIB', '/usr/lib/paneless-accessories'))
 +from w2k import filetools  # noqa: E402
  
  APP = 'Notepad'
- CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'notepad.ini')
+ CONF = os.path.join(GLib.get_user_config_dir(), 'paneless', 'notepad.ini')
  CSS = b"""
 +menubar > menuitem { min-height: 17px; padding-top: 1px; padding-bottom: 1px; }   /* SM_CYMENU = 19 */
- .ment2k-notepad-edge { border-style: solid; border-width: 1px; border-color: #808080 #ffffff #ffffff #808080;
+ .paneless-notepad-edge { border-style: solid; border-width: 1px; border-color: #808080 #ffffff #ffffff #808080;
    box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8; padding: 2px; background: #ffffff; }
- .ment2k-notepad-edge textview, .ment2k-notepad-edge textview text { background-color: #ffffff; color: #000000; }
+ .paneless-notepad-edge textview, .paneless-notepad-edge textview text { background-color: #ffffff; color: #000000; }
 @@ -33,8 +37,11 @@
  
  
@@ -555,7 +555,7 @@
 -
 -        def btn(t, cb):
 -            b = Gtk.Button.new_with_mnemonic(t)
--            b.get_style_context().add_class('ment2k-np-button')
+-            b.get_style_context().add_class('paneless-np-button')
 -            b.connect('clicked', cb)
 -            bb.pack_start(b, False, False, 0)
 -            return b
@@ -683,7 +683,7 @@
 +            self.apply_font(fd.to_string())
  
      def on_help(self, *_):
--        for cmd in ('ment2k-help', 'yelp'):
+-        for cmd in ('paneless-help', 'yelp'):
 -            if GLib.find_program_in_path(cmd):
 -                GLib.spawn_async([cmd], flags=GLib.SpawnFlags.SEARCH_PATH)
 -                return

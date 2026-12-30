@@ -1,7 +1,7 @@
 # Round 8, taskbar: Start menu, taskbar, toolbars, notification area
 
-Tested in VMs from `final12.iso`: 1280x800 at 1x (panel +ment2k4) and 2400x1600 at 2x (log on through the normal logon box; first +ment2k4,
-then the main session's +ment2k5 with its panelmenus module and style sheet of 2026-12-23 19:00-19:27). Every row was done with real pointer and key events,
+Tested in VMs from `final12.iso`: 1280x800 at 1x (panel +paneless4) and 2400x1600 at 2x (log on through the normal logon box; first +paneless4,
+then the main session's +paneless5 with its panelmenus module and style sheet of 2026-12-23 19:00-19:27). Every row was done with real pointer and key events,
 looked at in a screenshot, and checked by asking the system (window states, xfconf, files on disk) where there is something to ask.
 "2x" = also done at 2x; the rest only at 1x.
 
@@ -25,7 +25,7 @@ strings 12288-12291, 12387, 13056); **SH** = shell32.dll (menu 200, string 30352
 | Taskbar to another edge | RK | not possible | drag an empty part; Start menu, volume box and work area follow | all four edges; 2x: left and back |
 | Taskbar higher | RK | not possible | drag its edge, whole rows | 1-3 rows; 2x |
 | Toolbars > Address, Links, Desktop, New Toolbar | BL, RK | greyed | real toolbars with chevron menu; Address opens paths, says "Cannot find ..." for others | typed `C:\WINNT` and nonsense; live folder contents |
-| Folder dropped on the taskbar | RK | nothing | becomes a toolbar | 2x with +ment2k5 |
+| Folder dropped on the taskbar | RK | nothing | becomes a toolbar | 2x with +paneless5 |
 | File dropped on a toolbar; toolbar item dragged out; its right-click menu | K | - | moved into the folder; copied out; menu | files checked; Delete, Rename, Properties of that menu only seen, not run |
 | Menu of a toolbar's handle | BL | Quick Launch's handle showed the neighbour's menu | View, Show Text, Refresh, Open, Show Title, Close with Windows' question | 2x; order of the taskbar after Close and back checked |
 | Ctrl+click on several buttons | EX 209 | Ctrl+click opened the taskbar's menu | buttons stay pressed; Cascade, Tile, Restore, Minimize, Close act only on them | window sizes and states; 2x: menu |

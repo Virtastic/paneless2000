@@ -3,7 +3,7 @@
 import sys, gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, GLib
-import ment2k_a11y as a
+import paneless_a11y as a
 w = Gtk.Window(title='module test'); b = Gtk.Box(); w.add(b)
 d = Gtk.DrawingArea(); d.set_size_request(80, 80); a.control(d, 'push button', 'Whole', 'p', press=lambda: print('pressed whole', flush=True)); b.add(d)
 class Mine(Gtk.DrawingArea):

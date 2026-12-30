@@ -1,9 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Sounds and Multimedia
-Comment=Assigns sounds to events and configures sound devices
-Icon=ment2k-sounds
-Exec=ment2k-cpl sounds
-Terminal=false
-StartupNotify=true

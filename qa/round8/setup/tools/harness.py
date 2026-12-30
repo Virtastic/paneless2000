@@ -9,7 +9,7 @@ sock, faults, snap = work + "/s", work + "/faults", work + "/snap"
 if not os.path.islink(snap):
     os.symlink("589", snap)
 open(faults, "a").close()
-os.environ.update(MENT2K_SETUP_SOCKET=sock, MENT2K_SETUP_SNAP=snap, XDG_RUNTIME_DIR=work)
+os.environ.update(PANELESS_SETUP_SOCKET=sock, PANELESS_SETUP_SNAP=snap, XDG_RUNTIME_DIR=work)
 fake = subprocess.Popen([sys.executable, "/p/qa/round7/setup/tools/fake_engine.py", sock, faults])
 s = importlib.util.spec_from_file_location("wizard", wizard)
 w = importlib.util.module_from_spec(s)

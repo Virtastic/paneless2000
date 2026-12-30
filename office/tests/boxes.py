@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Word's own boxes (Word Count, Break, Insert Table, Page Numbers, Date and Time, Find and Replace, Go To, Font, Paragraph, Tabs, Page Setup) and Excel's Sort,
 worked by the keyboard (XTEST), every result asked from the document.  In a throw-away machine, as the user, with a new Word and nothing else on the screen:
-  ment2k-office winword --writer --norestore --accept='pipe,name=probe;urp'
+  paneless-office winword --writer --norestore --accept='pipe,name=probe;urp'
   (the same with excel --calc: only the step "sort")
   boxes.py [STEP ...]          one line for each check; exit code 1 if one failed
 Steps: cancel count breaks table numbers date find replace goto font paragraph tabs page closing          (closing: last, it closes the document)
@@ -114,7 +114,7 @@ def fields():
 
 TEXT = 'One two three. one Two.\nfoo bar 123\n\nend of the one-off test'
 FIND, REPLACE, GOTO = '.uno:SearchDialog', 'slot:5961', '.uno:GotoPage'
-FONT, PARA, TABS = '.uno:FontDialog', '.uno:ParagraphDialog', 'ment2k.office:Tabs'
+FONT, PARA, TABS = '.uno:FontDialog', '.uno:ParagraphDialog', 'paneless.office:Tabs'
 PAGE = '.uno:PageDialog'
 
 

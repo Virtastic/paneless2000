@@ -1,13 +1,13 @@
---- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py	2026-12-22 08:54:23.990282046 -0500
-+++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py	2026-12-22 08:54:24.007570884 -0500
+--- a/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless_filedlg/opensave.py	2026-12-22 08:54:23.990282046 -0500
++++ b/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless_filedlg/opensave.py	2026-12-22 08:54:24.007570884 -0500
 @@ -12,6 +12,10 @@
  import shellns as ns            # explorer workstream: Win2K namespace + display names
  import model as emodel
  import views as eviews
 +try:
-+    import ment2k_helpbtn       # Win2K "?" caption button + What's This? (helpbtn/)
++    import paneless_helpbtn       # Win2K "?" caption button + What's This? (helpbtn/)
 +except ImportError:
-+    ment2k_helpbtn = None
++    paneless_helpbtn = None
  
  HISTORY = 'shell:history'
  W0, H0 = 555, 321
@@ -19,8 +19,8 @@
 +        # helpbtn's marco shows "?" only on windows without Minimize and Maximize
 +        self.connect('realize', lambda w: w.get_window().set_functions(
 +            Gdk.WMFunction.MOVE | Gdk.WMFunction.RESIZE | Gdk.WMFunction.CLOSE))
-+        if ment2k_helpbtn:
-+            ment2k_helpbtn.enable(self)
++        if paneless_helpbtn:
++            paneless_helpbtn.enable(self)
          nchoice = len(req.choices)
          self.H0 = H0 + 26 * nchoice
          self.set_default_size(W0, self.H0)

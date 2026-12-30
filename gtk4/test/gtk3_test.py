@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GTK3 reference sampler: same widgets as gtk4_test.py, rendered with the GTK3 MENT2K theme.
+"""GTK3 reference sampler: same widgets as gtk4_test.py, rendered with the GTK3 PANELESS theme.
 usage: gtk3_test.py [main|menu|dialog]"""
 import sys
 import gi
@@ -8,7 +8,7 @@ from gi.repository import Gtk, GLib
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else "main"
 
-win = Gtk.Window(title="MENT2K GTK3 Reference")
+win = Gtk.Window(title="PANELESS GTK3 Reference")
 win.set_default_size(900, 600)
 vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 win.add(vb)

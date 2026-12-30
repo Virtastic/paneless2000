@@ -1,0 +1,12 @@
+[Unit]
+Description=PANELESS: remove the snaps that nothing here uses
+After=snapd.seeded.service
+Wants=snapd.seeded.service
+ConditionPathExists=!/var/lib/paneless/unused-snaps-cleanup.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/paneless-firefox-snap-cleanup
+
+[Install]
+WantedBy=multi-user.target

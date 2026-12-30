@@ -1,0 +1,13 @@
+#!/bin/sh
+# Run by paneless-sticks.service when the user's last session has ended: sticks and memory cards that were in use for this user are written out and released.
+# They are mounted for one user only, so the next one who logs on could not open a stick that was left in the computer. Whoever mounted a disk may release it: no other rights are needed.
+me=$(id -un)
+for try in 1 2 3; do
+  left=
+  while read -r dev dir _; do
+    case $dir in "/run/media/$me/"*) udisksctl unmount --no-user-interaction -b "$dev" >/dev/null 2>&1 || left=1 ;; esac
+  done < /proc/self/mounts
+  [ -z "$left" ] && break
+  sleep 1
+done
+exit 0

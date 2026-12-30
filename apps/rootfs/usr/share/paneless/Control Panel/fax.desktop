@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Fax
+Comment=Changes your personal Fax options
+Icon=paneless-fax
+Exec=paneless-cpl2 fax
+Terminal=false
+StartupNotify=true

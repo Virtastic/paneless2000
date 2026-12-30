@@ -1,12 +1,12 @@
 import sys
 b=sys.argv[1]+'/'
-f='deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c'
+f='deskmenu/rootfs/usr/local/lib/paneless/deskmenu/paneless-deskmenu-module.c'
 s=open(b+f).read()
 def sub(o,n):
     global s
     assert s.count(o)==1,(o[:70],s.count(o)); s=s.replace(o,n)
-sub(''' * Rename is an in-place edit box over the icon label, like Win2K. MENT2K_REAL_DESKMENU=1 disables it.
-''',''' * Rename is an in-place edit box over the icon label, like Win2K. MENT2K_REAL_DESKMENU=1 disables it.
+sub(''' * Rename is an in-place edit box over the icon label, like Win2K. PANELESS_REAL_DESKMENU=1 disables it.
+''',''' * Rename is an in-place edit box over the icon label, like Win2K. PANELESS_REAL_DESKMENU=1 disables it.
  * Keys (keys/): F2 or a slow second click on the name renames in place, F1 Help, F3 Search, Ctrl+D deletes, Alt+Enter with
  * nothing selected opens Display Properties, Alt+double-click opens Properties.
 ''')
@@ -61,7 +61,7 @@ static gboolean
 desktop_key (GtkWidget *desktop, GdkEvent *e)
 {
   guint k = e->key.keyval, m = e->key.state & (GDK_CONTROL_MASK | GDK_MOD1_MASK | GDK_SHIFT_MASK | GDK_MOD4_MASK);
-  const gchar *help[] = { "ment2k-help", NULL }, *search[] = { "ment2k-search", NULL };
+  const gchar *help[] = { "paneless-help", NULL }, *search[] = { "paneless-search", NULL };
   GtkWidget *iv = NULL;
   gint n = 0;
   find_icon_view (desktop, &iv);
@@ -393,7 +393,7 @@ explorer_action (const gchar *name, GVariant *arg)
     g_variant_builder_clear (&av);
     return;
   }
-  g_dbus_connection_call (bus, "org.ment2k.Explorer", "/org/ment2k/Explorer", "org.gtk.Actions", "Activate",
+  g_dbus_connection_call (bus, "org.paneless.Explorer", "/org/paneless/Explorer", "org.gtk.Actions", "Activate",
                           g_variant_new ("(sav@a{sv})", name, &av, g_variant_new_array (G_VARIANT_TYPE ("{sv}"), NULL, 0)),
                           NULL, G_DBUS_CALL_FLAGS_NONE, 5000, NULL, NULL, NULL);
   g_object_unref (bus);

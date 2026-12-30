@@ -1,5 +1,5 @@
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/calc.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/calc.py
 @@ -1,4 +1,5 @@
  """Calculator - a pixel-faithful replica of Windows 2000 calc.exe (GTK3)."""
 +import re
@@ -29,8 +29,8 @@
          # calc.exe treats pasted text as keystrokes
          seq = {":c": "MC", ":r": "MR", ":m": "MS", ":p": "M+", ":q": "Clear"}
          i = 0
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calcengine.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calcengine.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/calcengine.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/calcengine.py
 @@ -7,6 +7,7 @@
  * Hex/Oct/Bin with Qword/Dword/Word/Byte two's-complement word sizes.
  """

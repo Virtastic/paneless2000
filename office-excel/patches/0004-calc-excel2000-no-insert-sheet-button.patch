@@ -9,7 +9,7 @@
 -        SetStyle(nStyle & ~WB_INSERTTAB);
 -    else
 -        SetStyle(nStyle | WB_INSERTTAB);
-+    // MENT2K: Excel 2000 has no "insert sheet" button next to the sheet tabs
++    // PANELESS: Excel 2000 has no "insert sheet" button next to the sheet tabs
 +    (void)rDoc;
 +    SetStyle(nStyle & ~WB_INSERTTAB);
  }

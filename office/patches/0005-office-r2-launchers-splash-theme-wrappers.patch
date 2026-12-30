@@ -5,27 +5,27 @@ index 0000000..c7abcea
 +++ b/rootfs/usr/local/bin/libreoffice
 @@ -0,0 +1,11 @@
 +#!/bin/sh
-+# MENT2K office/: LibreOffice started without ment2k-office (a plain `soffice`/`libreoffice`
++# PANELESS office/: LibreOffice started without paneless-office (a plain `soffice`/`libreoffice`
 +# command, another program's "Open with") still gets the Office 2000 GTK theme, so its
-+# combo boxes and menus match. ment2k-office itself calls /usr/bin/soffice directly.
-+# The session exports GTK_THEME=MENT2K (Xsession.d/90ment2k-gtk-theme); another theme the
++# combo boxes and menus match. paneless-office itself calls /usr/bin/soffice directly.
++# The session exports GTK_THEME=PANELESS (Xsession.d/90paneless-gtk-theme); another theme the
 +# user picked is left alone.
-+case "${GTK_THEME:-MENT2K}" in
-+  MENT2K) [ -d /usr/share/themes/MENT2K-Office/gtk-3.0 ] && export GTK_THEME=MENT2K-Office ;;
++case "${GTK_THEME:-PANELESS}" in
++  PANELESS) [ -d /usr/share/themes/PANELESS-Office/gtk-3.0 ] && export GTK_THEME=PANELESS-Office ;;
 +esac
 +export SAL_USE_VCLPLUGIN="${SAL_USE_VCLPLUGIN:-gtk3}"
 +exec /usr/bin/libreoffice "$@"
-diff --git a/rootfs/usr/local/bin/ment2k-office b/rootfs/usr/local/bin/ment2k-office
+diff --git a/rootfs/usr/local/bin/paneless-office b/rootfs/usr/local/bin/paneless-office
 index 092fc83..00d4b43 100755
---- a/rootfs/usr/local/bin/ment2k-office
-+++ b/rootfs/usr/local/bin/ment2k-office
+--- a/rootfs/usr/local/bin/paneless-office
++++ b/rootfs/usr/local/bin/paneless-office
 @@ -14,6 +14,8 @@ esac
- # It comes back here with MENT2K_PPT_STARTUP=done and -n TEMPLATE / FILE / .uno:NewDoc / .uno:Open.
- if [ "$app" = powerpoint ] && [ $# -eq 0 ] && [ -z "${MENT2K_PPT_STARTUP:-}" ] && \
-    [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -x /usr/local/bin/ment2k-powerpoint-startup ]; then
+ # It comes back here with PANELESS_PPT_STARTUP=done and -n TEMPLATE / FILE / .uno:NewDoc / .uno:Open.
+ if [ "$app" = powerpoint ] && [ $# -eq 0 ] && [ -z "${PANELESS_PPT_STARTUP:-}" ] && \
+    [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -x /usr/local/bin/paneless-powerpoint-startup ]; then
 +  # PowerPoint 2000 shows its splash first; it closes when the start-up dialog maps
-+  [ -z "${MENT2K_OFFICE_NOSPLASH:-}" ] && [ -x /usr/local/lib/ment2k/office-splash ] &&     /usr/local/lib/ment2k/office-splash powerpoint >/dev/null 2>&1 &
-   exec /usr/local/bin/ment2k-powerpoint-startup
++  [ -z "${PANELESS_OFFICE_NOSPLASH:-}" ] && [ -x /usr/local/lib/paneless/office-splash ] &&     /usr/local/lib/paneless/office-splash powerpoint >/dev/null 2>&1 &
+   exec /usr/local/bin/paneless-powerpoint-startup
  fi
  export SAL_USE_VCLPLUGIN=gtk3
 diff --git a/rootfs/usr/local/bin/soffice b/rootfs/usr/local/bin/soffice
@@ -35,20 +35,20 @@ index 0000000..b0e5994
 +++ b/rootfs/usr/local/bin/soffice
 @@ -0,0 +1,11 @@
 +#!/bin/sh
-+# MENT2K office/: LibreOffice started without ment2k-office (a plain `soffice`/`libreoffice`
++# PANELESS office/: LibreOffice started without paneless-office (a plain `soffice`/`libreoffice`
 +# command, another program's "Open with") still gets the Office 2000 GTK theme, so its
-+# combo boxes and menus match. ment2k-office itself calls /usr/bin/soffice directly.
-+# The session exports GTK_THEME=MENT2K (Xsession.d/90ment2k-gtk-theme); another theme the
++# combo boxes and menus match. paneless-office itself calls /usr/bin/soffice directly.
++# The session exports GTK_THEME=PANELESS (Xsession.d/90paneless-gtk-theme); another theme the
 +# user picked is left alone.
-+case "${GTK_THEME:-MENT2K}" in
-+  MENT2K) [ -d /usr/share/themes/MENT2K-Office/gtk-3.0 ] && export GTK_THEME=MENT2K-Office ;;
++case "${GTK_THEME:-PANELESS}" in
++  PANELESS) [ -d /usr/share/themes/PANELESS-Office/gtk-3.0 ] && export GTK_THEME=PANELESS-Office ;;
 +esac
 +export SAL_USE_VCLPLUGIN="${SAL_USE_VCLPLUGIN:-gtk3}"
 +exec /usr/bin/soffice "$@"
-diff --git a/rootfs/usr/local/lib/ment2k/office-splash b/rootfs/usr/local/lib/ment2k/office-splash
+diff --git a/rootfs/usr/local/lib/paneless/office-splash b/rootfs/usr/local/lib/paneless/office-splash
 index affd2fa..335004b 100755
---- a/rootfs/usr/local/lib/ment2k/office-splash
-+++ b/rootfs/usr/local/lib/ment2k/office-splash
+--- a/rootfs/usr/local/lib/paneless/office-splash
++++ b/rootfs/usr/local/lib/paneless/office-splash
 @@ -3,7 +3,7 @@
  office-splash word|excel|powerpoint
  Centred, borderless, on top, no taskbar button. Closes as soon as a LibreOffice window
@@ -63,8 +63,8 @@ index affd2fa..335004b 100755
      for n in (w.get_class_group_name() or "", w.get_class_instance_name() or ""):
          n = n.lower()
 -        if n.startswith(("libreoffice", "soffice", "microsoft office")):
-+        # ment2k-powerpoint-startup: office-ppt's PowerPoint start-up dialog
-+        if n.startswith(("libreoffice", "soffice", "microsoft office", "ment2k-powerpoint")):
++        # paneless-powerpoint-startup: office-ppt's PowerPoint start-up dialog
++        if n.startswith(("libreoffice", "soffice", "microsoft office", "paneless-powerpoint")):
              return True
      return False
  

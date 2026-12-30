@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Paint
+Comment=Creates and edits drawings.
+Exec=paneless-mspaint %f
+Icon=image-viewer
+Categories=Graphics;2DGraphics;RasterGraphics;
+MimeType=image/bmp;image/x-bmp;image/png;image/jpeg;image/gif;
+X-PANELESS-StartMenu=Programs/Accessories

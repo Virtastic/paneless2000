@@ -1,5 +1,5 @@
---- /tmp/ment2k-scratch/explorer.orig.py	2026-12-22 07:32:38.908839379 -0500
-+++ explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 07:32:38.917154094 -0500
+--- /tmp/paneless-scratch/explorer.orig.py	2026-12-22 07:32:38.908839379 -0500
++++ explorer/rootfs/usr/lib/paneless-explorer/explorer.py	2026-12-22 07:32:38.917154094 -0500
 @@ -2215,7 +2215,11 @@
                          self.launch_file(gf, win)
              elif method == 'Execute':

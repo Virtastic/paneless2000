@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Camera
+Comment=Shows the picture of the camera, takes pictures and records clips.
+Exec=paneless-camera
+TryExec=paneless-camera
+Icon=paneless-nm-camera
+Categories=AudioVideo;
+NoDisplay=true
+Terminal=false
+StartupWMClass=paneless-camera

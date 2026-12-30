@@ -1,5 +1,0 @@
-[VPN Connection]
-name=dial-up
-service=org.ment2k.Dialup
-program=/usr/lib/ment2k/dialup/ment2k-dialup
-supports-multiple-connections=false

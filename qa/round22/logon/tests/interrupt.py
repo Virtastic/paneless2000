@@ -3,12 +3,12 @@
 process group, as a power failure does it to programs), and looks after each one: can people still log on (files sound), does `finish`
 complete the change, are the files Ubuntu's own again when every policy is off.   interrupt.py [ROUNDS]"""
 import json, os, random, signal, subprocess, sys, time
-sys.path.insert(0, '/usr/local/lib/ment2k/security')
+sys.path.insert(0, '/usr/local/lib/paneless/security')
 import acctpolicy as a
 ON = {'history': 3, 'max_age': 42, 'min_age': 2, 'min_len': 8, 'complex': 1, 'threshold': 3, 'duration': 30, 'reset': 30}
 OFF = {'history': 0, 'max_age': 0, 'min_age': 0, 'min_len': 6, 'complex': 0, 'threshold': 0}
 files = [a.PAM + 'common-' + s for s in ('auth', 'account', 'password', 'session', 'session-noninteractive')] + [a.DEFS, '/etc/shadow']
-CODE = 'import sys,json; sys.path.insert(0,"/usr/local/lib/ment2k/security"); import acctpolicy as a; a.change(json.loads(sys.argv[1]))'
+CODE = 'import sys,json; sys.path.insert(0,"/usr/local/lib/paneless/security"); import acctpolicy as a; a.change(json.loads(sys.argv[1]))'
 a.finish()
 a.change(OFF)
 fresh = {f: a.text(f) for f in files}

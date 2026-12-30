@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PANELESS: Windows file types shared-mime-info 2.4 does not glob (.com .pif .cmd). Win2K names. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-msdownload">
+    <glob pattern="*.com" weight="40"/>
+  </mime-type>
+  <mime-type type="application/x-bat">
+    <glob pattern="*.cmd" weight="40"/>
+  </mime-type>
+  <mime-type type="application/x-ms-pif">
+    <comment>Shortcut to MS-DOS Program</comment>
+    <generic-icon name="application-x-executable"/>
+    <glob pattern="*.pif"/>
+  </mime-type>
+  <mime-type type="application/x-wine-extension-msp">
+    <comment>Windows Installer Patch</comment>
+    <icon name="application-x-msi"/>
+    <glob pattern="*.msp"/>
+  </mime-type>
+</mime-info>

@@ -17,8 +17,8 @@
         <property name="no-show-all">True</property>
         <property name="relief">none</property>
         <style>
-          <class name="ment2k-sheet"/>
-          <class name="ment2k-sheet-first"/>
+          <class name="paneless-sheet"/>
+          <class name="paneless-sheet-first"/>
         </style>
       </object>
       <packing>
@@ -35,8 +35,8 @@
         <property name="no-show-all">True</property>
         <property name="relief">none</property>
         <style>
-          <class name="ment2k-sheet"/>
-          <class name="ment2k-sheet-prev"/>
+          <class name="paneless-sheet"/>
+          <class name="paneless-sheet-prev"/>
         </style>
       </object>
       <packing>
@@ -53,8 +53,8 @@
         <property name="no-show-all">True</property>
         <property name="relief">none</property>
         <style>
-          <class name="ment2k-sheet"/>
-          <class name="ment2k-sheet-next"/>
+          <class name="paneless-sheet"/>
+          <class name="paneless-sheet-next"/>
         </style>
       </object>
       <packing>
@@ -71,8 +71,8 @@
         <property name="no-show-all">True</property>
         <property name="relief">none</property>
         <style>
-          <class name="ment2k-sheet"/>
-          <class name="ment2k-sheet-last"/>
+          <class name="paneless-sheet"/>
+          <class name="paneless-sheet-last"/>
         </style>
       </object>
       <packing>
@@ -82,7 +82,7 @@
       </packing>
     </child>
     <child>
-      <object class="GtkBox" id="ment2k-hidden">
+      <object class="GtkBox" id="paneless-hidden">
         <property name="visible">False</property>
         <property name="no-show-all">True</property>
         <child>

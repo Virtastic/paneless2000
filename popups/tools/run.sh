@@ -1,9 +1,9 @@
 #!/bin/bash
-# popups/ harness (from keys/tools/run.sh): Xvfb (-displayfd, never an existing display) + the image's real userland and MENT2K
+# popups/ harness (from keys/tools/run.sh): Xvfb (-displayfd, never an existing display) + the image's real userland and PANELESS
 # layer (tools/mklayer.sh) in bwrap, with a private session bus AND a private system bus for mocks (UPower, UDisks2, login1...).
 # usage: tools/run.sh start [scale] | in 'shell line' (prints output) | bg 'shell line' | x CMD... | shot out.png | win TITLE out.png | stop
 #   OLD=1 start      without popups/ (the "before" pictures)      MODE=bare  no panel/desktop, only marco + the balloon service
-S=/tmp/ment2k-scratch; TF=$S/tf; FULL=$TF/full; K=$S/popups
+S=/tmp/paneless-scratch; TF=$S/tf; FULL=$TF/full; K=$S/popups
 NAME=${NAME:-pop}; T=$K/run-$NAME
 FD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 send() { local n=$1; shift; printf '%s\n' "$*" > "$T/c/$n.sh"; timeout 5 bash -c "echo $n > '$T/fifo'"; }
@@ -15,10 +15,10 @@ start)
   D=:$(cat "$T/dispno"); echo $D > "$T/display"; mkfifo "$T/fifo"; cp $TF/fonts.conf "$T/fonts.conf"
   cp "$FD/tools/session.sh" "$T/session.sh"
   NEWL=(--overlay-src $K/new); [ -n "$OLD" ] && NEWL=()
-  M=/usr/local/lib/ment2k
+  M=/usr/local/lib/paneless
   # keeper: bwrap dies with its parent, and `run.sh start` itself returns; `stop` ends the keeper and everything goes with it
   setsid bash -c '"$@" & wait $!' keeper \
-  bwrap --die-with-parent --overlay-src $FULL --overlay-src $K/img/ment2k --overlay-src $K/cur "${NEWL[@]}" --tmp-overlay / \
+  bwrap --die-with-parent --overlay-src $FULL --overlay-src $K/img/paneless --overlay-src $K/cur "${NEWL[@]}" --tmp-overlay / \
     --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run --dir /run/dbus --ro-bind /tmp/.X11-unix /tmp/.X11-unix \
     --tmpfs /home --bind "$T/home" /home/User --ro-bind $S/exp/passwd /etc/passwd --ro-bind $S/exp/group /etc/group \
     --ro-bind $TF/fonts /tmp/x/fonts --ro-bind $TF/fontconf /tmp/x/fontconf --ro-bind "$T/fonts.conf" /tmp/x/fonts.conf \
@@ -27,9 +27,9 @@ start)
     --setenv LANG en_US.UTF-8 \
     --setenv XDG_RUNTIME_DIR /tmp/rt --setenv XDG_CURRENT_DESKTOP XFCE --setenv XDG_SESSION_TYPE x11 --setenv XDG_SESSION_ID 1 \
     --setenv PATH /usr/local/bin:/usr/bin:/usr/sbin:/bin \
-    --setenv XDG_CONFIG_DIRS /etc/xdg/xdg-xubuntu:/etc/xdg --setenv XDG_DATA_DIRS /usr/local/share:/usr/share --setenv GTK_THEME MENT2K \
+    --setenv XDG_CONFIG_DIRS /etc/xdg/xdg-xubuntu:/etc/xdg --setenv XDG_DATA_DIRS /usr/local/share:/usr/share --setenv GTK_THEME PANELESS \
     --setenv FONTCONFIG_FILE /tmp/x/fonts.conf --setenv NO_AT_BRIDGE 1 --setenv GTK_OVERLAY_SCROLLING 0 --setenv GDK_SCALE $SC --setenv GDK_BACKEND x11 --setenv GSETTINGS_BACKEND keyfile \
-    --setenv GTK3_MODULES $M/branding/libment2k-about.so:$M/theme-fixes/libment2k-msgbox.so:$M/filedlg/libment2k-filedlg.so:$M/combos/libment2k-combos.so:$M/deskmenu/libment2k-deskmenu.so${KEYS:+:$M/keys/libment2k-keys.so}${POPMOD:+:$POPMOD} \
+    --setenv GTK3_MODULES $M/branding/libpaneless-about.so:$M/theme-fixes/libpaneless-msgbox.so:$M/filedlg/libpaneless-filedlg.so:$M/combos/libpaneless-combos.so:$M/deskmenu/libpaneless-deskmenu.so${KEYS:+:$M/keys/libpaneless-keys.so}${POPMOD:+:$POPMOD} \
     --unsetenv WAYLAND_DISPLAY --unsetenv DBUS_SESSION_BUS_ADDRESS --unsetenv DBUS_SYSTEM_BUS_ADDRESS --unsetenv XDG_CONFIG_HOME --unsetenv XAUTHORITY \
     --unsetenv PULSE_SERVER --unsetenv SESSION_MANAGER --unsetenv SSH_AUTH_SOCK --unsetenv GNOME_KEYRING_CONTROL \
     dbus-run-session -- bash /tmp/t/session.sh >"$T/bw.log" 2>&1 &

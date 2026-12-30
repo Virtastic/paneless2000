@@ -1,5 +1,5 @@
---- a/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
-+++ b/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
+--- a/shell2/rootfs/usr/lib/paneless-shell2/folderoptions.py
++++ b/shell2/rootfs/usr/lib/paneless-shell2/folderoptions.py
 @@ -35,6 +35,11 @@
  ]
  

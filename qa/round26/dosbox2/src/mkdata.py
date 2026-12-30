@@ -58,10 +58,10 @@ for n in (16, 32, 48, 64):
     p = GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(b), GdkPixbuf.Colorspace.RGB, True, 8, n, n, n * 4)
     d = os.path.join(out, '../../../share/icons/hicolor/%dx%d/apps' % (n, n))
     os.makedirs(d, exist_ok=True)
-    p.savev(os.path.join(d, 'ment2k-msdos.png'), 'png', [], [])
+    p.savev(os.path.join(d, 'paneless-msdos.png'), 'png', [], [])
 # the icon of .pif files in Explorer
 import shutil
 for d, n in (('16x16', 16), ('16x16@2', 32), ('32x32', 32), ('32x32@2', 64)):
     t = os.path.join(out, '../../../share/icons/Win2K/%s/mimetypes' % d)
     os.makedirs(t, exist_ok=True)
-    shutil.copyfile(os.path.join(out, '../../../share/icons/hicolor/%dx%d/apps/ment2k-msdos.png' % (n, n)), os.path.join(t, 'application-x-ms-pif.png'))
+    shutil.copyfile(os.path.join(out, '../../../share/icons/hicolor/%dx%d/apps/paneless-msdos.png' % (n, n)), os.path.join(t, 'application-x-ms-pif.png'))

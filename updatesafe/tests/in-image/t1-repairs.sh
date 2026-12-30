@@ -2,7 +2,7 @@
 # repairs, run inside a throw-away copy of the protected image with a fake Pixelbook DMI
 export DEBIAN_FRONTEND=noninteractive
 P=0; F=0; ok(){ if eval "$2"; then echo "PASS $1"; P=$((P+1)); else echo "FAIL $1"; F=$((F+1)); fi; }
-R=/usr/local/sbin/ment2k-reapply; L=/var/log/ment2k-reapply.log
+R=/usr/local/sbin/paneless-reapply; L=/var/log/paneless-reapply.log
 X=/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml; TM=/usr/share/applications/xfce4-taskmanager.desktop
 U=/usr/share/alsa/ucm2; I=$U/Intel/avs/avs_max98927/Google-Eve-1.0.conf
 LIB=/usr/lib/x86_64-linux-gnu/libmousepad.so.0.0.0
@@ -34,12 +34,12 @@ ok "logged" "grep -q 'speaker profile' $L"
 
 echo "== conffile changed upstream (xubuntu-default-settings), no question"
 aptg install /mnt/pk/xds.deb; ok "apt exit 0" "[ $? = 0 ]"
-ok "xsettings.xml still MENT2K" "grep -q 'value=\"MENT2K\"' $X/xsettings.xml"
+ok "xsettings.xml still PANELESS" "grep -q 'value=\"PANELESS\"' $X/xsettings.xml"
 ok "marco still the session WM" "grep -q marco $X/xfce4-session.xml"
 ok "new version saved as .dpkg-dist" "[ -e $X/xsettings.xml.dpkg-dist ]"
 echo "== conffile taken from the package by the user's own apt options (confnew)"
 aptg install --reinstall -o Dpkg::Options::=--force-confnew -o Dpkg::Options::=--force-confask xubuntu-default-settings=26.04
-$R --hook; ok "xsettings.xml still MENT2K" "grep -q 'value=\"MENT2K\"' $X/xsettings.xml"
+$R --hook; ok "xsettings.xml still PANELESS" "grep -q 'value=\"PANELESS\"' $X/xsettings.xml"
 
 echo "== desktop file (diverted)"
 aptg install /mnt/pk/tm.deb; ok "NoDisplay kept" "grep -q NoDisplay $TM && ! grep -q X-New $TM"
@@ -53,8 +53,8 @@ FM=/usr/share/dbus-1/services/org.freedesktop.FileManager1.service
 mkdir -p /tmp/n/DEBIAN /tmp/n${FM%/*}; echo "[D-BUS Service]" >/tmp/n$FM; echo "Exec=/usr/bin/nautilus" >>/tmp/n$FM
 printf 'Package: fakenautilus\nVersion: 1\nArchitecture: all\nMaintainer: t <t@example.org>\nDescription: t\n' >/tmp/n/DEBIAN/control
 (cd /tmp/n; md5sum .$FM | sed 's# \./# #' >DEBIAN/md5sums); dpkg-deb -b /tmp/n /tmp/n.deb >/dev/null
-aptg install /tmp/n.deb; ok "FileManager1 is Explorer again" "grep -q ment2k $FM"
-aptg install --reinstall /tmp/n.deb; ok "and stays (now diverted)" "grep -q ment2k $FM && grep -q nautilus $FM.distrib"
+aptg install /tmp/n.deb; ok "FileManager1 is Explorer again" "grep -q paneless $FM"
+aptg install --reinstall /tmp/n.deb; ok "and stays (now diverted)" "grep -q paneless $FM && grep -q nautilus $FM.distrib"
 echo "== the user's own edits are respected"
 echo '# mine' >> /etc/xdg/xfce4/helpers.rc; $R --hook; ok "edited conffile kept" "grep -q '# mine' /etc/xdg/xfce4/helpers.rc"
 echo '# mine' >> $TM; $R --hook; ok "edited desktop file kept" "grep -q '# mine' $TM"
@@ -65,12 +65,12 @@ echo "== package removed"
 aptg purge xfce4-taskmanager; ok "our diverted copy goes with it" "[ ! -e $TM ]"
 aptg install xfce4-taskmanager; ok "and comes back on reinstall" "grep -q NoDisplay $TM"
 echo "== the hook can never break apt"
-cp /usr/share/ment2k/reapply/manifest.json /tmp/m; echo '{broken' > /usr/share/ment2k/reapply/manifest.json
+cp /usr/share/paneless/reapply/manifest.json /tmp/m; echo '{broken' > /usr/share/paneless/reapply/manifest.json
 aptg install --reinstall xfce4-taskmanager; ok "corrupt manifest: apt exit 0" "[ $? = 0 ]"; tail -1 $L
-rm /usr/share/ment2k/reapply/manifest.json; aptg install --reinstall xfce4-taskmanager; ok "missing manifest: apt exit 0" "[ $? = 0 ]"
-cp /tmp/m /usr/share/ment2k/reapply/manifest.json
-printf '#!/bin/sh\n# ment2k-watch: /nonexistent\nexit 1\n' >/usr/lib/ment2k/reapply.d/99-bad; chmod +x /usr/lib/ment2k/reapply.d/99-bad
-aptg install --reinstall xfce4-taskmanager; ok "failing recipe: apt exit 0" "[ $? = 0 ]"; tail -1 $L; rm /usr/lib/ment2k/reapply.d/99-bad
+rm /usr/share/paneless/reapply/manifest.json; aptg install --reinstall xfce4-taskmanager; ok "missing manifest: apt exit 0" "[ $? = 0 ]"
+cp /tmp/m /usr/share/paneless/reapply/manifest.json
+printf '#!/bin/sh\n# paneless-watch: /nonexistent\nexit 1\n' >/usr/lib/paneless/reapply.d/99-bad; chmod +x /usr/lib/paneless/reapply.d/99-bad
+aptg install --reinstall xfce4-taskmanager; ok "failing recipe: apt exit 0" "[ $? = 0 ]"; tail -1 $L; rm /usr/lib/paneless/reapply.d/99-bad
 mv /usr/bin/python3 /usr/bin/python3.off; aptg install --reinstall alsa-ucm-conf; ok "python3 missing: apt exit 0" "[ $? = 0 ]"; mv /usr/bin/python3.off /usr/bin/python3
 echo "== speed"; $R; for i in 1 2 3; do /usr/bin/time -f '%es %MKB hook, nothing to do' $R --hook; done
 echo "--- log"; cat $L; echo "$P passed, $F failed"

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Font Viewer
+Comment=Displays and prints a font sample
+Exec=paneless-cpl2 fontview %f
+TryExec=paneless-cpl2
+Icon=font-x-generic
+Terminal=false
+NoDisplay=true
+MimeType=font/ttf;font/otf;font/collection;font/woff;font/woff2;application/x-font-ttf;application/x-font-otf;application/x-font-type1;application/x-font-pcf;

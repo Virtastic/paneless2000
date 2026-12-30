@@ -2,7 +2,7 @@
 """Runs in the harness: a WordPad document with fonts, bullets, tabs and a picture, saved as .rtf and .doc, opened by LibreOffice and
 back; and a document that LibreOffice wrote, opened in WordPad."""
 import os, shutil, subprocess, sys, time
-sys.path[:0] = ["/usr/lib/ment2k-accessories", "/usr/lib/ment2k-wordpad"]
+sys.path[:0] = ["/usr/lib/paneless-accessories", "/usr/lib/paneless-wordpad"]
 from w2kwordpad import wordpad
 from w2k import filetools
 from w2k.common import Gtk

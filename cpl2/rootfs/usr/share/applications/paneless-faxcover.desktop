@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Fax Cover Page Editor
+Comment=Creates a new cover page or opens an existing cover page
+Exec=paneless-faxcover %f
+Icon=paneless-faxcover
+MimeType=application/x-paneless-faxcover;
+NoDisplay=true

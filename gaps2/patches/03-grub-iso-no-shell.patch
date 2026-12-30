@@ -11,7 +11,7 @@ diff --color -ru a3/grub/iso/apply-iso.py b3/grub/iso/apply-iso.py
 +# never succeed ("Access denied", back to the menu); menu entries stay usable because each
 +# one is --unrestricted. Exported, so the F8 submenu and configfile re-entries keep the lock.
 +LOCK = ('# no GRUB command line / entry editor (Win2K has none): superuser without a password\n'
-+        'set superusers="ment2k-locked"\nexport superusers\n')
++        'set superusers="paneless-locked"\nexport superusers\n')
 +
 +
 +def lock(text):
@@ -26,8 +26,8 @@ diff --color -ru a3/grub/iso/apply-iso.py b3/grub/iso/apply-iso.py
      kind, src, dst = sys.argv[1:4]
      assert kind in ("grub", "loopback")
 @@ -138,7 +155,7 @@
-     o.append("    menuentry 'Boot Normally' --id ment2k-normal {\n%s    }\n" % normal)
-     o.append("    menuentry 'Return to OS Choices Menu' --id ment2k-return { ment2k_select '' '' '' }\n")
+     o.append("    menuentry 'Boot Normally' --id paneless-normal {\n%s    }\n" % normal)
+     o.append("    menuentry 'Return to OS Choices Menu' --id paneless-return { paneless_select '' '' '' }\n")
      o.append("}\n")
 -    open(dst, "w").write("".join(o))
 +    open(dst, "w").write(lock("".join(o)))

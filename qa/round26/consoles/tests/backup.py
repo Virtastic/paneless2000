@@ -1,7 +1,7 @@
 #!/usr/bin/python3
-"""Backup's engine with a System State: run in a test machine as the user, with the output of `ment2k-backup-helper system-state` (made by root) as argument"""
+"""Backup's engine with a System State: run in a test machine as the user, with the output of `paneless-backup-helper system-state` (made by root) as argument"""
 import os, stat, sys, tarfile, tempfile
-sys.path.insert(0, '/usr/lib/ment2k-systools')
+sys.path.insert(0, '/usr/lib/paneless-systools')
 os.environ['XDG_DATA_HOME'] = tempfile.mkdtemp()
 import ntbackup_engine as e
 d = tempfile.mkdtemp()

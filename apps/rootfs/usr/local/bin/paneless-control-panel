@@ -1,0 +1,18 @@
+#!/bin/sh
+# Windows 2000 "Control Panel" (or another PANELESS launcher folder given as $1).
+# Opens the 1:1 Explorer replacement when it is installed (it reads the folder's
+# .paneless-folder.json for the web-view pane), else a Thunar window, which titles the
+# window "Control Panel" when /misc-window-title-style is
+# THUNAR_WINDOW_TITLE_STYLE_FOLDER_NAME_WITHOUT_THUNAR_SUFFIX (paneless-session-setup)
+# and shows each launcher by its Name=/Icon= once trusted.
+dir=${1:-/usr/share/paneless/Control Panel}
+if [ -s /etc/paneless/policies.json ] || [ -s "/etc/paneless/policies.d/$(id -u)" ]; then      # gpedit.msc
+  case "$dir" in *"/Control Panel")
+    /usr/local/lib/paneless/policy.py NoControlPanel && /usr/local/lib/paneless/policy.py NoSetFolders || exit 1 ;;
+  esac
+fi
+paneless-trust-launchers >/dev/null 2>&1
+explorer=$(sed -n 's/^explorer=//p' /etc/paneless/cpl-tools.conf 2>/dev/null | tail -n1)
+[ -z "$explorer" ] && command -v paneless-explorer >/dev/null 2>&1 && explorer=paneless-explorer
+if [ -n "$explorer" ]; then exec $explorer "$dir"; fi
+exec thunar "$dir"

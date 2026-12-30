@@ -144,7 +144,7 @@ a('Letters choose in open drop-down lists, chosen line in sight', 'every dialog'
 # ---- direction B
 D, PW, MO, KB = 'Control Panel > Display', 'Control Panel > Power Options', 'Control Panel > Mouse', 'Control Panel > Keyboard'
 x('Appearance: style, icons, fonts, font smoothing', D + ' > Appearance, Effects', 'desk.cpl', 'xsettings', W, 'r9; ' + CR, 'schemes instead of styles; icon themes have no place on purpose')
-x('Appearance: window scaling (HiDPI)', D + ' > Appearance (Large) and set-up', '', 'ment2k-hidpi', P, 'round 8 ran at 2x; r9: Appearance and Mouse pages in the sandbox at 2x', 'no switch for the user in Display Properties')
+x('Appearance: window scaling (HiDPI)', D + ' > Appearance (Large) and set-up', '', 'paneless-hidpi', P, 'round 8 ran at 2x; r9: Appearance and Mouse pages in the sandbox at 2x', 'no switch for the user in Display Properties')
 x('Display: resolution, refresh rate', D + ' > Settings, Advanced', 'desk.cpl', 'xrandr', W, CR)
 x('Display: second monitor, arrange, primary', D + ' > Settings', 'desk.cpl 156', 'xrandr', P, 'r9: virtual card with two screens')
 x('Display: mirror the picture', '', 'not in Windows 2000', 'xrandr --same-as', M, 'r9: nothing offers it', 'by the Fn key only; needed for projectors')

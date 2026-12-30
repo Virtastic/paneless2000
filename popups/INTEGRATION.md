@@ -2,21 +2,21 @@
 
 ## Merge
 
-1. tray/ is in the tree since about 10:54 and its `ment2k-tray` already imports `popups/traywatch.py` (hardware icon, critical
+1. tray/ is in the tree since about 10:54 and its `paneless-tray` already imports `popups/traywatch.py` (hardware icon, critical
    battery, disk warnings). Until popups/ is merged it only prints an error for the missing module and shows none of these.
 2. Apply `patches/01` to `05` (`patch -p1`, each clean alone and in sequence against the tree of 10:54):
-   - 01 `filedlg/.../ment2k-balloon`: asks `balloon_rules.py` before it shows a notice; stays alive while a message box is open.
-   - 02 `theme-fixes/.../ment2k-msgbox-module.c`: no empty title bars; the hand-made windows of system-config-printer, nm-applet
+   - 01 `filedlg/.../paneless-balloon`: asks `balloon_rules.py` before it shows a notice; stays alive while a message box is open.
+   - 02 `theme-fixes/.../paneless-msgbox-module.c`: no empty title bars; the hand-made windows of system-config-printer, nm-applet
      and the PPTP password window get the message box layout. chroot-setup.sh must compile it (theme-fixes/apply.sh or the module
      step does today); the prebuilt `.so` in theme-fixes/ is older than its source.
-   - 03 `plymouth/ment2k.script`: messages, disc-check percentage.
+   - 03 `plymouth/paneless.script`: messages, disc-check percentage.
    - 04 `pixelbook-tablet`: Windows 2000 keyboard when the screen is folded over.
    - 05 `build.sh`, `chroot-setup.sh`: stages and copies `popups/rootfs`, compiles the password-window module and the schemas.
 3. `popups/rootfs` must come after branding/ (two of its catalogs, xfce4-power-manager and xfce4-session, are extended here),
    everyday/ and filedlg/. If `branding/l10n/*.po` changes, run `tools/build_l10n.py` again.
 4. If a patched file changes before the merge: edit `work/patched/...` and run `tools/mkpatches.sh`.
 
-No package is added. No new process stays resident: the watcher runs inside ment2k-tray and reacts to D-Bus signals; the free
+No package is added. No new process stays resident: the watcher runs inside paneless-tray and reacts to D-Bus signals; the free
 space of the disks is read every 10 minutes (one statvfs per disk), as Windows did.
 
 ## What is in rootfs/
@@ -26,8 +26,8 @@ space of the disks is read every 10 minutes (one statvfs per disk), as Windows d
 | `/usr/local/bin/zenity`, `popups/zenity-w2k` | "End Program" for hung windows (marco calls zenity with an option zenity 4 refuses: in the stock image a hung window could not be closed at all). Other zenity calls go to /usr/bin/zenity |
 | `popups/balloon_rules.py` | wording of notices; low battery, failed standby and safe removal become message boxes; texts it does not know pass unchanged |
 | `popups/traywatch.py`, `hotplugdlg.py`, `popdlg.py` | Unplug or Eject Hardware, Unsafe Removal, Critical Battery, Hard Disk Failure, Disk Low/Full, System Standby Failed |
-| `popups/gcr-prompter`, `ment2k-prompt-module.c`, two D-Bus services | keyring and SSH key password windows |
-| `onboard/` theme, layout, `94_ment2k-popups.gschema.override` | On-Screen Keyboard |
+| `popups/gcr-prompter`, `paneless-prompt-module.c`, two D-Bus services | keyring and SSH key password windows |
+| `onboard/` theme, layout, `94_paneless-popups.gschema.override` | On-Screen Keyboard |
 | `locale/en_US/*.mo` | words of nm-applet's, the VPN's, the printer's and Onboard's windows |
 | `xdg-xubuntu/autostart/user-dirs-update-gtk.desktop` | switches off "Update standard folders to current language?" |
 

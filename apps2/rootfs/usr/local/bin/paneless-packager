@@ -1,0 +1,8 @@
+#!/usr/bin/python3
+# PANELESS: Windows 2000 Object Packager replica (GTK3). Code: /usr/lib/paneless-wordpad (uses the shared
+# Win2K helpers of /usr/lib/paneless-accessories/w2k).
+import os, sys
+sys.path.insert(0, os.environ.get("PANELESS_ACC_LIB", "/usr/lib/paneless-accessories"))
+sys.path.insert(0, os.environ.get("PANELESS_WORDPAD_LIB", "/usr/lib/paneless-wordpad"))
+from w2kwordpad.packager import main
+main(sys.argv)

@@ -3,22 +3,22 @@
 Files whole under `rootfs/` (some start from an older state of the tree), a patch each against today's tree in `patches/`. No new packages, no root part, no unit.
 
 ## Merge
-1. `python3 -I qa/tools/merge-part.py qa/round26/access`, then `--write`. Merged three ways without a conflict on 2026-12-29: `programs.txt`, `timedate.py`, `explorer.py`, `ment2k-console`, `search.py`
-2. Prebuilt modules ship: `keys/.../a11y/libment2k-a11y.so` (new) and `keys/.../keys/libment2k-keys.so` (BINARY in the tool's list; if another folder changed the keys module too, merge the .c and build it again:
-   `gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o libment2k-keys.so ment2k-keys-module.c $(pkg-config --libs gtk+-3.0)`; the a11y module the same with `-ldl` at the end)
+1. `python3 -I qa/tools/merge-part.py qa/round26/access`, then `--write`. Merged three ways without a conflict on 2026-12-29: `programs.txt`, `timedate.py`, `explorer.py`, `paneless-console`, `search.py`
+2. Prebuilt modules ship: `keys/.../a11y/libpaneless-a11y.so` (new) and `keys/.../keys/libpaneless-keys.so` (BINARY in the tool's list; if another folder changed the keys module too, merge the .c and build it again:
+   `gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o libpaneless-keys.so paneless-keys-module.c $(pkg-config --libs gtk+-3.0)`; the a11y module the same with `-ldl` at the end)
 3. `chroot-setup.sh`, beside the `narrator.htm` line, and the same for `/usr/local/bin/osk` being 755:
    `grep -q 'osk.htm' $f || sed -i 's/^\( *\)Magnifier, Narrator, and On-Screen Keyboard|accesstools.htm$/&\n\1Using On-Screen Keyboard|osk.htm/' $f`
-4. `branding/tools/gen_desktop_overrides.py` line 60 makes `onboard.desktop`: give it `Exec=osk`, `Icon=ment2k-osk`, `StartupWMClass=ment2k-osk`, or the next run takes them out
+4. `branding/tools/gen_desktop_overrides.py` line 60 makes `onboard.desktop`: give it `Exec=osk`, `Icon=paneless-osk`, `StartupWMClass=paneless-osk`, or the next run takes them out
 5. Onboard stays installed (tablet part's settings name it) but nothing starts it any more
 
 ## What changed
-- `appsnew/` `osk.py` + `share/ment2k-accessories/osk`, `dlg/osk`, `help/topics/osk.htm`: the On-Screen Keyboard. It never takes the keyboard; because marco gives it to the topmost window when another one closes, the
+- `appsnew/` `osk.py` + `share/paneless-accessories/osk`, `dlg/osk`, `help/topics/osk.htm`: the On-Screen Keyboard. It never takes the keyboard; because marco gives it to the topmost window when another one closes, the
   class `Heir` passes it on to the next one. Do not drop WM_TAKE_FOCUS from its window instead: marco then gives the keyboard to its frame at every click
-- `keys/` `a11y/`, `dist-packages/ment2k_a11y.py`, `Xsession.d/66ment2k-a11y`: a drawn control says what it is with `a11y.control/items/live/text/decor/name/label` (docstrings). **Every new drawn control needs one of
+- `keys/` `a11y/`, `dist-packages/paneless_a11y.py`, `Xsession.d/66paneless-a11y`: a drawn control says what it is with `a11y.control/items/live/text/decor/name/label` (docstrings). **Every new drawn control needs one of
   these**; `tests/names.py --all` lists what has none. A plain picture that nobody can press or focus is passed over by itself (`drawn_role()` in the module) and needs nothing. Password fields are named after their label, their text is never handed over
-- Only names were added in: `snap_disk.py`, `winupdate/` `page.py` (`parts()` of every block) and `ieframe.py`, `display.py`, `faxcoved.py`, `faxwiz.py`, `eudcedit.py`, `ntbackup.py`, `bkwizard.py`, `ment2k-powerpoint-startup`, `ment2k-welcome`
-- `narrator.py`: reads under the resting pointer, list lines, slider values in percent, whole notices. `magnify.py`: crash at the menu fixed; `cpl2/` `ment2k_sysmenu.py`: entries in a window's own system menu
-- `ment2k-utilman`: On-Screen Keyboard in the list, template 103's layout
+- Only names were added in: `snap_disk.py`, `winupdate/` `page.py` (`parts()` of every block) and `ieframe.py`, `display.py`, `faxcoved.py`, `faxwiz.py`, `eudcedit.py`, `ntbackup.py`, `bkwizard.py`, `paneless-powerpoint-startup`, `paneless-welcome`
+- `narrator.py`: reads under the resting pointer, list lines, slider values in percent, whole notices. `magnify.py`: crash at the menu fixed; `cpl2/` `paneless_sysmenu.py`: entries in a window's own system menu
+- `paneless-utilman`: On-Screen Keyboard in the list, template 103's layout
 - Enter = the default button also from a slider and a closed drop-down list (`enter_is_ok()` in the keys module) and in every wizard from a list, a scale or with nothing in focus (`wizard97.py` `enter()`, `taskui.py`)
 - `tray/` `ime.py`: the input-method menu's keyboard switch starts and ends `osk`
 

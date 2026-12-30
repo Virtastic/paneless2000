@@ -1,6 +1,6 @@
 import sys,subprocess,json,time,collections
-sys.path[:0]=['/usr/local/lib/ment2k/admintools','/usr/lib/ment2k','/usr/local/lib/ment2k']
-H='/usr/local/libexec/ment2k-audit-helper'
+sys.path[:0]=['/usr/local/lib/paneless/admintools','/usr/lib/paneless','/usr/local/lib/paneless']
+H='/usr/local/libexec/paneless-audit-helper'
 def cat(v): 
     p=subprocess.run([H],input=json.dumps({'do':'category','values':v}),text=True,capture_output=True); print('set',v,p.returncode,p.stderr[-150:])
 import snap_events as E

@@ -12,10 +12,10 @@ def put(p, t):
     os.makedirs(os.path.dirname(R + p), exist_ok=True); open(R + p, 'w').write(t)
 for q, n in (('qt5ct', 21), ('qt6ct', 22)):
     row = lambda d: ', '.join('#ff' + d[r] for r in ROLES[:n])
-    put(f'/usr/share/{q}/colors/MENT2K.conf', f'[ColorScheme]\nactive_colors={row(A)}\ndisabled_colors={row(D)}\ninactive_colors={row(I)}\n')
+    put(f'/usr/share/{q}/colors/PANELESS.conf', f'[ColorScheme]\nactive_colors={row(A)}\ndisabled_colors={row(D)}\ninactive_colors={row(I)}\n')
     font = lambda f, s: f'"{f},{s},-1,5,50,0,0,0,0,0"' if q == 'qt5ct' else f'"{f},{s},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"'
     put(f'/etc/xdg/{q}/{q}.conf', f'''[Appearance]
-color_scheme_path=/usr/share/{q}/colors/MENT2K.conf
+color_scheme_path=/usr/share/{q}/colors/PANELESS.conf
 custom_palette=true
 icon_theme=Win2K
 standard_dialogs=xdgdesktopportal
@@ -23,7 +23,7 @@ style=Windows
 
 [Fonts]
 fixed={font('DejaVu Sans Mono', 9)}
-general={font('MENT2K Tahoma 11', 8.25)}
+general={font('PANELESS Tahoma 11', 8.25)}
 
 [Interface]
 activate_item_on_single_click=0
@@ -54,15 +54,15 @@ def colors(name, bg, fg='000000', alt=None, focus='0a246a'):
          'ForegroundVisited': '800080' if fg == '000000' else fg, 'ForegroundNegative': '800000' if fg == '000000' else fg,
          'ForegroundNeutral': '808000' if fg == '000000' else fg, 'ForegroundPositive': '008000' if fg == '000000' else fg}
     return f'[Colors:{name}]\n' + ''.join(f'{k}={rgb(v)}\n' for k, v in sorted(f.items())) + '\n'
-KF = 'MENT2K Tahoma 11,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1'
+KF = 'PANELESS Tahoma 11,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1'
 G = ('[ColorEffects:Disabled]\nColorAmount=0\nColorEffect=0\nContrastAmount=0.55\nContrastEffect=1\nIntensityAmount=0\nIntensityEffect=0\n\n'
     '[ColorEffects:Inactive]\nChangeSelectionColor=true\nEnable=false\n\n'
     + colors('Button', 'd4d0c8') + colors('Complementary', 'd4d0c8') + colors('Header', 'd4d0c8') + colors('Selection', '0a246a', 'ffffff')
     + colors('Tooltip', 'ffffe1') + colors('View', 'ffffff') + colors('Window', 'd4d0c8')
-    + f'[General]\nColorScheme=MENT2K\nfixed=DejaVu Sans Mono,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\nfont={KF}\nmenuFont={KF}\nsmallestReadableFont={KF}\ntoolBarFont={KF}\n\n'
+    + f'[General]\nColorScheme=PANELESS\nfixed=DejaVu Sans Mono,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\nfont={KF}\nmenuFont={KF}\nsmallestReadableFont={KF}\ntoolBarFont={KF}\n\n'
     '[Icons]\nTheme=Win2K\n\n[KDE]\nAnimationDurationFactor=0\nShowIconsInMenuItems=false\nShowIconsOnPushButtons=false\nSingleClick=false\nwidgetStyle=Windows\n\n'
     '[Toolbar style]\nToolButtonStyle=IconOnly\n\n'
     f'[WM]\nactiveBackground={rgb("0a246a")}\nactiveForeground=255,255,255\ninactiveBackground=128,128,128\ninactiveForeground={rgb("d4d0c8")}\n')
 # without KDE's own platform plugin a KDE program picks a scheme by name (UiSettings), or it would use Breeze
-put('/etc/skel/.config/kdeglobals', G + '\n[UiSettings]\nColorScheme=MENT2K\n')
-put('/usr/share/color-schemes/MENT2K.colors', G.split('[Icons]')[0].replace('ColorScheme=MENT2K', 'ColorScheme=MENT2K\nName=MENT2K'))
+put('/etc/skel/.config/kdeglobals', G + '\n[UiSettings]\nColorScheme=PANELESS\n')
+put('/usr/share/color-schemes/PANELESS.colors', G.split('[Icons]')[0].replace('ColorScheme=PANELESS', 'ColorScheme=PANELESS\nName=PANELESS'))

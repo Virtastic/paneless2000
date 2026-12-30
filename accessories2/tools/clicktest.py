@@ -8,7 +8,7 @@ import os
 import subprocess
 import sys
 
-sys.path.insert(0, "/usr/lib/ment2k-accessories")
+sys.path.insert(0, "/usr/lib/paneless-accessories")
 import gi  # noqa: E402
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")

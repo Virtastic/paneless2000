@@ -5,18 +5,18 @@ Nothing in the image has to change for the first update: release 1 (final11) is 
 2. `chroot-setup.sh`, right before the `updatesafe` block (that block stays last):
 
        log "update: release number of this image"
-       N=$(cat "$S/update/RELEASE"); install -d /usr/share/ment2k
-       printf 'RELEASE=%s\nNAME=Update Rollup %s\nBUILT=%s\n' "$N" "$((N-1))" "$(date +%F)" > /usr/share/ment2k/release
+       N=$(cat "$S/update/RELEASE"); install -d /usr/share/paneless
+       printf 'RELEASE=%s\nNAME=Update Rollup %s\nBUILT=%s\n' "$N" "$((N-1))" "$(date +%F)" > /usr/share/paneless/release
 
    Raise `update/RELEASE` before each image that goes to a machine. It is 3 now (final11 = 1, final12 = 2, trial13 = 3): **the next image that goes to a machine is 4.** (trial14 and trial15 have no number and were never given out.)
 3. Package installer (opens an update directly, without its own wizard first; refuses an older one before the password; an update can be opened again after Cancel or removal):
 
        (cd pkginstall/rootfs && patch -p1 < ../../update/patches/pkginstall-update-files.patch)
 
-4. Services window: two lines for `admintools/rootfs/usr/share/ment2k/services.tsv` (tabs):
+4. Services window: two lines for `admintools/rootfs/usr/share/paneless/services.tsv` (tabs):
 
-       ment2k-update	Windows Update Setup	UpdateSetup	Installs an update of Windows 2000 while its wizard is open.
-       ment2k-update-resume	Windows Update Setup (Restart)	UpdateResume	Finishes or takes back an update that was interrupted.
+       paneless-update	Windows Update Setup	UpdateSetup	Installs an update of Windows 2000 while its wizard is open.
+       paneless-update-resume	Windows Update Setup (Restart)	UpdateResume	Finishes or takes back an update that was interrupted.
 
 5. After the build, for release 4:
 
@@ -27,17 +27,17 @@ Nothing in the image has to change for the first update: release 1 (final11) is 
 6. Repository: `update/` can go in whole (about 5 MB, most of it `releases/` and pictures). `tests/vm/` holds paths of this PC, no password.
 
 The image itself does **not** contain the setup program: it comes with each update file and leaves with the last one that is removed. So a mistake in it can be corrected by the next file.
-`/usr/share/ment2k/release` is written by the build and by the update only; do not add it to updatesafe's lists.
+`/usr/share/paneless/release` is written by the build and by the update only; do not add it to updatesafe's lists.
 
-New on a machine that took an update: package `windows-2000-update`, `/usr/lib/ment2k/update/`, `/usr/share/ment2k/update/`, units `ment2k-update.service` (only while a wizard is open) and
-`ment2k-update-resume.service` (does nothing without `/var/lib/ment2k/update/pending`), polkit action `org.ment2k.update.run` (administrator's password each time), `/etc/xdg/autostart/ment2k-user-update.desktop`,
-`/usr/lib/ment2k/arp.d/update`, `/var/lib/ment2k/update/` (archive), `/var/log/svcpack.log` (= `C:\WINNT\svcpack.log`).
+New on a machine that took an update: package `windows-2000-update`, `/usr/lib/paneless/update/`, `/usr/share/paneless/update/`, units `paneless-update.service` (only while a wizard is open) and
+`paneless-update-resume.service` (does nothing without `/var/lib/paneless/update/pending`), polkit action `org.paneless.update.run` (administrator's password each time), `/etc/xdg/autostart/paneless-user-update.desktop`,
+`/usr/lib/paneless/arp.d/update`, `/var/lib/paneless/update/` (archive), `/var/log/svcpack.log` (= `C:\WINNT\svcpack.log`).
 
 ## Good to know while merging
-- **Same version, other build:** `make-update` and the setup compare the contents of packages, so a rebuilt `xfdesktop4 ...+ment2k1` reaches machines that have the first `+ment2k1`. When the `.deb` in `*/debs` is not the build
+- **Same version, other build:** `make-update` and the setup compare the contents of packages, so a rebuilt `xfdesktop4 ...+paneless1` reaches machines that have the first `+paneless1`. When the `.deb` in `*/debs` is not the build
   in the image, the tool says so with `!!` and packs the one from the image. A higher version number is still the better habit: Windows Update and people see only that.
-- A new generated folder (`installer/theme16`) belongs to Setup and is left out by `rules.json` (`/usr/local/lib/ment2k/installer/` is "live"); look at the `--list` output once.
-- Found on the way, not mine to change: `ment2k-reapply`'s recipe `30-libreoffice-start` reports "LibreOffice does not start" whenever `/usr/local/bin` comes first in PATH, because `soffice` is then our own wrapper.
+- A new generated folder (`installer/theme16`) belongs to Setup and is left out by `rules.json` (`/usr/local/lib/paneless/installer/` is "live"); look at the `--list` output once.
+- Found on the way, not mine to change: `paneless-reapply`'s recipe `30-libreoffice-start` reports "LibreOffice does not start" whenever `/usr/local/bin` comes first in PATH, because `soffice` is then our own wrapper.
   Harmless (the settings are put back), but it runs at each dpkg call and does not test what it wants to. Calling `/usr/bin/soffice` in the recipe should fix it (not tried).
-- Setup copies the kernel words of the ISO (`loglevel=1 systemd.show_status=false vt.global_cursor_default=0`) into `/etc/default/grub`; an updated release 1 does not have them there. No difference in effect: `09_ment2k` adds them.
+- Setup copies the kernel words of the ISO (`loglevel=1 systemd.show_status=false vt.global_cursor_default=0`) into `/etc/default/grub`; an updated release 1 does not have them there. No difference in effect: `09_paneless` adds them.
 - Text for the owner's guide: `GUIDE-TEXT.txt`.

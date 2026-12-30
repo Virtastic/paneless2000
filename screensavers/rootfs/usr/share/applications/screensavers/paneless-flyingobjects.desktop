@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=3D Flying Objects (OpenGL)
+Comment=The Windows logo flag waving as it floats
+Exec=/usr/libexec/xfce4-screensaver/paneless-ssaver flyingobjects
+TryExec=/usr/libexec/xfce4-screensaver/paneless-ssaver
+StartupNotify=false
+Terminal=false
+Type=Application
+Categories=Screensaver;
+OnlyShowIn=XFCE;
+Hidden=true

@@ -1,6 +1,6 @@
 import sys,re
-A='/tmp/ment2k-scratch/apt/'
-F='/tmp/ment2k-scratch/tf/full/var/lib/dpkg/status'
+A='/tmp/paneless-scratch/apt/'
+F='/tmp/paneless-scratch/tf/full/var/lib/dpkg/status'
 pk={};prov={}
 for comp in ['main','universe']:
     for blk in open(A+comp).read().split('\n\n'):

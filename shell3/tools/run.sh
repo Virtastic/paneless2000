@@ -1,10 +1,10 @@
 #!/bin/bash
 # shell3 test harness (from linuxapps/tools/run.sh): Xvfb (-displayfd, never an existing display) + the real image userland:
-# overlay (bwrap, tmpfs upper) of the extracted 26.04 rootfs, the MENT2K layer from the ISO, the tree's files that changed since
+# overlay (bwrap, tmpfs upper) of the extracted 26.04 rootfs, the PANELESS layer from the ISO, the tree's files that changed since
 # that ISO ("cur"), and with NEW=1 the patched copies in shell3/work. Own Xsession.d environment, marco, xfsettingsd, private
 # D-Bus. Nothing on the host is written except $T.
 # usage: NAME=x [NEW=1] [RES=WxH] tools/run.sh start [scale] | cmd 'shell line' | shot out.png | win 'title' out.png | x CMD... | log | stop
-S=/tmp/ment2k-scratch
+S=/tmp/paneless-scratch
 FULL=$S/tf/full; LAYER=$S/la/layer
 NAME=${NAME:-s3}; B=$S/sh3; T=$B/t-$NAME
 FD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; P="$(dirname "$FD")"
@@ -15,9 +15,9 @@ start)
   # tree files newer than the ISO layer
   rm -rf $B/cur; mkdir -p $B/cur
   for d in tray admintools security inetcpl winupdate linuxapps winpaths fonts iefonts everyday network keys accessories accessories2 shellfolders deskmenu combos theme-fixes explorer shell2 cmd cpl2 apps startmenu sounds systools; do [ -d $P/$d/rootfs ] && cp -a $P/$d/rootfs/. $B/cur/; done
-  cp -a $P/office/rootfs/usr/local/bin/ment2k-office $B/cur/usr/local/bin/
-  rm -rf $B/cur/etc $B/cur/usr/share/icons; chmod -R u+w $B/cur; rm -rf "$B/cur/usr/share/ment2k/Control Panel"
-  cp -a "$P/apps/rootfs/usr/share/ment2k/Control Panel" "$B/cur/usr/share/ment2k/"; cp -a "$P/cpl2/rootfs/usr/share/ment2k/Control Panel/." "$B/cur/usr/share/ment2k/Control Panel/"
+  cp -a $P/office/rootfs/usr/local/bin/paneless-office $B/cur/usr/local/bin/
+  rm -rf $B/cur/etc $B/cur/usr/share/icons; chmod -R u+w $B/cur; rm -rf "$B/cur/usr/share/paneless/Control Panel"
+  cp -a "$P/apps/rootfs/usr/share/paneless/Control Panel" "$B/cur/usr/share/paneless/"; cp -a "$P/cpl2/rootfs/usr/share/paneless/Control Panel/." "$B/cur/usr/share/paneless/Control Panel/"
   rm -rf $B/new; mkdir -p $B/new
   if [ -n "$NEW" ]; then for d in $FD/work/*/rootfs $FD/rootfs; do [ -d "$d" ] && cp -a "$d/." $B/new/; done; fi
   Xvfb -displayfd 5 -screen 0 ${RES}x24 -nolisten tcp -noreset 5>"$T/dispno" >/dev/null 2>&1 & echo $! > "$T/xvfb.pid"

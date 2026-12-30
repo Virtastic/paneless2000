@@ -1,0 +1,64 @@
+Description: taskbar button position for the window manager in screen pixels at 2x
+Author: PANELESS
+
+--- a/plugins/tasklist/tasklist-widget.c
++++ b/plugins/tasklist/tasklist-widget.c
+@@ -2128,18 +2128,33 @@
+ 
+ 
+ 
++/* _NET_WM_ICON_GEOMETRY is in pixels of the screen, not in GTK's units: at 2x the window
++ * manager let a minimized window fly to the middle of the screen */
++static void
++paneless_to_device (GtkAllocation *a,
++                  gint scale)
++{
++  a->x *= scale;
++  a->y *= scale;
++  a->width *= scale;
++  a->height *= scale;
++}
++
++
++
+ static gboolean
+ xfce_tasklist_update_icon_geometries (gpointer data)
+ {
+   XfceTasklist *tasklist = XFCE_TASKLIST (data);
+   GList *li;
+   GSList *lp;
+-  gint root_x, root_y;
++  gint root_x, root_y, scale;
+   GtkWidget *toplevel;
+ 
+   toplevel = gtk_widget_get_toplevel (GTK_WIDGET (tasklist));
+   gtk_window_get_position (GTK_WINDOW (toplevel), &root_x, &root_y);
+   panel_return_val_if_fail (XFCE_IS_TASKLIST (tasklist), G_SOURCE_REMOVE);
++  scale = gtk_widget_get_scale_factor (toplevel);
+ 
+   for (li = tasklist->windows; li != NULL; li = li->next)
+     {
+@@ -2156,6 +2171,7 @@
+           gtk_widget_get_allocation (child->button, &alloc);
+           alloc.x += root_x;
+           alloc.y += root_y;
++          paneless_to_device (&alloc, scale);
+           xfw_window_set_button_geometry (child->window, window, &alloc, NULL);
+           break;
+ 
+@@ -2164,6 +2180,7 @@
+           gtk_widget_get_allocation (child->button, &alloc);
+           alloc.x += root_x;
+           alloc.y += root_y;
++          paneless_to_device (&alloc, scale);
+           for (lp = child->windows; lp != NULL; lp = lp->next)
+             {
+               child2 = lp->data;
+@@ -2176,6 +2193,7 @@
+           gtk_widget_get_allocation (tasklist->arrow_button, &alloc);
+           alloc.x += root_x;
+           alloc.y += root_y;
++          paneless_to_device (&alloc, scale);
+           xfw_window_set_button_geometry (child->window, window, &alloc, NULL);
+           break;
+ 

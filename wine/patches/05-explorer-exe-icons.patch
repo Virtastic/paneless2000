@@ -1,12 +1,12 @@
---- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/views.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/views.py
 @@ -137,6 +137,18 @@
  
  THUMBS_SVC = None
  
 +try:    # wine/: Windows programs (.exe, .scr) and .ico files show their own icon (cached, never waits)
 +    import sys as _sys
-+    _sys.path.append('/usr/lib/ment2k/wine')
++    _sys.path.append('/usr/lib/paneless/wine')
 +    import exeicons as _EXEICONS
 +except Exception:
 +    _EXEICONS = None

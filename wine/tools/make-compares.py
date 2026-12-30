@@ -16,13 +16,13 @@ def compare(out, left, right):
     o=Image.new('RGB',(W,H),(255,255,255)); o.paste(left,(0,0)); o.paste(right,(left.size[0]+10,0))
     ImageDraw.Draw(o).line([(left.size[0]+4,0),(left.size[0]+4,H)],fill=(160,160,160),width=2); o.save(out)
 def crop(p,box): return Image.open(p).convert('RGB').crop(box)
-S='/var/tmp/ment2k-wine/shots/'; Q=sys.argv[1]; O=sys.argv[2]
+S='/var/tmp/paneless-wine/shots/'; Q=sys.argv[1]; O=sys.argv[2]
 compare(O+'compare-wait-box.png',
   panel(Image.open(Q+'win2k-setup-progress-guidebook.png').convert('RGB'),'Real Windows 2000 (GUIdebook)','Setup progress page: same Installer icon, wording style, bar'),
-  panel(crop(S+'r2-wait-b.png',(450,315,835,482)),'MENT2K: first start of a Windows program','"Please wait while Windows configures <program>"'))
+  panel(crop(S+'r2-wait-b.png',(450,315,835,482)),'PANELESS: first start of a Windows program','"Please wait while Windows configures <program>"'))
 compare(O+'compare-error-box.png',
   panel(Image.open(Q+'win2k-message-box-guidebook.png').convert('RGB'),'Real Windows 2000 (GUIdebook)','Win2K message box: icon, text, centred 75x23 OK'),
-  panel(crop(S+'r2-netmiss6.png',(326,335,960,462)),'MENT2K: .NET program, Wine Mono missing','Win2K loader wording (KB 316091 / 326019)'))
+  panel(crop(S+'r2-netmiss6.png',(326,335,960,462)),'PANELESS: .NET program, Wine Mono missing','Win2K loader wording (KB 316091 / 326019)'))
 compare(O+'compare-explorer-icons.png',
   panel(Image.open(Q+'win2k-explorer-guidebook.png').convert('RGB'),'Real Windows 2000 (GUIdebook)','Explorer, Large Icons'),
-  panel(crop(S+'r2-exp1.png',(336,152,944,620)),'MENT2K: Explorer with the programs\' own icons','hello.exe, hello.ico, nsistest-setup.exe: from the files'))
+  panel(crop(S+'r2-exp1.png',(336,152,944,620)),'PANELESS: Explorer with the programs\' own icons','hello.exe, hello.ico, nsistest-setup.exe: from the files'))

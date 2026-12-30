@@ -1,6 +1,6 @@
 #!/bin/bash
 # g.sh u 'CMD' | wins | anything of t.sh : drives the test machine r13-admin
-cd "$(dirname "$0")/../../../.."; export W=/var/tmp/ment2k-winapps; T="update/tests/vm/t.sh r13-admin"
+cd "$(dirname "$0")/../../../.."; export W=/var/tmp/paneless-winapps; T="update/tests/vm/t.sh r13-admin"
 case $1 in
  u) $T r "/tmp/n/asuser $(printf %q "$2")" ${3:-30};;
  bg) $T r "(/tmp/n/asuser $(printf %q "$2") >/tmp/n/log 2>&1 &)" 10;;

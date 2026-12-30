@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=HyperTerminal
+Exec=hypertrm %f
+Icon=paneless-hypertrm
+MimeType=application/x-ms-hyperterminal;
+NoDisplay=true
+Terminal=false
+StartupNotify=true

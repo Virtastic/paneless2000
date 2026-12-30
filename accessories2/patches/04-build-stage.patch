@@ -15,6 +15,6 @@
    gstreamer1.0-pipewire gstreamer1.0-libav gstreamer1.0-plugins-ugly abiword ristretto gtkterm >/dev/null || echo "  !! some accessories packages missing"
  cp -a "$S/accessories/rootfs/." /
 +cp -a "$S/accessories2/rootfs/." /      # original cards, icons and dialog layouts, saver textures, help topics
- chmod 755 /usr/local/bin/ment2k-calc /usr/local/bin/ment2k-winmine /usr/local/bin/ment2k-sol \
-   /usr/local/bin/ment2k-freecell /usr/local/bin/ment2k-mspaint /usr/local/bin/ment2k-sndrec32 \
-   /usr/local/bin/ment2k-mplayer2 /usr/local/bin/ment2k-charmap /usr/local/bin/ment2k-import-cards
+ chmod 755 /usr/local/bin/paneless-calc /usr/local/bin/paneless-winmine /usr/local/bin/paneless-sol \
+   /usr/local/bin/paneless-freecell /usr/local/bin/paneless-mspaint /usr/local/bin/paneless-sndrec32 \
+   /usr/local/bin/paneless-mplayer2 /usr/local/bin/paneless-charmap /usr/local/bin/paneless-import-cards

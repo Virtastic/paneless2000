@@ -14,7 +14,7 @@ Nothing here has been measured on the laptop. Every effect below is an estimate 
    | 0004 | `pixelbook/.../pixelbook-check` | warns on s2idle, a lid that only locks, a missing Wi-Fi card |
    | 0005 | `pixelbook/.../pixelbook-tablet` + `.conf.example` | keyboard light off after 30 s idle or while folded |
    | 0006 | `pixelbook/HARDWARE.md` | corrects suspend, lid, wake, thermald and Wi-Fi rows |
-   | optional | `rootfs/etc/tlp.d/90-ment2k-pixelbook.conf` | other PCs: drops forced `powersupersave`. Not EVE, so it is your call |
+   | optional | `rootfs/etc/tlp.d/90-paneless-pixelbook.conf` | other PCs: drops forced `powersupersave`. Not EVE, so it is your call |
 2. `evepower/tests/run-tests.sh` (without `--patched`) must then end with 0 failed.
 
 Apply in any order with `updatesafe/patches/0001-0003` and `linuxapps/patches/01,03` (both orders dry-run clean).
@@ -23,7 +23,7 @@ Apply in any order with `updatesafe/patches/0001-0003` and `linuxapps/patches/01
 ## Files
 - `/usr/local/bin/pixelbook-power-report`: the measurement tool. Changes no setting. Writes only its own result files.
 - `/usr/local/sbin/pixelbook-power-defaults`: `--apply` (default), `--revert`, `--status`. Does nothing unless DMI says Eve.
-- `/usr/share/pixelbook-kit/ment2k/README-power`: notes for the owner. `firefox-pixelbook-eve.js`: AV1 off.
+- `/usr/share/pixelbook-kit/paneless/README-power`: notes for the owner. `firefox-pixelbook-eve.js`: AV1 off.
 
 ## Undo, one line each
 | Change | Undo |

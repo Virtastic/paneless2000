@@ -3,7 +3,7 @@
 # Maximize / Restore / Minimize / Close via Alt+Space mnemonics on a normal window, Move and Close on
 # a dialog, Escape, icon click; checks window state after each step and that marco stays alive.
 H="$(cd "$(dirname "$0")/../../helpbtn/tools" && pwd)"; D="$(cd "$(dirname "$0")" && pwd)"
-S=/tmp/ment2k-scratch
+S=/tmp/paneless-scratch
 export NAME=${NAME:-wmf}; SC=${1:-1}; R="$H/run.sh"; OUT=${OUT:-$S/wm/flow}; mkdir -p $OUT
 "$R" start $SC >/dev/null; cp "$D/win.py" $S/hb-$NAME/
 ok=0; bad=0

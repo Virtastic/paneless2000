@@ -1,0 +1,3 @@
+// PANELESS: put back what a package update replaced (log: /var/log/paneless-reapply.log).
+// Can never make apt fail or hang: time limit, own error handling, exit status ignored.
+DPkg::Post-Invoke { "if [ -x /usr/local/sbin/paneless-reapply ]; then timeout -k 5 180 /usr/local/sbin/paneless-reapply --hook </dev/null >/dev/null 2>&1 || true; fi"; };

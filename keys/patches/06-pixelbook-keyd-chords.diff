@@ -1,5 +1,5 @@
---- a/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/keyd-eve.conf
-+++ b/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/keyd-eve.conf
+--- a/pixelbook/rootfs/usr/share/pixelbook-kit/paneless/keyd-eve.conf
++++ b/pixelbook/rootfs/usr/share/pixelbook-kit/paneless/keyd-eve.conf
 @@ -63,6 +63,15 @@
  [control]
  f5 = print
@@ -14,5 +14,5 @@
  [control+alt]
 +# Ctrl+Alt+Brightness down = Alt+Print Screen (copies the active window; Ctrl+Brightness down copies the screen)
 +f5 = A-print
- # Ctrl+Alt+Backspace = Ctrl+Alt+Del (Windows Security / Task Manager in MENT2K)
+ # Ctrl+Alt+Backspace = Ctrl+Alt+Del (Windows Security / Task Manager in PANELESS)
  backspace = C-A-delete

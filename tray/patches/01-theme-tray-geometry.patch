@@ -1,5 +1,5 @@
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
 @@ -182,21 +182,34 @@
    margin-left: 2px; margin-right: -6px; padding: 0;
    border-style: solid; border-width: 0 0 0 11px; border-image: url("assets/handle.png") 1 2 2 11; }
@@ -49,7 +49,7 @@
        <property name="known-legacy-items" type="array">
 +        <value type="string" value="power meter"/>
 +        <value type="string" value="unplug or eject hardware"/>
-+        <value type="string" value="ment2k-tray"/>
++        <value type="string" value="paneless-tray"/>
 +        <value type="string" value="volume"/>
 +        <value type="string" value="local area connection"/>
 +        <value type="string" value="local area connection 2"/>
@@ -58,7 +58,7 @@
 +        <value type="string" value="wireless network connection 2"/>
 +        <value type="string" value="bluetooth devices"/>
 +        <value type="string" value="automatic updates"/>
-+        <value type="string" value="ment2k-update-notifier"/>
++        <value type="string" value="paneless-update-notifier"/>
          <value type="string" value="polkit-mate-authentication-agent-1"/>
          <value type="string" value="update-notifier"/>
          <value type="string" value="network"/>

@@ -1,5 +1,5 @@
-# MENT2K office/: LibreOffice splash off (Logo=0, the Office 2000 per-app splash is
-# /usr/local/lib/ment2k/office-splash), no crash-dump/crash-report UI.
+# PANELESS office/: LibreOffice splash off (Logo=0, the Office 2000 per-app splash is
+# /usr/local/lib/paneless/office-splash), no crash-dump/crash-report UI.
 [Bootstrap]
 CrashDirectory=${$BRAND_BASE_DIR/program/bootstraprc:UserInstallation}/crash
 CrashDumpEnable=false

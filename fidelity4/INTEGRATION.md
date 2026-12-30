@@ -10,10 +10,10 @@ for p in fidelity4/patches/*.patch; do patch -p1 < "$p"; done
 
 | Patch | File(s) | What it changes |
 |---|---|---|
-| `01-desktop-icon-grid.patch` | theme-fixes `ment2k-fixes.css` | Desktop icon grid pitch is 75 px (was 82–84) |
-| `02-notebook-tabs-raised.patch` | theme-fixes `ment2k-fixes.css` (appended at the end) | The selected tab is drawn raised, 2 px taller and wider than the others, as in Win2K |
+| `01-desktop-icon-grid.patch` | theme-fixes `paneless-fixes.css` | Desktop icon grid pitch is 75 px (was 82–84) |
+| `02-notebook-tabs-raised.patch` | theme-fixes `paneless-fixes.css` (appended at the end) | The selected tab is drawn raised, 2 px taller and wider than the others, as in Win2K |
 | `03-shutdown-dialog-layout.patch` | sounds `shutdown-dialog.py` (shutdown_dialog only) | Shut Down Windows dialog laid out exactly as Win2K's |
-| `04-filedlg-help-button.patch` | filedlg `ment2k_filedlg/opensave.py` | Open/Save dialogs get the "?" caption button and What's This? |
+| `04-filedlg-help-button.patch` | filedlg `paneless_filedlg/opensave.py` | Open/Save dialogs get the "?" caption button and What's This? |
 | `05-build-caption-gradient.patch` | `build.sh`, `chroot-setup.sh` | Stages `fidelity4/fix-caption-gradient.py` and runs it after `wmpolish/fix-frames.py` |
 
 New file: `fidelity4/fix-caption-gradient.py`, used by patch 05. Nothing needs a marco rebuild, and no new packages are needed.
@@ -67,7 +67,7 @@ This patch is rebased on hidpi2. It replaces hidpi2's `set_pixel_size(32)` line:
 
 ## 4. "?" on the Open/Save dialogs (patch 04)
 - **Change:**
-  - The dialog announces `_NET_WM_CONTEXT_HELP` through `ment2k_helpbtn.enable()` (helpbtn's What's This? mode). That import is guarded.
+  - The dialog announces `_NET_WM_CONTEXT_HELP` through `paneless_helpbtn.enable()` (helpbtn's What's This? mode). That import is guarded.
   - On realize, the dialog sets the WM functions to move, resize and close. helpbtn's marco shows "?" only on windows without Minimize/Maximize.
 - **Test:** the "?" is drawn at the same x as the real one (523). Clicking it gives What's This? mode, and clicking a control shows "No Help topic is associated with this item." with no traceback.
 - **Compares:** `compare/compare-04-open-dialog-help.png`, `compare/compare-04b-open-caption-x4.png`, `compare/compare-04c-open-whatsthis.png`.
@@ -88,7 +88,7 @@ This is done in the metacity theme format. No marco change is needed.
 - **Build behaviour:** the script is idempotent (marker comment) and edits `metacity-theme-3.xml`, which marco uses.
   - It must run after `helpbtn/make-theme3.py` and `wmpolish/fix-frames.py`. Patch 05 puts it right after fix-frames.
   - If it fails, the build continues with the old gradient (`|| echo "!! ..."`).
-- **Tests:** marco +ment2k3 (wmpolish build) and the hidpi2 +ment2k4 debs, both under Xvfb.
+- **Tests:** marco +paneless3 (wmpolish build) and the hidpi2 +paneless4 debs, both under Xvfb.
   - Shut Down caption: 3506 px differed from real before, 10 after (title-text anti-aliasing).
   - Notepad caption from x=130 (after the title text): 4426 differed before, 0 after.
   - Open dialog caption: 5995 before, 75 after (text only).
@@ -99,7 +99,7 @@ This is done in the metacity theme format. No marco change is needed.
 
 ## 6. Calculator's greyed Maximize: not done
 - marco has no disabled-button state, and the theme format cannot detect "minimize without maximize". A theme-only trick would put the visible Minimize where clicks do not minimize, so it was rejected.
-- It needs a marco patch on top of hidpi2's `marco/build-marco.sh` (patches 1001–1004, version +ment2k5). The design:
+- It needs a marco patch on top of hidpi2's `marco/build-marco.sh` (patches 1001–1004, version +paneless5). The design:
   1. In `meta_frame_layout_calc_geometry` (`src/ui/theme.c`), still lay out the maximize slot when the frame flags have ALLOWS_MINIMIZE but not ALLOWS_MAXIMIZE, for normal (non-dialog) windows.
   2. Draw that slot with a spare theme function's ops (for example `unstick` normal), which `fix-caption-gradient.py` (or a sibling script) fills with greyed maximize artwork.
   3. In `src/ui/frames.c` (`get_control` / prelight / press), make the slot return `META_FRAME_CONTROL_NONE`, so it never prelights, presses or maximizes.

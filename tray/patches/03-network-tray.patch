@@ -1,7 +1,7 @@
---- a/network/rootfs/usr/lib/ment2k/network/ment2knet/tray.py
-+++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/tray.py
+--- a/network/rootfs/usr/lib/paneless/network/panelessnet/tray.py
++++ b/network/rootfs/usr/lib/paneless/network/panelessnet/tray.py
 @@ -1,13 +1,16 @@
- """ment2k-nettray: Win2K network connection icons + Bluetooth icon in the notification area.
+ """paneless-nettray: Win2K network connection icons + Bluetooth icon in the notification area.
  
  XEmbed tray icons (Gtk.StatusIcon), which the xfce4-panel systray plugin hosts.
 -One icon per network adapter like Win2K ("Show icon in taskbar when connected"):
@@ -23,7 +23,7 @@
  from . import common  # noqa: E402
  from .common import popup_menu  # noqa: E402
  
-+sys.path.append('/usr/local/lib/ment2k/tray')
++sys.path.append('/usr/local/lib/paneless/tray')
 +import trayconf  # noqa: E402
 +
  import warnings  # noqa: E402
@@ -40,7 +40,7 @@
 -        self.tip = None
          if host is None:
 -            self.si = Gtk.StatusIcon()
--            self.si.set_title('ment2k-nettray')
+-            self.si.set_title('paneless-nettray')
 -            self.si.connect('button-press-event', self._si_press)
 -            self.si.connect('popup-menu', self._si_menu)
 +            self.si = trayconf.status_icon(title)
@@ -208,13 +208,13 @@
      def tick(self, force=False):
          connected = traffic = False
 @@ -192,11 +190,9 @@
-                         'ment2k-net-rx' if sr else 'ment2k-net-idle')
+                         'paneless-net-rx' if sr else 'paneless-net-idle')
              elif a.state == 'connecting':
-                 name = 'ment2k-net-idle'
+                 name = 'paneless-net-idle'
 -            elif a.state == 'disabled':
--                name = 'ment2k-net-disabled'
+-                name = 'paneless-net-disabled'
              else:
-                 name = 'ment2k-net-offline'
+                 name = 'paneless-net-offline'
 -            it.set(name, self.tooltip(a) if force else it.tip)
 +            it.set(name)
          self.calm = 0 if traffic or force else self.calm + 1
@@ -262,10 +262,10 @@
 -        tip = 'Bluetooth Devices\nRadio: %s' % ('On' if ad['powered'] else 'Off')
 -        if ad['powered']:
 -            tip += '\nConnected devices: %d' % n
--        self.bt_item.set('ment2k-bluetooth-tray' if ad['powered'] else 'ment2k-bluetooth-tray-off', tip)
+-        self.bt_item.set('paneless-bluetooth-tray' if ad['powered'] else 'paneless-bluetooth-tray-off', tip)
 +            self.bt_item = TrayItem(self.host, 'Bluetooth Devices', self.bt_tip,
 +                                    lambda: self.launch('bluetooth'), self.bt_menu)
-+        self.bt_item.set('ment2k-bluetooth-tray' if ad['powered'] else 'ment2k-bluetooth-tray-off')
++        self.bt_item.set('paneless-bluetooth-tray' if ad['powered'] else 'paneless-bluetooth-tray-off')
          return False
  
 +    def bt_tip(self):
@@ -290,8 +290,8 @@
  
  
  def demo_host():
---- a/network/rootfs/usr/lib/ment2k/network/ment2knet/app.py
-+++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/app.py
+--- a/network/rootfs/usr/lib/paneless/network/panelessnet/app.py
++++ b/network/rootfs/usr/lib/paneless/network/panelessnet/app.py
 @@ -152,15 +152,27 @@
          from . import nm_backend, bt_backend
          from .tray import NetTray, demo_host
@@ -299,7 +299,7 @@
 -        try:
 -            net = nm_backend.backend()
 -        except Exception as e:      # NetworkManager not running: nothing to show
--            print('ment2k-nettray: NetworkManager unavailable:', e, file=sys.stderr)
+-            print('paneless-nettray: NetworkManager unavailable:', e, file=sys.stderr)
 -            net = None
 -        bt = None if '--no-bluetooth' in sys.argv else bt_backend.backend()
 -        host = demo_host() if demo else None
@@ -310,7 +310,7 @@
 +            try:
 +                bt = bt_backend.backend()
 +            except Exception as e:      # no system bus
-+                print('ment2k-nettray: Bluetooth unavailable:', e, file=sys.stderr)
++                print('paneless-nettray: Bluetooth unavailable:', e, file=sys.stderr)
 +        # the icons do not wait for each other: without NetworkManager there is still Bluetooth, and
 +        # NetworkManager is tried again until it is there (a slow first start, or one that failed)
 +        tray = state['tray'] = NetTray(None, bt, launch, demo_host() if demo else None)
@@ -320,7 +320,7 @@
 +                tray.set_net(nm_backend.backend())
 +            except Exception as e:
 +                if not state.get('told'):
-+                    state['told'] = print('ment2k-nettray: NetworkManager unavailable, trying again:', e,
++                    state['told'] = print('paneless-nettray: NetworkManager unavailable, trying again:', e,
 +                                          file=sys.stderr) or True
 +                return True
 +            return False

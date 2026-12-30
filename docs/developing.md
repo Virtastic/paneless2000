@@ -62,7 +62,7 @@ Try it on an installed machine with the oldest release and with the newest one. 
 |---|---|
 | Xubuntu ISO | xubuntu.org |
 | Wine Mono and Gecko (`*.msi`) | `repo/fetch-wine-addons.sh` (dl.winehq.org) |
-| Visual Basic 5/6 and MFC libraries (`wine/rootfs/usr/lib/ment2k/wine/w2k`) | `wine/tools/get-runtimes.sh` (your own Windows 2000 CD). Without them the build still works |
+| Visual Basic 5/6 and MFC libraries (`wine/rootfs/usr/lib/paneless/wine/w2k`) | `wine/tools/get-runtimes.sh` (your own Windows 2000 CD). Without them the build still works |
 | The base theme, Redmond97 and the three Chromebook projects | `build.sh` fetches them from GitHub at fixed commits |
 | Files from the Windows 2000 CD (`whatsthis/src`, `whatsthis2/src`) | your own CD. The build does not need them, only some tools that extract texts and pictures do |
 | Test screenshots, comparisons and downloaded reference pictures | only on the maintainers' computer. Some notes and tools name them |
@@ -70,7 +70,7 @@ Try it on an installed machine with the oldest release and with the newest one. 
 | Older versions of our rebuilt marco and xfce4-panel packages | replaced by those in `animations/` |
 
 The full list is `repo/gitignore`. In scripts and notes, folders of the maintainers' computer are replaced by `/path/to/paneless2000`,
-`/tmp/ment2k-scratch` and `/home/user`: set them to your own before you run a test tool that uses them.
+`/tmp/paneless-scratch` and `/home/user`: set them to your own before you run a test tool that uses them.
 
 ## Syncing and releasing
 
@@ -84,7 +84,7 @@ repo/release.sh draft ISO UPDATE.deb    # split the ISO, upload everything as a 
 repo/release.sh publish                 # check the draft's files, then show it to everyone with access
 ```
 
-The clone is `/var/tmp/ment2k-repo` (`CLONE=folder` for another place). `repo/check.py` runs every time and stops at Windows
+The clone is `/var/tmp/paneless-repo` (`CLONE=folder` for another place). `repo/check.py` runs every time and stops at Windows
 binaries, files over 50 MB, paths of the maintainers' computer and things that look like passwords or keys. Changes made directly in the
 clone are lost at the next sync: make them in the working folder.
 

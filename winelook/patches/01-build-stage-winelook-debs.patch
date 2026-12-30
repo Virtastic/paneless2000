@@ -4,7 +4,7 @@
  rsync -a --exclude screenshots --exclude tools "$HERE/logon-browser/" "$STAGE/logon-browser/"
  mkdir -p "$STAGE/inetcpl" && cp -a "$HERE/inetcpl/rootfs" "$STAGE/inetcpl/"   # rootfs only
  for d in iefonts winelook office office-excel office-ppt office-word wine; do mkdir -p "$STAGE/$d" && cp -a "$HERE/$d/rootfs" "$STAGE/$d/"; done   # rootfs only
-+cp -a "$HERE/winelook/debs" "$STAGE/winelook/" 2>/dev/null || true   # wine-ment2k-look (6 rebuilt Wine DLLs)
++cp -a "$HERE/winelook/debs" "$STAGE/winelook/" 2>/dev/null || true   # wine-paneless-look (6 rebuilt Wine DLLs)
  rsync -a --exclude screenshots --exclude tools "$HERE/grub/" "$STAGE/grub/"
  rsync -a --exclude README.md "$HERE/games/" "$STAGE/games/"
  cp -a "$HERE/games/README.md" "$STAGE/games/" 2>/dev/null || true

@@ -12,5 +12,5 @@ PY
 ); echo "label at $CX,$CY"; sleep .6; clk $CX $CY; sleep 1; shot t5; xdotool type --delay 40 "yoyo"; k Return; sleep 1.5; l
 echo "== delete y, ctrl+z"; W=1.5 step Ctrl+D ctrl+d; W=1.5 step y y; l; k ctrl+z; sleep 1.5; l
 echo "== F2 multi / recycle bin"; k ctrl+a; W=1 step "F2 with all selected" F2; k Escape; clk 640 500; k r; sleep .3; W=.7 step "F2 Recycle Bin" F2; W=.7 step "Delete Recycle Bin" Delete
-echo "== copy to explorer"; clk 640 500; k n; k ctrl+c; $R bg 'ment2k-explorer /e, "$HOME/My Documents"'; sleep 5; k ctrl+v; sleep 1.5; $R in 'ls ~/"My Documents"'
+echo "== copy to explorer"; clk 640 500; k n; k ctrl+c; $R bg 'paneless-explorer /e, "$HOME/My Documents"'; sleep 5; k ctrl+v; sleep 1.5; $R in 'ls ~/"My Documents"'
 echo "== tree menu key"; k F6; k F6; sleep .3; W=1 step "Menu key tree" Menu; shot t6; W=2 step "r = Properties" r; k Escape; sleep .5; W=1 step "Shift+F10 tree" shift+F10; k Escape

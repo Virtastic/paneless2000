@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 
-CMD = '/usr/local/lib/ment2k/cmd/cmdlang'
+CMD = '/usr/local/lib/paneless/cmd/cmdlang'
 BAD = re.compile(r'is not recognized as an|Traceback \(most recent|Permission denied\.|KeyError|IndexError|/usr/s?bin/|command not found|The system cannot execute the specified program', re.I)
 WINDOW = ('extrac32',)      # answers /? with a window: look at it by hand
 # name: (line, what must be in the answer); line None: only /? is asked (a window, or it needs a password)

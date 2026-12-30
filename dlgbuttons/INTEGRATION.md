@@ -1,7 +1,7 @@
 # dlgbuttons: Win2K caption buttons on dialogs
 
 ## What real Windows 2000 shows (refs/, see refs/SOURCES.md)
-| Window | Real Win2K | MENT2K before | MENT2K with these patches |
+| Window | Real Win2K | PANELESS before | PANELESS with these patches |
 |---|---|---|---|
 | Property sheets (Display, Power, Date/Time, Accessibility, Regional, Mouse), Taskbar and Start Menu Properties, Folder Options | `? X` | `X` | `X` (unchanged: they already set MWM functions) |
 | Run | `? X` | `_ X` | `X` |
@@ -17,13 +17,13 @@ Raw grabs: `screenshots/before/`, `screenshots/ours/`.
 ```
 for p in dlgbuttons/patches/*.patch; do patch -p1 < "$p"; done
 ```
-- `branding-dialog-caption.patch`: `winver`, `ment2k-drive-properties`
-- `startmenu-dialog-caption.patch`: `RunDialog` in `ment2k-startmenu`
-- `everyday-dialog-caption.patch`: `ment2k-welcome` (Getting Started)
+- `branding-dialog-caption.patch`: `winver`, `paneless-drive-properties`
+- `startmenu-dialog-caption.patch`: `RunDialog` in `paneless-startmenu`
+- `everyday-dialog-caption.patch`: `paneless-welcome` (Getting Started)
 - `explorer-dialog-caption.patch`: `props.py` (file/folder Properties sheet). This uses the same one-line pattern, but I did not grab it in the harness.
 
 Each patch adds one line on realize: `get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE)`.
-This is the same pattern `apps/ment2k-cpl` Sheet, `cpl2/w2kdlg.py` and `shell2/w2kui.no_min_max` already use. No build-script change is needed.
+This is the same pattern `apps/paneless-cpl` Sheet, `cpl2/w2kdlg.py` and `shell2/w2kui.no_min_max` already use. No build-script change is needed.
 Regenerate the patches with `tools/mkpatches.sh` (the edits are in `tools/edits.py`).
 
 ### Why MWM functions, not only the type hint or resizable flag
@@ -50,7 +50,7 @@ I checked this against marco's source (mate-desktop/marco master, `src/core/pref
 
 **Path to an exact "?"** (needs a rebuilt marco package, not done here):
 - Patch `rect_for_function()` so `META_BUTTON_FUNCTION_STICK` is shown only for frames of type DIALOG or MODAL_DIALOG that do not allow minimize.
-  Alternatively, add a real `help` function keyed on a window property such as `_MENT2K_HELP_BUTTON` or `_NET_WM_CONTEXT_HELP`.
+  Alternatively, add a real `help` function keyed on a window property such as `_PANELESS_HELP_BUTTON` or `_NET_WM_CONTEXT_HELP`.
 - Ship a theme of format 2 or later with `?` draw_ops, and relabel the tooltip in `theme-fixes/marco-win2k.po` to "Help".
 - The app reacts to the click by entering What's This? mode (a ? cursor, then a tooltip-style popup).
 
@@ -58,7 +58,7 @@ That costs a marco source rebuild in the chroot (`apt-get build-dep marco`). It 
 
 ## Testing
 - `tools/run.sh`: Xvfb on a free display (never :5) with bwrap over the extracted Ubuntu 26.04 root.
-  It runs marco and the MENT2K / Redmond97 Millennium themes from the scratch build tree (`tf/`).
+  It runs marco and the PANELESS / Redmond97 Millennium themes from the scratch build tree (`tf/`).
   The app rootfs trees are assembled into a scratch dir, with the patches applied when `PATCHED=1`.
 - `tools/survey.sh OUT`: opens every dialog, grabs it with its frame, and prints type, MWM hints and allowed actions.
 - `tools/compare.py`: makes the three-column compares.
@@ -67,6 +67,6 @@ Survey after the patches: winver, run and welcome have `mwm=[0x1, 0x24, ...]` an
 Everything else is unchanged.
 
 ## Not in scope / noticed
-- Other DIALOG-hinted windows without MWM functions: accessories `calc.py`, apps2 `dlu.py`, apps `ment2k-notepad`, filedlg dialogs, explorer `fileops.py`, network `bluetooth.py`.
+- Other DIALOG-hinted windows without MWM functions: accessories `calc.py`, apps2 `dlu.py`, apps `paneless-notepad`, filedlg dialogs, explorer `fileops.py`, network `bluetooth.py`.
   Some are correctly NORMAL-like in Win2K (Calculator has `_ X`), and modal transient ones already lose `_`. Check each owner's dialogs against refs before applying the same line.
 - marco's window menu (Alt+Space) on dialogs still lists Roll Up / Always on Top. Win2K shows only Move and Close.

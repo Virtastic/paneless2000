@@ -1,5 +1,5 @@
 // Contacts of the provider, asked for in the wizard: made-up provider test.test, sign-in in Thunderbird's own window, mock CardDAV server
-const B = ChromeUtils.importESModule("chrome://ment2k-oe/content/dialogs/book.sys.mjs"), o = [], ok = (n, c, x) => o.push((c ? "pass " : "FAIL ") + n + (c ? "" : ": " + JSON.stringify(x))), tick = args[0] != "no";
+const B = ChromeUtils.importESModule("chrome://paneless-oe/content/dialogs/book.sys.mjs"), o = [], ok = (n, c, x) => o.push((c ? "pass " : "FAIL ") + n + (c ? "" : ": " + JSON.stringify(x))), tick = args[0] != "no";
 await closeAll(); await trustTestCA(); run("account.new", { type: "mail" }); const w = await dlg(), t = () => w.document.querySelector(".wzt").textContent;
 page(w).set(2186, "Alex Morgan"); press(w, "Next >"); await sleep(300); page(w).set(2187, "alex@test.test"); press(w, "Next >"); for (let i = 0; i < 100 && t() != "E-mail Server Names"; i++) await sleep(200);
 page(w).set(2226, "imap"); page(w).set(2188, "imap.test.test"); page(w).set(2190, "smtp.test.test"); press(w, "Next >"); await sleep(400); const L = [...w.document.querySelectorAll("label.ck")].find(e => /contacts/.test(e.textContent)); ok("check box offered, off by default", L && !L.hidden && !L.querySelector("input").checked, L?.textContent); o.push(L.textContent); if (tick) L.querySelector("input").click(); press(w, "Finish");

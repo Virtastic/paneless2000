@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Utility Manager
+Comment=Starts and stops Magnifier and Narrator.
+Exec=paneless-utilman
+Icon=preferences-desktop-accessibility
+Terminal=false
+NoDisplay=true

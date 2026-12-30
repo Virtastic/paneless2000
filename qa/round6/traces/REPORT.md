@@ -5,8 +5,8 @@ No A finding. "2x" = seen twice, "1x" = seen once. "mem" = the Windows 2000 beha
 | Rank | How to reach it | What happens | Windows 2000 (mem) | Screenshot | File | Fix |
 |---|---|---|---|---|---|---|
 | B | Open a damaged picture in Paint | "org.gnome.glycin ... main.rs:328", stderr text, /home path | "Paint cannot read this file." | shots/p-bad.png, after: f-paint.png | mspaint.py, filetools.py | 04, tested |
-| B | Open a damaged .zip / .iso / .tar.gz | Untitled box "Command Line Output" with raw tool text and /home paths, very large icon | Titled message box | g-engrampa.png, after: h-engrampa.png | ment2k-gtk3app.c, build_l10n.py | 06, tested |
-| B | Double-click a damaged .exe or .msi (2x) | "Please wait" goes away, nothing else is shown | "... is not a valid Win32 application." / Windows Installer box | after: g-b.png | ment2k-wine | 05, tested |
+| B | Open a damaged .zip / .iso / .tar.gz | Untitled box "Command Line Output" with raw tool text and /home paths, very large icon | Titled message box | g-engrampa.png, after: h-engrampa.png | paneless-gtk3app.c, build_l10n.py | 06, tested |
+| B | Double-click a damaged .exe or .msi (2x) | "Please wait" goes away, nothing else is shown | "... is not a valid Win32 application." / Windows Installer box | after: g-b.png | paneless-wine | 05, tested |
 | B | Open \\nohost\share | Title "/", "The specified location is not mounted" | "The network path was not found." | run-_nohost_share.png, after: f-unc.png | explorer.py, shellns.py | 04, tested |
 | B | Unplug a drive that is open, F5 | "Error opening directory '/mnt/usbx': ..." | "... is not accessible." and the reason | j-unplug.png, after: m-unplug.png | explorer.py | 04, tested |
 | B | Save on a full disk; open a protected file in WordPad; other programs | "No space left on device", "Permission denied" | "There is not enough space on the disk.", "Access is denied." | n-full0.png, w-denied.png, after: g-wordpad.png | glibc and GLib message catalogs | syserr/, 04, tested |
@@ -29,7 +29,7 @@ No A finding. "2x" = seen twice, "1x" = seen once. "mem" = the Windows 2000 beha
 
 - All patches in patches/ apply with `patch -p1` to the project as it was at 16:24.
 - 04 also needs syserr/ (copy `syserr/rootfs/.` over `/`), and 08 belongs with syserr/: netdrive.py looks for English error words, which syserr/ changes. 08 was compiled, not run.
-- 06 needs the built files in bin/ (`libment2k-gtk3app.so`, `engrampa.mo`) or a rebuild with linuxapps/tools. The box for archives was tested with the build before the last one; the last one only adds a line for atril.
+- 06 needs the built files in bin/ (`libpaneless-gtk3app.so`, `engrampa.mo`) or a rebuild with linuxapps/tools. The box for archives was tested with the build before the last one; the last one only adds a line for atril.
 - Atril title: neither rule for it in 06 worked. What worked in the guest: `sed -i 's/^Name=Atril Document Viewer$/Name=Document Viewer/' /usr/share/applications/atril.desktop`. Add this to chroot-setup; the two atril title lines in 06 can go.
 - 03 sets the driver provider to "Windows 2000" where the driver names no author. That is not strictly true; "Not available" is the honest alternative. The other help texts that 03 had were already changed in the project, so they were taken out.
 

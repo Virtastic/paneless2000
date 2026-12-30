@@ -3,9 +3,9 @@
 
 usage: <venv>/bin/python -I shoot.py <admintools dir> <tool> <out.png> [autotest.py] [scale]
 
-Needs on the host: Xvfb, python3-gobject (GTK3, system python), and the MENT2K GTK theme +
-wine Tahoma from the build tree (/var/tmp/ment2k-build/upper).  There is no marco on the
-host, so GTK_CSD=1 makes GTK draw the MENT2K (Win2K) title bar itself.  The tool runs on
+Needs on the host: Xvfb, python3-gobject (GTK3, system python), and the PANELESS GTK theme +
+wine Tahoma from the build tree (/var/tmp/paneless-build/upper).  There is no marco on the
+host, so GTK_CSD=1 makes GTK draw the PANELESS (Win2K) title bar itself.  The tool runs on
 the host's REAL data (sysfs, systemd, journal, dconf) with a throw-away HOME/dconf.
 """
 import os
@@ -24,8 +24,8 @@ SCALE = int(sys.argv[5]) if len(sys.argv) > 5 else 1
 DISP = os.environ.get('SHOOT_DISPLAY', ':97')
 if os.path.exists('/tmp/.X%s-lock' % DISP.lstrip(':')):      # :97 taken by another session
     DISP = ':197'
-UPPER = '/var/tmp/ment2k-build/upper'
-T = '/tmp/ment2k-scratch/atenv'
+UPPER = '/var/tmp/paneless-build/upper'
+T = '/tmp/paneless-scratch/atenv'
 WS = os.path.dirname(A)
 
 
@@ -39,7 +39,7 @@ def setup():
         if os.path.lexists(dst):
             os.remove(dst)
         os.symlink(src, dst)
-    link(UPPER + '/usr/share/themes/MENT2K', 'share/themes/MENT2K')
+    link(UPPER + '/usr/share/themes/PANELESS', 'share/themes/PANELESS')
     link(UPPER + '/usr/share/icons/Idk2k', 'share/icons/Idk2k')
     # Win2K theme + this workstream's launcher icons merged
     w = os.path.join(T, 'share/icons/Win2K')
@@ -49,7 +49,7 @@ def setup():
     shutil.copytree(os.path.join(A, 'rootfs/usr/share/icons/Win2K'), w, symlinks=True,
                     dirs_exist_ok=True)
     with open(os.path.join(T, 'config/gtk-3.0/settings.ini'), 'w') as f:
-        f.write('[Settings]\ngtk-theme-name=MENT2K\ngtk-icon-theme-name=Win2K\n'
+        f.write('[Settings]\ngtk-theme-name=PANELESS\ngtk-icon-theme-name=Win2K\n'
                 'gtk-font-name=Tahoma 8\ngtk-xft-antialias=0\ngtk-xft-hinting=1\n'
                 'gtk-xft-hintstyle=hintfull\ngtk-decoration-layout=menu:minimize,maximize,close\n')
     with open(os.path.join(T, 'fonts.conf'), 'w') as f:
@@ -80,14 +80,14 @@ def main():
         'XDG_CACHE_HOME': os.path.join(T, 'cache'),
         'XDG_RUNTIME_DIR': os.path.join(T, 'runtime'),
         'FONTCONFIG_FILE': os.path.join(T, 'fonts.conf'),
-        'GTK_THEME': 'MENT2K', 'NO_AT_BRIDGE': '1',
+        'GTK_THEME': 'PANELESS', 'NO_AT_BRIDGE': '1',
         'GDK_SCALE': str(SCALE),
-        'MENT2K_ADMIN_SHOT': OUT,
+        'PANELESS_ADMIN_SHOT': OUT,
     })
     env.pop('WAYLAND_DISPLAY', None)
     if AUTO:
-        env['MENT2K_ADMIN_AUTOTEST'] = AUTO
-    p = subprocess.Popen(['/usr/bin/python3', os.path.join(A, 'rootfs/usr/local/lib/ment2k/admintools/main.py'),
+        env['PANELESS_ADMIN_AUTOTEST'] = AUTO
+    p = subprocess.Popen(['/usr/bin/python3', os.path.join(A, 'rootfs/usr/local/lib/paneless/admintools/main.py'),
                           TOOL], env=env, cwd=T)
     deadline = time.time() + float(os.environ.get('SHOOT_TIMEOUT', '25'))
     done = OUT + '.done'

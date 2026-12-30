@@ -1,6 +1,0 @@
-Name: Account lockout: count invalid logon attempts
-Default: no
-Priority: 10
-Auth-Type: Primary
-Auth:
-	[success=ignore default=ignore]	pam_faillock.so authfail conf=/etc/ment2k/lockout.conf

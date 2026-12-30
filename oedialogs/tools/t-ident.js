@@ -1,5 +1,5 @@
 // identities; start the harness with TBARGS="-P default-esr". args: steps of one run
-const o = [], ok = (n, c, x) => o.push((c ? "pass " : "FAIL ") + n + (c ? "" : ": " + JSON.stringify(x))), I = ChromeUtils.importESModule("chrome://ment2k-oe/content/dialogs/ident.sys.mjs"), step = args[0], top = () => dlgs().at(-1);
+const o = [], ok = (n, c, x) => o.push((c ? "pass " : "FAIL ") + n + (c ? "" : ": " + JSON.stringify(x))), I = ChromeUtils.importESModule("chrome://paneless-oe/content/dialogs/ident.sys.mjs"), step = args[0], top = () => dlgs().at(-1);
 const wait = async (f, n = 60) => { for (let i = 0; i < n && !f(); i++) await sleep(100); await sleep(300); return !!f(); }, names = () => I.list().map(I.name), later = f => win.setTimeout(f, 0);
 await closeAll(); await sleep(600); await closeAll();
 ok("current is Main Identity", I.name(I.current()) == "Main Identity", [I.current()?.name, names()]);

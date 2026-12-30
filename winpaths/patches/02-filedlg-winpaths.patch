@@ -1,5 +1,5 @@
---- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py
-+++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py
+--- a/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless_filedlg/opensave.py
++++ b/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless_filedlg/opensave.py
 @@ -576,7 +576,8 @@
          for p in self.mru_all:
              if f.match(os.path.basename(p), '') and p not in out:
@@ -31,8 +31,8 @@
          return Gio.File.new_for_path(p).get_uri(), p
  
      def on_ok(self):
---- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/printdlg.py
-+++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/printdlg.py
+--- a/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless_filedlg/printdlg.py
++++ b/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless_filedlg/printdlg.py
 @@ -713,11 +713,11 @@
      if not name:
          return None

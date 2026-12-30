@@ -1,6 +1,6 @@
 #!/bin/sh
 # mont OUT x0,y0,x1,y1 cols files...
-exec /tmp/ment2k-scratch/venv/bin/python -I -c "
+exec /tmp/paneless-scratch/venv/bin/python -I -c "
 import sys
 from PIL import Image
 out,box,cols=sys.argv[1],tuple(map(int,sys.argv[2].split(','))),int(sys.argv[3]); fs=sys.argv[4:]

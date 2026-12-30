@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Sound Recorder
-Comment=Records sounds if a microphone and sound card are installed.
-Exec=ment2k-sndrec32 %f
-Icon=sndrec32
-Categories=AudioVideo;Audio;Recorder;
-MimeType=audio/x-wav;audio/wav;
-X-MENT2K-StartMenu=Programs/Accessories/Entertainment

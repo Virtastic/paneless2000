@@ -1,5 +1,5 @@
---- a/plymouth/ment2k.script
-+++ b/plymouth/ment2k.script
+--- a/plymouth/paneless.script
++++ b/plymouth/paneless.script
 @@ -96,3 +96,52 @@
  }
  Plymouth.SetDisplayPasswordFunction(display_password_cb);

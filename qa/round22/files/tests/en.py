@@ -1,5 +1,5 @@
 import json,os,subprocess,time,glob,signal,sys
-H='/usr/local/libexec/ment2k-efs-helper'; U='/var/lib/ment2k/efs/users/1001.json'
+H='/usr/local/libexec/paneless-efs-helper'; U='/var/lib/paneless/efs/users/1001.json'
 env=dict(os.environ,PKEXEC_UID='1001')
 def go(kill=None,pw='anna-102'):
     p=subprocess.Popen([H],stdin=subprocess.PIPE,stderr=subprocess.PIPE,env=env,text=True,start_new_session=True)

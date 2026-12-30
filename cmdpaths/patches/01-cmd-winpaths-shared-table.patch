@@ -1,14 +1,14 @@
---- a/cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
-+++ b/cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
+--- a/cmd/rootfs/usr/local/lib/paneless/cmd/wincmd
++++ b/cmd/rootfs/usr/local/lib/paneless/cmd/wincmd
 @@ -96,13 +96,58 @@
      return os.getcwd()
  
  
 +# Win2K names for system folders (C:\WINNT\system32 = /usr/bin, C:\Program Files = /opt,
 +# C:\WINNT\Temp = /var/tmp, ...): the very table Explorer uses. It comes from explorer/'s shellns
-+# (ALIASES, built from branding's /usr/share/ment2k/drive-c), so cmd, Explorer, Run and the file
++# (ALIASES, built from branding's /usr/share/paneless/drive-c), so cmd, Explorer, Run and the file
 +# dialogs always agree, casing included. cmdrc loads it once per session into
-+# $MENT2K_CMD_ALIASES ("#HOME" line, then "real<TAB>win" lines) so child wincmd calls (dir, cd)
++# $PANELESS_CMD_ALIASES ("#HOME" line, then "real<TAB>win" lines) so child wincmd calls (dir, cd)
 +# skip the GIO import. Without explorer the table is empty and paths stay C:\ + the path.
 +_ALIASES = None
 +
@@ -19,7 +19,7 @@
 +    if _ALIASES is not None:
 +        return _ALIASES
 +    _ALIASES = []
-+    env = os.environ.get("MENT2K_CMD_ALIASES")
++    env = os.environ.get("PANELESS_CMD_ALIASES")
 +    if env is not None:
 +        lines = env.split("\n")
 +        if lines and lines[0] == "#" + HOME:
@@ -28,7 +28,7 @@
 +                if sep and real.startswith("/") and win[:3].upper() == "C:\\":
 +                    _ALIASES.append((real, win))
 +            return _ALIASES
-+    d = os.environ.get("MENT2K_EXPLORER_DIR", "/usr/lib/ment2k-explorer")
++    d = os.environ.get("PANELESS_EXPLORER_DIR", "/usr/lib/paneless-explorer")
 +    f = os.path.join(d, "shellns.py")
 +    if os.path.isfile(f):
 +        try:
@@ -132,10 +132,10 @@
  }
  
  
---- a/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
-+++ b/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+--- a/cmd/rootfs/usr/share/paneless/cmd/cmdrc
++++ b/cmd/rootfs/usr/share/paneless/cmd/cmdrc
 @@ -50,10 +50,28 @@
- [ "${MENT2K_CMD_DISCARD_DUPS:-0}" = 1 ] && HISTCONTROL="${HISTCONTROL:+$HISTCONTROL:}erasedups"
+ [ "${PANELESS_CMD_DISCARD_DUPS:-0}" = 1 ] && HISTCONTROL="${HISTCONTROL:+$HISTCONTROL:}erasedups"
  
  # ---- path mapping (POSIX -> Win2K) ---------------------------------------------------------------
 -# $HOME -> C:\Documents and Settings\<User>, /home -> C:\Documents and Settings,
@@ -144,12 +144,12 @@
 +# aliases), then $HOME -> C:\Documents and Settings\<User>, /home -> C:\Documents and Settings,
  # removable drives -> D:, E:, ... (same letters as My Computer, see branding/), / -> C:\
 +# The table is read once here (one python run) and exported for the wincmd helpers.
-+export MENT2K_CMD_ALIASES
-+MENT2K_CMD_ALIASES=$("$_M2K_W" aliases 2>/dev/null) || MENT2K_CMD_ALIASES="#$HOME"
++export PANELESS_CMD_ALIASES
++PANELESS_CMD_ALIASES=$("$_M2K_W" aliases 2>/dev/null) || PANELESS_CMD_ALIASES="#$HOME"
 +_m2k_areal=() _m2k_awin=()
 +while IFS=$'\t' read -r _r _w; do
 +  [[ $_r == /* && -n $_w ]] && { _m2k_areal+=("${_r%/}"); _m2k_awin+=("$_w"); }
-+done <<<"$MENT2K_CMD_ALIASES"
++done <<<"$PANELESS_CMD_ALIASES"
 +unset _r _w
  _m2k_winpath() {
 -  local p=${1:-$PWD} h=${HOME%/}

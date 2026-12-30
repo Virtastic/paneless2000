@@ -1,0 +1,7 @@
+#!/bin/sh
+# stock-list [ROOT]: the .desktop ids of the image, for the Start menu (added_later)
+R=${1:-}
+echo "# .desktop ids of the PANELESS image itself; name_* = a snap seeded on first boot"
+{ for d in "$R"/usr/share/applications "$R"/usr/local/share/applications "$R"/usr/share/xubuntu/applications "$R"/usr/share/xfce4/applications; do
+    [ -d "$d" ] && (cd "$d" && find . -name '*.desktop' | sed 's#^\./##; s#/#-#g'); done
+  sed -n 's/^ *name: *\([a-z0-9-]*\)$/\1_*/p' "$R"/var/lib/snapd/seed/seed.yaml 2>/dev/null; } | sort -u

@@ -1,18 +1,18 @@
-diff -ruN a/everyday/rootfs/etc/xdg/autostart/ment2k-welcome.desktop b/everyday/rootfs/etc/xdg/autostart/ment2k-welcome.desktop
---- a/everyday/rootfs/etc/xdg/autostart/ment2k-welcome.desktop
-+++ b/everyday/rootfs/etc/xdg/autostart/ment2k-welcome.desktop
+diff -ruN a/everyday/rootfs/etc/xdg/autostart/paneless-welcome.desktop b/everyday/rootfs/etc/xdg/autostart/paneless-welcome.desktop
+--- a/everyday/rootfs/etc/xdg/autostart/paneless-welcome.desktop
++++ b/everyday/rootfs/etc/xdg/autostart/paneless-welcome.desktop
 @@ -2,7 +2,7 @@
  Type=Application
  Name=Getting Started
- Exec=ment2k-welcome --startup
+ Exec=paneless-welcome --startup
 -Icon=help-browser
-+Icon=ment2k-welcome
++Icon=paneless-welcome
  OnlyShowIn=XFCE;
  NoDisplay=true
  X-GNOME-Autostart-Delay=4
-diff -ruN a/everyday/rootfs/usr/local/bin/ment2k-welcome b/everyday/rootfs/usr/local/bin/ment2k-welcome
---- a/everyday/rootfs/usr/local/bin/ment2k-welcome
-+++ b/everyday/rootfs/usr/local/bin/ment2k-welcome
+diff -ruN a/everyday/rootfs/usr/local/bin/paneless-welcome b/everyday/rootfs/usr/local/bin/paneless-welcome
+--- a/everyday/rootfs/usr/local/bin/paneless-welcome
++++ b/everyday/rootfs/usr/local/bin/paneless-welcome
 @@ -135,11 +135,15 @@
          super().__init__(title="Getting Started with Windows 2000")
          self.set_resizable(False)
@@ -27,7 +27,7 @@ diff -ruN a/everyday/rootfs/usr/local/bin/ment2k-welcome b/everyday/rootfs/usr/l
          self.set_wmclass("welcome", "Welcome")
 -        self.set_icon_name("help-browser")
 +        # welcome.exe's own flag icon (caption + taskbar); the Start-button flag if it is missing
-+        self.set_icon_name("ment2k-welcome" if Gtk.IconTheme.get_default().has_icon("ment2k-welcome")
++        self.set_icon_name("paneless-welcome" if Gtk.IconTheme.get_default().has_icon("paneless-welcome")
 +                           else "start-here")
          self.hover = -1
          self.tip = 0
@@ -43,17 +43,17 @@ diff -ruN a/everyday/rootfs/usr/local/bin/ment2k-welcome b/everyday/rootfs/usr/l
 +        lbl.set_markup("<span underline='low'>E</span>xit")
 +        self.exit.add(lbl)
          self.exit.set_size_request(43, 23)
-         self.exit.get_style_context().add_class("ment2k-welcome-exit")
+         self.exit.get_style_context().add_class("paneless-welcome-exit")
          self.exit.connect("clicked", lambda *_: self.destroy())
 @@ -176,8 +184,9 @@
-             .ment2k-welcome-check label { color: #000000; }
-             .ment2k-welcome-exit { min-width: 0; min-height: 0; padding: 0; border-image: none;
+             .paneless-welcome-check label { color: #000000; }
+             .paneless-welcome-exit { min-width: 0; min-height: 0; padding: 0; border-image: none;
                  box-shadow: none; background-image: none; background-color: #ffffff;
 -                border: 1px solid #808080; border-radius: 0; }
--            .ment2k-welcome-exit label { color: #808080; }
+-            .paneless-welcome-exit label { color: #808080; }
 +                border: 1px solid #808080; border-radius: 0;
 +                outline: 1px dotted #000000; outline-offset: -4px; }
-+            .ment2k-welcome-exit label { color: #808080; font-weight: bold; }
++            .paneless-welcome-exit label { color: #808080; font-weight: bold; }
          """)
          Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css,
                                                   Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
@@ -71,14 +71,14 @@ diff -ruN a/everyday/rootfs/usr/local/bin/ment2k-welcome b/everyday/rootfs/usr/l
  
      def next_tip(self):
          self.tip = (self.tip + 1) % len(TIPS)
-diff -ruN a/everyday/rootfs/usr/share/applications/ment2k-welcome.desktop b/everyday/rootfs/usr/share/applications/ment2k-welcome.desktop
---- a/everyday/rootfs/usr/share/applications/ment2k-welcome.desktop
-+++ b/everyday/rootfs/usr/share/applications/ment2k-welcome.desktop
+diff -ruN a/everyday/rootfs/usr/share/applications/paneless-welcome.desktop b/everyday/rootfs/usr/share/applications/paneless-welcome.desktop
+--- a/everyday/rootfs/usr/share/applications/paneless-welcome.desktop
++++ b/everyday/rootfs/usr/share/applications/paneless-welcome.desktop
 @@ -3,6 +3,6 @@
  Name=Getting Started
  Comment=Register, discover Windows 2000 and connect to the Internet
- Exec=ment2k-welcome
+ Exec=paneless-welcome
 -Icon=help-browser
-+Icon=ment2k-welcome
++Icon=paneless-welcome
  Categories=System;
  Terminal=false

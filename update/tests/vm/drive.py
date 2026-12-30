@@ -3,7 +3,7 @@
 import json, os, socket, subprocess, sys, time
 s = socket.socket(socket.AF_UNIX)
 for i in range(200):
-    try: s.connect('/run/ment2k-update/sock'); break
+    try: s.connect('/run/paneless-update/sock'); break
     except OSError: time.sleep(.2)
 f = s.makefile('r'); last = ''; cut = float(os.environ.get('CUT', 999)); how = os.environ.get('HOW', 'power')      # HOW=kill: kill -9 the engine; power: tell the host to pull the plug
 if sys.argv[1].startswith('start'): s.sendall(b'info\n')

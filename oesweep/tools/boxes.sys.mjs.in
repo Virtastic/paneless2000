@@ -12,7 +12,7 @@ const BOXES = 'input:is([type="checkbox" i], [type="radio" i])';
  * the field inside, or the light edge at the right and below. */
 let last, tinted = CSS;
 function scheme() {
-  let c = null; try { c = Services.cpmm.sharedData.get("ment2k:colors") || null; } catch (e) {}
+  let c = null; try { c = Services.cpmm.sharedData.get("paneless:colors") || null; } catch (e) {}
   if (c == last || JSON.stringify(c) == JSON.stringify(last ?? null)) return tinted;
   last = c; if (!c) return tinted = CSS;
   const named = { "808080": c.ButtonShadow, "404040": c.ButtonDkShadow, d4d0c8: c.ButtonFace, "000000": c.WindowText }, hex = v => "%23" + v.slice(1);
@@ -25,10 +25,10 @@ function scheme() {
 }
 /* the open pages with boxes: painted again when the scheme changes */
 const open = new Set();
-try { Services.cpmm.sharedData.addEventListener("change", ev => { if (ev.changedKeys.includes("ment2k:colors")) for (const a of open) a.look(); }); } catch (e) {}
+try { Services.cpmm.sharedData.addEventListener("change", ev => { if (ev.changedKeys.includes("paneless:colors")) for (const a of open) a.look(); }); } catch (e) {}
 /* the selector of a rule, those of the rules around it (nested style sheets) put in */
 function whole(r) { let s = r.selectorText; for (let p = r.parentRule; p; p = p.parentRule) if (p.selectorText) s = s.replaceAll("&", ":is(" + p.selectorText + ")"); return s; }
-export class Ment2kBoxesChild extends JSWindowActorChild {
+export class PanelessBoxesChild extends JSWindowActorChild {
   handleEvent(ev) {
     const doc = this.document, win = this.contentWindow; if (!doc || !win || this.never) return;
     if (ev.type == "load") { if (this.inputs && ev.target?.localName == "link") this.soon(); return; }      // a style sheet that came later

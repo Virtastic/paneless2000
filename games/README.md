@@ -1,14 +1,14 @@
-# MENT2K games package
+# PANELESS games package
 
-This package sets up 28 classic games on the MENT2K Pixelbook image. It installs **engines and ports only**.
+This package sets up 28 classic games on the PANELESS Pixelbook image. It installs **engines and ports only**.
 No game data is included; the first time you open a game, it asks for **your own copy**.
 
 ## After installing the OS
 
 ```
-sudo ment2k-games-install            # everything (about 2-3 GB of engines, Wine and Steam)
-sudo ment2k-games-install doom xcom  # only some games (ids: ment2k-games-install --list)
-ment2k-games-install --dry-run       # show what it would do; no root needed
+sudo paneless-games-install            # everything (about 2-3 GB of engines, Wine and Steam)
+sudo paneless-games-install doom xcom  # only some games (ids: paneless-games-install --list)
+paneless-games-install --dry-run       # show what it would do; no root needed
 ```
 
 Options: `--no-wine`, `--no-steam`. The installer is safe to re-run. It reports anything that failed
@@ -17,7 +17,7 @@ and the exact command to retry it.
 What it does:
 
 - **Base packages (apt):**
-  - `yad` for the dialogs (it is GTK3, so it follows the MENT2K Windows 2000 theme), with `zenity` as the fallback
+  - `yad` for the dialogs (it is GTK3, so it follows the PANELESS Windows 2000 theme), with `zenity` as the fallback
   - `icoutils` to extract exact .exe icons
   - `innoextract`, `unshield`, `cabextract`, `p7zip-full`, `bchunk`, `unzip` for GOG installers, CD images and CDs
   - `x11-utils` (`xprop`): Setup dialogs and message boxes get only the Close button, as in Windows 2000
@@ -25,12 +25,12 @@ What it does:
   - `flatpak` with Flathub
 - **Wine route:** turns on multiverse and i386, then installs `wine`, `wine64`, `wine32:i386` (when available), `winetricks` and `gamescope`.
 - **Steam route:** installs `steam-installer`, and pre-answers the licence prompt.
-- **Engines:** Flatpaks (system-wide) and apt packages, plus downloads into `/opt/ment2k-games/<id>/` for Wargus, OpenXcom Extended and fallout2-ce.
+- **Engines:** Flatpaks (system-wide) and apt packages, plus downloads into `/opt/paneless-games/<id>/` for Wargus, OpenXcom Extended and fallout2-ce.
 - **Start menu:** adds **Programs > Games > Real-Time Strategy / City Builders, Sims & Tycoons /
   Turn-Based & 4X Strategy / RPGs & Dungeon Crawlers / Shooters & Immersive Sims**, plus a
   "Game Engines" folder for the engines' own launchers. These are defined in
-  `/etc/xdg/menus/applications-merged/ment2k-games.menu`, which merges into the Xfce menu's "Games" folder.
-- **Per-user folders:** `ment2k-games-folders` runs at every login and right away for the user who ran sudo. It creates:
+  `/etc/xdg/menus/applications-merged/paneless-games.menu`, which merges into the Xfce menu's "Games" folder.
+- **Per-user folders:** `paneless-games-folders` runs at every login and right away for the user who ran sudo. It creates:
   ```
   ~/Games/Real-Time Strategy/Age of Empires II.desktop   <- shortcut (double-click to play)
   ~/Games/Real-Time Strategy/Age of Empires II/          <- your game files go here
@@ -42,7 +42,7 @@ What it does:
 
 ## The first time you open a game
 
-`ment2k-game <id>` checks the game folder for the files that game needs, ignoring upper/lower case.
+`paneless-game <id>` checks the game folder for the files that game needs, ignoring upper/lower case.
 If they are missing, a Setup dialog offers:
 
 1. **Install from a GOG.com installer or a CD image.** Setup opens the Windows 2000 Open dialog and accepts:
@@ -59,7 +59,7 @@ If they are missing, a Setup dialog offers:
    A wrong folder gets a message naming the files Setup is looking for; a Steam library without the game says so.
    Setup checks the free disk space before copying.
 3. **Run Setup from the game CD** (Wine games only). The CD's own `SETUP.EXE` runs inside the game's Wine
-   prefix (`~/.local/share/ment2k-games/wine/<id>`). The installed game is then moved into `~/Games/...` and
+   prefix (`~/.local/share/paneless-games/wine/<id>`). The installed game is then moved into `~/Games/...` and
    linked back, so registry paths keep working.
 4. **Start the game and let it find the files itself.** This option appears for VCMI, OpenMW, OpenRCT2 and Wargus, which have
    their own importers.
@@ -71,11 +71,11 @@ After the import, Setup extracts **the game's own icon** from its .exe (32x32 an
 real icon. Before that, they show the icons in `icons/` (see `icons/SOURCES.md`).
 
 Other commands:
-- `ment2k-game <id> --import`: re-import
-- `ment2k-game <id> --icon`: re-extract the icon
-- `ment2k-game --list`: see which games are ready
+- `paneless-game <id> --import`: re-import
+- `paneless-game <id> --icon`: re-extract the icon
+- `paneless-game --list`: see which games are ready
 
-Logs are in `~/.local/share/ment2k-games/logs/`.
+Logs are in `~/.local/share/paneless-games/logs/`.
 
 ### Display at 2x (2400x1600)
 
@@ -84,7 +84,7 @@ Logs are in `~/.local/share/ment2k-games/logs/`.
   - 800x600, 1024x768 and 1200x800 are shown ×2; 1200x800 fills the screen exactly
 
   Without gamescope, they run in a Wine virtual desktop of that size, so they cannot change the panel's mode.
-  - Set `MENT2K_GAMESCOPE=0` or `MENT2K_WINE_DESKTOP=0` to turn either off.
+  - Set `PANELESS_GAMESCOPE=0` or `PANELESS_WINE_DESKTOP=0` to turn either off.
   - Windows version: XP (in a 32-bit prefix if `wine32` exists, otherwise XP 64-bit).
   - Game DPI: 96. CD installers run at 192 DPI, so they are readable.
 - **Native engines** are set up for 1200x800 logical / 2x where the engine allows it:
@@ -134,12 +134,12 @@ deliberately **not** installed; the Wine route is the default.
 
 | File | Installed as |
 |---|---|
-| `games.tsv` | `/usr/share/ment2k-games/games.tsv`: the manifest (format documented in its header) |
-| `ment2k-games-install` | `/usr/share/ment2k-games/`, linked from `/usr/local/sbin/ment2k-games-install` |
-| `ment2k-game` | `/usr/local/bin/ment2k-game`: the per-game launcher used by every menu entry and shortcut |
-| `ment2k-games-folders` | `/usr/local/bin/ment2k-games-folders` + `/etc/xdg/autostart/ment2k-games-folders.desktop` |
-| `icons/<size>x<size>/<id>.png` | `/usr/share/icons/hicolor/<size>x<size>/apps/ment2k-game-<id>.png` (32/48/64) |
-| `icons/generic-game.png` | fallback Win2K-style program icon (also `ment2k-game-generic`) |
+| `games.tsv` | `/usr/share/paneless-games/games.tsv`: the manifest (format documented in its header) |
+| `paneless-games-install` | `/usr/share/paneless-games/`, linked from `/usr/local/sbin/paneless-games-install` |
+| `paneless-game` | `/usr/local/bin/paneless-game`: the per-game launcher used by every menu entry and shortcut |
+| `paneless-games-folders` | `/usr/local/bin/paneless-games-folders` + `/etc/xdg/autostart/paneless-games-folders.desktop` |
+| `icons/<size>x<size>/<id>.png` | `/usr/share/icons/hicolor/<size>x<size>/apps/paneless-game-<id>.png` (32/48/64) |
+| `icons/generic-game.png` | fallback Win2K-style program icon (also `paneless-game-generic`) |
 
 ## Download sources (checked 2026-12-22)
 
@@ -161,5 +161,5 @@ deliberately **not** installed; the Wine route is the default.
   - GemRB `-c`
   - the Wargus data marker path (`data.Wargus/extracted`)
   - the SimCity 4 resolution flags
-- Gamescope needs Vulkan (Mesa ANV supports HD 615). If it misbehaves, set `MENT2K_GAMESCOPE=0`.
+- Gamescope needs Vulkan (Mesa ANV supports HD 615). If it misbehaves, set `PANELESS_GAMESCOPE=0`.
 - DevilutionX and fallout2-ce use the non-commercial Sustainable Use License. That is fine for this personal image, but don't sell the image.

@@ -1,12 +1,12 @@
 #!/bin/bash
 # css-shots.sh THEME_DIR OUT_DIR [SCALE]: open a sample of GTK3 windows under Xvfb (filedlg/tools/run.sh
-# harness, Ubuntu 26.04 userland) with THEME_DIR as MENT2K, save one PNG per window + each app's stderr.
+# harness, Ubuntu 26.04 userland) with THEME_DIR as PANELESS, save one PNG per window + each app's stderr.
 set -u
 THEME=$1; OUT=$2; SC=${3:-1}
 P="$(cd "$(dirname "$0")/../.." && pwd)"; RUN=$P/filedlg/tools/run.sh
-export NAME=sfcss; T=/tmp/ment2k-scratch/fdt-$NAME
+export NAME=sfcss; T=/tmp/paneless-scratch/fdt-$NAME
 mkdir -p "$OUT"; rm -f "$OUT"/*.png "$OUT"/*.err
-EXTRA_BINDS="--ro-bind $THEME /usr/share/themes/MENT2K" RES=${RES:-1280x900} $RUN start $SC >/dev/null
+EXTRA_BINDS="--ro-bind $THEME /usr/share/themes/PANELESS" RES=${RES:-1280x900} $RUN start $SC >/dev/null
 printf 'gtk-cursor-blink=false\ngtk-enable-animations=false\n' >> $T/home/.config/gtk-3.0/settings.ini
 mkdir -p "$T/home/My Documents/Sample"; for i in 1 2 3; do echo hi > "$T/home/My Documents/file$i.txt"; done
 # name | window title regex | command

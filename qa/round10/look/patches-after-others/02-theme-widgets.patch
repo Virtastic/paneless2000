@@ -1,5 +1,5 @@
---- a/combos/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-combos.css
-+++ b/combos/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-combos.css
+--- a/combos/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-combos.css
++++ b/combos/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-combos.css
 @@ -52,6 +52,10 @@
  combobox:disabled arrow, combobox arrow:disabled {
    background-image: -gtk-scaled(url("assets/combo-arrow-disabled.png"), url("assets/combo-arrow-disabled@2.png")); }
@@ -11,8 +11,8 @@
  /* ---------- editable combo (GtkComboBoxText with entry): entry + arrow share ONE sunken frame.
     gtk-combobox.css slid the button over the entry with negative margins; undo that and split
     the 2 px frame: the entry draws left/top/bottom, the button top/right/bottom. ---------- */
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
 @@ -81,7 +81,7 @@
    -GtkButtonBox-child-internal-pad-x: 0; -GtkButtonBox-child-internal-pad-y: 0; }
  button {
@@ -35,12 +35,12 @@
 +/* The corners bottom left and top right of a push button belong to its dark edge; GTK mixes the two colours of a border there.
 +   The same edges as a picture: 0 pixels different from the real Shut Down window. Pressed buttons keep the lines above. */
 +.dialog-action-area button:not(:active):not(:checked), buttonbox > button.text-button:not(:active):not(:checked),
-+button.ment2k-button:not(:active):not(:checked) {
-+  border-image-source: -gtk-scaled(url("assets/ment2k-btn.png"), url("assets/ment2k-btn@2.png"));
++button.paneless-button:not(:active):not(:checked) {
++  border-image-source: -gtk-scaled(url("assets/paneless-btn.png"), url("assets/paneless-btn@2.png"));
 +  border-image-slice: 2; border-image-width: 2px; }
 +.dialog-action-area button.default:not(:active):not(:checked), buttonbox > button.text-button.default:not(:active):not(:checked),
-+button.ment2k-button.default:not(:active):not(:checked) {
-+  border-image-source: -gtk-scaled(url("assets/ment2k-btn-default.png"), url("assets/ment2k-btn-default@2.png"));
++button.paneless-button.default:not(:active):not(:checked) {
++  border-image-source: -gtk-scaled(url("assets/paneless-btn-default.png"), url("assets/paneless-btn-default@2.png"));
 +  border-image-slice: 3; border-image-width: 3px; }
  
  /* ---------- progress bar: Win2K chunky blocks ---------- */
@@ -72,16 +72,16 @@
 +  margin-top: 2px; padding: 1px 1px 0px 1px; min-width: 30px;
    border-width: 2px 5px 2px 5px;
 -  border-image: -gtk-scaled(url("assets/notebook_top_checked.png"), url("assets/notebook_top_checked@2.png")) 2 5 2 5; }
-+  border-image: -gtk-scaled(url("assets/ment2k-tab.png"), url("assets/ment2k-tab@2.png")) 2 5 2 5; }
++  border-image: -gtk-scaled(url("assets/paneless-tab.png"), url("assets/paneless-tab@2.png")) 2 5 2 5; }
 +/* the page's edge: the corners top right and bottom left are dark */
 +notebook > stack:not(:only-child) {
-+  border-image: -gtk-scaled(url("assets/ment2k-btn.png"), url("assets/ment2k-btn@2.png")) 2 / 2px; }
-+.ment2k-sunken { border-image: -gtk-scaled(url("assets/ment2k-sunken.png"), url("assets/ment2k-sunken@2.png")) 2 / 2px; }
++  border-image: -gtk-scaled(url("assets/paneless-btn.png"), url("assets/paneless-btn@2.png")) 2 / 2px; }
++.paneless-sunken { border-image: -gtk-scaled(url("assets/paneless-sunken.png"), url("assets/paneless-sunken@2.png")) 2 / 2px; }
 +/* wider by the 2 px it grows on each side: without that the tabs after it moved 4 px to the left */
  notebook > header.top > tabs > tab:checked {
 -  margin: 0px -2px -1px -2px; padding-bottom: 3px; }
 +  margin: 0px -2px -1px -2px; padding: 1px 3px 2px 3px;
-+  border-image: -gtk-scaled(url("assets/ment2k-tab.png"), url("assets/ment2k-tab@2.png")) 2 5 2 5; }
++  border-image: -gtk-scaled(url("assets/paneless-tab.png"), url("assets/paneless-tab@2.png")) 2 5 2 5; }
  
  /* message boxes: the base theme draws a second raised frame inside the window frame; Windows has only the outer one */
  messagedialog .dialog-vbox { border-color: transparent; box-shadow: none; }

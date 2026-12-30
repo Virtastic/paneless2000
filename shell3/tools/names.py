@@ -3,7 +3,7 @@
 (MODE=cmd: through  cmd /c NAME  in a terminal) and writes which program came up: command line of the window's process, window class, title.  Then closes it."""
 import importlib.machinery, importlib.util, json, os, re, signal, subprocess, sys, time
 sys.argv, args = [sys.argv[0]], sys.argv[1:]
-l = importlib.machinery.SourceFileLoader('sm', '/usr/local/bin/ment2k-startmenu')
+l = importlib.machinery.SourceFileLoader('sm', '/usr/local/bin/paneless-startmenu')
 m = importlib.util.module_from_spec(importlib.util.spec_from_loader('sm', l)); l.exec_module(m)
 from gi.repository import GLib, Gtk
 Gtk.init([])

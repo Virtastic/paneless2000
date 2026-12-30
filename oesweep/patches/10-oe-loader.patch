@@ -1,5 +1,5 @@
---- a/apps2/rootfs/usr/share/ment2k/oe/install/ment2k.cfg
-+++ b/apps2/rootfs/usr/share/ment2k/oe/install/ment2k.cfg
+--- a/apps2/rootfs/usr/share/paneless/oe/install/paneless.cfg
++++ b/apps2/rootfs/usr/share/paneless/oe/install/paneless.cfg
 @@ -120,6 +120,8 @@
    P("mail.compose.show_attachment_pane", false);
    P("mail.warn_on_send_accel_key", false);

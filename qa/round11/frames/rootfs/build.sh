@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Build a Xubuntu 26.04.1 live/install ISO with the MENT2K (Windows 2000) look
+# Build a Xubuntu 26.04.1 live/install ISO with the PANELESS (Windows 2000) look
 # and Google Pixelbook (2017, "EVE") tuning baked in.
 #
 # How it works: the stock ISO boots a stack of squashfs layers
 #   minimal -> minimal.standard -> minimal.standard.live
-# We add one layer, "ment2k", on top of minimal.standard (the installed system),
+# We add one layer, "paneless", on top of minimal.standard (the installed system),
 # and re-parent the live layer onto it:
-#   minimal -> minimal.standard -> minimal.standard.ment2k -> minimal.standard.ment2k.live
-# The installer's default source becomes minimal.standard.ment2k, so whatever is
+#   minimal -> minimal.standard -> minimal.standard.paneless -> minimal.standard.paneless.live
+# The installer's default source becomes minimal.standard.paneless, so whatever is
 # in our layer ends up on the installed disk too. Boot config is replayed from
 # the original ISO, so BIOS + UEFI boot stay exactly as Ubuntu built them.
 #
@@ -17,9 +17,9 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 USER_HOME="$(getent passwd "${SUDO_USER:-$USER}" | cut -d: -f6)"
 SRC_ISO="${1:-$USER_HOME/Downloads/xubuntu-iso/xubuntu-26.04.1-desktop-amd64.iso}"
-OUT_ISO="${2:-$(dirname "$SRC_ISO")/xubuntu-26.04.1-ment2k-pixelbook-amd64.iso}"
-WORK="${WORK:-/var/tmp/ment2k-build}"
-LAYER=minimal.standard.ment2k
+OUT_ISO="${2:-$(dirname "$SRC_ISO")/xubuntu-26.04.1-paneless-pixelbook-amd64.iso}"
+WORK="${WORK:-/var/tmp/paneless-build}"
+LAYER=minimal.standard.paneless
 VOLID="Windows 2000"   # max 32 chars
 
 [ "$(id -u)" = 0 ] || { echo "run as root (sudo)"; exit 1; }
@@ -66,7 +66,7 @@ fetch() { # repo commit dir
   git -C "$d" -c advice.detachedHead=false checkout -q "$2"
 }
 # Pinned so rebuilds are reproducible; bump deliberately.
-fetch User738git/MENT2K                 711173f MENT2K
+fetch User738git/MENT2K                 711173f PANELESS
 fetch matthewmx86/Redmond97              f33bc05 Redmond97
 fetch WeirdTreeThing/chromebook-linux-audio 84b700e chromebook-linux-audio
 fetch WeirdTreeThing/alsa-ucm-conf-cros  109a493 alsa-ucm-conf-cros
@@ -85,7 +85,7 @@ mkdir -p "$ROOT/run/systemd/resolve"
 cp -L /etc/resolv.conf "$ROOT/run/systemd/resolve/stub-resolv.conf"
 
 echo "== staging payload"
-STAGE="$ROOT/tmp/ment2k-stage"
+STAGE="$ROOT/tmp/paneless-stage"
 rm -rf "$STAGE"; mkdir -p "$STAGE"
 cp -a "$HERE/rootfs" "$STAGE/rootfs"
 cp -a "$HERE/pixelbook/rootfs" "$STAGE/pixelbook-rootfs"
@@ -96,13 +96,13 @@ cp -a "$HERE/sounds" "$STAGE/sounds"
 mkdir -p "$STAGE/wmpolish" && cp -a "$HERE/wmpolish/debs" "$HERE/wmpolish/fix-frames.py" "$STAGE/wmpolish/"
 mkdir -p "$STAGE/fidelity4" && cp -a "$HERE/fidelity4/fix-caption-gradient.py" "$STAGE/fidelity4/"   # Win2K caption gradient
 
-mkdir -p "$STAGE/hidpi2/marco/debs" "$STAGE/hidpi2/xfce4-panel" && cp -a "$HERE"/animations/marco/debs/*+ment2k11_*.deb "$STAGE/hidpi2/marco/debs/" \
-  && cp -a "$HERE/animations/xfce4-panel/debs" "$STAGE/hidpi2/xfce4-panel/" && cp -a "$HERE/hidpi2/rootfs" "$STAGE/hidpi2/"   # marco +ment2k11 only, older ones may lie next to it (taskbar2's +ment2k5, 1006 flying captions, 1007 keyboard focus), xfce4-panel +ment2k5 (taskbar2's +ment2k3, 2007 flashing buttons, 2008, 2009 Quick Launch takes, moves and loses icons)
+mkdir -p "$STAGE/hidpi2/marco/debs" "$STAGE/hidpi2/xfce4-panel" && cp -a "$HERE"/animations/marco/debs/*+paneless11_*.deb "$STAGE/hidpi2/marco/debs/" \
+  && cp -a "$HERE/animations/xfce4-panel/debs" "$STAGE/hidpi2/xfce4-panel/" && cp -a "$HERE/hidpi2/rootfs" "$STAGE/hidpi2/"   # marco +paneless11 only, older ones may lie next to it (taskbar2's +paneless5, 1006 flying captions, 1007 keyboard focus), xfce4-panel +paneless5 (taskbar2's +paneless3, 2007 flashing buttons, 2008, 2009 Quick Launch takes, moves and loses icons)
 mkdir -p "$STAGE/syserr" && cp -a "$HERE/syserr/rootfs" "$STAGE/syserr/"
 mkdir -p "$STAGE/panelmenus" && rsync -a --exclude __pycache__ "$HERE/panelmenus/rootfs" "$STAGE/panelmenus/"
 mkdir -p "$STAGE/taskbar3" && rsync -a --exclude __pycache__ "$HERE/taskbar3/rootfs" "$STAGE/taskbar3/"
 mkdir -p "$STAGE/animations" && rsync -a --exclude __pycache__ "$HERE/animations/rootfs" "$STAGE/animations/"
-mkdir -p "$STAGE/dragicons" && cp -a "$HERE/dragicons/rootfs" "$HERE/dragicons/xfdesktop/debs" "$STAGE/dragicons/"   # dragging icons; xfdesktop4 +ment2k2 (3001, 3002 centred names)
+mkdir -p "$STAGE/dragicons" && cp -a "$HERE/dragicons/rootfs" "$HERE/dragicons/xfdesktop/debs" "$STAGE/dragicons/"   # dragging icons; xfdesktop4 +paneless2 (3001, 3002 centred names)
 mkdir -p "$STAGE/tray" && cp -a "$HERE/tray/rootfs" "$STAGE/tray/"
 mkdir -p "$STAGE/appsnew" && rsync -a --exclude __pycache__ "$HERE/appsnew/rootfs" "$STAGE/appsnew/"
 mkdir -p "$STAGE/whatsthis" && rsync -a "$HERE/whatsthis/rootfs" "$STAGE/whatsthis/"   # never stage whatsthis/src (Microsoft CD files)
@@ -148,12 +148,12 @@ cp -a "$HERE/gtk4/theme/gtk-4.0" "$STAGE/gtk-4.0"
 rsync -a --exclude screenshots --exclude tools "$HERE/logon-browser/" "$STAGE/logon-browser/"
 mkdir -p "$STAGE/inetcpl" && cp -a "$HERE/inetcpl/rootfs" "$STAGE/inetcpl/"   # rootfs only
 for d in iefonts winelook office office-excel office-ppt office-word officedlg wine; do mkdir -p "$STAGE/$d" && cp -a "$HERE/$d/rootfs" "$STAGE/$d/"; done   # rootfs only
-cp -a "$HERE/winelook/debs" "$STAGE/winelook/" 2>/dev/null || true   # wine-ment2k-look (6 rebuilt Wine DLLs)
+cp -a "$HERE/winelook/debs" "$STAGE/winelook/" 2>/dev/null || true   # wine-paneless-look (6 rebuilt Wine DLLs)
 rsync -a --exclude screenshots --exclude tools "$HERE/grub/" "$STAGE/grub/"
 rsync -a --exclude README.md "$HERE/games/" "$STAGE/games/"
 cp -a "$HERE/games/README.md" "$STAGE/games/" 2>/dev/null || true
 cp -a "$HERE/icons/theme/Win2K" "$STAGE/Win2K-icons"
-for r in MENT2K chromebook-linux-audio alsa-ucm-conf-cros cros-keyboard-map; do
+for r in PANELESS chromebook-linux-audio alsa-ucm-conf-cros cros-keyboard-map; do
   rsync -a --exclude .git "$WORK/src/$r" "$STAGE/"
 done
 mkdir -p "$STAGE/Redmond97"
@@ -169,16 +169,16 @@ chown -hR 0:0 "$STAGE"
 
 echo "== running chroot setup"
 chroot "$ROOT" /usr/bin/env -i HOME=/root TERM=xterm PATH=/usr/sbin:/usr/bin:/sbin:/bin \
-  DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 bash /tmp/ment2k-stage/chroot-setup.sh
+  DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 bash /tmp/paneless-stage/chroot-setup.sh
 
-echo "== live boot splash: append MENT2K Plymouth theme to casper/initrd"
+echo "== live boot splash: append PANELESS Plymouth theme to casper/initrd"
 IRD="$WORK/initrd-extra"; rm -rf "$IRD"
 mkdir -p "$IRD/usr/share/plymouth/themes" "$IRD/etc/plymouth"
-cp -a "$ROOT/usr/share/plymouth/themes/ment2k" "$IRD/usr/share/plymouth/themes/"
-cp "$IRD/usr/share/plymouth/themes/ment2k/ment2k.plymouth" "$IRD/usr/share/plymouth/themes/default.plymouth"
+cp -a "$ROOT/usr/share/plymouth/themes/paneless" "$IRD/usr/share/plymouth/themes/"
+cp "$IRD/usr/share/plymouth/themes/paneless/paneless.plymouth" "$IRD/usr/share/plymouth/themes/default.plymouth"
 # DeviceScale=1: the art is pre-rendered at native size; at plymouth's automatic 2x on the
 # Pixelbook (234 DPI) Window.GetWidth() is 1200 and it stretched the 640x480 fallback (blurry)
-printf '[Daemon]\nTheme=ment2k\nDeviceScale=1\n' > "$IRD/etc/plymouth/plymouthd.conf"
+printf '[Daemon]\nTheme=paneless\nDeviceScale=1\n' > "$IRD/etc/plymouth/plymouthd.conf"
 ( cd "$IRD" && find . | cpio -o -H newc -R 0:0 --quiet ) > "$OUT/initrd-extra.cpio"
 [ $(( $(stat -c %s "$M/iso/casper/initrd") % 4 )) = 0 ] || { echo "initrd not 4-byte aligned"; exit 1; }
 cat "$M/iso/casper/initrd" "$OUT/initrd-extra.cpio" > "$OUT/initrd"
@@ -237,7 +237,7 @@ text = text.replace(old, f"""  id: xubuntu-desktop
 text = text.replace("en: A full featured Xubuntu Desktop.",
                     "en: Windows 2000 Professional with the Pixelbook drivers and settings.")
 import re
-# Drop the "Xubuntu Minimal" choice: it would install plain Xubuntu without MENT2K.
+# Drop the "Xubuntu Minimal" choice: it would install plain Xubuntu without PANELESS.
 text, n = re.subn(r"- default: false\n  description:\n    en: A minimal installation of the Xubuntu Desktop\.\n(?:  .*\n)*?  variant: desktop\n", "", text)
 assert n == 1, "could not drop the minimal install source"
 text = re.sub(r"(path: %s\.squashfs\n  size: )\d+" % re.escape(layer), r"\g<1>" + size, text)
@@ -250,7 +250,7 @@ EOF
 for cfg in grub.cfg loopback.cfg; do
   [ -f "$M/iso/boot/grub/$cfg" ] || continue
   sed -e "s|Try or Install Xubuntu|Try or Install Windows 2000|" \
-      -e "s|\(linux  */casper/vmlinuz\)|\1 layerfs-path=$LAYER.live.squashfs hostname=WIN2K-PRO noprompt locale=en_US.UTF-8 systemd.wants=ment2k-installer-strings.service|" \
+      -e "s|\(linux  */casper/vmlinuz\)|\1 layerfs-path=$LAYER.live.squashfs hostname=WIN2K-PRO noprompt locale=en_US.UTF-8 systemd.wants=paneless-installer-strings.service|" \
       "$M/iso/boot/grub/$cfg" > "$OUT/$cfg"
 done
 grep -q "layerfs-path=$LAYER.live.squashfs" "$OUT/grub.cfg" || { echo "grub.cfg edit failed"; exit 1; }

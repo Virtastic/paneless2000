@@ -1,8 +1,8 @@
-Account Policies|AcctPolicy|ment2k-account-policy.service|inactive|dead|disabled|Manual|oneshot|False|LocalSystem||cs
+Account Policies|AcctPolicy|paneless-account-policy.service|inactive|dead|disabled|Manual|oneshot|False|LocalSystem||cs
 Additional Downloads|AddDown|update-notifier-download.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|update-notifier-download.timer|cs
-All Users Start Menu|AllUsers|ment2k-allusers.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|ment2k-allusers.path|cs
+All Users Start Menu|AllUsers|paneless-allusers.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|paneless-allusers.path|cs
 Apple Device Support|AppleMux|usbmuxd.service|inactive||static|Manual|simple|False|LocalSystem||cs
-Auditing of Files and Folders|AuditFiles|ment2k-audit.service|inactive||disabled|Manual|notify|False|LocalSystem||cs
+Auditing of Files and Folders|AuditFiles|paneless-audit.service|inactive||disabled|Manual|notify|False|LocalSystem||cs
 Automatic Updates|wuauserv|unattended-upgrades.service|active|running|enabled|Automatic|simple|False|LocalSystem||cs
 Automatic Updates Installation|WUInstall|apt-daily-upgrade.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|apt-daily-upgrade.timer|cs
 Battery Charge Limit|BattLimit|pixelbook-charge-limit.service|inactive||disabled|Manual|simple|False|LocalSystem||cs
@@ -28,24 +28,24 @@ Device Driver (loop)|Driver_loop|modprobe@loop.service|inactive|dead||Manual|one
 Device Drivers|Drivers|systemd-modules-load.service|active|exited|static|Manual|oneshot|True|LocalSystem||cs
 Device Files|DevFiles|systemd-tmpfiles-setup-dev.service|active|exited|static|Manual|oneshot|True|LocalSystem||cs
 Device Files (Early)|DevFilesE|systemd-tmpfiles-setup-dev-early.service|active|exited|static|Manual|oneshot|True|LocalSystem||cs
-Disabled Devices|DevDisabled|ment2k-devices-disabled.service|inactive|dead|disabled|Manual|oneshot|False|LocalSystem||cs
+Disabled Devices|DevDisabled|paneless-devices-disabled.service|inactive|dead|disabled|Manual|oneshot|False|LocalSystem||cs
 Disk Check at Startup|Autochk|systemd-fsck-root.service|active|exited|enabled-runtime|Automatic|oneshot|True|LocalSystem||cs
 Disk Check at Startup (dev-disk-by-uuid-FB13-2809)|AutochkVol_dev-disk-by-uuid-FB13-2809|systemd-fsck@dev-disk-by\x2duuid-FB13\x2d2809.service|active|exited||Manual|oneshot|True|LocalSystem||cs
 Disk Defragmenter|Defrag|fstrim.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|fstrim.timer|cs
 Disk Error Checking|DiskCheck|e2scrub_all.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|e2scrub_all.timer|cs
 Disk Error Checking Cleanup|DiskCheckCl|e2scrub_reap.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem||cs
-Disk Quota|DiskQuota|ment2k-quota.service|inactive||disabled|Manual|notify|False|LocalSystem||cs
+Disk Quota|DiskQuota|paneless-quota.service|inactive||disabled|Manual|notify|False|LocalSystem||cs
 Disk Quota Check|QuotaCheck|quota.service|inactive||disabled|Manual|oneshot|True|LocalSystem||cs
 Disk Quota Startup|DiskQuotaOn|quotaon-root.service|inactive||static|Manual|oneshot|True|LocalSystem||cs
 Disk Settings|DiskSet|systemd-remount-fs.service|active|exited|enabled-runtime|Automatic|oneshot|True|LocalSystem||cs
 Display Adapter Detection|GpuDetect|gpu-manager.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem||cs
 Display Files|DispPrep|x11-common.service|inactive||masked|Disabled||False|LocalSystem||
 DNS Client|Dnscache|systemd-resolved.service|active|running|enabled|Automatic|notify-reload|False|LocalSystem|systemd-resolved-varlink.socket,systemd-resolved-monitor.socket|cs
-Domain Membership|DomainMember|ment2k-domain-boot.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem||cs
+Domain Membership|DomainMember|paneless-domain-boot.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem||cs
 Driver List|DrvList|kmod-static-nodes.service|active|exited|static|Manual|oneshot|True|LocalSystem||cs
 Encrypted Disks|EFSDisks|cryptdisks.service|inactive||masked|Disabled||False|LocalSystem||
 Encrypted Disks (Early)|EFSDisksE|cryptdisks-early.service|inactive||masked|Disabled||False|LocalSystem||
-Encrypting File System|EFS|ment2k-efs.service|inactive||disabled|Manual|oneshot|True|LocalSystem||cs
+Encrypting File System|EFS|paneless-efs.service|inactive||disabled|Manual|oneshot|True|LocalSystem||cs
 Encryption Random Data|RandSeed|systemd-random-seed.service|active|exited|static|Manual|oneshot|True|LocalSystem||cs
 Event Log|Eventlog|systemd-journald.service|active|running|static|Manual|notify-reload|False|LocalSystem|systemd-journald-dev-log.socket,systemd-journald-audit.socket,systemd-journald.socket|cs
 Event Log Maintenance|LogMaint|logrotate.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|logrotate.timer|cs
@@ -55,33 +55,33 @@ Extended Updates List|ExtUpd|esm-cache.service|inactive||static|Manual|oneshot|F
 Extended Updates Restart|ExtUpdRst|ua-reboot-cmds.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem||cs
 Extended Updates Settings|ExtUpdSet|ubuntu-advantage-desktop-daemon.service|inactive||static|Manual|dbus|False|LocalSystem||cs
 Extended Updates Timer|ExtUpdTmr|ua-timer.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|ua-timer.timer|cs
-Fax Service|Fax|ment2k-fax.service|inactive||disabled|Manual|dbus|False|LocalSystem||cs
+Fax Service|Fax|paneless-fax.service|inactive||disabled|Manual|dbus|False|LocalSystem||cs
 File Replication|NtFrs|rsync.service|inactive||disabled|Manual|simple|False|LocalSystem||cs
 Firmware Update|FwUpdate|fwupd.service|inactive||static|Manual|dbus|False|LocalSystem||cs
 Firmware Update Check|FwCheck|fwupd-refresh.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|fwupd-refresh.timer|cs
-Group Policy|GPClient|ment2k-domain-policy.service|inactive||static|Manual|oneshot|False|LocalSystem||cs
+Group Policy|GPClient|paneless-domain-policy.service|inactive||static|Manual|oneshot|False|LocalSystem||cs
 Hardware Clock|HwClock|hwclock.service|inactive||masked|Disabled||False|LocalSystem||
 Hardware Sensors|HwSensors|lm-sensors.service|active|exited|enabled|Automatic|oneshot|True|LocalSystem||cs
 Hardware Setup|HwSetup|pixelbook-setup.service|inactive|dead|enabled|Automatic|oneshot|True|LocalSystem||cs
 Help Index|HelpIdx|man-db.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|man-db.timer|cs
-Hibernate File Cleanup|HibFile|ment2k-hibernate-boot.service|inactive||disabled|Manual|oneshot|False|LocalSystem||cs
+Hibernate File Cleanup|HibFile|paneless-hibernate-boot.service|inactive||disabled|Manual|oneshot|False|LocalSystem||cs
 Image Color Management|ICM|colord.service|inactive||static|Manual|dbus|False|LocalSystem||cs
 Indexing Service|cisvc|plocate-updatedb.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|plocate-updatedb.timer|cs
 Installed Programs Backup|ProgBackup|dpkg-db-backup.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|dpkg-db-backup.timer|cs
 Internet Connection Filter|NetFilter|nftables.service|inactive||disabled|Manual|oneshot|True|LocalSystem||cs
 Internet Connection Firewall|SharedAccess|ufw.service|active|exited|enabled|Automatic|oneshot|True|LocalSystem||cs
-Internet Explorer Cleanup|IECleanup|ment2k-firefox-snap-cleanup.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem||cs
+Internet Explorer Cleanup|IECleanup|paneless-firefox-snap-cleanup.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem||cs
 IPSEC Policy Agent|PolicyAgent|strongswan-starter.service|inactive||disabled|Manual|simple|False|LocalSystem||cs
 Keyboard Layout|KbdLayout|keyboard-setup.service|active|exited|enabled|Automatic|oneshot|True|LocalSystem||cs
 Keyboard Shortcuts|KbdMap|keyd.service|inactive||disabled|Manual|simple|False|LocalSystem||cs
 Logical Disk Manager|dmserver|udisks2.service|active|running|enabled|Automatic|dbus|False|LocalSystem||cs
 Logon Permission|LogonPerm|systemd-user-sessions.service|active|exited|static|Manual|oneshot|True|LocalSystem||cs
 Message of the Day|Motd|motd-news.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|motd-news.timer|cs
-Messenger|Messenger|ment2k-messenger.service|inactive||disabled|Manual|notify|False|LocalSystem||cs
+Messenger|Messenger|paneless-messenger.service|inactive||disabled|Manual|notify|False|LocalSystem||cs
 Multimedia Scheduler|MMCSS|rtkit-daemon.service|active|running|disabled|Manual|dbus|False|LocalSystem||cs
 Net Logon|Netlogon|winbind.service|inactive|dead|disabled|Manual|notify|False|LocalSystem||cs
-Net Logon Monitor|NetlogonMon|ment2k-domain-watch.service|inactive|dead|static|Manual|simple|False|LocalSystem||cs
-Network Announcement|NetAnnounce|ment2k-wsdd.service|inactive||disabled|Manual|simple|False|LocalSystem||cs
+Net Logon Monitor|NetlogonMon|paneless-domain-watch.service|inactive|dead|static|Manual|simple|False|LocalSystem||cs
+Network Announcement|NetAnnounce|paneless-wsdd.service|inactive||disabled|Manual|simple|False|LocalSystem||cs
 Network Bridge Cleanup|NetBrCl|netplan-ovs-cleanup.service|inactive|dead|generated|Manual|oneshot|False|LocalSystem||cs
 Network Connections|Netman|NetworkManager.service|active|running|enabled|Automatic|dbus|False|LocalSystem||cs
 Network Connections Events|NetmanEvt|NetworkManager-dispatcher.service|inactive||enabled|Automatic|dbus|False|LocalSystem||cs
@@ -92,7 +92,7 @@ Network Location Awareness|NLA|networkd-dispatcher.service|active|running|enable
 Network Printer Search|PrnSearch|cups-browsed.service|active|running|enabled|Automatic|simple|False|LocalSystem||cs
 Network Setup|NetSetup|netplan-configure.service|active|exited|enabled|Automatic|oneshot|True|LocalSystem||cs
 New Version Check|NewVer|update-notifier-motd.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|update-notifier-motd.timer|cs
-Outlook Express Updates|OEUpdate|ment2k-oe-update.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|ment2k-oe-update.timer|cs
+Outlook Express Updates|OEUpdate|paneless-oe-update.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|paneless-oe-update.timer|cs
 Performance Logs and Alerts|SysmonLog|sysstat.service|active|exited|enabled|Automatic|oneshot|True|LocalSystem||cs
 Performance Logs Archive|SysmonArc|sysstat-rotate.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|sysstat-rotate.timer|cs
 Performance Logs Collection|SysmonCol|sysstat-collect.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|sysstat-collect.timer|cs
@@ -104,22 +104,22 @@ Plug and Play Rules|PnPRules|systemd-udev-load-credentials.service|active|exited
 Power Management|Power|upower.service|inactive||disabled|Manual|dbus|False|LocalSystem||cs
 Power Schemes|PowerSch|tlp.service|active|exited|enabled|Automatic|oneshot|True|LocalSystem||cs
 Print Spooler|Spooler|cups.service|active|running|enabled|Automatic|notify|False|LocalSystem|cups.path,cups.socket|cs
-Printer Hours|PrintHours|ment2k-printhours.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem|ment2k-printhours.path|cs
+Printer Hours|PrintHours|paneless-printhours.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem|paneless-printhours.path|cs
 Program Library List|LibList|ldconfig.service|inactive|dead|static|Manual|oneshot|True|LocalSystem||cs
 Program Protection|AppProtect|apparmor.service|active|exited|enabled|Automatic|oneshot|True|LocalSystem||cs
 Program Types|ProgTypes|systemd-binfmt.service|active|exited|static|Manual|oneshot|True|LocalSystem||cs
 Protected Folders|ProtFold|pam_namespace.service|inactive||static|Manual|oneshot|False|LocalSystem||cs
 Recovery Console|RecCon|friendly-recovery.service|inactive||static|Manual|notify|False|LocalSystem||cs
 Remote Access L2TP Service|RasL2tp|xl2tpd.service|inactive||disabled|Manual|simple|False|LocalSystem||cs
-Removable Disk File Times|FatTime|ment2k-fat-time.service|inactive|dead|disabled|Manual|oneshot|False|LocalSystem|ment2k-fat-time.path|cs
+Removable Disk File Times|FatTime|paneless-fat-time.service|inactive|dead|disabled|Manual|oneshot|False|LocalSystem|paneless-fat-time.path|cs
 Restart Picture|RestartPic|plymouth-reboot.service|inactive|dead|static|Manual|forking|True|LocalSystem||cs
-Routing and Remote Access|RemoteAccess|ment2k-ras.service|inactive||disabled|Manual|simple|False|LocalSystem||cs
+Routing and Remote Access|RemoteAccess|paneless-ras.service|inactive||disabled|Manual|simple|False|LocalSystem||cs
 RunAs Cleanup|RunAsCl|sudo.service|inactive||masked|Disabled||False|LocalSystem||
 RunAs Service|seclogon|polkit.service|active|running|static|Manual|notify-reload|False|LocalSystem||cs
 Secure Startup Updates|SecBoot|secureboot-db.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem||cs
 Security Accounts Manager|SamSs|systemd-logind.service|active|running|static|Manual|notify-reload|False|LocalSystem|systemd-logind-varlink.socket|cs
 Security Chip Detection|TpmDetect|tpm-udev.service|inactive|dead|static|Manual|simple|False|LocalSystem|tpm-udev.path|cs
-Security Configuration|SecConfig|ment2k-security-set.service|inactive|dead|disabled|Manual|oneshot|False|LocalSystem||cs
+Security Configuration|SecConfig|paneless-security-set.service|inactive|dead|disabled|Manual|oneshot|False|LocalSystem||cs
 Sensor Monitoring|Sensors|iio-sensor-proxy.service|inactive||static|Manual|dbus|False|LocalSystem||cs
 Serial Logon (ttyS0)|SerLogon_ttyS0|serial-getty@ttyS0.service|active|running||Manual|idle|False|LocalSystem||cs
 Server|lanmanserver|smbd.service|inactive|dead|disabled|Manual|notify|False|LocalSystem||cs
@@ -134,8 +134,8 @@ Shutdown Picture|ShutPic|plymouth-poweroff.service|inactive|dead|static|Manual|f
 Shutdown Picture (Halt)|ShutHalt|plymouth-halt.service|inactive|dead|static|Manual|forking|True|LocalSystem||cs
 Shutdown Picture (Quick Restart)|ShutQuick|plymouth-kexec.service|inactive|dead|static|Manual|forking|True|LocalSystem||cs
 Shutdown Picture Handover|ShutHand|plymouth-switch-root-initramfs.service|inactive|dead|static|Manual|oneshot|True|LocalSystem||cs
-Shutdown Screen|ShutScreen|ment2k-quiet-end.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem||cs
-Shutdown Scripts|ShutdownScripts|ment2k-shutdown-scripts.service|inactive|dead|disabled|Manual|oneshot|True|LocalSystem||cs
+Shutdown Screen|ShutScreen|paneless-quiet-end.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem||cs
+Shutdown Scripts|ShutdownScripts|paneless-shutdown-scripts.service|inactive|dead|disabled|Manual|oneshot|True|LocalSystem||cs
 Software Installation|AppMgmt|packagekit.service|inactive||static|Manual|dbus|False|LocalSystem||cs
 Software Installation at Startup|AppMgmtBoot|packagekit-offline-update.service|inactive||static|Manual|oneshot|False|LocalSystem||cs
 Speaker Protection|SpkGuard|pixelbook-amp-guard.service|inactive|dead|enabled|Automatic|simple|False|LocalSystem||cs
@@ -148,14 +148,14 @@ Startup Picture Handover|StartHand|plymouth-switch-root.service|inactive|dead|st
 Startup Picture Log|StartPicLog|plymouth-read-write.service|active|exited|static|Manual|oneshot|True|LocalSystem||cs
 Startup Picture Wait|StartWait|plymouth-quit-wait.service|active|exited|static|Manual|oneshot|True|LocalSystem||cs
 Startup Record|BootOK|grub2-common.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem||cs
-Startup Scripts|StartupScripts|ment2k-startup-scripts.service|inactive|dead|disabled|Manual|oneshot|True|LocalSystem||cs
+Startup Scripts|StartupScripts|paneless-startup-scripts.service|inactive|dead|disabled|Manual|oneshot|True|LocalSystem||cs
 Still Image Service|StiSvc|saned.service|inactive||masked|Disabled||False|LocalSystem||
 System Failure Records|FailRec|systemd-pstore.service|inactive|dead|enabled|Automatic|oneshot|True|LocalSystem||cs
 System Log|SysLog|rsyslog.service|active|running|enabled|Automatic|notify|False|LocalSystem|syslog.socket|cs
 System Settings|SysSet|systemd-sysctl.service|active|exited|static|Manual|oneshot|True|LocalSystem||cs
 Task Scheduler|Schedule|cron.service|active|running|enabled|Automatic|simple|False|LocalSystem||cs
 Task Scheduler Catch-up|SchedCatch|anacron.service|active|running|enabled|Automatic|simple|False|LocalSystem|anacron.timer|cs
-TCP/IP Filtering|TcpipFilter|ment2k-tcpfilter.service|inactive|dead|enabled|Automatic|oneshot|True|LocalSystem||cs
+TCP/IP Filtering|TcpipFilter|paneless-tcpfilter.service|inactive|dead|enabled|Automatic|oneshot|True|LocalSystem||cs
 TCP/IP NetBIOS Helper Service|LmHosts|nmbd.service|inactive|dead|disabled|Manual|notify|False|LocalSystem||cs
 Telephony|TapiSrv|ModemManager.service|active|running|enabled|Automatic|dbus|False|LocalSystem||cs
 Temperature Control|Thermal|thermald.service|inactive|dead|enabled|Automatic|dbus|False|LocalSystem||cs
@@ -163,10 +163,10 @@ Temporary Files|TempFiles|systemd-tmpfiles-setup.service|active|exited|static|Ma
 Text Logon|TextLogon|getty-static.service|inactive|dead|static|Manual|oneshot|True|LocalSystem||cs
 Text Logon (tty1)|TextLogonN_tty1|getty@tty1.service|active|running||Manual|idle|False|LocalSystem||cs
 Thunderbolt Device Manager|Thunderbolt|bolt.service|inactive||static|Manual|dbus|False|LocalSystem||cs
-Uninterruptible Power Supply|UPS|ment2k-ups.service|inactive||disabled|Manual|simple|False|LocalSystem||cs
+Uninterruptible Power Supply|UPS|paneless-ups.service|inactive||disabled|Manual|simple|False|LocalSystem||cs
 Unique ID Generator|UidGen|uuidd.service|inactive|dead|indirect|Manual|simple|False|LocalSystem|uuidd.socket|cs
 USB Printer Support|UsbPrint|ipp-usb.service|inactive||static|Manual|simple|False|LocalSystem||cs
-User Rights|UserRights|ment2k-rights.service|inactive|dead|disabled|Manual|oneshot|False|LocalSystem||cs
+User Rights|UserRights|paneless-rights.service|inactive|dead|disabled|Manual|oneshot|False|LocalSystem||cs
 User Session (lightdm)|UserSess_lightdm|user@105.service|active|running||Manual|notify-reload|False|LocalSystem||cs
 User Session (root)|UserSess_root|user@0.service|active|running||Manual|notify-reload|False|LocalSystem||cs
 User Temporary Folder (lightdm)|UserTemp_lightdm|user-runtime-dir@105.service|active|exited||Manual|oneshot|True|LocalSystem||cs
@@ -174,15 +174,15 @@ User Temporary Folder (root)|UserTemp_root|user-runtime-dir@0.service|active|exi
 Users and Passwords|Accounts|accounts-daemon.service|active|running|enabled|Automatic|dbus|False|LocalSystem||cs
 Virtual Machine Agent|VMAgent|spice-vdagentd.service|inactive||static|Manual|simple|False|LocalSystem|spice-vdagentd.socket|cs
 Virtual Memory (zram0)|VirtMem_zram0|systemd-zram-setup@zram0.service|active|exited||Manual|oneshot|True|LocalSystem||cs
-Virtual Memory Cleanup|ClearPage|ment2k-clear-pagefile.service|inactive|dead|disabled|Manual|oneshot|True|LocalSystem||cs
+Virtual Memory Cleanup|ClearPage|paneless-clear-pagefile.service|inactive|dead|disabled|Manual|oneshot|True|LocalSystem||cs
 Virtual Private Networking|VPN|openvpn.service|active|exited|enabled|Automatic|oneshot|True|LocalSystem||cs
-Windows 2000 Setup|Setup|ment2k-installer-branding.service|inactive|dead|enabled|Automatic|oneshot|True|LocalSystem||cs
-Windows 2000 Setup Text|SetupText|ment2k-installer-strings.service|inactive||static|Manual|oneshot|True|LocalSystem||cs
+Windows 2000 Setup|Setup|paneless-installer-branding.service|inactive|dead|enabled|Automatic|oneshot|True|LocalSystem||cs
+Windows 2000 Setup Text|SetupText|paneless-installer-strings.service|inactive||static|Manual|oneshot|True|LocalSystem||cs
 Windows Audio Settings|AudioSet|alsa-restore.service|active|exited|static|Manual|oneshot|True|LocalSystem||cs
 Windows Audio Startup|AudioStart|alsa-utils.service|inactive||masked|Disabled||False|LocalSystem||
 Windows Audio State|AudioState|alsa-state.service|inactive|dead|static|Manual|simple|False|LocalSystem||cs
-Windows File Checker|Sfc|ment2k-sfc.service|inactive||disabled|Manual|oneshot|False|LocalSystem||cs
-Windows File Protection|WFP|ment2k-reapply.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|ment2k-reapply.timer|cs
+Windows File Checker|Sfc|paneless-sfc.service|inactive||disabled|Manual|oneshot|False|LocalSystem||cs
+Windows File Protection|WFP|paneless-reapply.service|inactive|dead|static|Manual|oneshot|False|LocalSystem|paneless-reapply.timer|cs
 Windows Installer|MSIServer|snapd.service|active|running|enabled|Automatic|notify|False|LocalSystem|snapd.socket|cs
 Windows Installer Certificates|MSICert|snapd.autoimport.service|inactive|dead|enabled|Automatic|oneshot|False|LocalSystem||cs
 Windows Installer Protection|MSIProtect|snapd.apparmor.service|active|exited|enabled|Automatic|oneshot|True|LocalSystem||cs

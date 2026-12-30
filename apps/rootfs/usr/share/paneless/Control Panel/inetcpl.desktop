@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Internet Options
+Comment=Configures your Internet display and connections settings
+Icon=paneless-inetcpl
+Exec=paneless-inetcpl
+Terminal=false
+StartupNotify=true

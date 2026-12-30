@@ -8,7 +8,7 @@ usage: build_assets.py <tree root> <wuaucpl icon-102.ico>"""
 import io, os, struct, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 P, ICO = sys.argv[1:3]
-OUT = P + '/winupdate/rootfs/usr/share/ment2k/winupdate'
+OUT = P + '/winupdate/rootfs/usr/share/paneless/winupdate'
 os.makedirs(OUT, exist_ok=True)
 BLUE = (100, 135, 220)
 

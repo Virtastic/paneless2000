@@ -1,11 +1,11 @@
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu
 @@ -268,7 +268,7 @@
      "search": (["org.xfce.Catfish.desktop", "catfish.desktop"], ["catfish"]),
      "browser": (["xfce4-web-browser.desktop", "firefox_firefox.desktop", "firefox.desktop"],
                  ["exo-open", "--launch", "WebBrowser"]),
 -    "mail": (["xfce4-mail-reader.desktop", "thunderbird.desktop"],
-+    "mail": (["ment2k-outlook-express.desktop", "xfce4-mail-reader.desktop", "thunderbird.desktop"],
++    "mail": (["paneless-outlook-express.desktop", "xfce4-mail-reader.desktop", "thunderbird.desktop"],
               ["exo-open", "--launch", "MailReader"]),
      "explorer": (["thunar.desktop", "xfce4-file-manager.desktop"], ["thunar"]),
      "terminal": (["xfce4-terminal.desktop", "xfce4-terminal-emulator.desktop",
@@ -14,8 +14,8 @@
      "freecell": (["org.gnome.Aisleriot.FreeCell.desktop"], ["sol", "--variation", "freecell"]),
      "minesweeper": (["org.gnome.Mines.desktop", "gnome-mines.desktop"], None),
 -    "pinball": (["pinball.desktop"], None),
-+    # written by `ment2k-games-install pinball` (SpaceCadetPinball built from source); absent = hidden
-+    "pinball": (["ment2k-game-pinball.desktop", "com.github.k4zmu2a.spacecadetpinball.desktop",
++    # written by `paneless-games-install pinball` (SpaceCadetPinball built from source); absent = hidden
++    "pinball": (["paneless-game-pinball.desktop", "com.github.k4zmu2a.spacecadetpinball.desktop",
 +                 "pinball.desktop"], None),
      "solitaire": (["sol.desktop", "org.gnome.Aisleriot.desktop"], None),
      # Accessories > System Tools

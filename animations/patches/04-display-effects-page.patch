@@ -1,5 +1,5 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/display.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/display.py
 @@ -17,6 +17,25 @@
  from gi.repository import PangoCairo
  
@@ -7,7 +7,7 @@
 +
 +# "Use transition effects for menus and tooltips" also switches the flying title bar of minimize, maximize and restore,
 +# as in Windows 2000 (plustab.dll: SPI_SETANIMATION together with the menu, list and tooltip settings)
-+MENU_EFFECT = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'menu-effect')     # read by libment2k-effects.so
++MENU_EFFECT = os.path.join(GLib.get_user_config_dir(), 'paneless', 'menu-effect')     # read by libpaneless-effects.so
 +
 +
 +def menu_effect():
@@ -23,8 +23,8 @@
 +        f.write(v + '\n')
 +    os.replace(MENU_EFFECT + '.new', MENU_EFFECT)
 +
- if os.environ.get('MENT2K_WALLPAPER_DIRS'):          # tests only
-     cpl.WALLPAPER_DIRS = os.environ['MENT2K_WALLPAPER_DIRS'].split(':')
+ if os.environ.get('PANELESS_WALLPAPER_DIRS'):          # tests only
+     cpl.WALLPAPER_DIRS = os.environ['PANELESS_WALLPAPER_DIRS'].split(':')
  SCREEN = (16, 17, 152, 112)          # screen rectangle inside desk.cpl's monitor bitmap (184 x 170)
 @@ -677,9 +696,10 @@
      def build_effects(self):

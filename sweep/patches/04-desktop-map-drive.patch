@@ -1,13 +1,13 @@
-diff -ruN a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper b/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper
---- a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper
-+++ b/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper
+diff -ruN a/deskmenu/rootfs/usr/local/lib/paneless/deskmenu/deskmenu-helper b/deskmenu/rootfs/usr/local/lib/paneless/deskmenu/deskmenu-helper
+--- a/deskmenu/rootfs/usr/local/lib/paneless/deskmenu/deskmenu-helper
++++ b/deskmenu/rootfs/usr/local/lib/paneless/deskmenu/deskmenu-helper
 @@ -6,8 +6,7 @@
    deskmenu-helper newshortcut DIR   Create Shortcut wizard (desktop New > Shortcut)
-   deskmenu-helper recycleprops      Recycle Bin Properties (Global tab; kept in ~/.config/ment2k/recyclebin.json)
+   deskmenu-helper recycleprops      Recycle Bin Properties (Global tab; kept in ~/.config/paneless/recyclebin.json)
  
 -Mapped drives are GVfs mounts (smb://, sftp://, ftp://, dav://); the letter -> path table is kept in
--~/.config/ment2k/mapped-drives.json so Disconnect can show "Z:  \\\\server\\share" like Win2K.
-+The two drive windows are ment2k-cpl2's (netdrive.py), the same as in Explorer.
+-~/.config/paneless/mapped-drives.json so Disconnect can show "Z:  \\\\server\\share" like Win2K.
++The two drive windows are paneless-cpl2's (netdrive.py), the same as in Explorer.
  """
  import json
  import os
@@ -15,7 +15,7 @@ diff -ruN a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper b/desk
  gi.require_version('Gtk', '3.0')
  from gi.repository import Gtk, Gdk, Gio, GLib  # noqa: E402
  
--CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'mapped-drives.json')
+-CONF = os.path.join(GLib.get_user_config_dir(), 'paneless', 'mapped-drives.json')
 -
 -
 -def load_map():
@@ -121,7 +121,7 @@ diff -ruN a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper b/desk
 -            save_map(m)
 -            win.hide()
 -            try:
--                GLib.spawn_async(['ment2k-explorer', uri], flags=GLib.SpawnFlags.SEARCH_PATH)
+-                GLib.spawn_async(['paneless-explorer', uri], flags=GLib.SpawnFlags.SEARCH_PATH)
 -            except GLib.Error:
 -                pass
 -            Gtk.main_quit()
@@ -242,10 +242,10 @@ diff -ruN a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper b/desk
      cmd = argv[1] if len(argv) > 1 else ''
      if cmd == 'mapdrive':
 -        mapdrive()
-+        os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'mapdrive'])          # the same windows as in Explorer
++        os.execvp('paneless-cpl2', ['paneless-cpl2', 'mapdrive'])          # the same windows as in Explorer
      elif cmd == 'disconnect':
 -        disconnect()
-+        os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'disconnectdrive'])
++        os.execvp('paneless-cpl2', ['paneless-cpl2', 'disconnectdrive'])
      elif cmd == 'recycleprops':
          recycleprops()
      elif cmd == 'newshortcut':

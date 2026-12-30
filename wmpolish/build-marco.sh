@@ -1,6 +1,6 @@
 #!/bin/bash
-# MENT2K wmpolish: rebuild Ubuntu 26.04's marco 1.26.2-4.1build1 with helpbtn's "?" caption-button
-# patch (1001) plus the Windows 2000 window-menu patch (1002), as .debs versioned 1.26.2-4.1build1+ment2k2.
+# PANELESS wmpolish: rebuild Ubuntu 26.04's marco 1.26.2-4.1build1 with helpbtn's "?" caption-button
+# patch (1001) plus the Windows 2000 window-menu patch (1002), as .debs versioned 1.26.2-4.1build1+paneless2.
 #
 # Meant for the build chroot (root, Ubuntu 26.04, apt configured):
 #     bash wmpolish/build-marco.sh [OUTDIR]         (OUTDIR default: wmpolish/debs)
@@ -10,14 +10,14 @@
 #
 # Env: SKIP_APT=1   don't install/purge build-deps (they are already there; used for testing
 #                   unprivileged under bwrap, together with FAKEROOT=1 -> dpkg-buildpackage -rfakeroot)
-#      WORK=dir     scratch dir (default /tmp/ment2k-marco-build, removed at the end)
+#      WORK=dir     scratch dir (default /tmp/paneless-marco-build, removed at the end)
 set -euo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HB="$(cd "$H/../helpbtn" && pwd)"
 OUT="$(mkdir -p "${1:-$H/debs}" && cd "${1:-$H/debs}" && pwd)"
-WORK=${WORK:-/tmp/ment2k-marco-build}
+WORK=${WORK:-/tmp/paneless-marco-build}
 VER=1.26.2-4.1build1
-NEWVER=$VER+ment2k2
+NEWVER=$VER+paneless2
 say() { echo "  -- wmpolish/build-marco: $*"; }
 
 (cd "$HB/marco/source" && sha256sum -c --quiet SHA256SUMS)
@@ -39,15 +39,15 @@ cd "$WORK"
 cp "$HB"/marco/source/marco_* .
 dpkg-source --no-check -x "marco_$VER.dsc" src >/dev/null
 cd src
-cp "$HB/marco/1001_ment2k-context-help-button.patch" "$H/marco/1002_ment2k-win2k-window-menu.patch" debian/patches/
-printf '%s\n' 1001_ment2k-context-help-button.patch 1002_ment2k-win2k-window-menu.patch >> debian/patches/series
+cp "$HB/marco/1001_paneless-context-help-button.patch" "$H/marco/1002_paneless-win2k-window-menu.patch" debian/patches/
+printf '%s\n' 1001_paneless-context-help-button.patch 1002_paneless-win2k-window-menu.patch >> debian/patches/series
 { printf 'marco (%s) resolute; urgency=medium\n\n' "$NEWVER"
-  printf '  * MENT2K: Windows 2000 context help ("?") caption button (appmenu slot,\n'
-  printf '    _NET_WM_CONTEXT_HELP / _MENT2K_CONTEXT_HELP).\n'
-  printf '  * MENT2K: Windows 2000 system menu (Restore/Move/Size/Minimize/Maximize/\n'
+  printf '  * PANELESS: Windows 2000 context help ("?") caption button (appmenu slot,\n'
+  printf '    _NET_WM_CONTEXT_HELP / _PANELESS_CONTEXT_HELP).\n'
+  printf '  * PANELESS: Windows 2000 system menu (Restore/Move/Size/Minimize/Maximize/\n'
   printf '    Close, Win2K glyphs and metrics; Move/[Size]/Close on dialogs), opened\n'
   printf '    at the caption bottom-left from Alt+Space and the title-bar icon.\n\n'
-  printf ' -- MENT2K build <root@localhost>  Tue, 22 Dec 2026 00:00:00 +0000\n\n'
+  printf ' -- PANELESS build <root@localhost>  Tue, 22 Dec 2026 00:00:00 +0000\n\n'
   cat debian/changelog; } > debian/changelog.new
 mv debian/changelog.new debian/changelog
 

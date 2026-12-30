@@ -1,5 +1,5 @@
---- a/games/ment2k-game
-+++ b/games/ment2k-game
+--- a/games/paneless-game
++++ b/games/paneless-game
 @@ -61,6 +61,21 @@
    printf '%s' "$a"; say "[test] dialog answer: ${a:-<cancel>}"
    [ -n "$a" ]
@@ -8,7 +8,7 @@
 +  # as the Command Prompt (cmd/'s wincmd: ~ = C:\Documents and Settings\<user>, removable media =
 +  # D:, E:, ..., anything else C:\ + the path). Backslashes are doubled because yad/zenity --text
 +  # treat "\n", "\t" ... as escapes ("...\User\nethack" would break the line).
-+  local p=$1 r="" w=${MENT2K_WINCMD:-/usr/local/lib/ment2k/cmd/wincmd}
++  local p=$1 r="" w=${PANELESS_WINCMD:-/usr/local/lib/paneless/cmd/wincmd}
 +  [ -x "$w" ] && r=$("$w" winpath "$p" 2>/dev/null)
 +  if [ -z "$r" ]; then
 +    local h=${HOME%/}
@@ -40,8 +40,8 @@
    setup=$(pick_file "$NAME Setup - Select SETUP.EXE on the game CD" "Setup programs" "setup.exe SETUP.EXE Setup.exe autorun.exe AUTORUN.EXE install.exe INSTALL.EXE" "/media/$USER") || return 1
    dry && { say "[dry-run] would run '$setup' in prefix ${WINEPREFIX:-$STATE/wine/$ID} and move the installed game into '$DATA'"; return 0; }
    wine_prefix_init || return 1
--  msg info "$NAME Setup" "The game's own Setup program will now start.\n\nInstall to the suggested folder. When Setup has finished, MENT2K moves the game into\n$DATA"
-+  msg info "$NAME Setup" "The game's own Setup program will now start.\n\nInstall to the suggested folder. When Setup has finished, MENT2K moves the game into\n$(wp "$DATA")"
+-  msg info "$NAME Setup" "The game's own Setup program will now start.\n\nInstall to the suggested folder. When Setup has finished, PANELESS moves the game into\n$DATA"
++  msg info "$NAME Setup" "The game's own Setup program will now start.\n\nInstall to the suggested folder. When Setup has finished, PANELESS moves the game into\n$(wp "$DATA")"
    wine_dpi 192   # readable installer dialogs at 2x
    (cd "$(dirname "$setup")" && wine "$(basename "$setup")" >>"$LOG/$ID-import.log" 2>&1)
    wineserver -w 2>/dev/null
@@ -99,8 +99,8 @@
    esac
  done
  [ -n "$ID" ] || { sed -n '2,8p' "$0"; exit 2; }
--[ -f "$MANIFEST" ] || { msg error "Games" "The games list ($MANIFEST) is missing.\nRun: sudo ment2k-games-install"; exit 1; }
-+[ -f "$MANIFEST" ] || { msg error "Games" "The games list ($(wp "$MANIFEST")) is missing.\nRun: sudo ment2k-games-install"; exit 1; }
+-[ -f "$MANIFEST" ] || { msg error "Games" "The games list ($MANIFEST) is missing.\nRun: sudo paneless-games-install"; exit 1; }
++[ -f "$MANIFEST" ] || { msg error "Games" "The games list ($(wp "$MANIFEST")) is missing.\nRun: sudo paneless-games-install"; exit 1; }
  
  LINE=$(awk -F'\t' -v id="$ID" '!/^#/ && $1 == id' "$MANIFEST")
  [ -n "$LINE" ] || { msg error "Games" "Unknown game: $ID"; exit 1; }

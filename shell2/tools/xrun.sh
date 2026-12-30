@@ -1,9 +1,9 @@
 #!/bin/bash
 # shell2 QA session: Xvfb (-displayfd, a free display; existing displays are never touched) +
-# marco + the MENT2K theme/icons from the build tree, inside a bwrap over the extracted image root.
+# marco + the PANELESS theme/icons from the build tree, inside a bwrap over the extracted image root.
 #   xrun.sh start [scale]   |  xrun.sh cmd 'shell line'  |  xrun.sh shot out.png  |  xrun.sh stop
 # Reuses the sibling QA sandbox (image root, fonts, schemas, marco binary) from the scratch area.
-S=/tmp/ment2k-scratch; T=$S/sh2/x; TF=$S/tf; F=$TF/full; U=/var/tmp/ment2k-build/upper
+S=/tmp/paneless-scratch; T=$S/sh2/x; TF=$S/tf; F=$TF/full; U=/var/tmp/paneless-build/upper
 P=$(cd "$(dirname "$0")/../.." && pwd); SH=$P/shell2/rootfs
 mkdir -p $T
 case "$1" in
@@ -14,32 +14,32 @@ start)
   for i in $(seq 50); do [ -s $T/dispno ] && break; sleep 0.1; done
   D=:$(cat $T/dispno); echo $D > $T/display
   rm -f $T/cmdfifo; mkfifo $T/cmdfifo; : > $T/cmd.log
-  rm -rf $T/home; mkdir -p $T/home/.config/gtk-3.0 $T/home/Desktop "$T/home/My Documents/My Pictures" $T/home/.config/ment2k
-  printf "[Settings]\ngtk-menu-images=false\ngtk-button-images=false\ngtk-font-name=Tahoma 8\ngtk-icon-theme-name=Win2K\ngtk-theme-name=MENT2K\n" > $T/home/.config/gtk-3.0/settings.ini
+  rm -rf $T/home; mkdir -p $T/home/.config/gtk-3.0 $T/home/Desktop "$T/home/My Documents/My Pictures" $T/home/.config/paneless
+  printf "[Settings]\ngtk-menu-images=false\ngtk-button-images=false\ngtk-font-name=Tahoma 8\ngtk-icon-theme-name=Win2K\ngtk-theme-name=PANELESS\n" > $T/home/.config/gtk-3.0/settings.ini
   printf 'XDG_DESKTOP_DIR="$HOME/Desktop"\nXDG_DOCUMENTS_DIR="$HOME/My Documents"\nXDG_PICTURES_DIR="$HOME/My Documents/My Pictures"\n' > $T/home/.config/user-dirs.dirs
   # sample files for the search tests
-  for n in readme.txt notes.txt setuplog.txt report.doc budget.xls; do echo "MENT2K sample $n budget" > "$T/home/My Documents/$n"; done
+  for n in readme.txt notes.txt setuplog.txt report.doc budget.xls; do echo "PANELESS sample $n budget" > "$T/home/My Documents/$n"; done
   cp $P/shell2/refs/gbg-search.png "$T/home/My Documents/My Pictures/Sample.png" 2>/dev/null
   # our commands + sibling commands under test go to /tmp/s/bin (first in PATH); libraries to /tmp/lib-*
   rm -rf $T/bin; mkdir -p $T/bin
-  cp $SH/usr/local/bin/* $P/apps/rootfs/usr/local/bin/ment2k-cpl $P/explorer/rootfs/usr/local/bin/ment2k-explorer $T/bin/
-  [ -n "$STARTMENU_BIN" ] && cp "$STARTMENU_BIN" $T/bin/ment2k-startmenu
+  cp $SH/usr/local/bin/* $P/apps/rootfs/usr/local/bin/paneless-cpl $P/explorer/rootfs/usr/local/bin/paneless-explorer $T/bin/
+  [ -n "$STARTMENU_BIN" ] && cp "$STARTMENU_BIN" $T/bin/paneless-startmenu
   bwrap --ro-bind $F / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run \
     --ro-bind /tmp/.X11-unix /tmp/.X11-unix \
     --tmpfs /home --bind $T/home /home/User --ro-bind $S/exp/passwd /etc/passwd --ro-bind $S/exp/group /etc/group \
     --ro-bind $U/usr/share/themes /usr/share/themes \
     --ro-bind $U/usr/share/icons/Win2K /usr/share/icons/Win2K \
     --ro-bind $U/usr/local/bin /usr/local/bin \
-    --ro-bind $U/usr/share/ment2k /usr/share/ment2k \
-    --ro-bind $SH/usr/share/ment2k/shell2 /tmp/shell2-share --setenv MENT2K_SHELL2_SHARE /tmp/shell2-share \
-    --ro-bind $P/explorer/rootfs/usr/lib/ment2k-explorer /tmp/lib-explorer --setenv MENT2K_EXPLORER_DIR /tmp/lib-explorer \
-    --ro-bind $SH/usr/lib/ment2k-shell2 /tmp/lib-shell2 --setenv MENT2K_SHELL2_LIB /tmp/lib-shell2 \
-    --ro-bind /var/tmp/ment2k-build/upper/usr/share/wine/fonts /usr/share/fonts/truetype/wine \
+    --ro-bind $U/usr/share/paneless /usr/share/paneless \
+    --ro-bind $SH/usr/share/paneless/shell2 /tmp/shell2-share --setenv PANELESS_SHELL2_SHARE /tmp/shell2-share \
+    --ro-bind $P/explorer/rootfs/usr/lib/paneless-explorer /tmp/lib-explorer --setenv PANELESS_EXPLORER_DIR /tmp/lib-explorer \
+    --ro-bind $SH/usr/lib/paneless-shell2 /tmp/lib-shell2 --setenv PANELESS_SHELL2_LIB /tmp/lib-shell2 \
+    --ro-bind /var/tmp/paneless-build/upper/usr/share/wine/fonts /usr/share/fonts/truetype/wine \
     --ro-bind $TF/schemas /usr/share/glib-2.0/schemas \
     --ro-bind $S/sysroot/usr/lib/x86_64-linux-gnu /srv \
     $EXTRA_BINDS \
     --bind $TF /tmp/x --bind $T /tmp/s \
-    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME MENT2K \
+    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME PANELESS \
     --setenv NO_AT_BRIDGE 1 --setenv GTK_OVERLAY_SCROLLING 0 --setenv FONTCONFIG_FILE /tmp/x/fonts.conf --setenv LANG C.UTF-8 --setenv GSETTINGS_BACKEND keyfile \
     --setenv XDG_RUNTIME_DIR /tmp --setenv XDG_CURRENT_DESKTOP XFCE --setenv PATH /tmp/s/bin:/usr/local/bin:/usr/bin:/usr/sbin:/bin \
     --setenv XDG_CONFIG_DIRS /etc/xdg/xdg-xubuntu:/etc/xdg \

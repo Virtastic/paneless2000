@@ -1,4 +1,4 @@
-# Google Pixelbook (2017, "eve") on MENT2K / Xubuntu 26.04: hardware status
+# Google Pixelbook (2017, "eve") on PANELESS / Xubuntu 26.04: hardware status
 
 Target: kernel 7.0.0-30-generic, XFCE 4.20 on X11, MrChromebox UEFI full ROM.
 Nothing was tested on a real Pixelbook. The status below comes from the image's own kernel
@@ -24,7 +24,7 @@ config this kit applies (on EVE only). **No** = does not work. Risk: L / M / H.
 | Touchscreen | Wacom WCOM50C1 digitizer on I2C0, i2c-hid + hid-multitouch/wacom | OOB | libinput. pixelbook-tablet keeps it mapped to the panel (`xinput map-to-output`) after rotation and with external monitors. | L |
 | Pixelbook Pen | Same WCOM50C1 digitizer (AES) | OOB + Config | X's wacom driver (70-wacom.conf `MatchIsTablet`) gives pressure to GTK apps. The barrel button is mapped to right click (setting). The pen is mapped to the internal panel. | L |
 | Touchpad | Google ACPI0C50 18D1:5028, i2c-hid | OOB + Config | libinput already has an EVE quirk (pressure/thumb). We add tap-to-click, two-finger right click, no natural scrolling, disable-while-typing (`40-pixelbook-touchpad.conf`, matches only this pad). | L |
-| Keyboard | i8042 AT keyboard, top row sends F1-F10 | Config | keyd with the MENT2K layout: top row = media/brightness keys; Search = Super (tap opens Start); Search+top row = F1-F10; Search+arrows = Home/End/PgUp/PgDn; Search+Backspace = Del; Search+-/= = F11/F12; Ctrl+Alt+Backspace = Ctrl+Alt+Del. | L |
+| Keyboard | i8042 AT keyboard, top row sends F1-F10 | Config | keyd with the PANELESS layout: top row = media/brightness keys; Search = Super (tap opens Start); Search+top row = F1-F10; Search+arrows = Home/End/PgUp/PgDn; Search+Backspace = Del; Search+-/= = F11/F12; Ctrl+Alt+Backspace = Ctrl+Alt+Del. | L |
 | Keyboard backlight | cros_kbd_led_backlight (GOOG0002) | OOB | `chromeos::kbd_backlight`. Alt+F5/F6 send KbdIllumDown/Up, which xfce4-power-manager/upower handle. pixelbook-tablet turns it off after 30 s without input and while folded (`keyboard_light_timeout`, 0 = never), as ChromeOS does. | L |
 | Tablet mode switch | chromeos_tbmc (GOOG0006) "Tablet Mode Switch", SW_TABLET_MODE | Config | udev uaccess rule (EVE only) lets the pixelbook-tablet daemon read it. Checked against cros-ec-lid-angle: a wrong switch never switches the touchpad off on an open laptop; without a switch the angle alone decides. `pixelbook-tablet --status` shows both. | M |
 | Keyboard in tablet mode | EC stops scanning the keyboard matrix in tablet mode (standard ChromeOS EC behaviour) | OOB (expected) | We keep libinput's `ModelTabletModeNoSuspend` on keyd's virtual keyboard: the side volume buttons arrive through the same i8042 keyboard and must keep working in tablet mode. **Verify on the device**: if folded keys still type, report it. | M |

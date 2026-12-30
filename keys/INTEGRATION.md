@@ -2,7 +2,7 @@
 
 ## Merge (from the project root)
     for p in keys/patches/*.diff; do patch -p1 < "$p"; done
-    install -m755 keys/prebuilt/libment2k-deskmenu.so deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/libment2k-deskmenu.so
+    install -m755 keys/prebuilt/libpaneless-deskmenu.so deskmenu/rootfs/usr/local/lib/paneless/deskmenu/libpaneless-deskmenu.so
 
 | Patch | What |
 |---|---|
@@ -14,14 +14,14 @@
 | 06-pixelbook-keyd-chords | Win+F1, Win+Break, Alt+PrtSc on the Pixelbook keyboard (file is installed on eve only) |
 | 07-build-stage-and-chroot-setup | stages keys/ and installs it after deskmenu/ |
 
-- 07 copies `keys/rootfs`, sets the exec bits, rebuilds libment2k-keys.so with gcc and compiles the schemas.
+- 07 copies `keys/rootfs`, sets the exec bits, rebuilds libpaneless-keys.so with gcc and compiles the schemas.
 - qa/round4 09 (Win+D) must stay out: it changes the same lines as 01.
-- New accounts and existing accounts both go through `/usr/local/lib/ment2k/keys/keys-setup`.
-- `MENT2K_REAL_KEYS=1` turns the GTK module off for one program.
+- New accounts and existing accounts both go through `/usr/local/lib/paneless/keys/keys-setup`.
+- `PANELESS_REAL_KEYS=1` turns the GTK module off for one program.
 
 ## Plain letters in dialogs (safety rule)
 Windows presses a button when its underlined letter is typed. The module does that only when it cannot answer a safety question:
-- never in polkit prompts, in dialogs with the GTK style class `ment2k-no-letter-keys` (on the window or on any widget in it), or
+- never in polkit prompts, in dialogs with the GTK style class `paneless-no-letter-keys` (on the window or on any widget in it), or
   in dialogs whose title or text mentions deleting, formatting, erasing, removing, replacing, permissions, passwords or "Are you sure";
 - otherwise not for 500 ms after the dialog opened or got the focus, and while keys keep coming, not until a 500 ms pause.
 Alt+letter always works. Enter and Space are GTK's own and are not delayed.

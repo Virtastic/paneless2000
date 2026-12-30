@@ -53,4 +53,4 @@ Numbers per window: `TABLE.tsv`. How to merge: `INTEGRATION.md`. Pictures: `comp
 - network: the wireless window has no original in Windows 2000; nothing to compare it with.
 
 ## Left on the disk
-`/var/tmp/ment2k-r11/sheets`: `disk.raw` is deleted; the small `vars.fd` and `run/` remain. No program of mine is running.
+`/var/tmp/paneless-r11/sheets`: `disk.raw` is deleted; the small `vars.fd` and `run/` remain. No program of mine is running.

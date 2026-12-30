@@ -1,10 +1,10 @@
 #!/bin/bash
 # futureapps test harness (from linuxapps/tools/run.sh): Xvfb (-displayfd, never an existing display) + the real image
-# userland: bwrap overlay (tmpfs upper) of the extracted 26.04 rootfs, the MENT2K layer from the ISO, the test packages
+# userland: bwrap overlay (tmpfs upper) of the extracted 26.04 rootfs, the PANELESS layer from the ISO, the test packages
 # (PK="qt5 vlc", Ubuntu archive .debs extracted by fetch.py) and, unless OLD=1, futureapps/rootfs. The image's own
 # Xsession.d environment, marco, xfsettingsd and a private D-Bus session. Nothing on the host is written except $T.
 # usage: NAME=x PK="qt5" [OLD=1] [RES=WxH] tools/run.sh start [scale] | cmd 'shell line' | shot out.png | win 'title' out.png | x CMD... | log | stop
-S=/tmp/ment2k-scratch
+S=/tmp/paneless-scratch
 FULL=$S/tf/full; LAYER=$S/la/layer
 NAME=${NAME:-fa}; T=$S/fa/t-$NAME
 FD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -28,7 +28,7 @@ start)
     --tmpfs /home --bind "$T/home" /home/User --ro-bind $S/exp/passwd /etc/passwd --ro-bind $S/exp/group /etc/group \
     $EXTRA_BINDS --unshare-net --unshare-pid --die-with-parent --clearenv \
     --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY "$D" --setenv LANG C.UTF-8 --setenv LANGUAGE en_US --setenv SC "$SC" \
-    --setenv XDG_RUNTIME_DIR /run --setenv XDG_CURRENT_DESKTOP XFCE --setenv DESKTOP_SESSION xubuntu --setenv XDG_SESSION_TYPE x11 --setenv MENT2K_SCALE "$SC" \
+    --setenv XDG_RUNTIME_DIR /run --setenv XDG_CURRENT_DESKTOP XFCE --setenv DESKTOP_SESSION xubuntu --setenv XDG_SESSION_TYPE x11 --setenv PANELESS_SCALE "$SC" \
     --setenv XDG_CONFIG_DIRS /etc/xdg/xdg-xubuntu:/etc/xdg --setenv XDG_DATA_DIRS /usr/share/xubuntu:/usr/share/xfce4:/usr/local/share/:/usr/share/:/var/lib/snapd/desktop \
     --setenv PATH /usr/local/bin:/usr/bin:/usr/sbin:/bin --setenv NO_AT_BRIDGE 1 --setenv LIBGL_ALWAYS_SOFTWARE 1 \
     dbus-run-session -- bash /tmp/fd/tools/session.sh >"$T/bw.log" 2>&1; true ) &   # the subshell is the parent: killing it kills the sandbox (--die-with-parent)

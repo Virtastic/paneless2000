@@ -4,7 +4,7 @@ import ast, builtins, glob, os, sys, symtable
 bad = 0
 def say(*a):
     global bad; bad += 1; print('FAIL', *a)
-for p in sys.argv[1:] or glob.glob(os.environ.get('NM', '/usr/lib/ment2k-accessories/w2k/nm') + '/*.py'):
+for p in sys.argv[1:] or glob.glob(os.environ.get('NM', '/usr/lib/paneless-accessories/w2k/nm') + '/*.py'):
     src=open(p).read(); t=ast.parse(src); q=p.split("/")[-1]
     for n in ast.walk(t):
         b=getattr(n,"body",None)

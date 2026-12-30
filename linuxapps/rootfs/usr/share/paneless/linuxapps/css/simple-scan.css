@@ -1,0 +1,11 @@
+/* Document Scanner (GTK4/libadwaita) as a Windows 2000 program */
+@import url("gtk4-common.css");
+window, statuspage { background-color: #d4d0c8; }
+stack > box > widget { background-color: #808080; }        /* page area: Application Workspace grey */
+.toolbar button buttoncontent box { border-spacing: 4px; }
+.toolbar menubutton.paneless-split > button image { -gtk-icon-source: url("/usr/share/themes/PANELESS/gtk-4.0/assets/arrow-down.png"); -gtk-icon-size: 7px; }
+.paneless-msgbox { padding: 11px; }
+.paneless-msgbox label { margin-left: 14px; }
+.paneless-msgbox .paneless-answers { margin-top: 14px; }
+.paneless-msgbox .paneless-answers label { margin-left: 0; }
+.paneless-push { min-width: 73px; min-height: 21px; padding: 0; }

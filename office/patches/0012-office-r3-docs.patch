@@ -12,8 +12,8 @@ index 339156d..aa9ffed 100644
 +office/, office-word/, office-ppt/ and office-excel/ installed on top, at 1x unless noted.
 +- **First start ignored our icons.** Xubuntu's `/etc/skel/.config/libreoffice/4/user/registrymodifications.xcu`
 +  sets SymbolStyle=elementary, so every new user (live session and installed system) got the
-+  elementary theme and none of our pictures. `ment2k-office` now replaces elementary once
-+  (marker `~/.config/ment2k/office-icons-v1`); a style picked later is kept. Checked with a profile
++  elementary theme and none of our pictures. `paneless-office` now replaces elementary once
++  (marker `~/.config/paneless/office-icons-v1`); a style picked later is kept. Checked with a profile
 +  copied from /etc/skel: elementary -> office2000 (1x) / office2000_svg (2x).
 +- **16 new menu pictures** drawn in tools/icons/art.py (own pixel art, no downloads): Save as Web
 +  Page, Repeat, AutoShapes, Paragraph, Bullets and Numbering (Word/PowerPoint dialog commands reuse
@@ -27,7 +27,7 @@ index 339156d..aa9ffed 100644
 +- **Macro keys**: Alt+F8 = Macros... (Word/Excel .uno:MacroDialog, PowerPoint .uno:RunMacro),
 +  Alt+F11 = Visual Basic Editor (stock had Alt+F11 = Macros). marco took Alt+F8 (begin-resize)
 +  and Alt+F7 (begin-move) before Office saw them; Win2K has neither, so
-+  `93_ment2k-office.gschema.override` turns both off (patch 0011 is separate: it changes the window
++  `93_paneless-office.gschema.override` turns both off (patch 0011 is separate: it changes the window
 +  manager for every program; chroot-setup.sh already runs glib-compile-schemas after the copy).
 +  Checked: Alt+F8 opens BASIC Macros (Word, Excel) / Macro Selector (PowerPoint); Alt+F11 opens the
 +  Basic IDE in all three; menus show "Alt+F8" / "Alt+F11".
@@ -35,7 +35,7 @@ index 339156d..aa9ffed 100644
 +  white box: GTK ignores `opacity` on the menu check node, so the CSS now removes the picture
 +  (`-gtk-icon-source: none`); the 16 px column stays, labels and pictures keep their place.
 +- **Excel File > New...** listed no template at all (dead end). office-excel/'s Book.ots is now
-+  linked as `/usr/lib/libreoffice/share/template/common/ment2k-excel/Workbook.ots` (patch 0010).
++  linked as `/usr/lib/libreoffice/share/template/common/paneless-excel/Workbook.ots` (patch 0010).
 +- Coordinator's menubar edits verified with real clicks in all three:
 +  - New... (.uno:NewDoc): type text, New..., Close, New... again and create; toolbar New; Ctrl+N.
 +    The first document kept its unsaved text every time (PowerPoint: Presentation1-4, Word:
@@ -93,14 +93,14 @@ index e132483..d9e4aba 100644
 +  rehearsetimings, hideslide, sendmaildocasms. Remove `menu:style="text"` from these only where
 +  Office 2000 showed a picture (Excel's Insert > Rows/Columns and Format > AutoFormat had none).
 +- A menu picture needs the command's image flag (Properties bit 1). If one of ours does not show,
-+  ask office/ to set it in ment2k-office.xcd (done for .uno:SendMailDocAsMS).
++  ask office/ to set it in paneless-office.xcd (done for .uno:SendMailDocAsMS).
 +- Keys: Alt+F8 = Macros... (.uno:MacroDialog; PowerPoint .uno:RunMacro), Alt+F11 = Visual Basic
 +  Editor (.uno:BasicIDEAppear). Use those commands in Tools > Macro so the menu shows the keys.
-+- Checkable items draw nothing when unchecked (MENT2K-Office CSS); no need to text-style toggles
++- Checkable items draw nothing when unchecked (PANELESS-Office CSS); no need to text-style toggles
 +  just to hide an empty box (a checked toggle with a picture still draws its tick over it).
 +- File > New... (.uno:NewDoc) lists the templates in /usr/lib/libreoffice/share/template/common/:
-+  give each app one blank entry there (Word: ment2k-word/Normal.ott, Excel: ment2k-excel/Workbook.ots).
++  give each app one blank entry there (Word: paneless-word/Normal.ott, Excel: paneless-excel/Workbook.ots).
 +
  ## Files owned by office/ — per-app agents must NOT edit or replace these
- - /usr/lib/libreoffice/share/registry/ment2k-office.xcd   (all shared/global registry defaults:
+ - /usr/lib/libreoffice/share/registry/paneless-office.xcd   (all shared/global registry defaults:
    Common/Misc, Setup/Product, Setup/Office/Factories (UI names, default filters), VCL fonts,

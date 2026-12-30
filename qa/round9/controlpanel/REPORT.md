@@ -65,6 +65,6 @@ Mouse. Every function: `MAP.tsv` (164 rows). Pictures: `shots/`. "Before" is tri
   Local Security Policy and Telnet Server Administration are missing.
 - **consoles:** Device Manager > Update Driver opens Windows Update, which lists driver updates. Choosing a maker's own driver (Additional drivers) and
   the software sources have no window of ours; both Xubuntu windows are hidden.
-- **programs:** new windows should take colours from `ment2k_scheme.color('Window')` and the like, not fixed ones. `imaging.py`, `clipbrd.py`,
+- **programs:** new windows should take colours from `paneless_scheme.color('Window')` and the like, not fixed ones. `imaging.py`, `clipbrd.py`,
   `freecell.py`, `winmine.py` were not looked at in High Contrast.
 - **shellnet:** `w2kdraw.py` is changed by both of us; it merges without a conflict.

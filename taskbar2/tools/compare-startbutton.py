@@ -1,5 +1,5 @@
 from PIL import Image,ImageDraw
-P="/path/to/paneless2000/"; T="/tmp/ment2k-scratch/t3/"
+P="/path/to/paneless2000/"; T="/tmp/paneless-scratch/t3/"
 R=P+"startmenu/refs/"
 its=[("real, up",R+"gbg-desktop-firstrun-start-raised.png"),("ours, up",T+"m1/file.png"),("real, menu open",R+"gbg-startmenu-logoff-highlight.png"),("ours, menu open",T+"ot/start.png")]
 o=Image.new("RGB",(4*150+12,70),(255,255,255)); d=ImageDraw.Draw(o)

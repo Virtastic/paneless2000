@@ -1,0 +1,81 @@
+/* PANELESS: the frame of the Discord window (menu bar, status bar) as a Windows 2000 program.
+   Attached to the window by discord-window.js, never to a page. Menus follow logon-browser/'s Internet Explorer frame. */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+:root {
+  --f: #d4d0c8; --hi: #fff; --sh: #808080; --dk: #404040; --sel: #0a246a;
+  --w2k: 11px "PANELESS Tahoma 11", Tahoma, sans-serif;
+  --toolbar-bgcolor: var(--f) !important; --toolbar-color: #000 !important; --toolbox-bgcolor: var(--f) !important;
+  --toolbox-bgcolor-inactive: var(--f) !important; --toolbox-textcolor: #000 !important; --toolbox-textcolor-inactive: #000 !important;
+  --chrome-content-separator-color: transparent !important; --tabpanel-background-color: var(--f) !important;
+  background: var(--f) !important; color: #000 !important; font: var(--w2k) !important; color-scheme: light !important;
+}
+/* no browser furniture: no address bar, tabs, toolbars, side bar */
+#TabsToolbar, #nav-bar, #PersonalToolbar, #sidebar-box, #sidebar-main, #sidebar-splitter, #sidebar-launcher-splitter, #statuspanel,
+#toolbar-menubar > :not(#menubar-items), #main-menubar > menu:not(.dc-menu), #notifications-toolbar, #tab-notification-deck,
+.global-notificationbox, #fullscr-toggler, #customization-container, #titlebar { display: none !important; }
+#nav-bar, #TabsToolbar { visibility: collapse !important; }
+:root[dc-window="popup"] #navigator-toolbox { display: none !important; }
+#navigator-toolbox { background: var(--f) !important; border: 0 !important; appearance: none !important; padding: 0 !important; }
+#toolbar-menubar { appearance: none !important; display: flex !important; visibility: visible !important; background: var(--f) !important;
+  height: 19px !important; min-height: 19px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; }
+:root[inFullscreen] #navigator-toolbox { display: none !important; }
+#menubar-items { align-items: flex-start !important; justify-content: flex-start !important; }
+#main-menubar { height: 18px !important; margin: 0 !important; }
+#main-menubar > menu {
+  appearance: none !important; box-sizing: border-box !important; height: 18px !important; margin: 0 !important; padding: 0 5px !important; border: 1px solid transparent !important;
+  background: none !important; color: #000 !important; font: var(--w2k) !important; border-radius: 0 !important; align-items: center !important;
+}
+#main-menubar > menu > .menubar-text, #main-menubar > menu > label { margin: 0 !important; padding: 0 !important; color: #000 !important; }
+#main-menubar > menu[_moz-menuactive="true"]:not([open]) { border-color: var(--hi) var(--sh) var(--sh) var(--hi) !important; }
+#main-menubar > menu[open] { border-color: var(--sh) var(--hi) var(--hi) var(--sh) !important; padding: 1px 4px 0 6px !important; }
+:root:not([dc-alt]) .accesskey { text-decoration: none !important; }
+
+/* page area: sunken client edge, as the panes of MSN Messenger and Outlook Express */
+#browser { background: var(--f) !important; padding: 0 !important; }
+#appcontent, #tabbrowser-tabbox, .browserContainer, .browserStack, #tabbrowser-tabpanels { background: var(--f) !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; outline: 0 !important; }
+browser[type="content"] { background: var(--f) !important; }
+:root[dc-error] browser[type="content"] { visibility: hidden !important; }
+
+/* status bar */
+.dc-status { box-sizing: border-box; display: flex; flex: none; height: 20px; padding: 2px 0 0; background: var(--f); font: var(--w2k); color: #000; user-select: none; position: relative; }
+.dc-status[hidden] { display: none; }
+:root[inDOMFullscreen] .dc-status { display: none; }
+.dc-pane { box-sizing: border-box; height: 18px; margin-inline-end: 2px; padding: 2px 4px 0 3px; border: 1px solid; border-color: var(--sh) var(--hi) var(--hi) var(--sh); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 13px; }
+.dc-main { flex: 1 1 0; min-width: 0; }
+.dc-use { flex: none; min-width: 150px; padding-left: 21px; }
+.dc-use:not([on]) { visibility: visible; }
+.dc-use[on] { background: url("art/mic-16.png") no-repeat 2px 0 / 16px 16px; }
+.dc-site { flex: none; width: 170px; margin-inline-end: 0; padding-left: 21px; padding-right: 18px; }
+.dc-site[secure] { background: url("art/lock-16.png") no-repeat 2px 0 / 16px 16px; }
+.dc-grip { position: absolute; right: 1px; bottom: 1px; width: 12px; height: 12px; cursor: se-resize;
+  background: repeating-linear-gradient(135deg, transparent 0 1px, transparent 1px 2px) , url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" shape-rendering="crispEdges"><path fill="%23fff" d="M11 0h1v1h-1zM10 1h1v1h-1zM9 2h1v1H9zM8 3h1v1H8zM7 4h1v1H7zM6 5h1v1H6zM5 6h1v1H5zM4 7h1v1H4zM3 8h1v1H3zM2 9h1v1H2zM1 10h1v1H1zM0 11h1v1H0zM11 4h1v1h-1zM10 5h1v1h-1zM9 6h1v1H9zM8 7h1v1H8zM7 8h1v1H7zM6 9h1v1H6zM5 10h1v1H5zM4 11h1v1H4zM11 8h1v1h-1zM10 9h1v1h-1zM9 10h1v1H9zM8 11h1v1H8z"/><path fill="%23808080" d="M11 1h1v2h-1zM10 2h1v2h-1zM9 3h1v2H9zM8 4h1v2H8zM7 5h1v2H7zM6 6h1v2H6zM5 7h1v2H5zM4 8h1v2H4zM3 9h1v2H3zM2 10h1v2H2zM1 11h1v1H1zM11 5h1v2h-1zM10 6h1v2h-1zM9 7h1v2H9zM8 8h1v2H8zM7 9h1v2H7zM6 10h1v2H6zM5 11h1v1H5zM11 9h1v2h-1zM10 10h1v2h-1zM9 11h1v1H9z"/></svg>') no-repeat; }
+
+/* menus */
+menupopup, panel {
+  /* the raised frame is painted by the background: ::part() does not work in this kind of style sheet */
+  --panel-background-color: linear-gradient(#404040 0 0) 100% 0 / 1px 100% no-repeat border-box, linear-gradient(#404040 0 0) 0 100% / 100% 1px no-repeat border-box, linear-gradient(#808080 0 0) calc(100% - 1px) 1px / 1px calc(100% - 2px) no-repeat border-box, linear-gradient(#808080 0 0) 1px calc(100% - 1px) / calc(100% - 2px) 1px no-repeat border-box, linear-gradient(#fff 0 0) 1px 1px / calc(100% - 3px) 1px no-repeat border-box, linear-gradient(#fff 0 0) 1px 1px / 1px calc(100% - 3px) no-repeat border-box, var(--f) !important; --panel-text-color: #000 !important; --panel-border-color: transparent !important; --panel-border-radius: 0 !important;
+  --panel-box-shadow: none !important; --panel-box-shadow-margin: 0px !important; --panel-padding: 2px !important; --panel-padding-block: 0px !important;
+  --menuitem-border-radius: 0 !important; --menuitem-margin: 0 !important; --menuitem-padding-block: 0px !important; --menuitem-padding-inline: 0px !important;
+  font: var(--w2k) !important; color: #000 !important; color-scheme: light !important;
+}
+menupopup > :is(menuitem, menu) { appearance: none !important; box-sizing: border-box !important; height: 17px !important; min-height: 17px !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; color: #000 !important; font: var(--w2k) !important; align-items: center !important; position: relative; }
+menupopup > :is(menuitem, menu) > .menu-icon { display: none !important; }
+menupopup > :is(menuitem, menu) > .menu-text { margin: 0 !important; padding: 0 9px 0 18px !important; flex: 1 1 auto !important; }
+menupopup > :is(menuitem, menu) > .menu-accel, menupopup > menuitem > .menu-highlightable-text { margin: 0 !important; padding: 0 18px 0 9px !important; opacity: 1 !important; color: inherit !important; }
+menupopup > menuitem:not([acceltext]) > .menu-text, menupopup > menu > .menu-text { padding-right: 18px !important; }
+menupopup > :is(menuitem, menu)[_moz-menuactive] { background: var(--sel) !important; color: #fff !important; }
+menupopup > :is(menuitem, menu)[disabled] { color: var(--sh) !important; text-shadow: 1px 1px var(--hi) !important; opacity: 1 !important; }
+menupopup > :is(menuitem, menu)[disabled][_moz-menuactive] { color: var(--sh) !important; text-shadow: none !important; }
+menupopup > menuitem[checked="true"]::before, menupopup > menuitem[checked]:not([checked="false"])::before { content: "" !important; position: absolute; left: 5px; top: 5px; width: 7px; height: 7px; background: currentColor !important; mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7" shape-rendering="crispEdges"><path d="M6 0h1v3H6zM5 1h1v3H5zM4 2h1v3H4zM3 3h1v3H3zM2 4h1v3H2zM1 3h1v3H1zM0 2h1v3H0z"/></svg>') no-repeat !important; }
+menupopup > menuitem[type="radio"][checked="true"]::before, menupopup > menuitem[type="radio"][checked]:not([checked="false"])::before { mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7" shape-rendering="crispEdges"><path d="M2 0h2v1H2zM1 1h4v1H1zM0 2h6v2H0zM1 4h4v1H1zM2 5h2v1H2z"/></svg>') no-repeat !important; }
+menupopup > menuitem > .menu-icon:is([type], *) { display: none !important; }
+menupopup > menu::after { content: "" !important; position: absolute; right: 7px; top: 5px; width: 4px; height: 7px; background: currentColor !important; mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="7" shape-rendering="crispEdges"><path d="M0 0h1v7H0zM1 1h1v5H1zM2 2h1v3H2zM3 3h1v1H3z"/></svg>') no-repeat !important; }
+menupopup > menuseparator { appearance: none !important; height: 9px !important; min-height: 9px !important; margin: 0 !important; padding: 3px 1px !important; box-sizing: border-box !important; }
+menupopup > menuseparator::before { content: "" !important; display: block !important; width: 100%; height: 0 !important; border: 0 !important; border-top: 1px solid var(--sh) !important; border-bottom: 1px solid var(--hi) !important; opacity: 1 !important; }
+
+/* right-click menu in text boxes and on pictures: only what a Windows 2000 program has */
+#contentAreaContextMenu > :not(#context-undo, #context-cut, #context-copy, #context-paste, #context-delete, #context-selectall, #context-copylink, #context-openlink,
+  #context-saveimage, #context-copyimage-contents, #context-sep-paste, #context-sep-undo, #spell-no-suggestions, #spell-add-to-dictionary, .spell-suggestion) { display: none !important; }
+
+tooltip { appearance: none !important; background: #ffffe1 !important; color: #000 !important; border: 1px solid #000 !important; border-radius: 0 !important; padding: 1px 3px 2px !important; margin: 0 !important; font: var(--w2k) !important; box-shadow: none !important; }
+}

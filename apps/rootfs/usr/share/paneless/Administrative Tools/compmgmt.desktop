@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Computer Management
+Comment=Manages disks and provides access to other tools to manage local and remote computers.
+Icon=paneless-admin-compmgmt
+Exec=paneless-cpl compmgmt
+Terminal=false
+StartupNotify=true

@@ -1,5 +1,5 @@
---- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 08:28:18.272015857 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 08:28:18.293612033 -0500
+--- a/explorer/rootfs/usr/lib/paneless-explorer/fileops.py	2026-12-22 08:28:18.272015857 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/fileops.py	2026-12-22 08:28:18.293612033 -0500
 @@ -708,6 +708,9 @@
      def __init__(self):
          self.cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)

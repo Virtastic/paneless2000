@@ -1,6 +1,6 @@
 """regedit-model.py : inside a machine, in the user's session. Writes in every place of the Registry Editor and asks the real store."""
 import os, subprocess, sys
-sys.path.insert(0, '/usr/local/lib/ment2k/admintools')
+sys.path.insert(0, '/usr/local/lib/paneless/admintools')
 import regedit as R, hives as H
 root = R.build_root()
 def key(path):
@@ -10,7 +10,7 @@ def key(path):
     return k
 def val(k, n): return next((v for v in k.values() if v.name == n), None)
 def ask(*a):
-    r = subprocess.run(['/usr/lib/ment2k/wine/ment2k-wine', 'run', 'reg', 'query', *a], capture_output=True, text=True)
+    r = subprocess.run(['/usr/lib/paneless/wine/paneless-wine', 'run', 'reg', 'query', *a], capture_output=True, text=True)
     return '' if r.returncode else r.stdout
 bad = []
 def check(what, ok):
@@ -45,7 +45,7 @@ check('file: all of it is there', 'x' in ask('HKCU\\Software\\R20') and not ask(
 check('file: what belongs to the system is counted', R.enter([('HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services', False, [])], R.build_root()) == 1)
 root = R.build_root()
 key('HKEY_CURRENT_USER\\Control Panel\\Mouse').reset_value(val(key('HKEY_CURRENT_USER\\Control Panel\\Mouse'), 'DoubleClickSpeed')); key(CU + 'Software\\R20').remove()
-check('nothing left', 'R20' not in open(os.path.expanduser('~/.config/environment.d/50-ment2k-user.conf')).read() and not ask('HKCU\\Software\\R20'))
+check('nothing left', 'R20' not in open(os.path.expanduser('~/.config/environment.d/50-paneless-user.conf')).read() and not ask('HKCU\\Software\\R20'))
 import time
 t = time.time(); x = R.export_text(root.subkeys()); print('whole registry: %d lines in %.1f s' % (x.count('\n'), time.time() - t)); check('parses again', len(H.parse(b'\xff\xfe' + x.encode('utf-16-le', 'surrogatepass'))) == x.count('\n['))
 sys.exit(bool(bad))

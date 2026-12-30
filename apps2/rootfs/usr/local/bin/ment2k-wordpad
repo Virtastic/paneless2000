@@ -1,8 +1,0 @@
-#!/usr/bin/python3
-# MENT2K: Windows 2000 WordPad replica (GTK3). Code: /usr/lib/ment2k-wordpad (uses the shared
-# Win2K helpers of /usr/lib/ment2k-accessories/w2k).
-import os, sys
-sys.path.insert(0, os.environ.get("MENT2K_ACC_LIB", "/usr/lib/ment2k-accessories"))
-sys.path.insert(0, os.environ.get("MENT2K_WORDPAD_LIB", "/usr/lib/ment2k-wordpad"))
-from w2kwordpad.wordpad import main
-main(sys.argv)

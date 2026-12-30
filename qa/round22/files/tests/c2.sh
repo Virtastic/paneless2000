@@ -5,7 +5,7 @@ chmod 755 /home/test; runuser -u anna -- cat "/home/test/My Documents/Work/a.txt
 truncate -s 60M /root/usb.img; mkfs.vfat -n STICK /root/usb.img >/dev/null; mkdir -p /mnt/usb; mount -o uid=1000 /root/usb.img /mnt/usb
 runuser -u test -- cp "/home/test/My Documents/Work/a.txt" /mnt/usb/; runuser -u test -- cmd /c 'copy "C:\home\test\My Documents\Work\a.txt" "C:\mnt\usb\b.txt"'; cat /mnt/usb/a.txt /mnt/usb/b.txt
 cat > /tmp/b.py <<'P'
-import sys,os; sys.path[:0]=['/usr/lib/ment2k-systools']
+import sys,os; sys.path[:0]=['/usr/lib/paneless-systools']
 import ntbackup_engine as N, inspect, shutil, glob, subprocess
 os.chdir(os.path.expanduser('~'))
 print(inspect.signature(N.backup), inspect.signature(N.restore))

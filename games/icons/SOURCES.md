@@ -1,9 +1,9 @@
 # Pre-import launcher icons: sources
 
 These PNGs are what the Start menu and `~/Games` shortcuts show **before** you import a game.
-They are installed as `/usr/share/icons/hicolor/<size>/apps/ment2k-game-<id>.png`.
+They are installed as `/usr/share/icons/hicolor/<size>/apps/paneless-game-<id>.png`.
 
-Once you import your own copy, `ment2k-game` extracts the exact icon from the game's own
+Once you import your own copy, `paneless-game` extracts the exact icon from the game's own
 `.exe` (`wrestool` + `icotool`: the 32x32 and 48x48 frames with the most colours, plus a 64x64 made
 by doubling the 32x32 pixels) into `~/.local/share/icons/hicolor/`. That icon overrides the one below.
 
@@ -18,7 +18,7 @@ by doubling the 32x32 pixels) into `~/.local/share/icons/hicolor/`. That icon ov
   such frame, a larger frame was scaled down (Lanczos), or a smaller one was enlarged by an integer
   factor (nearest neighbour), so the pixel art stays crisp.
 - **Tool.** `magick` (ImageMagick 7). The helper script is `icons/ico2png.sh`; its logic is the same as the
-  frame picking in `ment2k-game`.
+  frame picking in `paneless-game`.
 - **Not used.** GOG's product icons (`api.gog.com/products/<id>` → `images.icon`) are round Galaxy avatars, not
   executable icons. Wikipedia/Commons, PCGamingWiki and icon archives had no faithful exe icons for the
   missing titles.
@@ -61,5 +61,5 @@ Lutris sources (the 128 px originals) and their sha256 sums are in `games2/icons
 ## generic-game.png
 
 `generic-game.png`, and `<size>/generic-game.png`, is a Windows 2000-style "application window"
-program icon drawn for MENT2K with ImageMagick: a navy-to-blue title bar on a 3D grey frame.
+program icon drawn for PANELESS with ImageMagick: a navy-to-blue title bar on a 3D grey frame.
 It is original artwork and not copied from Windows.

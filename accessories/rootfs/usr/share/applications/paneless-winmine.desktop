@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Minesweeper
+Comment=Unmask the hidden mines.
+Exec=paneless-winmine
+Icon=gnome-mines
+Categories=Game;LogicGame;
+X-PANELESS-StartMenu=Programs/Accessories/Games

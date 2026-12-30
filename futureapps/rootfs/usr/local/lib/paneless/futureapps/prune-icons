@@ -1,0 +1,36 @@
+#!/usr/bin/python3 -I
+"""prune-icons [ROOT]: remove the icons that re-badge third-party programs from the inherited themes (build time)."""
+import os
+import sys
+
+root = sys.argv[1] if len(sys.argv) > 1 else ""
+names = {ln.strip() for ln in open(root + "/usr/share/paneless/futureapps/thirdparty-icons.list")
+         if ln.strip() and not ln.startswith("#")}
+n = 0
+for theme in ("Idk2k", "Win2K"):
+    base = f"{root}/usr/share/icons/{theme}"
+    doomed, links = set(), []
+    for d, _, files in os.walk(base):
+        if "apps" not in os.path.relpath(d, base).split(os.sep):
+            continue
+        for f in files:
+            p = os.path.join(d, f)
+            if os.path.splitext(f)[0] in names:
+                doomed.add(p)
+            elif os.path.islink(p):
+                links.append(p)
+    # an icon that stays may be a link to one that goes: give it the picture first
+    for p in links:
+        q = os.path.normpath(os.path.join(os.path.dirname(p), os.readlink(p)))
+        while q in doomed and os.path.islink(q):
+            q = os.path.normpath(os.path.join(os.path.dirname(q), os.readlink(q)))
+        if q in doomed and os.path.isfile(q):
+            with open(q, "rb") as f:
+                data = f.read()
+            os.unlink(p)
+            with open(p, "wb") as f:
+                f.write(data)
+    for p in doomed:
+        os.unlink(p)
+        n += 1
+print(f"prune-icons: {n} files of {len(names)} third-party names removed")

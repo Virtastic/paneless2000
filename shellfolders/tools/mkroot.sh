@@ -1,7 +1,7 @@
 #!/bin/bash
 # Merge the build tree's rootfs layers in chroot-setup.sh order into a private lower dir for the harness.
 # (read-only use of the tree; nothing outside $K is written)
-S=/tmp/ment2k-scratch; K=$S/sf; L=$K/layer
+S=/tmp/paneless-scratch; K=$S/sf; L=$K/layer
 P="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 rm -rf "$L"; mkdir -p "$L"
 for d in rootfs screensavers/rootfs apps2/rootfs systools/rootfs cmd/rootfs admintools/rootfs network/rootfs everyday/rootfs \
@@ -15,8 +15,8 @@ for f in "$P"/hidpi2/marco/debs/*.deb; do dpkg-deb -x "$f" "$L" 2>/dev/null || {
 # themes and icons as used by the other harnesses
 mkdir -p "$L/usr/share/themes" "$L/usr/share/icons"
 cp -a "$S/combos-t/themes/." "$L/usr/share/themes/"
-mkdir -p "$L/usr/share/fonts/truetype"; cp -a "$P"/office/rootfs/usr/share/fonts/truetype/ment2k-win2k "$L/usr/share/fonts/truetype/" 2>/dev/null
-ln -sfn /usr/share/ment2k/drive-c/WINNT "$L/WINNT"; ln -sfn /home "$L/Documents and Settings"; ln -sfn /opt "$L/Program Files"
+mkdir -p "$L/usr/share/fonts/truetype"; cp -a "$P"/office/rootfs/usr/share/fonts/truetype/paneless-win2k "$L/usr/share/fonts/truetype/" 2>/dev/null
+ln -sfn /usr/share/paneless/drive-c/WINNT "$L/WINNT"; ln -sfn /home "$L/Documents and Settings"; ln -sfn /opt "$L/Program Files"
 # commands that need hardware/network or would leave the sandbox
 mkdir -p "$L/usr/local/bin"
 for f in $S/tf/schemas/org.mate.*.xml; do b=$(basename $f); [ -e $S/tf/full/usr/share/glib-2.0/schemas/$b ] || [ -e $L/usr/share/glib-2.0/schemas/$b ] || cp $f $L/usr/share/glib-2.0/schemas/; done  # mate-desktop-common schemas

@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- MENT2K: Windows 2000 On-Screen Keyboard, written by popups/tools/build_osk.py -->
+<!-- PANELESS: Windows 2000 On-Screen Keyboard, written by popups/tools/build_osk.py -->
 <theme name="Windows 2000" format="1.3">
     <color_scheme>Windows 2000</color_scheme>
     <background_gradient>0</background_gradient>

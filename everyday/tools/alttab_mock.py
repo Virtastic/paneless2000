@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """Test harness: rebuilds marco's Alt+Tab widget tree (src/ui/tabpopup.c) so the
-CoolSwitch CSS (usr/share/ment2k/alttab/marco-alttab.css) can be checked under Xvfb.
+CoolSwitch CSS (usr/share/paneless/alttab/marco-alttab.css) can be checked under Xvfb.
   alttab_mock.py <css> [icon-name ...]"""
 import sys
 import gi

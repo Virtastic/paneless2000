@@ -1,0 +1,21 @@
+#!/usr/bin/python3 -I
+"""Add/Remove Programs provider: Discord (the program window for Discord's web app). Interface: pkginstall/INTEGRATION.md."""
+import json, os
+home = os.path.expanduser('~'); data = os.environ.get('XDG_DATA_HOME') or home + '/.local/share'; conf = os.environ.get('XDG_CONFIG_HOME') or home + '/.config'
+desk = '/usr/share/applications/discord-win2k.desktop'
+try:
+    gone = 'Hidden=true' in open(data + '/applications/discord-win2k.desktop').read()
+except OSError:
+    gone = False
+if os.path.exists(desk) and not gone:
+    size = 0
+    for top in ('/usr/lib/paneless/discord', '/usr/share/paneless/discord', conf + '/paneless/discord'):
+        for d, _s, fs in os.walk(top):
+            for f in fs:
+                try:
+                    size += os.lstat(os.path.join(d, f)).st_size
+                except OSError:
+                    pass
+    print(json.dumps({'id': 'paneless:discord', 'name': 'Discord', 'publisher': 'Discord Inc. (web version)', 'version': '', 'size_bytes': size,
+                      'icon': 'paneless-discord', 'install_date': '', 'uninstall': ['/usr/bin/python3', '-I', '/usr/lib/paneless/discord/discord_dialogs.py', 'remove'],
+                      'change': None, 'confirm': True}), flush=True)

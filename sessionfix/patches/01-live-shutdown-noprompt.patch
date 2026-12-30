@@ -8,7 +8,7 @@
 +# behind the Plymouth "Please wait..." screen (live shutdown/restart stays unattended)
  for cfg in grub.cfg loopback.cfg; do
    [ -f "$M/iso/boot/grub/$cfg" ] || continue
-   sed -e "s|Try or Install Xubuntu|Try or Install Xubuntu MENT2K|" \
+   sed -e "s|Try or Install Xubuntu|Try or Install Xubuntu PANELESS|" \
 -      -e "s|\(linux  */casper/vmlinuz\)|\1 layerfs-path=$LAYER.live.squashfs hostname=WIN2K-PRO|" \
 +      -e "s|\(linux  */casper/vmlinuz\)|\1 layerfs-path=$LAYER.live.squashfs hostname=WIN2K-PRO noprompt|" \
        "$M/iso/boot/grub/$cfg" > "$OUT/$cfg"

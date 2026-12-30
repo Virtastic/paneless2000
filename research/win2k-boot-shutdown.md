@@ -318,7 +318,7 @@ Dependencies: `cabextract` and/or `p7zip` (7z), `icoutils` (wrestool) **or** Pyt
    exact strings to `strings.json`.
 8. **msgina strings (optional):** `7z x msgina.dll -o"$W/m" '.rsrc/string.txt'`, then grep for `shutting down`,
    `Please wait`, `safe to turn off`, `Ctrl-Alt-Delete`. Save them (they are localised, which is a nice bonus for non-English installs).
-9. **Output layout:** `~/.local/share/ment2k/win2k-assets/{boot_pro.png, band.png, banner_pro.png, strip.png, palette.json, geometry.json, strings.json, source.json}`. Then generate the Plymouth theme directory from templates and run `plymouth-set-default-theme -R <theme>` (root).
+9. **Output layout:** `~/.local/share/paneless/win2k-assets/{boot_pro.png, band.png, banner_pro.png, strip.png, palette.json, geometry.json, strings.json, source.json}`. Then generate the Plymouth theme directory from templates and run `plymouth-set-default-theme -R <theme>` (root).
 10. **Safety:** open the files read-only, extract into a fresh temp dir, never run anything from the ISO, and validate
     the PE and BMP headers before decoding (dimension limits: 640x480 for the splash, ≤ 1024 px wide for banners).
 

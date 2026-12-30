@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet href="chrome://paneless-oe/content/skin/win2k.css"?>
+<!-- Windows 2000 message box, opened by OE.messageBox -->
+<html xmlns="http://www.w3.org/1999/xhtml" class="w2k" windowtype="paneless:msgbox">
+<head><title>Outlook Express</title>
+<style>
+  body { display: block; width: max-content; min-width: 100px; }
+  #row { display: flex; padding: 11px 13px 0 11px; min-height: 32px; }
+  #icon { width: 32px; height: 32px; margin-right: 15px; flex: none; }
+  #text { white-space: pre-wrap; width: max-content; max-width: 420px; align-self: center; padding-right: 10px; }
+  [hidden] { display: none !important; }
+  #chk { margin: 10px 0 0 58px; }
+  #buttons { display: flex; gap: 6px; justify-content: center; padding: 17px 11px 11px; }
+</style>
+</head>
+<body><div id="row"><img id="icon" alt=""/><div id="text"></div></div>
+<label id="chk" class="w2k-check" hidden="hidden"><input type="checkbox"/><span></span></label>
+<div id="buttons"></div>
+<script src="chrome://paneless-oe/content/msgbox.js"></script></body></html>

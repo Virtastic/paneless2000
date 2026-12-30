@@ -1,6 +1,6 @@
 #!/bin/bash
 # every program with a window: WM_CLASS + title + exit status on SIGTERM must be the same before and after. usage: wmclass.sh BEFORE AFTER
-S=/tmp/ment2k-scratch; export NAME=wc LAYER=$1; R="$(dirname "$0")/run.sh"; D=$S/perf/run-$NAME
+S=/tmp/paneless-scratch; export NAME=wc LAYER=$1; R="$(dirname "$0")/run.sh"; D=$S/perf/run-$NAME
 export EXTRA_BINDS="--ro-bind $1 /tmp/layers/before --ro-bind $2 /tmp/layers/after"
 $R start >/dev/null; $R cmd 'exec xfsettingsd'; sleep 1.5; export DISPLAY=$(cat $D/display)
 while read -r l; do

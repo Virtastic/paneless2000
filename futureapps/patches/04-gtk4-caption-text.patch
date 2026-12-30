@@ -1,5 +1,5 @@
---- a/gtk4/theme/gtk-4.0/gtk-ment2k.css
-+++ b/gtk4/theme/gtk-4.0/gtk-ment2k.css
+--- a/gtk4/theme/gtk-4.0/gtk-paneless.css
++++ b/gtk4/theme/gtk-4.0/gtk-paneless.css
 @@ -293,6 +293,18 @@
  headerbar button:backdrop > label {
    color: @button_text_color;

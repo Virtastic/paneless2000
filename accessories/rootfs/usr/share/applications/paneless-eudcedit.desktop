@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Private Character Editor
+Comment=Creates characters of your own for the fonts on this computer
+Exec=paneless-eudcedit
+Icon=paneless-eudcedit
+Terminal=false
+StartupNotify=true
+StartupWMClass=paneless-eudcedit
+NoDisplay=true

@@ -1,6 +1,6 @@
 #!/bin/bash
 # t.sh NAME start DISPLAY | pic FILE | r COMMAND [sec] | off | kill | wait | anything of qmp.py. Starts and stops only the VM of that name.
-H=$(cd "$(dirname "$0")" && pwd); W=${W:-/var/tmp/ment2k-update}; N=$1; C=$2; shift 2; export W
+H=$(cd "$(dirname "$0")" && pwd); W=${W:-/var/tmp/paneless-update}; N=$1; C=$2; shift 2; export W
 q() { python3 -I "$H/qmp.py" "$W/vm/$N.qmp" "$@"; }
 case $C in
  start) D=$1; shift

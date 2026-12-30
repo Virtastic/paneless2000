@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Paneless 2000
+Description=Windows 2000-style startup splash and shutdown/restart screens
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/paneless
+ScriptFile=/usr/share/plymouth/themes/paneless/paneless.script

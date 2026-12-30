@@ -7,7 +7,7 @@ Services it brings: nut-server, nut-monitor (alias nut-client, upsmon), nut-driv
 nut-udev-settle, nut.target, nut-driver.target. All masked by links to /dev/null in rootfs/etc/systemd/system, which must be in the image BEFORE apt runs.
 Tested: the package then enables nothing and nothing of it runs or listens (no port 3493).
 Network: /etc/avahi/services/nut.service would announce a UPS server to the whole network although none runs. Delete it after installing
-(rm -f; dpkg does not bring a deleted settings file back). /usr/lib/tmpfiles.d/ment2k-ups.conf also deletes it at every start.
+(rm -f; dpkg does not bring a deleted settings file back). /usr/lib/tmpfiles.d/paneless-ups.conf also deletes it at every start.
 Menu entries, tray icons, notifications: none. Users and groups: user and group "nut" (no logon, no password). debconf questions: none.
 Update file with SYSTEMD_OFFLINE=1: installs without an error and without starting anything (tested).
 Hibernation needs no package.

@@ -1,6 +1,6 @@
-diff --color -ruN a/games/ment2k-game b/games/ment2k-game
---- a/games/ment2k-game	2026-12-22 04:07:58.078925488 -0500
-+++ b/games/ment2k-game	2026-12-22 08:37:58.101157113 -0500
+diff --color -ruN a/games/paneless-game b/games/paneless-game
+--- a/games/paneless-game	2026-12-22 04:07:58.078925488 -0500
++++ b/games/paneless-game	2026-12-22 08:37:58.101157113 -0500
 @@ -79,14 +79,38 @@
  mk_esc() { # escape text for yad/zenity --text (Pango markup): "Shooters & Immersive Sims" otherwise blanks the text
    local s=${1//&/&amp;}; s=${s//</&lt;}; printf '%s' "${s//>/&gt;}"
@@ -32,7 +32,7 @@ diff --color -ruN a/games/ment2k-game b/games/ment2k-game
  msg() { # msg info|warning|error "Title" "Text"
    local kind=$1 title=$2 text=$3
    say "$title: ${text//$'\n'/ }"
-   if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then return 0; fi
+   if [ -n "${PANELESS_TEST_ANSWERS+x}" ]; then return 0; fi
    text=$(mk_esc "$text")
    case "$DLG" in
 -    yad) yad --title="$title" --image="dialog-$kind" --text="$text" --button="OK:0" \
@@ -44,7 +44,7 @@ diff --color -ruN a/games/ment2k-game b/games/ment2k-game
    return 0
 @@ -94,7 +118,8 @@
  ask_yes() { # ask_yes "Title" "Text" -> 0 for Yes
-   if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then local a; a=$(test_answer) || return 1; [ "$a" = yes ]; return; fi
+   if [ -n "${PANELESS_TEST_ANSWERS+x}" ]; then local a; a=$(test_answer) || return 1; [ "$a" = yes ]; return; fi
    case "$DLG" in
 -    yad) yad --title="$1" --image=dialog-question --text="$(mk_esc "$2")" --button="Yes:0" --button="No:1" --fixed --center --borders=10 >/dev/null 2>&1 ;;
 +    yad) yad_dlg --title="$1" --image=dialog-question --text="$(mk_esc "$2")" --button="Yes:0" --button="No:1" --fixed --center \
@@ -54,7 +54,7 @@ diff --color -ruN a/games/ment2k-game b/games/ment2k-game
    esac
 @@ -103,7 +128,7 @@
    local title=$1 text=$2; shift 2
-   if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then test_answer; return; fi
+   if [ -n "${PANELESS_TEST_ANSWERS+x}" ]; then test_answer; return; fi
    case "$DLG" in
 -    yad) yad --list --title="$title" --text="$text" --image=dialog-information --window-icon=system-software-install \
 +    yad) yad_dlg --list --title="$title" --text="$text" --image="${GICON:-dialog-information}" --window-icon="${GICON:-system-software-install}" \
@@ -65,7 +65,7 @@ diff --color -ruN a/games/ment2k-game b/games/ment2k-game
      *) say "no dialog program (install yad)"; return 1 ;;
    esac
  }
-+W2K_FILEDLG=${MENT2K_FILEDLG:-/usr/local/lib/ment2k/filedlg/ment2k-filedlg}
++W2K_FILEDLG=${PANELESS_FILEDLG:-/usr/local/lib/paneless/filedlg/paneless-filedlg}
 +w2k_filedlg() { # w2k_filedlg args... -> prints the chosen path; 1 = Cancel; 2 = dialog not available
 +  [ -x "$W2K_FILEDLG" ] && [ -n "${DISPLAY:-}" ] || return 2
 +  local out rc; out=$("$W2K_FILEDLG" "$@" 2>/dev/null); rc=$?
@@ -75,7 +75,7 @@ diff --color -ruN a/games/ment2k-game b/games/ment2k-game
 +  [ -n "$out" ] && printf '%s' "$out"
 +}
  pick_file() { # pick_file "Title" "filter label" "pattern ..." [start dir]
-   if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then test_answer; return; fi
+   if [ -n "${PANELESS_TEST_ANSWERS+x}" ]; then test_answer; return; fi
    local start=${4:-$HOME/Downloads}; [ -d "$start" ] || start=$HOME
 +  local pat fv="" rc
 +  for pat in $3; do fv+="${fv:+, }(0, '$pat')"; done
@@ -91,7 +91,7 @@ diff --color -ruN a/games/ment2k-game b/games/ment2k-game
    esac
  }
  pick_dir() {
-   if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then test_answer; return; fi
+   if [ -n "${PANELESS_TEST_ANSWERS+x}" ]; then test_answer; return; fi
 -  local start=/media/$USER; [ -d "$start" ] || start=$HOME
 +  local start=/media/$USER rc; [ -d "$start" ] || start=$HOME
 +  w2k_filedlg --mode folder --title "$1" --folder "$start"; rc=$?
@@ -133,7 +133,7 @@ diff --color -ruN a/games/ment2k-game b/games/ment2k-game
 +lc_ext() { local b=${1##*/}; b=${b,,}; [[ $b == *.* ]] && printf '%s' "${b##*.}"; }
 +need_tool() { # need_tool <program> <package>: Win2K-style message when an extraction tool is missing
 +  command -v "$1" >/dev/null 2>&1 && return 0
-+  msg error "$NAME Setup" "Setup cannot continue because a required component ($1) is not installed.\n\nTo install it, run:  sudo ment2k-games-install $ID\n(or: sudo apt install $2)"
++  msg error "$NAME Setup" "Setup cannot continue because a required component ($1) is not installed.\n\nTo install it, run:  sudo paneless-games-install $ID\n(or: sudo apt install $2)"
 +  return 1
 +}
 +enough_space() { # enough_space <folder or file to copy>: Win2K's "not enough disk space" check
@@ -336,7 +336,7 @@ diff --color -ruN a/games/ment2k-game b/games/ment2k-game
 +  [ -f "$setup" ] || return 1
    dry && { say "[dry-run] would run '$setup' in prefix ${WINEPREFIX:-$STATE/wine/$ID} and move the installed game into '$DATA'"; return 0; }
    wine_prefix_init || return 1
-   msg info "$NAME Setup" "The game's own Setup program will now start.\n\nInstall to the suggested folder. When Setup has finished, MENT2K moves the game into\n$(wp "$DATA")"
+   msg info "$NAME Setup" "The game's own Setup program will now start.\n\nInstall to the suggested folder. When Setup has finished, PANELESS moves the game into\n$(wp "$DATA")"
 @@ -280,7 +475,7 @@
  
  import_wincd() { # Windows 2000/XP CD: expand the game's compressed files (PINBALL.DA_ ...) from I386 with cabextract
@@ -345,7 +345,7 @@ diff --color -ruN a/games/ment2k-game b/games/ment2k-game
 +  dir=$(pick_dir "Browse for Folder") || return 1
    [ -d "$dir" ] || return 1
    src=$(ci_path "$dir" I386 2>/dev/null) || src=$dir
-   command -v cabextract >/dev/null 2>&1 || { msg error "$NAME Setup" "cabextract is not installed.\n\nRun:  sudo ment2k-games-install $ID"; return 1; }
+   command -v cabextract >/dev/null 2>&1 || { msg error "$NAME Setup" "cabextract is not installed.\n\nRun:  sudo paneless-games-install $ID"; return 1; }
 @@ -300,7 +495,7 @@
        < <(find "$src" -maxdepth 1 -iname "${base%?}_" 2>/dev/null)
    done
@@ -405,17 +405,17 @@ diff --color -ruN a/games/ment2k-game b/games/ment2k-game
    for kv in "${_kv[@]}"; do OPT[${kv%%=*}]=${kv#*=}; done
  fi
  GENRE_DIR="$GAMES_DIR/${GENRE_NAME[$GENRE]:-Other}"
-+GICON=ment2k-game-$ID
++GICON=paneless-game-$ID
  DATA="$GENRE_DIR/$(folder_name "$NAME")"
  BIN="$BIN_ROOT/$ID"
  RUN_ARGS=() FREE_RUN=0
-diff --color -ruN a/games/ment2k-games-install b/games/ment2k-games-install
---- a/games/ment2k-games-install	2026-12-22 03:45:30.372566017 -0500
-+++ b/games/ment2k-games-install	2026-12-22 08:25:10.603155434 -0500
+diff --color -ruN a/games/paneless-games-install b/games/paneless-games-install
+--- a/games/paneless-games-install	2026-12-22 03:45:30.372566017 -0500
++++ b/games/paneless-games-install	2026-12-22 08:25:10.603155434 -0500
 @@ -108,9 +108,10 @@
  export DEBIAN_FRONTEND=noninteractive
  quiet run apt-get update -q || info "!! apt-get update failed; continuing with cached package lists"
- # yad = dialogs (GTK3, follows the MENT2K theme); zenity = fallback; icoutils = exact .exe icons;
+ # yad = dialogs (GTK3, follows the PANELESS theme); zenity = fallback; icoutils = exact .exe icons;
 -# innoextract/unshield/cabextract/p7zip = GOG installers and CDs; squashfs-tools = unpack AppImages without FUSE
 -BASE=(yad zenity icoutils innoextract unshield cabextract p7zip-full squashfs-tools curl jq imagemagick
 -      desktop-file-utils libgtk-3-bin xdg-user-dirs x11-xserver-utils)
@@ -431,7 +431,7 @@ diff --color -ruN a/games/README.md b/games/README.md
 +++ b/games/README.md	2026-12-22 08:38:25.251808290 -0500
 @@ -19,7 +19,8 @@
  - **Base packages (apt):**
-   - `yad` for the dialogs (it is GTK3, so it follows the MENT2K Windows 2000 theme), with `zenity` as the fallback
+   - `yad` for the dialogs (it is GTK3, so it follows the PANELESS Windows 2000 theme), with `zenity` as the fallback
    - `icoutils` to extract exact .exe icons
 -  - `innoextract`, `unshield`, `cabextract`, `p7zip-full` for GOG installers and CDs
 +  - `innoextract`, `unshield`, `cabextract`, `p7zip-full`, `bchunk`, `unzip` for GOG installers, CD images and CDs
@@ -440,7 +440,7 @@ diff --color -ruN a/games/README.md b/games/README.md
    - `flatpak` with Flathub
  - **Wine route:** turns on multiverse and i386, then installs `wine`, `wine64`, `wine32:i386` (when available), `winetricks` and `gamescope`.
 @@ -44,11 +45,19 @@
- `ment2k-game <id>` checks the game folder for the files that game needs, ignoring upper/lower case.
+ `paneless-game <id>` checks the game folder for the files that game needs, ignoring upper/lower case.
  If they are missing, a Setup dialog offers:
  
 -1. **Install from a GOG.com offline installer (setup_*.exe)**. Setup unpacks it with `innoextract`, and handles
@@ -462,5 +462,5 @@ diff --color -ruN a/games/README.md b/games/README.md
 +   A wrong folder gets a message naming the files Setup is looking for; a Steam library without the game says so.
 +   Setup checks the free disk space before copying.
  3. **Run Setup from the game CD** (Wine games only). The CD's own `SETUP.EXE` runs inside the game's Wine
-    prefix (`~/.local/share/ment2k-games/wine/<id>`). The installed game is then moved into `~/Games/...` and
+    prefix (`~/.local/share/paneless-games/wine/<id>`). The installed game is then moved into `~/Games/...` and
     linked back, so registry paths keep working.

@@ -1,0 +1,52 @@
+#!/bin/sh
+# paneless-screensaver-apply - set the Windows 2000 screen saver (Display Properties > Screen Saver).
+#   paneless-screensaver-apply [--saver ID|none] [--wait MINUTES] [--password on|off] [--if-unset]
+#   paneless-screensaver-apply --query        -> Saver=<id|none> Wait=<min> Password=<on|off>
+# IDs: /usr/share/paneless/screensavers/<id>.desktop. Runs savers through xfce4-screensaver
+# (theme screensavers-paneless-<id>). xfce4-screensaver's own lock stays OFF (security/ uses
+# light-locker): "Password protected" is /lock/saver-activation/enabled, acted on by
+# paneless-screensaver-lockd, which calls paneless-lock when the saver is dismissed.
+C=xfce4-screensaver
+q() { xfconf-query -c $C -p "$1" 2>/dev/null; }
+set_() { xfconf-query -c $C -p "$1" --create -t "$2" -s "$3"; }
+SAVER= WAIT= PW= IFUNSET=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --saver) SAVER=$2; shift;;
+    --wait) WAIT=$2; shift;;
+    --password) PW=$2; shift;;
+    --if-unset) IFUNSET=1;;
+    --query)
+      if [ "$(q /saver/enabled)" = true ] && [ "$(q /saver/idle-activation/enabled)" != false ]; then
+        if [ "$(q /saver/mode)" = 0 ]; then S=blank
+        else S=$(q /saver/themes/list | grep -o 'screensavers-paneless-[a-z0-9]*' | head -1 | sed 's/screensavers-paneless-//')
+             [ -n "$S" ] || S=other; fi
+      else S=none; fi
+      P=off; [ "$(q /lock/saver-activation/enabled)" = true ] && P=on
+      echo "Saver=$S"; echo "Wait=$(q /saver/idle-activation/delay || echo 15)"; echo "Password=$P"; exit 0;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0;;
+    *) echo "unknown option $1" >&2; exit 2;;
+  esac
+  shift
+done
+if [ -n "$IFUNSET" ] && [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/paneless/screensaver-applied" ]; then exit 0; fi
+set_ /lock/enabled bool false                     # never xfce4-screensaver's (non-Win2K) unlock dialog
+if [ -n "$SAVER" ]; then
+  case "$SAVER" in
+    none|None|"(None)")
+      set_ /saver/enabled bool false
+      set_ /saver/idle-activation/enabled bool false;;
+    *)
+      [ -f "${PANELESS_SSAVER_DATA:-/usr/share/paneless/screensavers}/$SAVER.desktop" ] || { echo "no such screen saver: $SAVER" >&2; exit 1; }
+      set_ /saver/enabled bool true
+      set_ /saver/idle-activation/enabled bool true
+      set_ /saver/mode int 2
+      xfconf-query -c $C -p /saver/themes/list --create -a -t string -s "screensavers-paneless-$SAVER";;
+  esac
+fi
+[ -n "$WAIT" ] && set_ /saver/idle-activation/delay int "$WAIT"
+case "$PW" in
+  on|true|1) set_ /lock/saver-activation/enabled bool true;;
+  off|false|0) set_ /lock/saver-activation/enabled bool false;;
+esac
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/paneless" && : > "${XDG_CONFIG_HOME:-$HOME/.config}/paneless/screensaver-applied"

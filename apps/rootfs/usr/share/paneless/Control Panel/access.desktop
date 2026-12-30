@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Accessibility Options
+Comment=Customizes accessibility features for your computer
+Icon=preferences-desktop-accessibility
+Exec=paneless-cpl sheet --title "Accessibility Options" --icon preferences-desktop-accessibility -- xfce4-accessibility-settings
+Terminal=false
+StartupNotify=true

@@ -6,7 +6,7 @@
 2. The current window still had these faults:
    - Headings used a smoothed Franklin Gothic look-alike. The site asks for Franklin Gothic with no second choice, Windows 2000 does not have
      it, so Internet Explorer drew Arial, 19 px, hard-edged. The real capture on Windows ME shows the same.
-   - `MENT2K-Verdana10-*.ttf` was wrong in 62 (regular) and 92 (bold) of 329 letters: v w x y sat 1 px too far left, O Q 1 px too high.
+   - `PANELESS-Verdana10-*.ttf` was wrong in 62 (regular) and 92 (bold) of 329 letters: v w x y sat 1 px too far left, O Q 1 px too high.
    - The bars in the navigation row were bold and stretched; on the site only the links are bold.
    - The logo's letters were a little thin and "Update" stood 1 px too far right.
    - History split words ("Succe-sful") when the window is narrow.
@@ -15,7 +15,7 @@
 ## Merge (from the project root, in this order)
 ```
 for p in winupdate-text/patches/*.patch; do patch -p1 < "$p"; done
-rm winupdate/rootfs/usr/share/fonts/truetype/ment2k-winupdate/{MENT2K-Verdana10-Regular,MENT2K-Verdana10-Bold,MENT2KFranklin-Medium}.ttf
+rm winupdate/rootfs/usr/share/fonts/truetype/paneless-winupdate/{PANELESS-Verdana10-Regular,PANELESS-Verdana10-Bold,PANELESSFranklin-Medium}.ttf
 rm winupdate/tools/make-pixel-verdana.py
 cp -a winupdate-text/rootfs/. winupdate/rootfs/
 ```
@@ -24,20 +24,20 @@ installed on a test machine before, delete the three old fonts there too. Undo =
 
 | File | What it does |
 |---|---|
-| `rootfs/.../MENT2K-UpdateHeading-Regular.ttf` | Arial 19 px from the CD as pixels; headings |
-| `rootfs/.../MENT2K-UpdateText-{Regular,Bold}.ttf` | Verdana 10 px from the CD as pixels; menu, navigation, footer |
+| `rootfs/.../PANELESS-UpdateHeading-Regular.ttf` | Arial 19 px from the CD as pixels; headings |
+| `rootfs/.../PANELESS-UpdateText-{Regular,Bold}.ttf` | Verdana 10 px from the CD as pixels; menu, navigation, footer |
 | `patches/01-page-text-and-name.patch` | the new fonts, normal-weight bars, `plain()` = the one place that keeps the old project name out of every text, tooltip, status bar and message |
-| `patches/02-log-file.patch` | log is `/var/log/windows-update.log` and holds no old name (was `ment2k-winupdate.log`) |
-| `rootfs/usr/share/ment2k/winupdate/banner-{1,2}x.png` | the logo with its letters fitted to the site's own picture (mean difference 9.2 -> about 3.4 of 255); drawn by us, not copied |
+| `patches/02-log-file.patch` | log is `/var/log/windows-update.log` and holds no old name (was `paneless-winupdate.log`) |
+| `rootfs/usr/share/paneless/winupdate/banner-{1,2}x.png` | the logo with its letters fitted to the site's own picture (mean difference 9.2 -> about 3.4 of 255); drawn by us, not copied |
 | `patches/03-logo-tool.patch` | the same numbers in `build_assets.py`; it no longer makes the old heading font |
 | `patches/04-history-columns.patch` | no column is narrower than its longest word, as in Internet Explorer |
 
-The font names start with `MENT2K ` on purpose: Paint, WordPad, Display and the Fonts folder hide exactly those names.
+The font names start with `PANELESS ` on purpose: Paint, WordPad, Display and the Fonts folder hide exactly those names.
 The polkit vendor already reads Paneless 2000 in the tree, so there is no patch for it.
 
 ## Names
-A package rebuilt by us shows its Windows name only: marco = Window frames, xfce4-panel = Taskbar, wine-ment2k-look = Windows program support
-(`OURS` in page.py; add new rebuilt packages there). A version with `+ment2k` is never shown. The old name alone becomes "Paneless 2000"; inside
+A package rebuilt by us shows its Windows name only: marco = Window frames, xfce4-panel = Taskbar, wine-paneless-look = Windows program support
+(`OURS` in page.py; add new rebuilt packages there). A version with `+paneless` is never shown. The old name alone becomes "Paneless 2000"; inside
 a path or file name it becomes "paneless", so such a path is not the real one on disk (only seen if an update asks about one of our files).
 
 ## Tested (harness, 1x = 1024x768, 2x = 2400x1600, tree = current `winupdate/` + this merge)

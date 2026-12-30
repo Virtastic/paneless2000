@@ -1,5 +1,5 @@
---- a/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/tlp-91-pixelbook-eve.conf
-+++ b/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/tlp-91-pixelbook-eve.conf
+--- a/pixelbook/rootfs/usr/share/pixelbook-kit/paneless/tlp-91-pixelbook-eve.conf
++++ b/pixelbook/rootfs/usr/share/pixelbook-kit/paneless/tlp-91-pixelbook-eve.conf
 @@ -23,11 +23,16 @@
  USB_EXCLUDE_AUDIO=1
  USB_EXCLUDE_PRINTER=1

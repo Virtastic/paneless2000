@@ -1,5 +1,5 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/intl.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/intl.py
 @@ -6,6 +6,7 @@
  import locale
  import os
@@ -12,7 +12,7 @@
  
  
  def current_formats():
-+    m = re.search(r'^LC_TIME=(\S+)$', read(os.path.expanduser('~/.config/environment.d/90-ment2k-formats.conf')), re.M)
++    m = re.search(r'^LC_TIME=(\S+)$', read(os.path.expanduser('~/.config/environment.d/90-paneless-formats.conf')), re.M)
 +    if m:                                           # chosen here; programs have it from the next log on
 +        return m.group(1)
      v = os.environ.get('LC_NUMERIC') or os.environ.get('LC_TIME') or os.environ.get('LANG') or 'en_US.UTF-8'

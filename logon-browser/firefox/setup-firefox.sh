@@ -1,5 +1,5 @@
 #!/bin/bash
-# MENT2K: Firefox (Mozilla .deb) restyled as Internet Explorer 5. Run INSIDE the chroot after
+# PANELESS: Firefox (Mozilla .deb) restyled as Internet Explorer 5. Run INSIDE the chroot after
 # logon-browser/firefox/rootfs has been copied to / (apt source, pin, key, autoconfig, policies,
 # chrome files, desktop override, snap-cleanup unit). Uses chroot-setup.sh's APT array if set.
 set -euo pipefail
@@ -36,7 +36,7 @@ apt-get "${APT_OPTS[@]}" update -qq
 apt-get "${APT_OPTS[@]}" install -y -qq --no-install-recommends firefox >/dev/null
 apt-cache "${APT_OPTS[@]}" policy firefox | sed -n '1,4p'
 # 4. IE5 skin files are in place via the rootfs overlay; first-boot snap safety net
-systemctl enable ment2k-firefox-snap-cleanup.service >/dev/null 2>&1 || true
+systemctl enable paneless-firefox-snap-cleanup.service >/dev/null 2>&1 || true
 # 5. defaults: Firefox stays the web browser (desktop id firefox.desktop, shown as "Internet Explorer")
 install -d /etc/xdg/xfce4
 if grep -q '^WebBrowser=' /etc/xdg/xfce4/helpers.rc 2>/dev/null; then

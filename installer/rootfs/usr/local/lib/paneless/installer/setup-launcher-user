@@ -1,0 +1,20 @@
+#!/bin/sh
+# PANELESS (installer/): point the live desktop's installer icon at "Windows 2000 Setup".
+# casper (25adduser) copies the snap's launcher to ~/Desktop at boot; this rewrites the copy:
+# name, Win2K Setup icon (syssetup.dll #81) and Exec -> paneless-setup (welcome page first).
+# Run AFTER branding-user-setup (which also renames it, with a different icon). Idempotent.
+DESK=$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")
+for inst in "$DESK/ubuntu-desktop-bootstrap_ubuntu-desktop-bootstrap.desktop" \
+            "$HOME/Desktop/ubuntu-desktop-bootstrap_ubuntu-desktop-bootstrap.desktop"; do
+  [ -f "$inst" ] || continue
+  # not sed -i: its temporary file on the desktop got an icon place of its own
+  new=$(sed -e 's/^Name=.*/Name=Windows 2000 Setup/' -e '/^Name\[/d' \
+         -e 's/^Comment=.*/Comment=Installs Windows 2000 Professional on this computer/' -e '/^Comment\[/d' \
+         -e '/^Keywords/d' \
+         -e 's|^Icon=.*|Icon=paneless-setup|' \
+         -e 's|^Exec=.*|Exec=/usr/local/bin/paneless-setup|' "$inst") && [ -n "$new" ] && printf '%s\n' "$new" > "$inst"
+  chmod +x "$inst"
+  gio set -t string "$inst" metadata::xfce-exe-checksum "$(sha256sum "$inst" | cut -d' ' -f1)" 2>/dev/null || true
+  break
+done
+exit 0

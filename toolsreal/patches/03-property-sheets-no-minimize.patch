@@ -1,5 +1,5 @@
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/w2kui.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/w2kui.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/w2kui.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/w2kui.py
 @@ -320,6 +320,7 @@
          self.set_resizable(False)
          self.set_skip_taskbar_hint(False)

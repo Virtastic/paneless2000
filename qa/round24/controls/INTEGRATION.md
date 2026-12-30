@@ -4,28 +4,28 @@ Whole files in `rootfs/<part>/rootfs/...`. No new packages, no marco or panel pa
 
 ## Merging
 `qa/tools/merge-part.py qa/round24/controls` finds no conflict, neither with the project of 11:15 (`fresheyes` and `consoles` in it) nor with `shell` merged first (tried in a
-copy). Merged three ways: `display.py`, `wintools`, `ie5.sys.mjs` (two copies), `ment2k-greeter-lockaware.py`, `ment2k-office`. `traywatch.py` starts from the file with
+copy). Merged three ways: `display.py`, `wintools`, `ie5.sys.mjs` (two copies), `paneless-greeter-lockaware.py`, `paneless-office`. `traywatch.py` starts from the file with
 `consoles` in it. `boxes.sys.mjs(.in)` and `soffice` have the lines of `fresheyes`; both copies of `boxes.sys.mjs` were made with the new `make-boxes.py`.
 `chroot-setup.sh` needs one line beside the other modules (the built module lies in the folder as well):
-`gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o /usr/local/lib/ment2k/cues/libment2k-cues.so /usr/local/lib/ment2k/cues/ment2k-cues-module.c $(pkg-config --libs gtk+-3.0) || true`
-Executable: `ment2k-control`, `ment2k-access-helper` (owner root), `accessdefaults.py`, `schemes/app-css`.
+`gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o /usr/local/lib/paneless/cues/libpaneless-cues.so /usr/local/lib/paneless/cues/paneless-cues-module.c $(pkg-config --libs gtk+-3.0) || true`
+Executable: `paneless-control`, `paneless-access-helper` (owner root), `accessdefaults.py`, `schemes/app-css`.
 
 ## Files
 | What | Where |
 |---|---|
-| closed lid | `popups/lidwatch.py` (new), `traywatch.py`, `balloon_rules.py`, `10-ment2k-standby.rules` (new), `xfce4-power-manager.xml` |
-| keyboard indicators, extra keyboard help, Snap To | `keys/.../cues/` + `68ment2k-cues` (new), `cpl2/cues.py` (new), `mouse.py`, `display.py`, `ment2k-console`, `ment2k-startmenu` |
-| pointer shadow; 16-colour icons, Change Icon | `cpl2/pointershadow.py`, `sixteen.py` (new), `themes.py`, `display.py`, `ment2k-session-setup` |
+| closed lid | `popups/lidwatch.py` (new), `traywatch.py`, `balloon_rules.py`, `10-paneless-standby.rules` (new), `xfce4-power-manager.xml` |
+| keyboard indicators, extra keyboard help, Snap To | `keys/.../cues/` + `68paneless-cues` (new), `cpl2/cues.py` (new), `mouse.py`, `display.py`, `paneless-console`, `paneless-startmenu` |
+| pointer shadow; 16-colour icons, Change Icon | `cpl2/pointershadow.py`, `sixteen.py` (new), `themes.py`, `display.py`, `paneless-session-setup` |
 | colour schemes | `oe/live.sys.mjs`, `schemes/office-env`, `schemes/app-css` (new), `oe`, `ie5`, Office's starters, `launch`, single programs |
-| logon desktop, new users, wizard | `access/accessdefaults.py`, `ment2k-access-helper`, `org.ment2k.access.policy` (new), `access.py`, `accwiz.py`, greeter |
-| preferred devices only | `wireplumber/scripts/ment2k/preferred-only.lua`, `60-ment2k-preferred-only.conf` (new), `mmsys.py` |
+| logon desktop, new users, wizard | `access/accessdefaults.py`, `paneless-access-helper`, `org.paneless.access.policy` (new), `access.py`, `accwiz.py`, greeter |
+| preferred devices only | `wireplumber/scripts/paneless/preferred-only.lua`, `60-paneless-preferred-only.conf` (new), `mmsys.py` |
 | Certificates; game controllers | `cpl2/certstores.py`, `joycal.py`, `joywiz.py`, their dialog templates (new), `users.py`, `joy.py` |
 | ShowSounds | `mplayer2.py` |
-| page number after a .cpl | `ment2k-control` (new), `ment2k-startmenu`, `cmdlang`, `wintools`, `cmdrc` |
+| page number after a .cpl | `paneless-control` (new), `paneless-startmenu`, `cmdlang`, `wintools`, `cmdrc` |
 
 ## Rights
-`org.ment2k.access.helper` asks for the administrator's password every time. The helper takes `logon` and `newusers` and known names with yes/no or a number within
-its limits, and writes two files in `/etc/ment2k`. The polkit rule only refuses: a session that is not in front may not ask for standby. `hibernate-multiple-sessions`
+`org.paneless.access.helper` asks for the administrator's password every time. The helper takes `logon` and `newusers` and known names with yes/no or a number within
+its limits, and writes two files in `/etc/paneless`. The polkit rule only refuses: a session that is not in front may not ask for standby. `hibernate-multiple-sessions`
 stays forbidden.
 
 ## Turning it on

@@ -1,8 +1,8 @@
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/main.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/main.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/main.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/main.py
 @@ -1,7 +1,7 @@
  #!/usr/bin/python3
- """Entry point of the MENT2K Administrative Tools.
+ """Entry point of the PANELESS Administrative Tools.
  
 -usage: main.py compmgmt|devmgmt|diskmgmt|services|eventvwr|regedit|msinfo32 [args]
 +usage: main.py compmgmt|devmgmt|diskmgmt|services|eventvwr|regedit|msinfo32|perfmon [args]
@@ -17,8 +17,8 @@
  }
  ALIASES = {'compmgmt.msc': 'compmgmt', 'devmgmt.msc': 'devmgmt', 'diskmgmt.msc': 'diskmgmt',
             'services.msc': 'services', 'eventvwr.msc': 'eventvwr', 'regedt32': 'regedit',
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_misc.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_misc.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/snap_misc.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/snap_misc.py
 @@ -288,11 +288,8 @@
  
  
@@ -33,14 +33,14 @@
  
  
  def removable_node():
---- a/apps/rootfs/usr/local/bin/ment2k-cpl
-+++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+--- a/apps/rootfs/usr/local/bin/paneless-cpl
++++ b/apps/rootfs/usr/local/bin/paneless-cpl
 @@ -2102,7 +2102,7 @@
  # built-in viewer (devmgr/eventvwr/services) or the listed Xubuntu program is used.
  # admintools/ ships devmgmt, eventvwr, services, compmgmt (1:1 MMC consoles).
  DELEGATE = {'devmgr': ['devmgmt'], 'eventvwr': ['eventvwr'], 'services': ['services'],
--            'compmgmt': ['compmgmt', 'gnome-disks'], 'perfmon': ['ment2k-taskmgr']}
-+            'compmgmt': ['compmgmt', 'gnome-disks'], 'perfmon': ['perfmon', 'ment2k-taskmgr']}
+-            'compmgmt': ['compmgmt', 'gnome-disks'], 'perfmon': ['paneless-taskmgr']}
++            'compmgmt': ['compmgmt', 'gnome-disks'], 'perfmon': ['perfmon', 'paneless-taskmgr']}
  
  
  def delegate(what):

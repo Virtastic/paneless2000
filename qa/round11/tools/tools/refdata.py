@@ -2,7 +2,7 @@
 """refdata.py services|msinfo32|devmgmt|regedit : our own consoles with the CONTENTS of the Resource Kit's pictures (for measuring only, never
 shipped). What still differs then is drawing, not contents. Runs in the test machine, against the installed modules."""
 import sys, os
-sys.path[:0] = ['/usr/local/lib/ment2k/admintools', '/usr/lib/python3/dist-packages']
+sys.path[:0] = ['/usr/local/lib/paneless/admintools', '/usr/lib/python3/dist-packages']
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import GLib, Gtk

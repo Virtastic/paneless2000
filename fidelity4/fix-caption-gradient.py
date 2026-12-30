@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MENT2K fidelity4: Windows 2000 caption gradient for the Redmond97 Millennium marco theme.
+"""PANELESS fidelity4: Windows 2000 caption gradient for the Redmond97 Millennium marco theme.
 
 usage: fix-caption-gradient.py THEME_DIR     (e.g. "/usr/share/themes/Redmond97 Millennium")
 
@@ -29,7 +29,7 @@ In dialog styles the caption's first 18 px keep the old full-width ramp: there t
 differ by at most 1 colour level. Utility (tool window) styles are not changed.
 
 A second step draws the greyed Close of questions with only Yes and No ("unabove" button, marco patch 1016) and the greyed Maximize of windows that have only Minimize (Calculator, Sound Recorder, Volume Control): the
-"unstick" button of every caption, which marco +ment2k11 (patch 1012) puts in Maximize's place. DrawFrameControl(DFCS_INACTIVE):
+"unstick" button of every caption, which marco +paneless11 (patch 1012) puts in Maximize's place. DrawFrameControl(DFCS_INACTIVE):
 the sign in the shadow colour with a white copy one pixel to the right and below.
 
 Edits metacity-1/metacity-theme-3.xml in place (marco prefers -3; -1 is unused when -3 exists).
@@ -41,10 +41,10 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-MARK = 'MENT2K fidelity4/fix-caption-gradient.py: Win2K caption gradient ends at the buttons'
+MARK = 'PANELESS fidelity4/fix-caption-gradient.py: Win2K caption gradient ends at the buttons'
 RIGHT_FUNCS = ('close', 'maximize', 'minimize', 'appmenu')
 ALL_FUNCS = RIGHT_FUNCS + ('menu',)
-MARK_GREY = 'MENT2K fidelity4/fix-caption-gradient.py: greyed Maximize in the unstick button'
+MARK_GREY = 'PANELESS fidelity4/fix-caption-gradient.py: greyed Maximize in the unstick button'
 STATES = ('normal', 'pressed', 'prelight')
 SKIP_STYLES = ('utility_focused_style', 'utility_unfocused_style', 'border_style')
 # geometries whose buttons become caption-high cells: name -> (button_height, border top, bottom)
@@ -88,7 +88,7 @@ def grey_maximize(theme_dir):
         px.update({p: '#d4d0c8' for p in sign})
         px.update({(x + 1, y + 1): '#ffffff' for x, y in sign})
         px.update({p: '#808080' for p in sign})
-        d = ET.Element('draw_ops', {'name': 'ment2k_grey_' + name})
+        d = ET.Element('draw_ops', {'name': 'paneless_grey_' + name})
         d.text = '\n\t\t'
         d.tail = '\n'
         for y in sorted({p[1] for p in px}):
@@ -230,7 +230,7 @@ def main(theme_dir):
 
     def named_copy(ops):
         counter[0] += 1
-        name = 'ment2k_f4_button_%d' % counter[0]
+        name = 'paneless_f4_button_%d' % counter[0]
         d = ET.Element('draw_ops', {'name': name})
         d.text = '\n\t\t'
         for op in list(ops):

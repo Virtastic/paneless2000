@@ -1,5 +1,5 @@
 #!/bin/sh
 set -e
 if [ "$1" = purge ] || [ "$1" = remove ]; then systemctl daemon-reload >/dev/null 2>&1 || true; fi
-[ "$1" != purge ] || rm -rf /var/lib/ment2k/update /run/ment2k-update
+[ "$1" != purge ] || rm -rf /var/lib/paneless/update /run/paneless-update
 exit 0

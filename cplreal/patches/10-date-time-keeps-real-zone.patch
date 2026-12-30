@@ -1,5 +1,5 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/timedate.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/timedate.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/timedate.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/timedate.py
 @@ -5,6 +5,7 @@
  import math
  import os

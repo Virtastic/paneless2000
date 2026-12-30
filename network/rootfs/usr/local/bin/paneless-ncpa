@@ -1,0 +1,17 @@
+#!/usr/bin/python3 -I
+# PANELESS network/Bluetooth tools (Network and Dial-up Connections folder). Code: /usr/lib/paneless/network/panelessnet
+import os, sys
+# the folder is an Explorer window (shellfolders/); with --window, or without Explorer, its own window
+exe = '/usr/local/bin/paneless-explorer'
+if '--window' in sys.argv:
+    sys.argv.remove('--window')
+elif os.access(exe, os.X_OK) and os.path.isfile(os.path.join(os.environ.get('PANELESS_SHARE', '/usr/share/paneless'), 'Shell Folders',
+                                                'Network and Dial-up Connections', '.paneless-folder.json')):
+    os.execv(exe, [exe, 'shell:ncpa'])
+here = os.path.dirname(os.path.realpath(__file__))
+for p in (os.environ.get('PANELESS_NET_LIB'), os.path.join(here, '../../lib/paneless/network'), '/usr/lib/paneless/network'):
+    if p and os.path.isdir(os.path.join(p, 'panelessnet')):
+        sys.path.insert(0, os.path.abspath(p))
+        break
+from panelessnet import app
+sys.exit(app.main_tool('ncpa'))

@@ -6,27 +6,27 @@ Packages: `packages.txt` (mdbtools, python3-numpy). No service, no new right wit
 ## Files
 | Function | Part | Files |
 |---|---|---|
-| Active Desktop | `cpl2/` | `ment2k_webdesk.py` (settings, one place), `usr/local/bin/ment2k-webdesk`, `usr/lib/ment2k/webdesk/webshot.py` (draws a page: headless Firefox in bubblewrap), `webitems.py`, `display.py`, templates `dlg/shell32/DIALOG_29954`, `dlg/webcheck/` |
-| | `deskmenu/` | `ment2k-webdesk.h` (draws and moves the items inside xfdesktop), module `.c` and `.so` |
+| Active Desktop | `cpl2/` | `paneless_webdesk.py` (settings, one place), `usr/local/bin/paneless-webdesk`, `usr/lib/paneless/webdesk/webshot.py` (draws a page: headless Firefox in bubblewrap), `webitems.py`, `display.py`, templates `dlg/shell32/DIALOG_29954`, `dlg/webcheck/` |
+| | `deskmenu/` | `paneless-webdesk.h` (draws and moves the items inside xfdesktop), module `.c` and `.so` |
 | | `shell2/` | `folderoptions.py` (two option buttons) |
 | Names of icons with large fonts | `deskmenu/` | same module: `names_measure()` |
 | Security: Deny | `shellnet/` | `aclmodel.py` (what a set of ACL entries means, both ways), `security.py`, `aclui.py` |
-| ICS Settings | `shellnet/` | `icsset.py`, `ics.py`, `dlg/rasdlg/`, `usr/local/libexec/ment2k-ics-helper`, `org.ment2k.ics.policy` (auth_admin, no keep), dispatcher `90-ment2k-ics`, list `/etc/ment2k/ics.json` |
+| ICS Settings | `shellnet/` | `icsset.py`, `ics.py`, `dlg/rasdlg/`, `usr/local/libexec/paneless-ics-helper`, `org.paneless.ics.policy` (auth_admin, no keep), dispatcher `90-paneless-ics`, list `/etc/paneless/ics.json` |
 | Toolbar Customize | `cpl2/`, `explorer/`, `oesweep/` | `tbcustomize.py` (the box); `tbcust.py`, `chrome.py`, `explorer.py`, `res/tb`, `res/tb20`; `iebar.sys.mjs`, `ie5.sys.mjs`, `skin/iebar.css`, `skin/ieb/` |
-| Unlock by an administrator | `security/` | `adminlogoff.py`, `lockscreen.py`, `ment2k-greeter-lockaware.py` |
-| IExpress | `cpl2/`, `shell3/` | `iexpress.py` (wizard), `usr/lib/ment2k/iexpress/package.py` and `stub.exe` (our own program), `dlg/iexpress/`, line in `programs.txt` |
-| .msg, .mdb, .accdb, .xcf | `linuxapps/` | `usr/local/bin/ment2k-foreign`, `usr/lib/ment2k/foreign/` (readers, in bubblewrap without network and home folder), three hidden `.desktop` files, `ment2k-foreign.xml`, three lines in `xfce-mimeapps.list` |
+| Unlock by an administrator | `security/` | `adminlogoff.py`, `lockscreen.py`, `paneless-greeter-lockaware.py` |
+| IExpress | `cpl2/`, `shell3/` | `iexpress.py` (wizard), `usr/lib/paneless/iexpress/package.py` and `stub.exe` (our own program), `dlg/iexpress/`, line in `programs.txt` |
+| .msg, .mdb, .accdb, .xcf | `linuxapps/` | `usr/local/bin/paneless-foreign`, `usr/lib/paneless/foreign/` (readers, in bubblewrap without network and home folder), three hidden `.desktop` files, `paneless-foreign.xml`, three lines in `xfce-mimeapps.list` |
 
 ## After merging
-1. `oesweep/` exists twice: copy the changed and new files of `usr/share/ment2k/ie5` to `rootfs/usr/share/ment2k/ie5` too, or build.sh stops.
-2. If another part changes `ment2k-deskmenu-module.c`, rebuild: `gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o libment2k-deskmenu.so ment2k-deskmenu-module.c $(pkg-config --libs gtk+-3.0) -ldl`.
-3. `90-ment2k-ics` and `ment2k-ics-helper` must be root's, 755 (NetworkManager ignores a dispatcher script otherwise).
+1. `oesweep/` exists twice: copy the changed and new files of `usr/share/paneless/ie5` to `rootfs/usr/share/paneless/ie5` too, or build.sh stops.
+2. If another part changes `paneless-deskmenu-module.c`, rebuild: `gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o libpaneless-deskmenu.so paneless-deskmenu-module.c $(pkg-config --libs gtk+-3.0) -ldl`.
+3. `90-paneless-ics` and `paneless-ics-helper` must be root's, 755 (NetworkManager ignores a dispatcher script otherwise).
 4. Build and update both run `update-mime-database /usr/share/mime` and `update-desktop-database`.
 5. Source of `stub.exe`: move `iexpress-stub/` to `cpl2/src/iexpress/` (`build.sh`, needs mingw; not part of the image).
-6. Taking an update off (not done here, not tried): in `update/target/engine.py` `undo_run` add `'ics'` to `for h in ('efs', 'quota', 'ras')`; `ment2k-ics-helper off` removes rules and list. Denied rights are ordinary ACLs and stay in force without our files.
+6. Taking an update off (not done here, not tried): in `update/target/engine.py` `undo_run` add `'ics'` to `for h in ('efs', 'quota', 'ras')`; `paneless-ics-helper off` removes rules and list. Denied rights are ordinary ACLs and stay in force without our files.
 
 ## Test after merging
-- `every.py`, `arguments.py`, `buttons.py`; new names: `iexpress`, `ment2k-cpl2 desk Web`.
+- `every.py`, `arguments.py`, `buttons.py`; new names: `iexpress`, `paneless-cpl2 desk Web`.
 - Display > Web: tick, New, a page, OK; move it; lock and unlock; log off and on; untick: `pgrep -f webshot` finds nothing.
 - File > Properties > Security: deny Read for a second user, read the file as that user, take it back: `getfacl` as before.
 - View > Toolbars > Customize in Explorer and Internet Explorer: add Cut, close, open again; Reset.

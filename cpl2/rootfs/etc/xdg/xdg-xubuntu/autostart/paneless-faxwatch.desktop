@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Fax Monitor
+Exec=paneless-faxwatch
+Icon=paneless-faxmon
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-Delay=20

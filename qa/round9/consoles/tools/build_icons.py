@@ -59,4 +59,4 @@ if len(sys.argv) > 3:
         im.paste(x.convert('RGBA'), ((want - use) // 2, (want - use) // 2))
         for d, k in (('%dx%d' % (want, want), 1), ('%dx%d@2' % (want, want), 2)):
             os.makedirs(os.path.join(sys.argv[3], d, 'apps'), exist_ok=True)
-            im.resize((want * k, want * k), Image.NEAREST).save(os.path.join(sys.argv[3], d, 'apps', 'ment2k-admin-secpol.png'), optimize=True)
+            im.resize((want * k, want * k), Image.NEAREST).save(os.path.join(sys.argv[3], d, 'apps', 'paneless-admin-secpol.png'), optimize=True)

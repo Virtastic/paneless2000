@@ -33,10 +33,10 @@ Release 1 or 2 to 3: 4.7 MB; 1 to 2: 0.8 MB. The packages we build ourselves dec
 so big art (a sound scheme, a font) counts fully once. No binary differences: they would save perhaps 2 MB and need the old file to be untouched.
 
 ## Tests
-`tests/vm/` (disks and results in `$W`, default `/var/tmp/ment2k-update`): `install.sh` installs an ISO, `hook.sh` adds a root console, `traces.sh` makes a used machine, `build-tests.sh` makes three update files (the made-up one after `synthetic.py TREE $W/work/syn4`),
+`tests/vm/` (disks and results in `$W`, default `/var/tmp/paneless-update`): `install.sh` installs an ISO, `hook.sh` adds a root console, `traces.sh` makes a used machine, `build-tests.sh` makes three update files (the made-up one after `synthetic.py TREE $W/work/syn4`),
 `cut.sh` one run with a power cut or kill at a given per cent and a file-by-file comparison, `lane.sh` several of them, `fail.sh` a file that cannot be replaced, `odd.sh` damage, battery, space, cancel, other users,
 `chain.sh` 1 -> 2 -> 3 and back, `syn.sh` a made-up release (`tests/synthetic.py`) with every kind of change. They stop only machines that they started. `tests/compare.py` prints what is not explained.
 
-Kept for one more try after a merge: the used release 1 as a disk, `/var/tmp/ment2k-update/vm/used11.raw` (15 GB; delete it when it is not wanted any more). Put the new file into `/var/tmp/ment2k-update/serve/`,
+Kept for one more try after a merge: the used release 1 as a disk, `/var/tmp/paneless-update/vm/used11.raw` (15 GB; delete it when it is not wanted any more). Put the new file into `/var/tmp/paneless-update/serve/`,
 run `python3 -m http.server 8157 --bind 127.0.0.1` in that folder and `python3 -I update/tests/vm/recv.py` beside it, then
 `DEB=Windows2000-Update-4.deb REF=/none KEEP=1 update/tests/vm/cut.sh used11 try4 57 none` (needs 4 GB of memory; while others run machines, through the shared slot script).

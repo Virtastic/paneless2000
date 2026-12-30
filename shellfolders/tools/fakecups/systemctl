@@ -23,7 +23,7 @@ elif c == 'show':
 elif c in ('start', 'stop'):
     u = a[-1]
     if c == 'start':
-        p = subprocess.Popen(['/usr/bin/python3', '-I', '/usr/lib/ment2k/schedtasks.py', 'exec', u[:-8]], start_new_session=True)
+        p = subprocess.Popen(['/usr/bin/python3', '-I', '/usr/lib/paneless/schedtasks.py', 'exec', u[:-8]], start_new_session=True)
         st[u] = p.pid; json.dump(st, open(S, 'w'))
     elif st.get(u):
         try: os.killpg(st[u], signal.SIGTERM)

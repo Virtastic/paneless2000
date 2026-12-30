@@ -1,4 +1,4 @@
 # package | why | installed size | what it brings
 wsdd 2:0.8-5ubuntu1 (main) | WS-Discovery: newer Windows finds this computer in its network folder, and My Network Places finds newer Windows | 123 kB, no new dependency (python3 only) | no service, menu entry, tray icon, group or debconf question; an AppArmor profile (/etc/apparmor.d/usr.bin.wsdd) and a ufw application file
-# It never starts by itself. Announcing: ment2k-wsdd.service, only while folders are shared. Searching: GVfs starts it in the user's session when somebody opens
-# My Network Places, private networks only; GVfs' own setting for it is "disabled" in 97_ment2k-nearme.gschema.override, else the network folder waits 1 to 9 seconds.
+# It never starts by itself. Announcing: paneless-wsdd.service, only while folders are shared. Searching: GVfs starts it in the user's session when somebody opens
+# My Network Places, private networks only; GVfs' own setting for it is "disabled" in 97_paneless-nearme.gschema.override, else the network folder waits 1 to 9 seconds.

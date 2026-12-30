@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """helper.py: the sharing helper alone (test machine, session of the user)"""
 import json, struct, subprocess, sys, time
-p = subprocess.Popen(["/usr/bin/python3", "-I", "/usr/lib/ment2k-accessories/w2k/nm/xcap.py"], stdin=-1, stdout=-1)
+p = subprocess.Popen(["/usr/bin/python3", "-I", "/usr/lib/paneless-accessories/w2k/nm/xcap.py"], stdin=-1, stdout=-1)
 def tell(h): j = json.dumps(h).encode(); p.stdin.write(struct.pack(">IH", 2 + len(j), len(j)) + j); p.stdin.flush()
 def get():
     n, j = struct.unpack(">IH", p.stdout.read(6)); b = p.stdout.read(n - 2); return json.loads(b[:j]), b[j:]

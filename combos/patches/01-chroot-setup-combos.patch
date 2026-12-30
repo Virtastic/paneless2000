@@ -7,15 +7,15 @@
 +log "combos: Win2K drop-down lists (list below the field, 13 px items, 8 items + scrollbar)"
 +cp -a "$S/combos/rootfs/." /
 +if command -v gcc >/dev/null && pkg-config --exists gtk+-3.0 2>/dev/null; then
-+  gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o /usr/local/lib/ment2k/combos/libment2k-combos.so \
-+      /usr/local/lib/ment2k/combos/ment2k-combos-module.c $(pkg-config --libs gtk+-3.0) || true   # prebuilt .so shipped
++  gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o /usr/local/lib/paneless/combos/libpaneless-combos.so \
++      /usr/local/lib/paneless/combos/paneless-combos-module.c $(pkg-config --libs gtk+-3.0) || true   # prebuilt .so shipped
 +fi
-+# imported before filedlg appends ment2k-tooltips.css, which must stay last
++# imported before filedlg appends paneless-tooltips.css, which must stay last
 +for v in gtk-3.0 gtk-4.0; do
-+  G=/usr/share/themes/MENT2K/$v/gtk.css
-+  grep -q 'ment2k-combos.css' "$G" || printf '\n/* MENT2K combos: Win2K combo boxes / drop-down lists */\n@import url("ment2k-combos.css");\n' >> "$G"
++  G=/usr/share/themes/PANELESS/$v/gtk.css
++  grep -q 'paneless-combos.css' "$G" || printf '\n/* PANELESS combos: Win2K combo boxes / drop-down lists */\n@import url("paneless-combos.css");\n' >> "$G"
 +done
 +
  log "filedlg: Win2K common dialogs (module + portal), tooltips, balloons"
  cp -a "$S/filedlg/rootfs/." /
- chmod 755 /usr/local/lib/ment2k/filedlg/ment2k-filedlg /usr/local/lib/ment2k/filedlg/ment2k-portal \
+ chmod 755 /usr/local/lib/paneless/filedlg/paneless-filedlg /usr/local/lib/paneless/filedlg/paneless-portal \

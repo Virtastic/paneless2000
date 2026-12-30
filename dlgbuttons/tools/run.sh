@@ -1,10 +1,10 @@
 #!/bin/bash
 # dlgbuttons test harness (derived from filedlg/tools/run.sh): Xvfb (-displayfd, never an existing
-# display) + the extracted Ubuntu 26.04 userland (read-only, bwrap) + marco + MENT2K / Redmond97
+# display) + the extracted Ubuntu 26.04 userland (read-only, bwrap) + marco + PANELESS / Redmond97
 # Millennium themes from the scratch build tree + the project's app rootfs trees assembled into
 # $T/root (optionally with dlgbuttons/patches applied: PATCHED=1).
 # usage: [PATCHED=1] NAME=x tools/run.sh start [scale] | cmd 'shell line' | shot out.png | win TITLE out.png | stop
-S=/tmp/ment2k-scratch
+S=/tmp/paneless-scratch
 TF=$S/tf; FULL=$TF/full
 NAME=${NAME:-main}
 T=$S/dlgb-$NAME
@@ -24,16 +24,16 @@ start)
     for p in $DB/patches/*.patch; do (cd $T/src && patch -s -p1 < $p) || echo "PATCH FAIL $p"; done
   fi
   for w in apps branding startmenu sounds theme-fixes everyday cpl2 shell2; do
-    for d in usr/local usr/lib/ment2k usr/lib/ment2k-shell2 usr/share/ment2k; do
+    for d in usr/local usr/lib/paneless usr/lib/paneless-shell2 usr/share/paneless; do
       [ -d $T/src/$w/rootfs/$d ] && { mkdir -p $T/root/$d; cp -a $T/src/$w/rootfs/$d/. $T/root/$d/; }
     done
   done
-  mkdir -p $T/root/usr/lib/ment2k/cpl2 $T/root/usr/lib/ment2k-shell2 $T/root/usr/share/ment2k
+  mkdir -p $T/root/usr/lib/paneless/cpl2 $T/root/usr/lib/paneless-shell2 $T/root/usr/share/paneless
   Xvfb -displayfd 5 -screen 0 ${RES}x24 -nolisten tcp 5>$T/dispno >/dev/null 2>&1 & echo $! > $T/xvfb.pid
   for i in $(seq 50); do [ -s $T/dispno ] && break; sleep 0.1; done
   D=:$(cat $T/dispno); echo $D > $T/display
   rm -f $T/cmdfifo; mkfifo $T/cmdfifo; : > $T/cmd.log
-  rm -rf $T/home; mkdir -p "$T/home/.config/gtk-3.0" "$T/home/Desktop" "$T/home/My Documents" $T/home/.config/ment2k
+  rm -rf $T/home; mkdir -p "$T/home/.config/gtk-3.0" "$T/home/Desktop" "$T/home/My Documents" $T/home/.config/paneless
   printf '[Settings]\ngtk-menu-images=false\ngtk-button-images=false\ngtk-font-name=Tahoma 8\ngtk-icon-theme-name=Win2K\n' > $T/home/.config/gtk-3.0/settings.ini
   cp $TF/fonts.conf $T/fonts.conf
   bwrap --ro-bind $FULL / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run \
@@ -46,12 +46,12 @@ start)
     --ro-bind $TF/fonts /tmp/x/fonts --ro-bind $TF/fontconf /tmp/x/fontconf --ro-bind $TF/bin /tmp/x/bin \
     --ro-bind $T/fonts.conf /tmp/x/fonts.conf \
     --ro-bind $T/root/usr/local /usr/local \
-    --ro-bind $T/root/usr/lib/ment2k/cpl2 /tmp/x/lib-cpl2 --setenv MENT2K_CPL2_LIB /tmp/x/lib-cpl2 \
-    --ro-bind $T/root/usr/lib/ment2k-shell2 /tmp/x/lib-shell2 --setenv MENT2K_SHELL2_LIB /tmp/x/lib-shell2 \
-    --ro-bind $T/root/usr/share/ment2k /usr/share/ment2k \
+    --ro-bind $T/root/usr/lib/paneless/cpl2 /tmp/x/lib-cpl2 --setenv PANELESS_CPL2_LIB /tmp/x/lib-cpl2 \
+    --ro-bind $T/root/usr/lib/paneless-shell2 /tmp/x/lib-shell2 --setenv PANELESS_SHELL2_LIB /tmp/x/lib-shell2 \
+    --ro-bind $T/root/usr/share/paneless /usr/share/paneless \
     $EXTRA_BINDS \
     --bind $T /tmp/t --ro-bind $DB /tmp/db \
-    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME MENT2K \
+    --setenv HOME /home/User --setenv USER User --setenv LOGNAME User --setenv DISPLAY $D --setenv GTK_THEME PANELESS \
     --setenv NO_AT_BRIDGE 1 --setenv GTK_OVERLAY_SCROLLING 0 --setenv FONTCONFIG_FILE /tmp/x/fonts.conf --setenv LANG C.UTF-8 --setenv GSETTINGS_BACKEND keyfile \
     --setenv XDG_RUNTIME_DIR /tmp --setenv XDG_CURRENT_DESKTOP XFCE --setenv PATH /usr/local/bin:/usr/bin:/usr/sbin:/bin \
     --setenv GDK_SCALE $SC --setenv GDK_BACKEND x11 \

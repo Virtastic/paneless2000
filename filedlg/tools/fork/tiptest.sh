@@ -1,7 +1,7 @@
 #!/bin/bash
 # tiptest.sh SCALE -> $T/tip3-$SCALE.png and $T/tip4-$SCALE.png (GTK3 / GTK4 tooltip, hovered)
 cd "$(dirname "$0")/../.."
-S=/tmp/ment2k-scratch; T=$S/fdt-balloon; SC=${1:-1}
+S=/tmp/paneless-scratch; T=$S/fdt-balloon; SC=${1:-1}
 tools/fork/mktheme.sh >/dev/null
 export NAME=balloon RES=$((800*SC))x$((400*SC)) EXTRA_BINDS="--ro-bind $S/fdt-theme/themes /usr/share/themes"
 tools/run.sh start $SC >/dev/null

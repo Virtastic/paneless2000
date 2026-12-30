@@ -7,18 +7,18 @@ Search key as Windows key, Win2K wallpapers + Sample.jpg. Everything is in `root
 ## 1. Files
 | Path | What |
 |---|---|
-| usr/local/bin/ment2k-welcome | "Getting Started with Windows 2000" (welcome.exe replica). `--startup` = autostart mode (exits if the user unticked "Show this screen at startup."; stored in `~/.config/ment2k/welcome.conf`). Register Now → local help page, Discover Windows → help tour, Connect to the Internet → `ment2k-connect-wizard` (network/, if present) else `nm-connection-editor` |
-| usr/local/bin/ment2k-help | Windows Help (hh.exe): Hide/Back/Forward/Options/Web Help, Contents/Index/Search/Favorites. WebKit2GTK 4.1 when installed, built-in renderer otherwise. `ment2k-help [topic.htm] | --tour | --index WORD` |
-| usr/share/ment2k/help/ | contents.txt + topics/*.htm (Start Here, Getting Started, tour, Start menu, Explorer, Internet, Windows Update, games, Control Panel, display/wallpapers, keyboard, tray) + original hhctrl toolbar/tree bitmaps |
-| usr/local/bin/ment2k-windowsupdate | Windows Update (v4 site look): Welcome → Scan for updates → Pick updates to install (Critical Updates and Service Packs / Windows 2000 / Driver Updates, sizes, Add/Remove) → Review and install. PackageKit only (polkit asks for the password); fallback `pkcon` list + `update-manager` for install. `--updates` starts the scan |
-| usr/local/bin/ment2k-tray | Notification-area Volume + Power icons (original 16 px bitmaps, doubled crisp at 2x). Single click speaker = Volume popup, double click = Volume Control (sndvol32), right click menu. Double click power = Power Meter (+ battery details). Also `--volume-up/--volume-down/--mute-toggle` for the volume keys. **Volume never exceeds 100 %** |
-| usr/local/bin/ment2k-everyday-setup | per-user setup (xfconf/gsettings), see §4 |
-| usr/share/applications/ment2k-{welcome,help,windowsupdate,volume-control}.desktop | menu entries |
-| etc/xdg/autostart/ment2k-welcome.desktop, ment2k-tray.desktop | autostart |
-| usr/share/ment2k/alttab/marco-alttab.css | Alt+Tab CoolSwitch CSS for marco's tab popup |
-| usr/share/ment2k/keyd/eve-search-tap.conf | optional keyd snippet (tap Search = Ctrl+Esc) |
+| usr/local/bin/paneless-welcome | "Getting Started with Windows 2000" (welcome.exe replica). `--startup` = autostart mode (exits if the user unticked "Show this screen at startup."; stored in `~/.config/paneless/welcome.conf`). Register Now → local help page, Discover Windows → help tour, Connect to the Internet → `paneless-connect-wizard` (network/, if present) else `nm-connection-editor` |
+| usr/local/bin/paneless-help | Windows Help (hh.exe): Hide/Back/Forward/Options/Web Help, Contents/Index/Search/Favorites. WebKit2GTK 4.1 when installed, built-in renderer otherwise. `paneless-help [topic.htm] | --tour | --index WORD` |
+| usr/share/paneless/help/ | contents.txt + topics/*.htm (Start Here, Getting Started, tour, Start menu, Explorer, Internet, Windows Update, games, Control Panel, display/wallpapers, keyboard, tray) + original hhctrl toolbar/tree bitmaps |
+| usr/local/bin/paneless-windowsupdate | Windows Update (v4 site look): Welcome → Scan for updates → Pick updates to install (Critical Updates and Service Packs / Windows 2000 / Driver Updates, sizes, Add/Remove) → Review and install. PackageKit only (polkit asks for the password); fallback `pkcon` list + `update-manager` for install. `--updates` starts the scan |
+| usr/local/bin/paneless-tray | Notification-area Volume + Power icons (original 16 px bitmaps, doubled crisp at 2x). Single click speaker = Volume popup, double click = Volume Control (sndvol32), right click menu. Double click power = Power Meter (+ battery details). Also `--volume-up/--volume-down/--mute-toggle` for the volume keys. **Volume never exceeds 100 %** |
+| usr/local/bin/paneless-everyday-setup | per-user setup (xfconf/gsettings), see §4 |
+| usr/share/applications/paneless-{welcome,help,windowsupdate,volume-control}.desktop | menu entries |
+| etc/xdg/autostart/paneless-welcome.desktop, paneless-tray.desktop | autostart |
+| usr/share/paneless/alttab/marco-alttab.css | Alt+Tab CoolSwitch CSS for marco's tab popup |
+| usr/share/paneless/keyd/eve-search-tap.conf | optional keyd snippet (tap Search = Ctrl+Esc) |
 | usr/share/backgrounds/win2k/ | the 23 original Win2K wallpapers (11 BMP tiles + 12 JPEG) |
-| usr/share/ment2k/samples/Sample.jpg | copied to My Pictures per user |
+| usr/share/paneless/samples/Sample.jpg | copied to My Pictures per user |
 
 ## 2. Packages (all in Ubuntu 26.04 "resolute", checked on Launchpad)
 ```
@@ -40,33 +40,33 @@ Build-time only (not in the image): cabextract + Pillow, to regenerate the asset
 ```sh
 apt-get install -y --no-install-recommends gir1.2-webkit2-4.1 packagekit gir1.2-packagekitglib-1.0 \
   gir1.2-upowerglib-1.0 upower pulseaudio-utils wmctrl catfish network-manager-gnome mate-polkit
-chmod 755 /usr/local/bin/ment2k-welcome /usr/local/bin/ment2k-help /usr/local/bin/ment2k-windowsupdate \
-          /usr/local/bin/ment2k-tray /usr/local/bin/ment2k-everyday-setup
-# Alt+Tab: append the CoolSwitch rules to the MENT2K GTK3 theme
-cat /usr/share/ment2k/alttab/marco-alttab.css >> /usr/share/themes/MENT2K/gtk-3.0/gtk.css
+chmod 755 /usr/local/bin/paneless-welcome /usr/local/bin/paneless-help /usr/local/bin/paneless-windowsupdate \
+          /usr/local/bin/paneless-tray /usr/local/bin/paneless-everyday-setup
+# Alt+Tab: append the CoolSwitch rules to the PANELESS GTK3 theme
+cat /usr/share/paneless/alttab/marco-alttab.css >> /usr/share/themes/PANELESS/gtk-3.0/gtk.css
 # Desktop settings: xfdesktop lists /usr/share/backgrounds; make the Win2K set a folder there
 #   (already: /usr/share/backgrounds/win2k). Nothing else to do; the default stays the colour.
 ```
 The Pixelbook keyd override is **optional** (see §5) and must stay EVE-gated.
 
-## 4. ment2k-session-setup (per user)
+## 4. paneless-session-setup (per user)
 Add one line (after the startmenu/ shortcut block, before the panel restart):
 ```sh
-/usr/local/bin/ment2k-everyday-setup
+/usr/local/bin/paneless-everyday-setup
 ```
 It sets:
-- `<Super>e` → `ment2k-explore mycomputer`, `<Super>f` → `catfish`, `<Super>m` → `wmctrl -k on`,
-  `<Super>F1` → `ment2k-help`; marco `show-desktop` = `<Mod4>d` (Win+D).
-  (Start menu on Search tap / Ctrl+Esc and `<Super>r` → `ment2k-run` come from startmenu/.)
+- `<Super>e` → `paneless-explore mycomputer`, `<Super>f` → `catfish`, `<Super>m` → `wmctrl -k on`,
+  `<Super>F1` → `paneless-help`; marco `show-desktop` = `<Mod4>d` (Win+D).
+  (Start menu on Search tap / Ctrl+Esc and `<Super>r` → `paneless-run` come from startmenu/.)
 - marco Alt+Tab: `icon-size 32`, `alt-tab-max-columns 7`, `compositing-fast-alt-tab true`,
   `show-tab-border false`.
-- `XF86AudioRaiseVolume/LowerVolume/Mute` → `ment2k-tray --volume-up/--volume-down/--mute-toggle`
+- `XF86AudioRaiseVolume/LowerVolume/Mute` → `paneless-tray --volume-up/--volume-down/--mute-toggle`
   (clamped at 100 %).
 - copies Sample.jpg to `$(xdg-user-dir PICTURES)` (or `~/My Documents/My Pictures`).
 - removes the panel `pulseaudio` and `power-manager-plugin` items from panel-1 (if present) and
-  sets `xfce4-power-manager/show-tray-icon=false`; ment2k-tray shows the Win2K icons instead.
+  sets `xfce4-power-manager/show-tray-icon=false`; paneless-tray shows the Win2K icons instead.
   xfce4-power-manager keeps running (suspend, lid, low-battery actions): only its icon goes.
-  Easier alternative: drop those two plugins from the MENT2K panel profile tarball and delete
+  Easier alternative: drop those two plugins from the PANELESS panel profile tarball and delete
   that block.
 
 Defaults kept as Win2K: no wallpaper, solid #3A6EA5 (the existing session-setup wallpaper
@@ -79,7 +79,7 @@ Search+Backspace and Search+top-row are consumed by keyd; that's why nothing her
 Super+arrows, and why `<Super>F1` only fires on keyboards with a real F1 key.
 
 If the bare `Super_L` Start binding misfires (Start menu opening after Search+E), merge
-`/usr/share/ment2k/keyd/eve-search-tap.conf` into `[main]` of `/etc/keyd/cros.conf`
+`/usr/share/paneless/keyd/eve-search-tap.conf` into `[main]` of `/etc/keyd/cros.conf`
 (`leftmeta = overload(meta, C-esc)`: tap sends Ctrl+Esc, which startmenu/ binds), in
 pixelbook-setup's EVE-only branch, and remove the `Super_L`/`Super_R` bindings.
 
@@ -88,7 +88,7 @@ so it is not bound. Help is in Start > Help, Search+F1 (where F1 exists) and the
 Started window.
 
 ## 6. Start menu
-startmenu/ already uses `ment2k-help` for Help and `ment2k-windowsupdate` for Windows
+startmenu/ already uses `paneless-help` for Help and `paneless-windowsupdate` for Windows
 Update when present. Nothing to patch.
 
 ## 7. Wallpapers
@@ -114,5 +114,5 @@ or "Centered", as in Win2K. The default remains no picture + #3A6EA5.
 - Power Meter: no real screenshot exists online for a battery machine; geometry is from the
   original dialog templates. Without a battery the power icon is hidden (as in Win2K).
 - Gtk.StatusIcon (XEmbed) is used, which xfce4-panel 4.20's systray still supports.
-- Testing: `tools/shot.py :98 <scale> out.png <window regex> <cmd>` (Xvfb + MENT2K theme);
-  `MENT2K_WU_DEMO=1`, `MENT2K_TRAY_DEMO=1`, `MENT2K_HELP_NO_WEBKIT=1` for demo data.
+- Testing: `tools/shot.py :98 <scale> out.png <window regex> <cmd>` (Xvfb + PANELESS theme);
+  `PANELESS_WU_DEMO=1`, `PANELESS_TRAY_DEMO=1`, `PANELESS_HELP_NO_WEBKIT=1` for demo data.

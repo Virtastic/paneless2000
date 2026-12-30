@@ -13,7 +13,7 @@ cr=cairo.Context(surf); cr.set_source_rgb(0.831,0.816,0.784); cr.paint()
 fo=cairo.FontOptions(); fo.set_antialias(cairo.ANTIALIAS_GRAY); fo.set_hint_style(cairo.HINT_STYLE_FULL); fo.set_hint_metrics(cairo.HINT_METRICS_ON); fo.set_subpixel_order(cairo.SUBPIXEL_ORDER_DEFAULT)
 y=4
 lay=PangoCairo.create_layout(cr); ctx=lay.get_context(); PangoCairo.context_set_font_options(ctx,fo); PangoCairo.context_set_resolution(ctx,96); lay.context_changed()
-lay.set_font_description(Pango.FontDescription.from_string("Tahoma Bold 8")); lay.set_text(f"GTK scale 2, xsettings AA on + MENT2K fontconfig ({cfgname})",-1)
+lay.set_font_description(Pango.FontDescription.from_string("Tahoma Bold 8")); lay.set_text(f"GTK scale 2, xsettings AA on + PANELESS fontconfig ({cfgname})",-1)
 cr.move_to(4,y); cr.set_source_rgb(0,0,0.5); PangoCairo.show_layout(cr,lay); y+=22
 for d,t in rows:
     lay.set_font_description(Pango.FontDescription.from_string(d)); lay.set_text(t,-1)

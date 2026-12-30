@@ -1,5 +1,5 @@
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/regedit.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/regedit.py
 @@ -630,10 +630,13 @@
          self.get_action_area().hide()
  

@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Paint
-Comment=Creates and edits drawings.
-Exec=ment2k-mspaint %f
-Icon=image-viewer
-Categories=Graphics;2DGraphics;RasterGraphics;
-MimeType=image/bmp;image/x-bmp;image/png;image/jpeg;image/gif;
-X-MENT2K-StartMenu=Programs/Accessories

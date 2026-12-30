@@ -1,5 +1,5 @@
---- a/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c
-+++ b/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c
+--- a/theme-fixes/rootfs/usr/local/lib/paneless/theme-fixes/paneless-msgbox-module.c
++++ b/theme-fixes/rootfs/usr/local/lib/paneless/theme-fixes/paneless-msgbox-module.c
 @@ -72,6 +72,19 @@
  extern gint gtk_window_get_window_type(gpointer window);
  extern gboolean gtk_window_get_resizable(gpointer window);
@@ -27,7 +27,7 @@
 +    const gchar *title = gtk_window_get_title(dlg);
 +    const gchar *prg = g_get_prgname();
 +    if (prg && !strcmp(prg, "xfce4-power-manager"))      /* opens by itself: a letter typed elsewhere must not answer it (keys/) */
-+        gtk_style_context_add_class(gtk_widget_get_style_context(dlg), "ment2k-no-letter-keys");
++        gtk_style_context_add_class(gtk_widget_get_style_context(dlg), "paneless-no-letter-keys");
 +    if (!title || !*title)                       /* e.g. xfce4-power-manager's questions: never an empty title bar */
 +        gtk_window_set_title(dlg, "Windows");
      win2k_layout(dlg);
@@ -78,9 +78,9 @@
 +        gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), css, 700);
 +    }
 +    if (!g_type_check_instance_is_a(dlg, gtk_message_dialog_get_type()) && !gtk_window_get_resizable(dlg) &&
-+        !g_object_get_data(dlg, "ment2k-msgbox")) {
-+        g_object_set_data(dlg, "ment2k-msgbox", (gpointer)1);
-+        gtk_style_context_add_class(gtk_widget_get_style_context(dlg), "ment2k-no-letter-keys");
++        !g_object_get_data(dlg, "paneless-msgbox")) {
++        g_object_set_data(dlg, "paneless-msgbox", (gpointer)1);
++        gtk_style_context_add_class(gtk_widget_get_style_context(dlg), "paneless-no-letter-keys");
 +        plain_children(gtk_dialog_get_content_area(dlg));
 +        if ((area = gtk_dialog_get_action_area(dlg))) {
 +            gtk_button_box_set_layout(area, BUTTONBOX_CENTER);
@@ -105,11 +105,11 @@
 +
  void gtk_module_init(gint *argc, gchar ***argv)
  {
-     const char *e = getenv("MENT2K_GTK_MSGBOX");
+     const char *e = getenv("PANELESS_GTK_MSGBOX");
 @@ -223,6 +308,12 @@
      g_signal_override_class_handler("realize", gtk_message_dialog_get_type(), (GCallback)msgbox_realize);
      {
-         const char *prg = g_get_prgname(), *all = getenv("MENT2K_DIALOG_CLOSE_ONLY");
+         const char *prg = g_get_prgname(), *all = getenv("PANELESS_DIALOG_CLOSE_ONLY");
 +        if (prg && (!strncmp(prg, "scp-dbus-service", 16) || !strncmp(prg, "system-config-printer", 21) ||
 +                    !strcmp(prg, "nm-applet") || !strcmp(prg, "nm-pptp-auth-dialog"))) {
 +            g_type_class_ref(gtk_dialog_get_type());

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- MENT2K (theme-fixes): Windows 2000 "Portable/Laptop" power scheme: turn off monitor after
+<!-- PANELESS (theme-fixes): Windows 2000 "Portable/Laptop" power scheme: turn off monitor after
      15 min on AC / 5 min on batteries, no X screen blanking (Win2K had no blanker, only the
      (None) screen saver). Closing the lid: standby, as Power Options shows it (the program's own default
      only locks: a closed laptop stayed on). The rest is Xubuntu's stock file. -->

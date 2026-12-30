@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Backup
+Exec=paneless-ntbackup
+Icon=paneless-ntbackup
+MimeType=application/x-ms-backup;
+NoDisplay=true
+Terminal=false
+StartupNotify=true

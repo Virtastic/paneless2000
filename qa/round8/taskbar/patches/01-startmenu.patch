@@ -1,16 +1,16 @@
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu
 @@ -52,6 +52,11 @@
  except ImportError:
      appicon = None
  
-+EDIT_DIR = os.environ.get("MENT2K_STARTMENU_LIB", "/usr/local/lib/ment2k/startmenu")
++EDIT_DIR = os.environ.get("PANELESS_STARTMENU_LIB", "/usr/local/lib/paneless/startmenu")
 +if os.path.isdir(EDIT_DIR) and EDIT_DIR not in sys.path:
 +    sys.path.append(EDIT_DIR)
 +import smedit  # noqa: E402    right-click menus, dragging and letter keys inside the menu
 +
- APP_ID = "org.ment2k.StartMenu"
- SHARE = os.environ.get("MENT2K_STARTMENU_SHARE", "/usr/share/ment2k/startmenu")
+ APP_ID = "org.paneless.StartMenu"
+ SHARE = os.environ.get("PANELESS_STARTMENU_SHARE", "/usr/share/paneless/startmenu")
  HOME = os.path.expanduser("~")
 @@ -555,9 +560,10 @@
                  a = None
@@ -175,7 +175,7 @@
 +def hide_extensions():
 +    """Folder Options > "Hide file extensions for known file types": the files and the key Explorer reads."""
 +    v = True
-+    for f in ("/etc/ment2k/folder-options.ini", os.path.join(GLib.get_user_config_dir(), "ment2k", "folder-options.ini")):
++    for f in ("/etc/paneless/folder-options.ini", os.path.join(GLib.get_user_config_dir(), "paneless", "folder-options.ini")):
 +        c = configparser.ConfigParser(interpolation=None, strict=False)
 +        try:
 +            c.read(f, encoding="utf-8")
@@ -277,7 +277,7 @@
 +    if root is not None:
 +        root.children = head
      if head:
-         top += head + [Sep("ment2k-sep-top")]
+         top += head + [Sep("paneless-sep-top")]
      top.append(programs)
 @@ -1275,9 +1345,11 @@
          self.overlay = None
@@ -300,10 +300,10 @@
 +        m.owner = None
          m.set_reserve_toggle_size(False)
          ctx = m.get_style_context()
-         ctx.add_class("ment2k-menu")
+         ctx.add_class("paneless-menu")
 @@ -1299,6 +1372,7 @@
          if top is not None:
-             top.get_style_context().add_class("ment2k-popup")
+             top.get_style_context().add_class("paneless-popup")
          m.connect("key-press-event", self._on_key)
 +        self.ed.hook(m)
          return m
@@ -386,7 +386,7 @@
 +        self._told = shown
 +        try:
 +            Gio.bus_get_sync(Gio.BusType.SESSION, None).emit_signal(
-+                None, "/org/ment2k/StartMenu", "org.ment2k.StartMenu", "Shown", GLib.Variant("(b)", (shown,)))
++                None, "/org/paneless/StartMenu", "org.paneless.StartMenu", "Shown", GLib.Variant("(b)", (shown,)))
 +        except GLib.Error:
 +            pass
 +
@@ -402,10 +402,10 @@
          return mon or display.get_primary_monitor() or display.get_monitor(0)
  
      def button_rect(self):
-+        """Where the Start button is. The taskbar tells (libment2k-taskbar.so), because it can lie on every edge."""
++        """Where the Start button is. The taskbar tells (libpaneless-taskbar.so), because it can lie on every edge."""
 +        self.edge = 0
 +        try:
-+            with open(os.path.join(GLib.get_user_runtime_dir(), "ment2k-start-button")) as f:
++            with open(os.path.join(GLib.get_user_runtime_dir(), "paneless-start-button")) as f:
 +                x, y, w, h, self.edge = (int(v) for v in f.read().split())
 +            r = Gdk.Rectangle()
 +            r.x, r.y, r.width, r.height = x + 2, y + 3, w - 3, h - 5

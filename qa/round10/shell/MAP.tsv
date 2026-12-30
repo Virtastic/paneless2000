@@ -38,5 +38,5 @@ shellnet	Open Containing Folder	menu of a search result	shell32.dll	Explorer	wor
 shellnet	Taskbar Properties > Advanced > Add...	Taskbar and Start Menu Properties	appwiz.cpl 200, 201, 202	newlink.py + smtree.py	works	r10: three pages, New Folder named in the tree, entry appeared in the Start menu; 1x and 2x	one home-made page before
 shellnet	Taskbar Properties > Advanced > Remove...	same	appwiz.cpl 400	smtree.py, Start menu	works	r10: own folder and a shared program removed to the Recycle Bin, No keeps it; 1x and 2x	flat list before
 shellnet	Taskbar Properties > Advanced > Clear	same	explorer.exe 9	recently-used list, run-mru	works	r10: 4 recent documents and the Run list emptied	
-shellnet	Use Personalized Menus	Taskbar and Start Menu Properties > General	explorer.exe 6	ment2k-startmenu	works	r10: usage records aged by hand; on = short menu with the arrow, off = everything	
+shellnet	Use Personalized Menus	Taskbar and Start Menu Properties > General	explorer.exe 6	paneless-startmenu	works	r10: usage records aged by hand; on = short menu with the arrow, off = everything	
 shellnet	Same letter again goes to the next name	file list, Folders tree	comctl32	Explorer	works	r10: repeated letter and a typed word	

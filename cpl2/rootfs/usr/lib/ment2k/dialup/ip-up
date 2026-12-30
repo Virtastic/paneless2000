@@ -1,5 +1,0 @@
-#!/bin/sh
-# pppd calls this (as its ip-up-script) when the other side has given an address: IFNAME IPLOCAL IPREMOTE DNS1 DNS2 for ment2k-dialup
-umask 077
-f=/run/ment2k-dialup/up
-printf '%s\n%s\n%s\n%s\n%s\n' "$IFNAME" "$IPLOCAL" "$IPREMOTE" "$DNS1" "$DNS2" > "$f.new" && mv "$f.new" "$f"

@@ -1,13 +1,13 @@
---- a/installer/rootfs/usr/local/lib/ment2k/installer/setup-welcome.py
-+++ b/installer/rootfs/usr/local/lib/ment2k/installer/setup-welcome.py
+--- a/installer/rootfs/usr/local/lib/paneless/installer/setup-welcome.py
++++ b/installer/rootfs/usr/local/lib/paneless/installer/setup-welcome.py
 @@ -11,7 +11,7 @@
  Windows 2000 Setup Wizard" and "Installing Components" captures (installer/refs/).
  
- Exit codes (read by ment2k-setup): 0 = Next (start the installer), 10 = cancelled
+ Exit codes (read by paneless-setup): 0 = Next (start the installer), 10 = cancelled
 -(close box / Esc), anything else = failure (the caller starts the installer anyway).
 +(Cancel / close box / Esc), anything else = failure (the caller starts the installer anyway).
- Test hooks: MENT2K_SETUP_SCREENSHOT=<png> renders one frame to a file and exits;
- MENT2K_SETUP_SIZE=WxH and MENT2K_SETUP_SCALE=N fake the screen for that render.
+ Test hooks: PANELESS_SETUP_SCREENSHOT=<png> renders one frame to a file and exits;
+ PANELESS_SETUP_SIZE=WxH and PANELESS_SETUP_SCALE=N fake the screen for that render.
  """
 @@ -46,6 +46,7 @@
  SEP_Y = 335                        # grey line; white at 336
@@ -48,8 +48,8 @@
      cr = cairo.Context(surf)
      # emulate a toolkit at scale s: logical size w/s x h/s drawn at s device px per unit
      cr.scale(s, s)
--    st = {"next": os.environ.get("MENT2K_SETUP_PRESSED") == "1"}
-+    pressed = os.environ.get("MENT2K_SETUP_PRESSED", "")
+-    st = {"next": os.environ.get("PANELESS_SETUP_PRESSED") == "1"}
++    pressed = os.environ.get("PANELESS_SETUP_PRESSED", "")
 +    st = {"next": pressed == "1", "cancel": pressed == "cancel"}
      render(cr, w / s, h / s, s, Art(), st)
      surf.write_to_png(path)

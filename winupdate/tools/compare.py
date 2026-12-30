@@ -5,7 +5,7 @@ import argparse
 from PIL import Image, ImageDraw, ImageFont
 a = argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('ref'); a.add_argument('ours')
 a.add_argument('--ref-scale', type=float, default=1); a.add_argument('--our-scale', type=float, default=1); a.add_argument('--crop'); a.add_argument('--refcrop'); a.add_argument('--stack', action='store_true')
-a.add_argument('--zoom', type=int, default=1); a.add_argument('--titles', nargs=2, default=['Real Windows Update (reference)', 'MENT2K Windows Update'])
+a.add_argument('--zoom', type=int, default=1); a.add_argument('--titles', nargs=2, default=['Real Windows Update (reference)', 'PANELESS Windows Update'])
 o = a.parse_args(); box = lambda s: (lambda x, y, w, h: (x, y, x + w, y + h))(*map(int, s.split(',')))
 r, u = Image.open(o.ref).convert('RGB'), Image.open(o.ours).convert('RGB')
 if o.refcrop: r = r.crop(box(o.refcrop))

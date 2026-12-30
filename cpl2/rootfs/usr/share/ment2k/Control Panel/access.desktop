@@ -1,9 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Accessibility Options
-Comment=Customizes accessibility features for your computer
-Icon=preferences-desktop-accessibility
-Exec=ment2k-cpl2 access
-Terminal=false
-StartupNotify=true

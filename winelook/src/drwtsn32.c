@@ -1,7 +1,7 @@
 /*
- * drwtsn32.exe - MENT2K replacement for Wine's "Program Error" crash dialog.
+ * drwtsn32.exe - PANELESS replacement for Wine's "Program Error" crash dialog.
  *
- * Registered as the AeDebug debugger of every MENT2K Wine prefix:
+ * Registered as the AeDebug debugger of every PANELESS Wine prefix:
  *   HKLM\Software\Microsoft\Windows NT\CurrentVersion\AeDebug
  *     Debugger = "C:\WINDOWS\system32\drwtsn32.exe -p %ld -e %ld -g"   Auto = "1"
  * which is exactly the Windows 2000 default (Dr. Watson, Auto=1).

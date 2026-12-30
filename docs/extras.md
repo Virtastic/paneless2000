@@ -59,7 +59,7 @@ Your files open by themselves after you log on; other users get "Access is denie
 Locked out? Wait until the time has passed, or restart. As a last way in, press F8 at the start, choose **Safe Mode with Command Prompt**, log on there with your name and password (the lock does not count there), and type this:
 
 ```bash
-python3 -I /usr/local/lib/ment2k/security/acctpolicy.py off
+python3 -I /usr/local/lib/paneless/security/acctpolicy.py off
 ```
 
 <a id="fax"></a>

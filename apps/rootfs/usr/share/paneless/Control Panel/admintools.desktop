@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Administrative Tools
+Comment=Configures administrative settings for your computer
+Icon=applications-administration
+Exec=paneless-control-panel "/usr/share/paneless/Administrative Tools"
+Terminal=false
+StartupNotify=true

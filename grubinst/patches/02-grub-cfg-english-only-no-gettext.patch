@@ -1,5 +1,5 @@
---- a/grub/rootfs/etc/default/grub.d/90-ment2k.cfg	2026-12-22 09:31:53.083094741 -0500
-+++ b/grub/rootfs/etc/default/grub.d/90-ment2k.cfg	2026-12-22 09:31:42.222719531 -0500
+--- a/grub/rootfs/etc/default/grub.d/90-paneless.cfg	2026-12-22 09:31:53.083094741 -0500
++++ b/grub/rootfs/etc/default/grub.d/90-paneless.cfg	2026-12-22 09:31:42.222719531 -0500
 @@ -42,3 +42,9 @@
  # No submenus (os-prober's "Advanced options for <other Linux>"): with the lock,
  # Esc in a submenu would ask "Enter username:" instead of going back.

@@ -1,0 +1,336 @@
+#!/usr/bin/python3 -I
+# paneless-portal: xdg-desktop-portal backend (org.freedesktop.impl.portal.desktop.paneless) that shows the
+# Windows 2000 common dialogs for sandboxed / portal-using apps (Firefox snap, Flatpaks, GTK4 with
+# GDK_DEBUG=portals, Qt with the xdgdesktopportal platform theme, LibreOffice...).
+#   org.freedesktop.impl.portal.FileChooser: OpenFile, SaveFile, SaveFiles
+#   org.freedesktop.impl.portal.Print:       PreparePrint, Print (CUPS through lp)
+# Each request runs /usr/local/lib/paneless/filedlg/paneless-filedlg (the same helper the GTK3 module uses)
+# and answers when it exits; org.freedesktop.impl.portal.Request.Close kills it.
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib, Gio
+
+BUS_NAME = 'org.freedesktop.impl.portal.desktop.paneless'
+OBJ = '/org/freedesktop/portal/desktop'
+HELPER = os.environ.get('PANELESS_FILEDLG_HELPER',
+                        os.path.join(os.path.dirname(os.path.realpath(__file__)), 'paneless-filedlg'))
+SUCCESS, CANCELLED, OTHER = 0, 1, 2
+IDLE_EXIT_S = 300
+
+
+def log(*a):
+    if os.environ.get('PANELESS_PORTAL_DEBUG'):
+        print('paneless-portal:', *a, file=sys.stderr, flush=True)
+
+
+def _bytes_path(v):
+    if v is None:
+        return None
+    b = bytes(v)
+    return b.rstrip(b'\0').decode('utf-8', 'surrogateescape') or None
+
+
+def _filter_text(f):
+    name, rules = f
+    return GLib.Variant('(sa(us))', (str(name), [(int(k), str(p)) for k, p in rules])).print_(False)
+
+
+def _filter_index(filters, f):
+    for i, x in enumerate(filters):
+        if str(x[0]) == str(f[0]) and [(int(a), str(b)) for a, b in x[1]] == [(int(a), str(b)) for a, b in f[1]]:
+            return i
+    return -1
+
+
+def _dbus_filter(f):
+    return dbus.Struct((dbus.String(f[0]), dbus.Array([dbus.Struct((dbus.UInt32(k), dbus.String(p)))
+                                                       for k, p in f[1]], signature='(us)')), signature=None)
+
+
+class Request(dbus.service.Object):
+    def __init__(self, bus, handle, proc_holder):
+        self.holder = proc_holder
+        try:
+            super().__init__(bus, handle)
+            self.exported = True
+        except Exception:
+            self.exported = False
+
+    @dbus.service.method('org.freedesktop.impl.portal.Request', in_signature='', out_signature='')
+    def Close(self):
+        p = self.holder.get('proc')
+        if p is not None:
+            try:
+                p.force_exit()
+            except Exception:
+                pass
+        self.done()
+
+    def done(self):
+        if self.exported:
+            try:
+                self.remove_from_connection()
+            except Exception:
+                pass
+            self.exported = False
+
+
+class Portal(dbus.service.Object):
+    def __init__(self, bus):
+        super().__init__(bus, OBJ)
+        self.bus = bus
+        self.tokens = {}           # print token -> settings dict
+        self.busy = 0
+        self.idle_id = GLib.timeout_add_seconds(IDLE_EXIT_S, self._idle)
+
+    def _idle(self):
+        if self.busy == 0:
+            log('idle, exiting')
+            loop.quit()
+            return False
+        return True
+
+    # ------------------------------------------------------------------ helper runner
+    def _run(self, handle, args, finish, ok_cb, err_cb):
+        holder = {}
+        req = Request(self.bus, handle, holder)
+        argv = [HELPER] + args
+        log('run', argv)
+        env = dict(os.environ)
+        launcher = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.STDOUT_PIPE)
+        launcher.set_environ([k + '=' + v for k, v in env.items()])
+        try:
+            proc = launcher.spawnv(argv)
+        except GLib.Error as e:
+            req.done()
+            err_cb(dbus.exceptions.DBusException(str(e)))
+            return
+        holder['proc'] = proc
+        self.busy += 1
+
+        def done(p, res):
+            self.busy -= 1
+            try:
+                ok, out, _ = p.communicate_utf8_finish(res)
+            except GLib.Error:
+                out = ''
+            req.done()
+            lines = (out or '').splitlines()
+            log('helper said', lines)
+            try:
+                ok_cb(*finish(lines))
+            except Exception as e:     # never leave the caller hanging
+                log('error', e)
+                ok_cb(dbus.UInt32(OTHER), dbus.Dictionary({}, signature='sv'))
+        proc.communicate_utf8_async(None, None, done)
+
+    @staticmethod
+    def _common(parent_window, title, options):
+        args = []
+        if parent_window and str(parent_window).startswith('x11:'):
+            args += ['--parent', str(parent_window)]
+        if title:
+            args += ['--title', str(title)]
+        if 'accept_label' in options:
+            args += ['--accept-label', str(options['accept_label']).replace('_', '')]
+        return args
+
+    @staticmethod
+    def _filters(options, args):
+        filters = list(options.get('filters', []))
+        for f in filters:
+            args += ['--filter-variant', _filter_text(f)]
+        cur = options.get('current_filter')
+        if cur is not None:
+            i = _filter_index(filters, cur)
+            if i < 0:                       # a filter not in the list: add it, as GTK does
+                filters.append(cur)
+                args += ['--filter-variant', _filter_text(cur)]
+                i = len(filters) - 1
+            args += ['--current-filter', str(i)]
+        for c in options.get('choices', []):
+            cid, label, opts, default = c
+            args += ['--choice', '\t'.join([str(cid), str(label), str(default)] +
+                                           ['%s=%s' % (k, v) for k, v in opts])]
+        return filters
+
+    @staticmethod
+    def _file_results(lines, filters, folder_mode=False):
+        if not lines or lines[0] != 'OK':
+            return dbus.UInt32(CANCELLED), dbus.Dictionary({}, signature='sv')
+        uris = [l[4:] for l in lines if l.startswith('URI ')]
+        res = {'uris': dbus.Array(uris, signature='s')}
+        choices = [l[7:].split('\t', 1) for l in lines if l.startswith('CHOICE ')]
+        if choices:
+            res['choices'] = dbus.Array([dbus.Struct((a, b)) for a, b in choices], signature='(ss)')
+        for l in lines:
+            if l.startswith('FILTER ') and filters:
+                i = int(l[7:])
+                if 0 <= i < len(filters):
+                    res['current_filter'] = _dbus_filter(filters[i])
+        res['writable'] = dbus.Boolean(True)
+        return dbus.UInt32(SUCCESS), dbus.Dictionary(res, signature='sv')
+
+    # ------------------------------------------------------------------ FileChooser
+    @dbus.service.method('org.freedesktop.impl.portal.FileChooser', in_signature='osssa{sv}',
+                         out_signature='ua{sv}', async_callbacks=('ok_cb', 'err_cb'))
+    def OpenFile(self, handle, app_id, parent_window, title, options, ok_cb, err_cb):
+        directory = bool(options.get('directory', False))
+        args = ['--mode', 'folder' if directory else 'open'] + self._common(parent_window, title, options)
+        if options.get('multiple'):
+            args.append('--multiple')
+        folder = _bytes_path(options.get('current_folder'))
+        if folder:
+            args += ['--folder', folder]
+        filters = self._filters(options, args)
+        self._run(handle, args, lambda lines: self._file_results(lines, filters), ok_cb, err_cb)
+
+    @dbus.service.method('org.freedesktop.impl.portal.FileChooser', in_signature='osssa{sv}',
+                         out_signature='ua{sv}', async_callbacks=('ok_cb', 'err_cb'))
+    def SaveFile(self, handle, app_id, parent_window, title, options, ok_cb, err_cb):
+        args = ['--mode', 'save'] + self._common(parent_window, title, options)
+        folder = _bytes_path(options.get('current_folder'))
+        cfile = _bytes_path(options.get('current_file'))
+        if folder:
+            args += ['--folder', folder]
+        if cfile:
+            args += ['--file', cfile, '--folder', os.path.dirname(cfile), '--name', os.path.basename(cfile)]
+        elif options.get('current_name'):
+            args += ['--name', str(options['current_name'])]
+        filters = self._filters(options, args)
+        self._run(handle, args, lambda lines: self._file_results(lines, filters), ok_cb, err_cb)
+
+    @dbus.service.method('org.freedesktop.impl.portal.FileChooser', in_signature='osssa{sv}',
+                         out_signature='ua{sv}', async_callbacks=('ok_cb', 'err_cb'))
+    def SaveFiles(self, handle, app_id, parent_window, title, options, ok_cb, err_cb):
+        args = ['--mode', 'folder'] + self._common(parent_window, title, options)
+        folder = _bytes_path(options.get('current_folder'))
+        if folder:
+            args += ['--folder', folder]
+        names = [os.path.basename(_bytes_path(f) or '') for f in options.get('files', [])]
+
+        def finish(lines):
+            if not lines or lines[0] != 'OK':
+                return dbus.UInt32(CANCELLED), dbus.Dictionary({}, signature='sv')
+            base = next((l[5:] for l in lines if l.startswith('PATH ')), None)
+            if not base:
+                return dbus.UInt32(OTHER), dbus.Dictionary({}, signature='sv')
+            uris = [Gio.File.new_for_path(os.path.join(base, n)).get_uri() for n in names if n]
+            return dbus.UInt32(SUCCESS), dbus.Dictionary({'uris': dbus.Array(uris, signature='s')}, signature='sv')
+        self._run(handle, args, finish, ok_cb, err_cb)
+
+    # ------------------------------------------------------------------ Print
+    @dbus.service.method('org.freedesktop.impl.portal.Print', in_signature='osssa{sv}a{sv}a{sv}',
+                         out_signature='ua{sv}', async_callbacks=('ok_cb', 'err_cb'))
+    def PreparePrint(self, handle, app_id, parent_window, title, settings, page_setup, options, ok_cb, err_cb):
+        args = ['--mode', 'print'] + self._common(parent_window, None, {})
+        for k, v in settings.items():
+            args += ['--set', '%s=%s' % (k, v)]
+        if options.get('has_selection_option') or options.get('has-selection'):
+            args.append('--has-selection')
+
+        def finish(lines):
+            if not lines or lines[0] != 'OK':
+                return dbus.UInt32(CANCELLED), dbus.Dictionary({}, signature='sv')
+            out = {str(k): str(v) for k, v in settings.items()}
+            for l in lines:
+                if l.startswith('SET ') and '\t' in l:
+                    k, v = l[4:].split('\t', 1)
+                    out[k] = v
+            token = secrets.randbelow(2 ** 31) + 1
+            self.tokens[token] = out
+            ps = {str(k): v for k, v in page_setup.items()}
+            if out.get('orientation'):
+                ps['Orientation'] = out['orientation']
+            res = {'settings': dbus.Dictionary({k: dbus.String(v, variant_level=1) for k, v in out.items()
+                                                if not k.startswith('paneless-')}, signature='sv'),
+                   'page-setup': dbus.Dictionary(ps, signature='sv'),
+                   'token': dbus.UInt32(token)}
+            return dbus.UInt32(SUCCESS), dbus.Dictionary(res, signature='sv')
+        self._run(handle, args, finish, ok_cb, err_cb)
+
+    @dbus.service.method('org.freedesktop.impl.portal.Print', in_signature='osssha{sv}',
+                         out_signature='ua{sv}', async_callbacks=('ok_cb', 'err_cb'))
+    def Print(self, handle, app_id, parent_window, title, fd, options, ok_cb, err_cb):
+        token = int(options.get('token', 0))
+        src = fd.take()
+        settings = self.tokens.pop(token, None)
+        if settings is None:
+            # no PreparePrint: show the dialog first, then print
+            def after(resp, res):
+                if int(resp) != SUCCESS:
+                    os.close(src)
+                    ok_cb(resp, dbus.Dictionary({}, signature='sv'))
+                    return
+                ok_cb(*self._print_fd(src, self.tokens.pop(int(res['token']), {}), title))
+            self.PreparePrint(handle, app_id, parent_window, title, {}, {}, {}, after, err_cb)
+            return
+        ok_cb(*self._print_fd(src, settings, title))
+
+    @staticmethod
+    def _print_fd(src, s, title):
+        empty = dbus.Dictionary({}, signature='sv')
+        try:
+            with os.fdopen(src, 'rb') as f:
+                data = f.read()
+        except OSError as e:
+            log('read error', e)
+            return dbus.UInt32(OTHER), empty
+        if s.get('paneless-print-to-file') == 'true' or s.get('output-uri'):
+            path = Gio.File.new_for_uri(s['output-uri']).get_path() if s.get('output-uri') else None
+            if not path:
+                return dbus.UInt32(OTHER), empty
+            with open(path, 'wb') as f:
+                f.write(data)
+            return dbus.UInt32(SUCCESS), empty
+        printer = s.get('printer')
+        if not printer or not shutil.which('lp'):
+            return dbus.UInt32(OTHER), empty
+        cmd = ['lp', '-d', printer, '-t', str(title or 'Document'), '-n', s.get('n-copies', '1')]
+        if s.get('collate') == 'true':
+            cmd += ['-o', 'collate=true']
+        if s.get('orientation') == 'landscape':
+            cmd += ['-o', 'landscape']
+        if s.get('number-up', '1') != '1':
+            cmd += ['-o', 'number-up=' + s['number-up']]
+        if s.get('reverse') == 'true':
+            cmd += ['-o', 'outputorder=reverse']
+        if s.get('print-pages') == 'ranges' and s.get('page-ranges'):
+            # GtkPrintSettings ranges are 0-based; CUPS page-ranges are 1-based
+            parts = []
+            for r in s['page-ranges'].split(','):
+                a, _, b = r.partition('-')
+                parts.append('%d-%d' % (int(a) + 1, int(b or a) + 1))
+            cmd += ['-o', 'page-ranges=' + ','.join(parts)]
+        if s.get('default-source'):
+            cmd += ['-o', 'InputSlot=' + s['default-source']]
+        if s.get('media-type'):
+            cmd += ['-o', 'MediaType=' + s['media-type']]
+        if s.get('use-color') == 'false':
+            cmd += ['-o', 'ColorModel=Gray']
+        with tempfile.NamedTemporaryFile(prefix='paneless-print-', delete=False) as t:
+            t.write(data)
+        try:
+            r = subprocess.run(cmd + ['--', t.name], capture_output=True, timeout=60)
+            log('lp', cmd, r.returncode, r.stderr[:200])
+            return dbus.UInt32(SUCCESS if r.returncode == 0 else OTHER), empty
+        finally:
+            os.unlink(t.name)
+
+
+if __name__ == '__main__':
+    DBusGMainLoop(set_as_default=True)
+    bus = dbus.SessionBus()
+    name = dbus.service.BusName(BUS_NAME, bus, do_not_queue=True)
+    portal = Portal(bus)
+    loop = GLib.MainLoop()
+    log('ready')
+    loop.run()

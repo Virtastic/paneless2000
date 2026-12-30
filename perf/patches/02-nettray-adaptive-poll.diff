@@ -1,5 +1,5 @@
---- a/network/rootfs/usr/lib/ment2k/network/ment2knet/tray.py	2026-12-22 00:14:51.260214417 -0500
-+++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/tray.py	2026-12-22 09:59:47.742385191 -0500
+--- a/network/rootfs/usr/lib/paneless/network/panelessnet/tray.py	2026-12-22 00:14:51.260214417 -0500
++++ b/network/rootfs/usr/lib/paneless/network/panelessnet/tray.py	2026-12-22 09:59:47.742385191 -0500
 @@ -3,8 +3,10 @@
  XEmbed tray icons (Gtk.StatusIcon), which the xfce4-panel systray plugin hosts.
  One icon per network adapter like Win2K ("Show icon in taskbar when connected"):
@@ -76,13 +76,13 @@
 +                connected = True
                  st, sr = (tx > p[0], rx > p[1]) if p else (False, False)
 +                traffic = traffic or st or sr
-                 name = ('ment2k-net-txrx' if st and sr else 'ment2k-net-tx' if st else
-                         'ment2k-net-rx' if sr else 'ment2k-net-idle')
+                 name = ('paneless-net-txrx' if st and sr else 'paneless-net-tx' if st else
+                         'paneless-net-rx' if sr else 'paneless-net-idle')
              elif a.state == 'connecting':
 @@ -168,7 +196,9 @@
-                 name = 'ment2k-net-disabled'
+                 name = 'paneless-net-disabled'
              else:
-                 name = 'ment2k-net-offline'
+                 name = 'paneless-net-offline'
 -            it.set(name, self.tooltip(a))
 +            it.set(name, self.tooltip(a) if force else it.tip)
 +        self.calm = 0 if traffic or force else self.calm + 1

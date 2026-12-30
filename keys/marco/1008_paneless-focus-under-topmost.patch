@@ -1,0 +1,17 @@
+Description: a new window gets the focus also below an "always on top" window
+ marco refused the focus to every new window that a topmost window (On-Screen Keyboard, Task Manager, Magnifier) would
+ cover even in part, and let its taskbar button flash instead. Windows 2000 activates the window all the same.
+Author: PANELESS
+
+--- a/src/core/window.c
++++ b/src/core/window.c
+@@ -2149,8 +2149,7 @@
+    */
+ 
+   if ( focus_window != NULL && window->showing_for_first_time &&
+-      ( (!place_on_top_on_map && !takes_focus_on_map) ||
+-      will_be_covered )
++      !place_on_top_on_map && !takes_focus_on_map
+     ) {
+       if (!meta_window_is_ancestor_of_transient (focus_window, window))
+         {

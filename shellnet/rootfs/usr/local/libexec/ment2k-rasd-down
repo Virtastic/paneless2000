@@ -1,3 +1,0 @@
-#!/bin/sh
-# pppd runs this when a caller of Incoming Connections is gone
-exec /usr/local/libexec/ment2k-rasd down "$@"

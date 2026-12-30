@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """test-narrator.py OUTDIR: Narrator in the running harness, reading narrator-target.py. What was said is taken from its own log
-(MENT2K_NARRATOR_LOG) and, for the voice settings, from speech-dispatcher; the sound goes to a null sink."""
+(PANELESS_NARRATOR_LOG) and, for the voice settings, from speech-dispatcher; the sound goes to a null sink."""
 import os, subprocess, sys, time
 A = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); R = A + '/tools/run.sh'; OUT = sys.argv[1]
-T = '/tmp/ment2k-scratch/appsnew/run-an'
+T = '/tmp/paneless-scratch/appsnew/run-an'
 run = lambda *a: subprocess.run([R, *a], capture_output=True, text=True).stdout
 inn = lambda c: run('in', c)
 said = lambda: open(T + '/said.log').read().split('\n')[:-1] if os.path.exists(T + '/said.log') else []
@@ -32,7 +32,7 @@ def raise_(t):
     n = len(said()); run('x', 'xdotool', 'search', '--onlyvisible', '--name', '^%s$' % t, 'windowactivate'); time.sleep(1); return said()[n:]
 
 
-run('cmd', 'LC_ALL=C MENT2K_NARRATOR_LOG=/tmp/t/said.log narrator'); time.sleep(4)
+run('cmd', 'LC_ALL=C PANELESS_NARRATOR_LOG=/tmp/t/said.log narrator'); time.sleep(4)
 run('shot', OUT + '/nr-notice.png')
 check('first start: the notice', 'Microsoft Narrator' in titles(), titles())
 key('Return'); run('win', 'Narrator', OUT + '/nr.png')
@@ -60,11 +60,11 @@ check('mouse pointer moved to the item', int(g['X']) < int(m['X']) < int(g['X'])
 raise_('Narrator'); key('alt+r'); raise_('Target window'); key('alt+n'); new = key('k'); check('Read typed characters off', 'k' not in new, new)
 raise_('Narrator'); key('alt+a'); raise_('Target window'); new = key('Tab', 'Tab'); check('Announce events off', new == [], new)
 raise_('Narrator'); key('alt+a', 'alt+r'); key('alt+v', t=2); run('shot', OUT + '/nr-voice.png'); check('Voice Settings', 'Voice Settings' in titles())
-key('alt+s'); key('Up'); key('Return'); s = open(T + '/home/.config/ment2k/narrator/narrator.json').read()
+key('alt+s'); key('Up'); key('Return'); s = open(T + '/home/.config/paneless/narrator/narrator.json').read()
 check('voice settings kept', '"speed": 6' in s, s.split())
 key('alt+x', t=1); run('shot', OUT + '/nr-exit.png'); check('asks before it ends', 'Exit Narrator' in titles(), titles()); key('Return', t=1)
 check('ended', not inn('pgrep -f local/bin/narrator').strip())
-run('cmd', 'LC_ALL=C MENT2K_NARRATOR_LOG=/tmp/t/said2.log narrator'); time.sleep(3)
+run('cmd', 'LC_ALL=C PANELESS_NARRATOR_LOG=/tmp/t/said2.log narrator'); time.sleep(3)
 before = inn('pgrep -fc bin/narrator').strip(); run('cmd', 'narrator'); time.sleep(2.5); after = inn('pgrep -fc bin/narrator').strip()
 check('a second start ends by itself', before == after, (before, after))
 st = "gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.freedesktop.DBus.Properties.Get org.a11y.Status IsEnabled"

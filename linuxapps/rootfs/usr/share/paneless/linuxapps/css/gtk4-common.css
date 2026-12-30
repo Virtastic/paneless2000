@@ -1,0 +1,19 @@
+/* Windows 2000 menu bar, flat toolbar and status bar for GTK4 programs (imported by the per-program files).
+   Office 97/IE 5 era common controls: flat 23x22 buttons, 1 px raised edge under the pointer, 1 px sunken when pressed. */
+menubar { padding: 0 0 0 2px; min-height: 19px; border: none; box-shadow: none; }
+menubar > item { padding: 2px 7px 3px 7px; min-height: 14px; }
+.toolbar { padding: 3px 2px 3px 4px; border-top: 1px solid #808080; box-shadow: inset 0 1px #ffffff; background: #d4d0c8; }
+.toolbar button, .toolbar menubutton > button {
+  border: 1px solid transparent; border-image: none; background: none; box-shadow: none; outline: none;
+  min-width: 21px; min-height: 20px; padding: 0; margin: 0; border-radius: 0; }
+.toolbar button:hover:not(:disabled), .toolbar menubutton > button:hover:not(:disabled) { border-color: #ffffff #808080 #808080 #ffffff; }
+.toolbar button:active:not(:disabled), .toolbar button:checked, .toolbar menubutton > button:checked { border-color: #808080 #ffffff #ffffff #808080; }
+.toolbar button box { padding: 0 3px; }
+.toolbar button buttoncontent box { padding: 0; }
+.toolbar menubutton.paneless-split > button { min-width: 10px; }
+.toolbar menubutton.paneless-split > button image { -gtk-icon-size: 9px; }
+.toolbar separator { margin: 1px 3px; min-width: 2px; background: linear-gradient(to right, #808080 1px, #ffffff 1px); border: none; }
+.paneless-statusbar { padding: 2px 0 0 0; min-height: 18px; background: #d4d0c8; }
+.paneless-pane { padding: 2px 3px; border: 1px solid; border-color: #808080 #ffffff #ffffff #808080; }
+/* the theme's pressed arrow is 2 px higher: a dialog of fixed size grew under the pointer, was placed again, and the click that opens the list was lost */
+dropdown > button:active > box > arrow, dropdown > button.toggle:active > box > arrow { padding: 0; }

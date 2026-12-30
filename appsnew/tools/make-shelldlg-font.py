@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """make-shelldlg-font.py micross.ttf OUT.ttf: a pixel font with the picture of "MS Shell Dlg" 8 pt as Windows 2000 draws it.
 
-Programs whose templates say "MS Shell Dlg" (not DS_SHELLFONT) are in Microsoft Sans Serif, not Tahoma; cmd/'s MENT2K MS Sans Serif
+Programs whose templates say "MS Shell Dlg" (not DS_SHELLFONT) are in Microsoft Sans Serif, not Tahoma; cmd/'s PANELESS MS Sans Serif
 comes from Wine's older bitmap font, where B, V and others look different. Each character is rasterized once at 11 px, 1 bit, with
 the font's own hinting (as GDI does), and every pixel becomes a square of 100 units, as cmd/tools/make-mssansserif.py does it, so
 11 px and 22 px (2x) are exact. Only these pixels are in the result, no outlines, hints or other data of the original.
@@ -54,7 +54,7 @@ for c in chars:
 fb = FontBuilder(1100, isTTF=True)
 fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(glyphs); fb.setupHorizontalMetrics(metrics)
 fb.setupHorizontalHeader(ascent=ASC * U, descent=-DESC * U)
-fb.setupNameTable({'familyName': 'MENT2K MS Shell Dlg', 'styleName': 'Regular', 'uniqueFontIdentifier': 'MENT2K MS Shell Dlg', 'fullName': 'MENT2K MS Shell Dlg',
+fb.setupNameTable({'familyName': 'PANELESS MS Shell Dlg', 'styleName': 'Regular', 'uniqueFontIdentifier': 'PANELESS MS Shell Dlg', 'fullName': 'PANELESS MS Shell Dlg',
                    'psName': 'ShellDlg', 'version': 'Version 1.0'})
 fb.setupOS2(sTypoAscender=ASC * U, sTypoDescender=-DESC * U, sTypoLineGap=0, usWinAscent=ASC * U, usWinDescent=DESC * U, fsSelection=0xC0)
 fb.setupPost()

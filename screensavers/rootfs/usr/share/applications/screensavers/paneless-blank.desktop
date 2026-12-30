@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Default Screen Saver
+Comment=A blank screen
+Exec=/usr/libexec/xfce4-screensaver/paneless-ssaver blank
+TryExec=/usr/libexec/xfce4-screensaver/paneless-ssaver
+StartupNotify=false
+Terminal=false
+Type=Application
+Categories=Screensaver;
+OnlyShowIn=XFCE;
+Hidden=true

@@ -1,13 +1,13 @@
---- a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c
-+++ b/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c
+--- a/deskmenu/rootfs/usr/local/lib/paneless/deskmenu/paneless-deskmenu-module.c
++++ b/deskmenu/rootfs/usr/local/lib/paneless/deskmenu/paneless-deskmenu-module.c
 @@ -15,6 +15,8 @@
   * D-Bus: Win2K confirmations, properties sheets, Open With), Control Panel applets, compmgmt,
-  * ment2k-search, ment2k-ncpa, and deskmenu-helper (Map/Disconnect Network Drive, Create Shortcut).
-  * Rename is an in-place edit box over the icon label, like Win2K. MENT2K_REAL_DESKMENU=1 disables it.
+  * paneless-search, paneless-ncpa, and deskmenu-helper (Map/Disconnect Network Drive, Create Shortcut).
+  * Rename is an in-place edit box over the icon label, like Win2K. PANELESS_REAL_DESKMENU=1 disables it.
 + * Keys (keys/): F2 or a slow second click on the name renames in place, F1 Help, F3 Search, Ctrl+D deletes, Ctrl+Z undoes, Alt+Enter with
 + * nothing selected opens Display Properties, Alt+double-click opens Properties.
-  * Build: gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o libment2k-deskmenu.so \
-  *        ment2k-deskmenu-module.c $(pkg-config --libs gtk+-3.0) -ldl
+  * Build: gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o libpaneless-deskmenu.so \
+  *        paneless-deskmenu-module.c $(pkg-config --libs gtk+-3.0) -ldl
   */
 @@ -44,13 +46,15 @@
  typedef gboolean (*clip_can_t) (gpointer mgr);
@@ -52,7 +52,7 @@
 +    g_variant_builder_clear (&av);
 +    return;
 +  }
-+  g_dbus_connection_call (bus, "org.ment2k.Explorer", "/org/ment2k/Explorer", "org.gtk.Actions", "Activate",
++  g_dbus_connection_call (bus, "org.paneless.Explorer", "/org/paneless/Explorer", "org.gtk.Actions", "Activate",
 +                          g_variant_new ("(sav@a{sv})", name, &av, g_variant_new_array (G_VARIANT_TYPE ("{sv}"), NULL, 0)),
 +                          NULL, G_DBUS_CALL_FLAGS_NONE, 5000, NULL, NULL, NULL);
 +  g_object_unref (bus);
@@ -279,7 +279,7 @@
 +desktop_key (GtkWidget *desktop, GdkEvent *e)
 +{
 +  guint k = e->key.keyval, m = e->key.state & (GDK_CONTROL_MASK | GDK_MOD1_MASK | GDK_SHIFT_MASK | GDK_MOD4_MASK);
-+  const gchar *help[] = { "ment2k-help", NULL }, *search[] = { "ment2k-search", NULL };
++  const gchar *help[] = { "paneless-help", NULL }, *search[] = { "paneless-search", NULL };
 +  GtkWidget *iv = NULL;
 +  gint n = 0;
 +  find_icon_view (desktop, &iv);
@@ -405,7 +405,7 @@
    if (e->type != GDK_BUTTON_PRESS || ev->button != 3)
      return FALSE;
 @@ -1727,6 +1957,7 @@
-       g_object_set_data (o, "ment2k-deskmenu-hooked", GINT_TO_POINTER (1));
+       g_object_set_data (o, "paneless-deskmenu-hooked", GINT_TO_POINTER (1));
        g_signal_connect (o, "notify::model", G_CALLBACK (view_model_notify), NULL);
        g_signal_connect_swapped (o, "icon-moved", G_CALLBACK (view_icon_moved), NULL);
 +      g_signal_connect (o, "event", G_CALLBACK (icon_view_event), NULL);

@@ -1,13 +1,13 @@
---- a/systools/rootfs/usr/lib/ment2k-systools/magnify.py
-+++ b/systools/rootfs/usr/lib/ment2k-systools/magnify.py
+--- a/systools/rootfs/usr/lib/paneless-systools/magnify.py
++++ b/systools/rootfs/usr/lib/paneless-systools/magnify.py
 @@ -1,13 +1,14 @@
- """Magnifier (magnify.exe) for MENT2K.
+ """Magnifier (magnify.exe) for PANELESS.
  
  A docked window across the top of the screen shows the area around the pointer (or the keyboard focus /
 -text cursor, through AT-SPI when available) enlarged 1x-9x, plus the "Magnifier Settings" window and the
--Win2K first-run notice.  X11 only (the MENT2K session is XFCE on X11).  Settings: ~/.config/ment2k/magnify.ini.
+-Win2K first-run notice.  X11 only (the PANELESS session is XFCE on X11).  Settings: ~/.config/paneless/magnify.ini.
 +text cursor, through AT-SPI when available) enlarged 1x-9x, plus the "Magnifier Settings" window, the first-run
-+notice and the About box, all three from magnify.exe's own templates.  X11 only (the MENT2K session is XFCE on X11).  Settings: ~/.config/ment2k/magnify.ini.
++notice and the About box, all three from magnify.exe's own templates.  X11 only (the PANELESS session is XFCE on X11).  Settings: ~/.config/paneless/magnify.ini.
  The screen is read with gdk_pixbuf_get_from_window() on the root window, every 50 ms while shown.
  """
  import configparser
@@ -22,11 +22,11 @@
  
  import st_common as st  # noqa: E402
 -import w2kui  # noqa: E402
-+sys.path.append('/usr/lib/ment2k-accessories')
++sys.path.append('/usr/lib/paneless-accessories')
 +from w2k.res import dialog, fix_page, w2kdlg  # noqa: E402
  
  TITLE = 'Magnifier'
- CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'magnify.ini')
+ CONF = os.path.join(GLib.get_user_config_dir(), 'paneless', 'magnify.ini')
 @@ -27,8 +29,11 @@
  
  
@@ -186,7 +186,7 @@
 -                  'follows: the mouse pointer, the keyboard focus, or the text being edited.\n\nTo stop '
 -                  'Magnifier, click Exit.', 'Magnifier Help', 'info')
 +        try:
-+            subprocess.Popen(['ment2k-help', 'accesstools.htm'], start_new_session=True)
++            subprocess.Popen(['paneless-help', 'accesstools.htm'], start_new_session=True)
 +        except OSError:
 +            st.msgbox(self, 'Help for this program is not installed.', TITLE, 'info')
  
@@ -201,7 +201,7 @@
              self.high_contrast(True)
          self._atspi()
  
-+    BEFORE = os.path.expanduser('~/.config/ment2k/theme-before-high-contrast')        # Accessibility Options uses the same
++    BEFORE = os.path.expanduser('~/.config/paneless/theme-before-high-contrast')        # Accessibility Options uses the same
 +
      def high_contrast(self, on):
 -        s = Gtk.Settings.get_default()
@@ -216,7 +216,7 @@
 +                                      text=True, timeout=5).stdout.strip()
 +            except (OSError, subprocess.TimeoutExpired):
 +                return ''
-+        now = theme() or 'MENT2K'
++        now = theme() or 'PANELESS'
 +        if on == now.startswith('HighContrast'):
 +            return
 +        if on:
@@ -227,9 +227,9 @@
 +        else:
 +            try:
 +                with open(self.BEFORE) as f:
-+                    new = f.read().strip() or 'MENT2K'
++                    new = f.read().strip() or 'PANELESS'
 +            except OSError:
-+                new = 'MENT2K'
++                new = 'PANELESS'
 +            self.mine = False
 +        theme('-n', '-t', 'string', '-s', new)
 +

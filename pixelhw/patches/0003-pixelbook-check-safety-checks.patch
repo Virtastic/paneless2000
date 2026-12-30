@@ -39,11 +39,11 @@
  [ -e /etc/wireplumber/wireplumber.conf.d/51-disable-pro-audio.conf ] && ok "Pro Audio profile disabled (keeps UCM limits in force)"
  if have wpctl && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
 @@ -79,6 +94,8 @@
-   grep -q 'MENT2K keyd layout' /etc/keyd/cros.conf && ok "/etc/keyd/cros.conf is the MENT2K EVE layout (Search=Super, Search+arrows=Home/End/PgUp/PgDn)" || info "/etc/keyd/cros.conf is the upstream cros-keyboard-map layout"
+   grep -q 'PANELESS keyd layout' /etc/keyd/cros.conf && ok "/etc/keyd/cros.conf is the PANELESS EVE layout (Search=Super, Search+arrows=Home/End/PgUp/PgDn)" || info "/etc/keyd/cros.conf is the upstream cros-keyboard-map layout"
  fi
  grep -q 'keyd virtual keyboard' /proc/bus/input/devices 2>/dev/null && ok "keyd virtual keyboard present"
-+[ -e /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb ] && ok "Top row pinned to F1-F10 for keyd (62-ment2k-eve-keyboard.hwdb)" \
-+  || { [ "${product,,}" = "eve" ] && warn "62-ment2k-eve-keyboard.hwdb missing: a newer systemd hwdb may bypass keyd's top-row layout"; }
++[ -e /etc/udev/hwdb.d/62-paneless-eve-keyboard.hwdb ] && ok "Top row pinned to F1-F10 for keyd (62-paneless-eve-keyboard.hwdb)" \
++  || { [ "${product,,}" = "eve" ] && warn "62-paneless-eve-keyboard.hwdb missing: a newer systemd hwdb may bypass keyd's top-row layout"; }
  kb=/sys/class/leds/chromeos::kbd_backlight
  [ -e "$kb" ] && ok "Keyboard backlight: $(rd $kb/brightness)/$(rd $kb/max_brightness) (Alt+Brightness keys)" || { [ "${product,,}" = "eve" ] && warn "No chromeos::kbd_backlight (cros_kbd_led_backlight)"; }
  

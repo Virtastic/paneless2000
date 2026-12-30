@@ -1,6 +1,6 @@
 #!/bin/bash
 # launch $@ in the session, wait, grab the active window into shots/$NAME.png
-cd /var/tmp/ment2k-hidpi2
+cd /var/tmp/paneless-hidpi2
 (DISP=:61 bin/run "$@" > app.log 2>&1 &)
 sleep ${WAIT:-5}
 w=$(DISPLAY=:61 xdotool getactivewindow 2>/dev/null)

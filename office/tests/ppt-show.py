@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """PowerPoint's boxes of the menus File, Edit, View, Insert and Slide Show, and a running show, worked by the keyboard (XTEST), every result asked from the
 presentation.  In a throw-away machine, as the user, with a new PowerPoint and nothing else on the screen:
-  ment2k-office powerpnt --impress --norestore --accept='pipe,name=probe;urp'
+  paneless-office powerpnt --impress --norestore --accept='pipe,name=probe;urp'
   ppt-show.py [STEP ...]       one line for each check; exit code 1 if one failed
 Steps: cancel transition animation preset action shows setup header page date table find newslide insert clips print file sorter show more     (file: saves as .ppt and opens it again)
 """
@@ -167,9 +167,9 @@ def transition():
 
 
 def fx(p):
-    sys.path.insert(0, '/usr/lib/libreoffice/share/extensions/ment2k-office/pythonpath')
-    import ment2k_ppt
-    return [(s.String[:6], {k: x for k, x in v.items()}) for s, v in ment2k_ppt.read_effects(p)]
+    sys.path.insert(0, '/usr/lib/libreoffice/share/extensions/paneless-office/pythonpath')
+    import paneless_ppt
+    return [(s.String[:6], {k: x for k, x in v.items()}) for s, v in paneless_ppt.read_effects(p)]
 
 
 def animation():
@@ -185,10 +185,10 @@ def animation():
 
 def preset():
     ctrl.select(slide(1).getByIndex(0))
-    run('ment2k.office:Show?Preset=Dissolve', wait=1)
+    run('paneless.office:Show?Preset=Dissolve', wait=1)
     now = fx(slide(1))
     check('Preset Animation: Dissolve on the title', len(now) == 1 and now[0][1]['effect'] == 'dissolve', now)
-    run('ment2k.office:Show?Preset=Off', wait=1)
+    run('paneless.office:Show?Preset=Off', wait=1)
     check('Preset Animation: Off takes it away', fx(slide(1)) == [], fx(slide(1)))
 
 
@@ -266,7 +266,7 @@ def page():
     read = lambda: (slide(1).Width, slide(1).Height, slide(1).NotesPage.Width > slide(1).NotesPage.Height)
     box = lambda: (slide(1).getByIndex(2).Position.X, slide(1).getByIndex(2).Size.Width)
     was, old = read(), box()
-    run('ment2k.office:Show?PageSetup', 'Down', 'Down', 'Down', 'alt+a', 'Return', wait=1.5)       # 35mm Slides
+    run('paneless.office:Show?PageSetup', 'Down', 'Down', 'Down', 'alt+a', 'Return', wait=1.5)       # 35mm Slides
     time.sleep(1)
     check('Page Setup: 35mm Slides, notes sideways', read() == (28575, 19050, True), read())
     check('Page Setup: the objects go with the page', abs(box()[0] - old[0] * 1.125) < 60, (box(), old))
@@ -325,7 +325,7 @@ def state():
 
 def cancel():
     for name, cmd, keys in (('Slide Transition', '.uno:SlideChangeWindow', ['Down', 'alt+s', 'alt+c']), ('Custom Animation', '.uno:CustomAnimation', ['space']), ('Action Settings', '.uno:AnimationEffects', ['alt+h']),
-                            ('Set Up Show', '.uno:PresentationDialog', ['alt+l', 'alt+m']), ('Header and Footer', '.uno:HeaderAndFooter', ['alt+d', 'alt+n']), ('Page Setup', 'ment2k.office:Show?PageSetup', ['b']),
+                            ('Set Up Show', '.uno:PresentationDialog', ['alt+l', 'alt+m']), ('Header and Footer', '.uno:HeaderAndFooter', ['alt+d', 'alt+n']), ('Page Setup', 'paneless.office:Show?PageSetup', ['b']),
                             ('Date and Time', '.uno:InsertDateFieldVar', ['Down']), ('Insert Table', '.uno:InsertTable', ['5']), ('Print', '.uno:Print', ['3', 'alt+g'])):
         ctrl.select(slide(1).getByIndex(2))
         was = state()
@@ -345,7 +345,7 @@ def sorter():
     now = read()
     check('Slide Sorter: Slide Transition for both marked slides', now[1] == now[2] != was[1] and now[0] == was[0] and now[3:] == was[3:], now)
     undone('Slide Sorter: Slide Transition', was, read)
-    run('ment2k.office:Show?Preset=Dissolve', wait=.6)
+    run('paneless.office:Show?Preset=Dissolve', wait=.6)
     check('Slide Sorter: Preset Animation for the text of both', all(fx(slide(i)) for i in (1, 2)) and not fx(slide(3)), [fx(slide(i)) for i in range(5)])
     undone('Slide Sorter: Preset Animation', [[], []], lambda: [fx(slide(i)) for i in (1, 2)])
     begin_ = '.uno:PresentationCurrentSlide'
@@ -364,7 +364,7 @@ def titles():
 def newslide():
     """New Slide by Ctrl+M, menu and button; its box can be switched off (Tools > Options > View > New slide dialog)"""
     import configparser
-    ini = os.path.expanduser('~/.config/ment2k/powerpoint.ini')
+    ini = os.path.expanduser('~/.config/paneless/powerpoint.ini')
     had = open(ini).read() if os.path.exists(ini) else None
 
     def asks():
@@ -416,7 +416,7 @@ def insert():
         doc.storeToURL(uno.systemPathToFileUrl(deck_), arg(FilterName='impress8'))
         ctrl.setCurrentPage(slide(1))
         was = titles()
-        run('ment2k.office:Show?Finder', wait=1.4)
+        run('paneless.office:Show?Finder', wait=1.4)
         write('finder.odp')
         press('Return')
         time.sleep(2.5)
@@ -429,7 +429,7 @@ def insert():
         with open(lines, 'w') as f:
             f.write('First\n\tone\n\t\tdeeper\nSecond\n\ttwo\n')
         ctrl.setCurrentPage(slide(1))
-        run('ment2k.office:Show?Outline', wait=1.8)
+        run('paneless.office:Show?Outline', wait=1.8)
         write(lines)
         press('Return')
         time.sleep(1.8)
@@ -441,7 +441,7 @@ def insert():
         ctrl.setCurrentPage(slide(1))
         for key_, click in (('alt+y', False), ('alt+n', True)):
             n = slide(1).Count
-            run('ment2k.office:Show?Sound', wait=1.8)
+            run('paneless.office:Show?Sound', wait=1.8)
             write(sound)
             press('Return')
             time.sleep(1)
@@ -455,7 +455,7 @@ def insert():
             check('Sound from File: %s' % ('waits for its click' if click else 'plays with the slide'), slide(1).Count == n + 1 and s.ShapeType.endswith('MediaShape') and (6 in kinds) == click, (slide(1).Count, kinds))
             undone('Sound from File', n, lambda: slide(1).Count)
             doc.UndoManager.undo()
-        run('ment2k.office:Show?Button=Next', wait=1.4)
+        run('paneless.office:Show?Button=Next', wait=1.4)
         press('Return')
         s = slide(1).getByIndex(slide(1).Count - 1)
         check('Action Buttons: Next goes to the next slide', s.OnClick.value == 'NEXTPAGE' and {p.Name: p.Value for p in s.CustomShapeGeometry}.get('Type') == 'mso-spt193')
@@ -466,7 +466,7 @@ def insert():
         doc.UndoManager.undo()
         fs = desk.Frames
         n = fs.Count
-        run('ment2k.office:Show?WriteUp', 'alt+n', 'Return', wait=1.4)
+        run('paneless.office:Show?WriteUp', 'alt+n', 'Return', wait=1.4)
         time.sleep(3)
         new_ = [fs.getByIndex(i) for i in range(fs.Count) if fs.getByIndex(i).getController().getModel().supportsService('com.sun.star.text.TextDocument')]
         t = new_[-1].getController().getModel() if new_ else None
@@ -494,16 +494,16 @@ def pages_of(pdf):
 def print_():
     """Print's work without its window's file question: what would go to the printer"""
     import tempfile
-    sys.path.insert(0, '/usr/lib/libreoffice/share/extensions/ment2k-office/pythonpath')
-    import ment2k_pptprint
-    from ment2k_options import Settings
+    sys.path.insert(0, '/usr/lib/libreoffice/share/extensions/paneless-office/pythonpath')
+    import paneless_pptprint
+    from paneless_options import Settings
     s = Settings(ctx, frame, 'powerpoint')
     slide(3).Visible = False
     base = dict(what='s', per=6, order=True, grays=False, black=False, fit=False, frame=False, copies=1, collate=True, printer='')
     with tempfile.TemporaryDirectory() as d:
         def out(pages=None, **k):
             f = os.path.join(d, 'x.pdf')
-            ment2k_pptprint.out(s, dict(base, file=uno.systemPathToFileUrl(f), **k), pages)
+            paneless_pptprint.out(s, dict(base, file=uno.systemPathToFileUrl(f), **k), pages)
             return pages_of(f)
         p = out([3, 2])
         check('Print: slides 3 and 2 in this order', [x.split()[0] for x in p] == ['Agenda', 'Introduction'], p)
@@ -525,7 +525,7 @@ def file():
     p = slide(1)
     run('.uno:SlideChangeWindow', 'Down', 'Down', 'alt+m', 'alt+c', 'alt+a')
     ctrl.select(p.getByIndex(2))
-    run('ment2k.office:Show?Preset=Dissolve', wait=.6)
+    run('paneless.office:Show?Preset=Dissolve', wait=.6)
     p.getByIndex(2).OnClick = NEXTPAGE
     p.IsFooterVisible, p.FooterText = True, 'Foot'
     doc.Presentation.IsEndless = True
@@ -775,7 +775,7 @@ def clips():
     run('.uno:Gallery', wait=2.5)
     press('Escape')
     check('Insert ClipArt: Close changes nothing', slide(1).Count == n and not doc.UndoManager.isUndoPossible(), slide(1).Count)
-    run('ment2k.office:Show?SoundClips', 'alt+o', 'alt+n', wait=2.5)
+    run('paneless.office:Show?SoundClips', 'alt+o', 'alt+n', wait=2.5)
     time.sleep(1.5)
     press('alt+n')                                                      # play it at once? No
     time.sleep(1)

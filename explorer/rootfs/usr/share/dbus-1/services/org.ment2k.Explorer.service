@@ -1,3 +1,0 @@
-[D-BUS Service]
-Name=org.ment2k.Explorer
-Exec=/usr/local/bin/ment2k-explorer --gapplication-service

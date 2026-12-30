@@ -1,6 +1,6 @@
 /* shellmenu.exe - right-click entries that installed Windows programs add to files and folders (shell extensions, IContextMenu).
  *
- * Started and spoken to by /usr/lib/ment2k/wine/wine-shellmenu.py only; it shows no window of its own.  UTF-8 lines, fields split by tabs.
+ * Started and spoken to by /usr/lib/paneless/wine/wine-shellmenu.py only; it shows no window of its own.  UTF-8 lines, fields split by tabs.
  *   in:   H<tab>{clsid}<tab>key of the type (HKCR)       one line per handler, in the order of the menu
  *         V<tab>{clsid}<tab>verb                      the newer way (IExplorerCommand), in the same order
  *         D<tab>folder        P<tab>file                 the folder and what is selected in it (no P: its background)

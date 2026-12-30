@@ -1,0 +1,12 @@
+[Unit]
+Description=Windows 2000 Update Setup (after a restart)
+ConditionPathExists=|/var/lib/paneless/update/pending
+ConditionPathExists=|/var/lib/paneless/update/cleanup
+After=local-fs.target systemd-tmpfiles-setup.service dbus.socket plymouth-start.service
+Before=display-manager.service apt-daily.service apt-daily-upgrade.service unattended-upgrades.service packagekit.service paneless-reapply.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/paneless/update/engine resume
+# The start of the computer goes on after this time, whatever happens
+TimeoutStartSec=20min

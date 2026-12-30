@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Runs in the harness: what WordPad does with a real Word 97 .doc and a .docx written by LibreOffice."""
 import os, subprocess, sys, hashlib
-sys.path[:0] = ["/usr/lib/ment2k-accessories", "/usr/lib/ment2k-wordpad"]
+sys.path[:0] = ["/usr/lib/paneless-accessories", "/usr/lib/paneless-wordpad"]
 from w2kwordpad import wordpad
 wordpad.message = lambda p, t, text, kind="info", buttons=("OK",), default=None: (print("   says:", text), buttons[0])[1]
 D = "/tmp/t/office"; env = dict(os.environ, GTK3_MODULES="", HOME="/tmp/lo")

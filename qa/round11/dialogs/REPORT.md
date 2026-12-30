@@ -30,12 +30,12 @@
 3. **UPS "Select...":** needs package `nut` and a UPS; greyed until then.
 
 ## For others
-- **frames / theme:** in GTK 3 windows with tabs, `notebook > stack:not(:only-child)` loses the page edge at random (about 1 opening in 6); cpl2 windows avoid it with the class `ment2k-sheet`, others do not.
+- **frames / theme:** in GTK 3 windows with tabs, `notebook > stack:not(:only-child)` loses the page edge at random (about 1 opening in 6); cpl2 windows avoid it with the class `paneless-sheet`, others do not.
   A notebook with a single tab stands 1 px too low (put right only in cpl2 `fit_sheet`). GTK rounds the scroll box 1 px shorter than Windows and starts the dither at the widget's corner.
 - **frames / theme:** changed here for every program: grey of the scroll box, greyed arrow of lists, height of the focus dots, greyed underlines.
 - **keys:** after a tap on Alt, Windows leaves the underlined letters visible until the window closes; ours show only while Alt is held.
-- **tools:** `setupapi.dll` on the CD holds the strip of the device class icons (bitmap 1201) for Device Manager. `ment2k-cpl2` was left alone here because tools changes it.
-- **next round:** System Properties (apps `ment2k-cpl`, 416x434 by hand) is 404x448 in the original (templates in sysdm.cpl, netid.dll) and was never measured.
+- **tools:** `setupapi.dll` on the CD holds the strip of the device class icons (bitmap 1201) for Device Manager. `paneless-cpl2` was left alone here because tools changes it.
+- **next round:** System Properties (apps `paneless-cpl`, 416x434 by hand) is 404x448 in the original (templates in sysdm.cpl, netid.dll) and was never measured.
 
 ## Not done
 - TCP/IP port wizard has no side picture (tcpmonui.dll 108/109); .icc files have a plain icon; Regional "Set default..." stays greyed.

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Host tool (Pillow): writes the 16-colour pictures of Setup into ../rootfs/usr/share/ment2k/installer.
+"""Host tool (Pillow): writes the 16-colour pictures of Setup into ../rootfs/usr/share/paneless/installer.
   wizard16/*           the 4-bit drawing in the same .ico of the CD whose 8-bit drawing the wizard has shown so far
   watermark16-1x.png   the wizard picture as GUI-mode Setup shows it, cut out of the real screen (installer/refs/)"""
 import os, sys
 from PIL import Image
 sys.dont_write_bytecode = True
-HERE = os.path.dirname(os.path.abspath(__file__)); P = os.path.normpath(HERE + "/../../../.."); O = HERE + "/../rootfs/usr/share/ment2k/installer"
+HERE = os.path.dirname(os.path.abspath(__file__)); P = os.path.normpath(HERE + "/../../../.."); O = HERE + "/../rootfs/usr/share/paneless/installer"
 sys.path.insert(0, HERE)
 from ico4 import frames
 D = P + "/icons/sources/icons_win2k_sp4_en/WINNT/"

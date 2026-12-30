@@ -1,10 +1,10 @@
 #!/bin/bash
-# Builds shell2/rootfs/usr/share/ment2k/shell2/*.png (1x + @2 nearest-neighbour, like Win2K at 200 %).
+# Builds shell2/rootfs/usr/share/paneless/shell2/*.png (1x + @2 nearest-neighbour, like Win2K at 200 %).
 # Sources: authentic Win2K SP4 shell32.dll icons (extracted .ico, user-authorized assets) and the native 1x
 # guidebookgallery Search screenshot (refs/gbg-search.png) for the Search Results banner art.
 set -e
-P=$(cd "$(dirname "$0")/.." && pwd); OUT=$P/rootfs/usr/share/ment2k/shell2; mkdir -p $OUT
-ICO=${ICO:-/var/tmp/ment2k-installer-work/icozip/WINNT/system32}
+P=$(cd "$(dirname "$0")/.." && pwd); OUT=$P/rootfs/usr/share/paneless/shell2; mkdir -p $OUT
+ICO=${ICO:-/var/tmp/paneless-installer-work/icozip/WINNT/system32}
 PY=${PY:-python3}      # needs Pillow
 # name:shell32-id, or name:file:id
 MAP="fo-desktop-web:180 fo-desktop-classic:181 fo-webview-on:182 fo-webview-off:183 fo-browse-same:184

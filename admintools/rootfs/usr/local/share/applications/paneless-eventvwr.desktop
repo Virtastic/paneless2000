@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Event Viewer
+Comment=Displays monitoring and troubleshooting messages from Windows and other programs.
+Icon=paneless-admin-eventvwr
+Exec=eventvwr
+TryExec=/usr/local/bin/eventvwr
+Terminal=false
+StartupNotify=true
+StartupWMClass=paneless-eventvwr
+Categories=System;X-PANELESS-AdministrativeTools;
+Keywords=eventvwr.msc;journal;logs;

@@ -1,5 +1,5 @@
 #!/bin/bash
-# MENT2K: Thunderbird (official Mozilla tarball) restyled as Outlook Express 5.5.
+# PANELESS: Thunderbird (official Mozilla tarball) restyled as Outlook Express 5.5.
 # Run INSIDE the chroot after apps2/rootfs has been copied to /. Needs network, gpg, curl, xz, unzip.
 #
 # packages.mozilla.org has no Thunderbird (checked 2026-12-22: firefox* and mozillavpn only) and Ubuntu's
@@ -10,13 +10,13 @@
 # Env: TB_VERSION (default: current ESR from product-details.mozilla.org, fallback 153.9.0esr)
 set -euo pipefail
 FPR=14F26682D0916CDD81E37B6D61B7B526D98F0353
-OE=/usr/share/ment2k/oe
+OE=/usr/share/paneless/oe
 DEST=/opt/thunderbird
 ver=${TB_VERSION:-$(curl -fsSL -m 30 https://product-details.mozilla.org/1.0/thunderbird_versions.json 2>/dev/null \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["THUNDERBIRD_ESR"])' 2>/dev/null || true)}
 ver=${ver:-153.9.0esr}
 base=https://archive.mozilla.org/pub/thunderbird/releases/$ver
-work=$(mktemp -d /var/tmp/ment2k-tb.XXXXXX)
+work=$(mktemp -d /var/tmp/paneless-tb.XXXXXX)
 trap 'rm -rf -- "$work"' EXIT
 echo "== Thunderbird $ver (Outlook Express)"
 curl -fsSL -m 120 -o "$work/SHA256SUMS" "$base/SHA256SUMS"
@@ -58,28 +58,28 @@ fi
 # default mail program: mailto: -> Outlook Express (xdg + Xfce preferred applications)
 install -d /etc/xdg/xfce4
 if grep -q '^MailReader=' /etc/xdg/xfce4/helpers.rc 2>/dev/null; then
-  sed -i 's/^MailReader=.*/MailReader=ment2k-outlook-express/' /etc/xdg/xfce4/helpers.rc
+  sed -i 's/^MailReader=.*/MailReader=paneless-outlook-express/' /etc/xdg/xfce4/helpers.rc
 else
-  echo "MailReader=ment2k-outlook-express" >> /etc/xdg/xfce4/helpers.rc
+  echo "MailReader=paneless-outlook-express" >> /etc/xdg/xfce4/helpers.rc
 fi
 install -d /usr/share/xfce4/helpers
-cat > /usr/share/xfce4/helpers/ment2k-outlook-express.desktop <<'H'
+cat > /usr/share/xfce4/helpers/paneless-outlook-express.desktop <<'H'
 [Desktop Entry]
 NoDisplay=true
 Version=1.0
 Encoding=UTF-8
 Type=X-XFCE-Helper
 X-XFCE-Category=MailReader
-X-XFCE-CommandsWithParameter=ment2k-outlook-express -compose "%s"
+X-XFCE-CommandsWithParameter=paneless-outlook-express -compose "%s"
 Icon=msimn
 Name=Outlook Express
-X-XFCE-Commands=ment2k-outlook-express
+X-XFCE-Commands=paneless-outlook-express
 H
 for f in /usr/share/applications/mimeapps.list /etc/xdg/mimeapps.list; do
   [ -f "$f" ] || printf '[Default Applications]\n' >"$f"
   grep -q '^\[Default Applications\]' "$f" || printf '\n[Default Applications]\n' >>"$f"
   sed -i '/^x-scheme-handler\/mailto=/d; /^message\/rfc822=/d' "$f"
-  sed -i '/^\[Default Applications\]/a x-scheme-handler/mailto=ment2k-outlook-express.desktop\nmessage/rfc822=ment2k-outlook-express.desktop' "$f"
+  sed -i '/^\[Default Applications\]/a x-scheme-handler/mailto=paneless-outlook-express.desktop\nmessage/rfc822=paneless-outlook-express.desktop' "$f"
 done
 update-desktop-database -q /usr/share/applications 2>/dev/null || true
 echo "   installed $DEST ($ver); Outlook Express is the mailto: handler"

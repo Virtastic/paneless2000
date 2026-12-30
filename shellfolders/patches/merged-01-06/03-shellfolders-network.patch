@@ -1,16 +1,16 @@
---- a/network/rootfs/usr/local/bin/ment2k-ncpa	2026-12-22 00:18:34.853004173 -0500
-+++ b/network/rootfs/usr/local/bin/ment2k-ncpa	2026-12-22 10:15:45.159009992 -0500
+--- a/network/rootfs/usr/local/bin/paneless-ncpa	2026-12-22 00:18:34.853004173 -0500
++++ b/network/rootfs/usr/local/bin/paneless-ncpa	2026-12-22 10:15:45.159009992 -0500
 @@ -1,6 +1,13 @@
  #!/usr/bin/python3 -I
- # MENT2K network/Bluetooth tools (Network and Dial-up Connections folder). Code: /usr/lib/ment2k/network/ment2knet
+ # PANELESS network/Bluetooth tools (Network and Dial-up Connections folder). Code: /usr/lib/paneless/network/panelessnet
  import os, sys
 +# the folder is an Explorer window (shellfolders/); with --window, or without Explorer, its own window
-+exe = '/usr/local/bin/ment2k-explorer'
++exe = '/usr/local/bin/paneless-explorer'
 +if '--window' in sys.argv:
 +    sys.argv.remove('--window')
-+elif os.access(exe, os.X_OK) and os.path.isfile(os.path.join(os.environ.get('MENT2K_SHARE', '/usr/share/ment2k'), 'Shell Folders',
-+                                                'Network and Dial-up Connections', '.ment2k-folder.json')):
++elif os.access(exe, os.X_OK) and os.path.isfile(os.path.join(os.environ.get('PANELESS_SHARE', '/usr/share/paneless'), 'Shell Folders',
++                                                'Network and Dial-up Connections', '.paneless-folder.json')):
 +    os.execv(exe, [exe, 'shell:ncpa'])
  here = os.path.dirname(os.path.realpath(__file__))
- for p in (os.environ.get('MENT2K_NET_LIB'), os.path.join(here, '../../lib/ment2k/network'), '/usr/lib/ment2k/network'):
-     if p and os.path.isdir(os.path.join(p, 'ment2knet')):
+ for p in (os.environ.get('PANELESS_NET_LIB'), os.path.join(here, '../../lib/paneless/network'), '/usr/lib/paneless/network'):
+     if p and os.path.isdir(os.path.join(p, 'panelessnet')):

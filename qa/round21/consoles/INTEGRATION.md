@@ -13,15 +13,15 @@ the pictures (`*.png`) and `usr/local/bin/regedt32` must be copied from `rootfs/
 ## Order and care
 1. `admintools/rootfs/usr/local/bin/regedt32` is a **link to regedit** in the tree and becomes a program of its own. Remove the link first
    (`cp` would write through it into regedit), then copy. An update of an installed machine must do the same.
-2. chroot-setup.sh, the line `chmod 0755 .../ment2k-admintools-helper /usr/local/bin/{compmgmt,...,regedit,msinfo32}`: add `regedt32`.
+2. chroot-setup.sh, the line `chmod 0755 .../paneless-admintools-helper /usr/local/bin/{compmgmt,...,regedit,msinfo32}`: add `regedt32`.
 3. `drive-c/WINNT/security` comes from admintools, the rest of `drive-c/WINNT` from branding: the folders only join, root 644/755.
-4. No new package, no new polkit action: the helper's new words run under `org.ment2k.admintools.helper` and ask for the password every time.
+4. No new package, no new polkit action: the helper's new words run under `org.paneless.admintools.helper` and ask for the password every time.
 
 ## Rights (helper)
 - `driver-start NAME`, `driver-stop NAME`, `driver-startup NAME demand|disabled`. NAME must be an installed module of the running kernel and
   match `DRIVER_KINDS` (file systems, ppdev/lp, floppy/brd/nbd, mac_hid, dmi-sysfs, msr/cpuid). Everything else is refused: disks, graphics, input, sound, network.
-- Stop: only with no user and no holder, `rmmod` without force. Start: only what was stopped here (`/run/ment2k-admintools/drivers`) or belongs to the start.
-- Disabled writes `/etc/modprobe.d/90-ment2k-drivers.conf` (blacklist + install false per name); the file goes when the last one is Demand again.
+- Stop: only with no user and no holder, `rmmod` without force. Start: only what was stopped here (`/run/paneless-admintools/drivers`) or belongs to the start.
+- Disabled writes `/etc/modprobe.d/90-paneless-drivers.conf` (blacklist + install false per name); the file goes when the last one is Demand again.
   Refused for drivers in use, for file systems mounted or in fstab with all they are built on, and for drivers the system loads at the start:
   those sit in the initrd, and rebuilding it for this is a risk not worth taking (the page shows `System`, greyed).
   Way back without the window: delete that file.

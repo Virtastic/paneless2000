@@ -3,7 +3,7 @@
 import array, os; os.environ["PATH"] = "/tmp/t/bin:" + os.environ["PATH"]
 import signal, subprocess, sys, time
 os.environ.pop('PULSE_SERVER', None)
-sys.path.insert(0, '/usr/lib/ment2k-accessories')
+sys.path.insert(0, '/usr/lib/paneless-accessories')
 try: os.kill(int(open('/tmp/t/tone.pid').read()), signal.SIGTERM)
 except (OSError, ValueError): pass
 from w2k import mplayer2 as mp

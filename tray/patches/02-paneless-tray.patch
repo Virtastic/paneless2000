@@ -1,0 +1,445 @@
+--- a/everyday/rootfs/usr/local/bin/paneless-tray
++++ b/everyday/rootfs/usr/local/bin/paneless-tray
+@@ -20,12 +20,16 @@
+   above 100 % (the Pixelbook speaker amplifier limit is enforced by its UCM profile;
+   this never pushes past it).
+ Power (batmeter.dll / powercfg.cpl layouts):
+-  * a plug icon on AC power, a battery icon on batteries (tooltip "N% remaining")
++  * a plug icon on AC power, a battery icon (full, half, low, critical) on batteries; the
++    tooltips are stobject.dll's: "87% remaining (charging)", "3:05 hours (54%) remaining"
+   * double click: "Power Meter" (Power status: current power source, total battery
+     power remaining, time remaining; "Show details for each battery." shows one icon
+     per battery, and clicking it opens "Detailed Battery Information")
+   Backend: UPower over D-Bus (gir1.2-upowerglib-1.0). Without a battery the power icon
+-  is not shown (Win2K desktops showed none either).
++  is not shown (Win2K desktops showed none either); it comes and goes with the battery,
++  also when UPower or the battery driver is slower than the login.
++"Unplug or Eject Hardware" is popups/traywatch.py, started from here.
++Icons can be switched off as in Win2K, see /usr/local/lib/paneless/tray/trayconf.py.
+ PANELESS_TRAY_DEMO=1 uses fixed sample data and never touches the real mixer (tests).
+ """
+ import json
+@@ -34,6 +38,7 @@
+ import subprocess
+ import sys
+ import threading
++import time
+ 
+ import gi
+ 
+@@ -47,6 +52,9 @@
+ except (ImportError, ValueError):
+     UPowerGlib = None
+ 
++sys.path[1:1] = ["/usr/local/lib/paneless/tray", "/usr/local/lib/paneless/popups"]
++import trayconf  # noqa: E402
++
+ SHARE = os.environ.get("PANELESS_TRAY_SHARE", "/usr/share/paneless/tray")
+ DEMO = bool(os.environ.get("PANELESS_TRAY_DEMO"))
+ APP_ID = "org.paneless.Tray"
+@@ -194,38 +202,76 @@
+                 self._run("set-sink-input-mute", idx, flag)
+ 
+     def master(self):
+-        for ln in self.lines():
+-            if ln["key"] == "master":
+-                return ln
++        if self.demo:
++            return dict(self._demo["master"])
++        dsink = self.default_sink()             # only the output device: two pactl calls, not four
++        for s in self._json("list", "sinks"):
++            if s.get("name") == dsink:
++                self.device = s.get("description", "")
++                return {"key": "master", "title": "Volume Control", "kind": "sink", "name": dsink,
++                        "volume": self._pct(s["volume"]), "mute": s.get("mute", False)}
+         return None
+ 
+-    def watch(self, callback):
+-        """Call callback() on the main loop whenever the sound server reports a change."""
++    def watch(self, callback, what=("sink", "sink-input", "source", "server", "card")):
++        """Call callback() on the main loop whenever the sound server reports a change to one of what.
++        Returns a function that ends it (for windows: a closed one must not keep a pactl running)."""
+         if self.demo:
+-            return
++            return lambda: None
++        state = {"run": True, "pactl": None}
++        words = tuple(" on %s" % w for w in what)
++
++        pending = threading.Event()
++
++        def fire():
++            pending.clear()
++            if state["run"]:
++                callback()
++            return False
+ 
+-        def run():
++        def stop():
++            state["run"] = False
++            if state["pactl"]:
++                state["pactl"].terminate()
++
++        def refresh():
++            if state["run"] and not pending.is_set():
++                pending.set()                       # coalesce bursts into one refresh
++                GLib.timeout_add(100, fire)
++
++        def listen():
+             try:
+-                p = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, text=True)
++                p = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
++                                     text=True)
+             except OSError:
+                 return
+-            pending = threading.Event()
+-
+-            def fire():
+-                pending.clear()
+-                callback()
+-                return False
++            state["pactl"] = p
+             for line in p.stdout:
+                 # Every pactl call we make ourselves (lines()) connects a new client, which
+                 # pactl subscribe reports as "new"/"remove" on client #N. Reacting to those
+                 # re-runs lines() -> more clients -> a tight loop (~250 events/s, 200 % CPU
+                 # across pipewire, pipewire-pulse, wireplumber and this process).
+-                if " on client " in line:
++                # Streams count only for the mixer window: every sound an application plays adds and
++                # removes a sink-input, which cannot change the tray speaker.
++                if not any(w + " " in line or line.rstrip().endswith(w) for w in words):
+                     continue
+-                if ("change" in line or "new" in line or "remove" in line) and not pending.is_set():
+-                    pending.set()                       # coalesce bursts into one refresh
+-                    GLib.timeout_add(100, fire)
++                if "change" in line or "new" in line or "remove" in line:
++                    refresh()
++            p.wait()
++
++        def run():
++            # pactl ends when the sound server is not up yet (early in the login) or restarts: without
++            # another try the speaker would never follow the volume again. 2 s, then up to 30 s apart.
++            pause = 2
++            while state["run"]:
++                t = time.monotonic()
++                listen()
++                if not state["run"]:
++                    break
++                pause = 2 if time.monotonic() - t > 60 else min(30, pause * 2)
++                time.sleep(pause)
++                refresh()
+         threading.Thread(target=run, daemon=True).start()
++        return stop
+ 
+ 
+ def split_balance(vol, bal):
+@@ -378,7 +424,8 @@
+         vb.pack_start(sb, False, False, 0)
+         self.widgets = {}
+         self.build()
+-        audio.watch(self.refresh)
++        stop = audio.watch(self.refresh)
++        self.connect("destroy", lambda *_: stop())
+ 
+     def about(self, *_):
+         d = Gtk.MessageDialog(transient_for=self, message_type=Gtk.MessageType.INFO,
+@@ -474,17 +521,21 @@
+ # =============================================================================== power
+ class Power:
+     def __init__(self):
+-        self.client = None
+-        if DEMO:
++        self.client = self.display = None
++        self.listeners, self.pending, self.owner, self.started = [], 0, None, False
++        self.connect()
++
++    def connect(self):
++        """(Re)connect to UPower; watch() calls it again when the service appears after us or restarts."""
++        if DEMO or not UPowerGlib:
+             return
+-        if UPowerGlib:
+-            try:
+-                self.client = UPowerGlib.Client.new_full(None)
+-            except (GLib.Error, TypeError, AttributeError):
+-                try:
+-                    self.client = UPowerGlib.Client.new()
+-                except Exception:  # noqa: BLE001
+-                    self.client = None
++        try:
++            self.client = UPowerGlib.Client.new_full(None)
++        except (GLib.Error, TypeError, AttributeError):
++            self.client = None
++        # one display-device proxy, kept: UPower's getter makes a new one (with its own blocking D-Bus
++        # calls) every time, and a proxy nobody holds is freed together with its "notify" handler
++        self.display = self.client.get_display_device() if self.client else None
+ 
+     def batteries(self):
+         if DEMO:
+@@ -508,7 +559,7 @@
+             return True, 87, 0, True
+         if not self.client:
+             return True, None, 0, False
+-        d = self.client.get_display_device()
++        d = self.display
+         on_batt = self.client.get_on_battery()
+         if not d or not d.props.is_present:
+             return True, None, 0, False
+@@ -518,11 +569,49 @@
+                 st == UPowerGlib.DeviceState.CHARGING)
+ 
+     def watch(self, cb):
++        """cb() on every change of the power supply; returns a function that ends it"""
++        self.listeners.append(cb)
++        if not self.started:
++            self.started = True
++            self.start()
++        return lambda: cb in self.listeners and self.listeners.remove(cb)
++
++    def changed(self, *_):                      # one UPower update sets several properties: refresh once
++        def fire():
++            self.pending = 0
++            for cb in list(self.listeners):
++                cb()
++            return False
++        if not self.pending:
++            self.pending = GLib.timeout_add(200, fire)
++
++    def hook(self):
+         if self.client:
+-            self.client.connect("notify::on-battery", lambda *_: cb())
+-            d = self.client.get_display_device()
+-            if d:
+-                d.connect("notify", lambda *_: cb())
++            for sig in ("notify::on-battery", "device-added", "device-removed"):
++                self.client.connect(sig, self.changed)
++            if self.display:
++                self.display.connect("notify", self.changed)
++
++    def start(self):
++        self.hook()
++        if DEMO:
++            return
++
++        def appeared(_c, _name, new):
++            if self.owner != new and (self.owner or not self.client):      # late or restarted
++                self.connect()
++                self.hook()
++                self.changed()
++            self.owner = new
++        Gio.bus_watch_name(Gio.BusType.SYSTEM, "org.freedesktop.UPower", Gio.BusNameWatcherFlags.AUTO_START,
++                           appeared, None)
++        try:                                    # after standby: the charge and the plug have moved on
++            self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
++            self.bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Manager", "PrepareForSleep",
++                                      "/org/freedesktop/login1", None, Gio.DBusSignalFlags.NONE,
++                                      lambda *a: a[5].unpack()[0] or self.changed())
++        except GLib.Error:
++            pass
+ 
+ 
+ def hms(sec):
+@@ -554,7 +643,8 @@
+         self.fx.put(self.inner, dx(13), dy(32))
+         self.details.connect("toggled", lambda *_: self.refresh())
+         self.refresh()
+-        power.watch(self.refresh)
++        stop = power.watch(self.refresh)
++        self.connect("destroy", lambda *_: stop())
+ 
+     def refresh(self):
+         for c in self.inner.get_children():
+@@ -643,6 +733,8 @@
+         self.popup = self.mixer = self.meter = None
+         self.icons_made = False
+         self.click_src = None
++        self.watch = None               # popups/traywatch
++        self.vol_icon = self.pwr_icon = None
+ 
+     def do_startup(self):
+         Gtk.Application.do_startup(self)
+@@ -675,22 +767,25 @@
+             recyclebin.watch()
+         except ImportError:
+             pass
++        self.wanted = {"volume": vol, "power": pwr}
++        if pwr:
++            self.update_pwr_icon()
++            self.power.watch(self.update_pwr_icon)      # UPower signals every change: no polling
++        try:                     # popups/: Unplug or Eject Hardware, disk and critical battery warnings
++            import traywatch
++            self.watch = traywatch.start(self)
++        except Exception as e:   # noqa: BLE001  (the volume and power icons must not depend on it)
++            print("paneless-tray: traywatch:", e, file=sys.stderr)
+         if vol:
+-            self.vol_icon = Gtk.StatusIcon()
+-            self.vol_icon.set_title("Volume")
+-            self.vol_icon.connect("button-press-event", self.on_vol_press)
+-            self.vol_icon.connect("popup-menu", self.on_vol_menu)
+-            self.vol_icon.connect("size-changed", lambda *_: (self.update_vol_icon(), True)[1])
+             self.update_vol_icon()
+-            self.audio.watch(self.update_vol_icon)
+-        if pwr and self.power.summary()[1] is not None:
+-            self.pwr_icon = Gtk.StatusIcon()
+-            self.pwr_icon.set_title("Power Meter")
+-            self.pwr_icon.connect("button-press-event", self.on_pwr_press)
+-            self.pwr_icon.connect("size-changed", lambda *_: (self.update_pwr_icon(), True)[1])
++            self.audio.watch(self.update_vol_icon, ("sink", "server"))
++        self.conf = trayconf.watch(self.settings_changed)
++
++    def settings_changed(self):
++        if self.wanted["volume"]:
++            self.update_vol_icon()
++        if self.wanted["power"]:
+             self.update_pwr_icon()
+-            self.power.watch(self.update_pwr_icon)
+-            GLib.timeout_add_seconds(60, lambda: (self.update_pwr_icon(), True)[1])
+ 
+     @staticmethod
+     def set_icon(icon, name, fallback):
+@@ -714,30 +809,71 @@
+             pb.scale_simple(16 * scale, 16 * scale, GdkPixbuf.InterpType.NEAREST).savev(f, "png", [], [])
+         icon.set_from_gicon(Gio.FileIcon.new(Gio.File.new_for_path(f)))
+ 
++    def shown(self, attr, title, press, update, want):
++        """The icon self.<attr>, made when it is first wanted; None while it is not to be seen."""
++        icon = getattr(self, attr)
++        if icon is None and want:
++            icon = trayconf.status_icon(title)
++            icon.connect("button-press-event", press)
++            icon.connect("size-changed", lambda *_: (update(), True)[1])
++            setattr(self, attr, icon)
++        elif icon is not None and icon.get_visible() != want:
++            icon.set_visible(want)
++        return icon if want else None
++
+     def update_vol_icon(self, *_):
++        # always there, as in Win2K, also while the sound server is still starting: crossed out only
++        # when the sound is really switched off
++        icon = self.shown("vol_icon", "Volume", self.on_vol_press, self.update_vol_icon, trayconf.get("volume"))
++        if not icon:
++            return False
+         m = self.audio.master()
+-        muted = not m or m["mute"]
+-        self.set_icon(self.vol_icon, "speaker-muted-16.png" if muted else "speaker-16.png",
++        muted = bool(m and m["mute"])
++        self.set_icon(icon, "speaker-muted-16.png" if muted else "speaker-16.png",
+                       "audio-volume-muted" if muted else "audio-volume-high")
+-        self.vol_icon.set_tooltip_text("Volume")
++        icon.set_tooltip_text("Volume (muted)" if muted else "Volume")
+         return False
+ 
++    @staticmethod
++    def power_tip(on_ac, pct, left, charging):
++        """stobject.dll strings 158-163"""
++        if pct is None:
++            return "On AC power" if on_ac else "Unknown remaining"
++        if not on_ac and left >= 60:
++            h, m = divmod(left // 60, 60)
++            tip = "%d:%02d hours (%d%%) remaining" % (h, m, pct) if h else "%d min (%d%%) remaining" % (m, pct)
++        else:
++            tip = "%d%% remaining" % pct
++        return tip + (" (charging)" if charging else "")
++
+     def update_pwr_icon(self, *_):
+         on_ac, pct, left, charging = self.power.summary()
+-        # Win2K: plug on AC, battery on batteries; tooltip "N% remaining"
++        icon = self.shown("pwr_icon", "Power Meter", self.on_pwr_press, self.update_pwr_icon,
++                          pct is not None and (not on_ac or trayconf.get("power")))
++        if not icon:                            # no battery (any more, or yet), or switched off
++            return False
++        # Win2K: plug on AC, battery on batteries. The limits are those of GetSystemPowerStatus
++        # (high above 66 %, low below 33 %, critical below 5 %); the pictures are batmeter.dll's strip
+         if on_ac:
+             name, fb = "plug-16.png", "ac-adapter"
+-        elif (pct or 0) < 25:
++        elif pct > 66:
++            name, fb = "bat-high-16.png", "battery-full"
++        elif pct >= 33:
++            name, fb = "bat-charging-red-16.png", "battery-good"        # the half full one, despite its name
++        elif pct >= 5:
+             name, fb = "bat-low-16.png", "battery-low"
+         else:
+-            name, fb = "bat-high-16.png", "battery-good"
+-        self.set_icon(self.pwr_icon, name, fb)
+-        self.pwr_icon.set_tooltip_text("%d%% remaining" % pct if pct is not None else "AC power")
++            name, fb = "bat-none-16.png", "battery-empty"               # nearly empty, red cross
++        self.set_icon(icon, name, fb)
++        icon.set_tooltip_text(self.power_tip(on_ac, pct, left, charging))
+         return False
+ 
+     def on_vol_press(self, icon, ev):
++        if ev.button == 3 and ev.type == Gdk.EventType.BUTTON_PRESS:
++            self.menu(ev, ("_Open Volume Controls", self.show_mixer),
++                      ("_Adjust Audio Properties", lambda: spawn(["paneless-cpl", "sounds"])))
+         if ev.button != 1:
+-            return False
++            return True
+         if ev.type == Gdk.EventType._2BUTTON_PRESS:
+             if self.click_src:
+                 GLib.source_remove(self.click_src)
+@@ -748,6 +884,8 @@
+         elif ev.type == Gdk.EventType.BUTTON_PRESS:
+             delay = Gtk.Settings.get_default().props.gtk_double_click_time
+             pos = (int(ev.x_root), int(ev.y_root))
++            if self.click_src:                  # GTK reports the second click too, before the double click:
++                GLib.source_remove(self.click_src)      # without this the popup opened behind the mixer
+             self.click_src = GLib.timeout_add(delay, self._single, pos)
+         return True
+ 
+@@ -756,28 +894,26 @@
+         self.show_popup(pos)
+         return False
+ 
+-    def on_vol_menu(self, icon, button, time):
++    @staticmethod
++    def menu(ev, *items):
++        """The double-click action is the bold one, as in every Windows menu."""
+         m = Gtk.Menu()
+-        for label, cb in (("_Open Volume Controls", lambda *_: self.show_mixer()),
+-                          ("_Adjust Audio Properties", lambda *_: spawn(["pavucontrol"]))):
++        for label, cb in items:
+             it = Gtk.MenuItem.new_with_mnemonic(label)
+-            it.connect("activate", cb)
++            if label.startswith("_Open"):
++                it.get_child().set_markup_with_mnemonic("<b>%s</b>" % label)
++            it.connect("activate", lambda _i, f=cb: f())
+             m.append(it)
+         m.show_all()
+-        m.popup(None, None, Gtk.StatusIcon.position_menu, icon, button, time)
++        m.connect("selection-done", lambda *_: GLib.idle_add(m.destroy))
++        m.popup_at_pointer(ev)
+ 
+     def on_pwr_press(self, icon, ev):
+         if ev.button == 1 and ev.type == Gdk.EventType._2BUTTON_PRESS:
+             self.show_meter()
+-        elif ev.button == 3:
+-            m = Gtk.Menu()
+-            for label, cb in (("_Adjust Power Properties", lambda *_: spawn(["xfce4-power-manager-settings"])),
+-                              ("_Open Power Meter", lambda *_: self.show_meter())):
+-                it = Gtk.MenuItem.new_with_mnemonic(label)
+-                it.connect("activate", cb)
+-                m.append(it)
+-            m.show_all()
+-            m.popup_at_pointer(ev)
++        elif ev.button == 3 and ev.type == Gdk.EventType.BUTTON_PRESS:
++            self.menu(ev, ("_Adjust Power Properties", lambda: spawn(["paneless-cpl2", "power"])),
++                      ("_Open Power Meter", self.show_meter))
+         return True
+ 
+     # windows
+@@ -803,6 +939,16 @@
+         if self.mixer:
+             self.mixer.present()
+             return
++        if not self.audio.master():             # sndvol32.exe string 227
++            d = Gtk.MessageDialog(title="Volume Control", message_type=Gtk.MessageType.ERROR,
++                                  buttons=Gtk.ButtonsType.OK,
++                                  text="There are no active mixer devices available. You may install mixer devices "
++                                       "from the Add/Remove Hardware Wizard in the Control Panel.\n\n"
++                                       "This application will now exit.")
++            self.add_window(d)
++            d.connect("response", lambda *_: d.destroy())
++            d.show_all()
++            return
+         self.mixer = Mixer(self.audio)
+         self.add_window(self.mixer)
+         self.mixer.connect("destroy", lambda *_: setattr(self, "mixer", None))

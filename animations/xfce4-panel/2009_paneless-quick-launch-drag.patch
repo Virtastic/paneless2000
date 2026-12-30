@@ -1,0 +1,632 @@
+Description: PANELESS: Quick Launch takes, moves and gives away icons by dragging (Windows 2000)
+Forwarded: not-needed
+---
+--- a/panel/panel-application.c	2026-03-02 04:43:18.000000000 -0500
++++ b/panel/panel-application.c	2026-12-23 19:01:43.126554056 -0500
+@@ -38,6 +38,8 @@
+ #include "libxfce4panel/xfce-panel-plugin-provider.h"
+ 
+ #include <glib/gstdio.h>
++#include <string.h>
++#include <unistd.h>
+ #include <libxfce4ui/libxfce4ui.h>
+ #include <libxfce4util/libxfce4util.h>
+ #include <xfconf/xfconf.h>
+@@ -137,6 +139,10 @@
+   guint drop_occurred : 1;
+   guint drop_desktop_files : 1;
+   guint drop_index;
++
++  /* PANELESS Quick Launch: the icon under the pointer that opens the files, or NULL */
++  GtkWidget *drop_open, *last_open;
++  gint drop_x, drop_y;
+ };
+ 
+ #ifdef ENABLE_X11
+@@ -899,6 +905,171 @@
+ 
+ 
+ 
++/* PANELESS: Quick Launch as in Windows 2000. A program, file or folder dropped between two icons becomes an icon there, an icon
++ * can be dragged to another place, a document dropped on an icon is opened with it. The Quick Launch icons are the launchers
++ * without a label that follow Show Desktop; nothing else on the taskbar takes drops. */
++static gboolean
++quick_launch_item (GtkWidget *child)
++{
++  gboolean label = TRUE;
++  const gchar *name = xfce_panel_plugin_provider_get_name (XFCE_PANEL_PLUGIN_PROVIDER (child));
++
++  if (g_strcmp0 (name, "launcher") != 0)
++    return FALSE;
++  if (g_object_class_find_property (G_OBJECT_GET_CLASS (child), "show-label") != NULL)
++    g_object_get (G_OBJECT (child), "show-label", &label, NULL);
++  return !label;
++}
++
++
++
++/* The place in the itembar for a drop at X (window coordinates), -1 outside Quick Launch. MARK is where the mark goes,
++ * OVER the icon whose middle the pointer is on. */
++static gint
++quick_launch_index (GtkWidget *itembar,
++                    gint x,
++                    gint *mark,
++                    GtkWidget **over)
++{
++  GList *children, *li;
++  GtkAllocation alloc;
++  gint idx, result = -1, end = -1;
++
++  *over = NULL;
++  *mark = -1;
++  children = gtk_container_get_children (GTK_CONTAINER (itembar));
++  for (li = children, idx = 0; li != NULL; li = li->next, idx++)
++    {
++      gtk_widget_get_allocation (li->data, &alloc);
++      if (g_strcmp0 (xfce_panel_plugin_provider_get_name (li->data), "showdesktop") == 0)
++        {
++          if (x < alloc.x)
++            break;
++          end = alloc.x + alloc.width;      /* it stays the first one */
++          continue;
++        }
++      if (end == -1)
++        continue;                           /* Start */
++      if (!quick_launch_item (li->data))
++        break;
++      if (x >= alloc.x + alloc.width / 4 && x < alloc.x + alloc.width - alloc.width / 4)
++        *over = li->data;
++      if (result == -1 && x < alloc.x + alloc.width / 2)
++        {
++          result = idx;
++          *mark = alloc.x;
++        }
++      end = alloc.x + alloc.width;
++    }
++  if (result == -1 && end != -1 && x < end + 12)
++    {
++      result = idx;
++      *mark = end;
++    }
++  g_list_free (children);
++  return result;
++}
++
++
++
++/* A shortcut to a file or folder, for the launcher plugin to copy. */
++static gchar *
++quick_launch_shortcut (const gchar *uri)
++{
++  GFile *file = g_file_new_for_uri (uri);
++  GFileInfo *info = g_file_query_info (file, "standard::type,standard::display-name,standard::icon", G_FILE_QUERY_INFO_NONE, NULL, NULL);
++  GKeyFile *key = g_key_file_new ();
++  gchar *path = g_file_get_path (file), *quoted, *command, *name, *dot, *result = NULL;
++  const gchar *icon = "text-x-generic";
++  gboolean folder;
++  GString *exec;
++  gint fd;
++
++  if (info != NULL)
++    {
++      folder = g_file_info_get_file_type (info) == G_FILE_TYPE_DIRECTORY;
++      name = g_strdup (g_file_info_get_display_name (info));
++      dot = strrchr (name, '.');
++      if (!folder && dot != NULL && dot != name)
++        *dot = '\0';
++      if (folder)
++        icon = "folder";
++      else if (G_IS_THEMED_ICON (g_file_info_get_icon (info)))
++        {
++          const gchar *const *names = g_themed_icon_get_names (G_THEMED_ICON (g_file_info_get_icon (info)));
++          for (gint i = 0; names != NULL && names[i] != NULL; i++)
++            if (gtk_icon_theme_has_icon (gtk_icon_theme_get_default (), names[i]))
++              {
++                icon = names[i];
++                break;
++              }
++        }
++      quoted = g_shell_quote (path != NULL ? path : uri);
++      command = g_strconcat (folder ? "paneless-explorer " : "gio open ", quoted, NULL);
++      /* "%" starts a field code in Exec */
++      exec = g_string_new (NULL);
++      for (const gchar *p = command; *p != '\0'; p++)
++        {
++          if (*p == '%')
++            g_string_append_c (exec, '%');
++          g_string_append_c (exec, *p);
++        }
++      g_key_file_set_string (key, G_KEY_FILE_DESKTOP_GROUP, "Type", "Application");
++      g_key_file_set_string (key, G_KEY_FILE_DESKTOP_GROUP, "Name", name);
++      g_key_file_set_string (key, G_KEY_FILE_DESKTOP_GROUP, "Icon", icon);
++      g_key_file_set_string (key, G_KEY_FILE_DESKTOP_GROUP, "Exec", exec->str);
++      fd = g_file_open_tmp ("shortcut-XXXXXX.desktop", &result, NULL);
++      if (fd >= 0)
++        {
++          close (fd);
++          if (!g_key_file_save_to_file (key, result, NULL))
++            {
++              g_unlink (result);
++              g_clear_pointer (&result, g_free);
++            }
++        }
++      g_string_free (exec, TRUE);
++      g_free (command);
++      g_free (quoted);
++      g_free (name);
++      g_object_unref (info);
++    }
++  g_free (path);
++  g_key_file_unref (key);
++  g_object_unref (file);
++  return result;
++}
++
++
++
++static gboolean
++quick_launch_add (PanelApplication *application,
++                  PanelWindow *window,
++                  gchar **uris)
++{
++  gboolean done = FALSE;
++
++  for (gint i = 0; uris != NULL && uris[i] != NULL && i < 32; i++)
++    {
++      gboolean ready = g_str_has_suffix (uris[i], ".desktop");
++      gchar *file = ready ? g_strdup (uris[i]) : quick_launch_shortcut (uris[i]);
++      gchar *arguments[] = { file, NULL };
++
++      if (file != NULL
++          && panel_application_plugin_insert (application, window, LAUNCHER_PLUGIN_NAME, -1, arguments, application->drop_index))
++        {
++          application->drop_index++;
++          done = TRUE;
++        }
++      if (file != NULL && !ready)
++        g_unlink (file);
++      g_free (file);
++    }
++  return done;
++}
++
++
++
+ static void
+ panel_application_drag_data_received (PanelWindow *window,
+                                       GdkDragContext *context,
+@@ -918,7 +1089,6 @@
+   gchar **uris;
+   guint i;
+   gboolean found;
+-  gint n_items;
+   gboolean child_small;
+   gboolean child_expand;
+   gboolean child_shrink;
+@@ -977,6 +1147,8 @@
+         case TARGET_PLUGIN_WIDGET:
+           /* get the source widget */
+           provider = gtk_drag_get_source_widget (context);
++          if (provider != NULL && !XFCE_IS_PANEL_PLUGIN_PROVIDER (provider))
++            provider = gtk_widget_get_ancestor (provider, XFCE_TYPE_PANEL_PLUGIN);      /* dragged by its button */
+ 
+           /* debug check */
+           panel_return_if_fail (XFCE_IS_PANEL_PLUGIN_PROVIDER (provider));
+@@ -1031,32 +1203,27 @@
+           break;
+ 
+         case TARGET_TEXT_URI_LIST:
+-          if (G_LIKELY (application->drop_desktop_files))
++          if (application->drop_open != NULL)
+             {
+-              /* pass all the uris to the launcher, it will filter out
+-               * the desktop files on it's own */
+-              uris = gtk_selection_data_get_uris (selection_data);
+-              if (G_LIKELY (uris != NULL))
++              /* open the files with this icon's program; the launcher finishes the drag */
++              GtkWidget *button = gtk_bin_get_child (GTK_BIN (application->drop_open));
++              GList *list = GTK_IS_CONTAINER (button) ? gtk_container_get_children (GTK_CONTAINER (button)) : NULL;
++              application->drop_open = NULL;
++              if (list != NULL)
+                 {
+-                  const gchar *text = _("This will create a new launcher plugin on the panel and inserts "
+-                                        "the dropped files as menu items.");
+-                  n_items = g_strv_length (uris);
+-                  if (xfce_dialog_confirm (NULL, "list-add", _("Create _Launcher"), text,
+-                                           ngettext ("Create new launcher from %d desktop file",
+-                                                     "Create new launcher from %d desktop files",
+-                                                     n_items),
+-                                           n_items))
+-                    {
+-                      /* create a new item with a unique id */
+-                      succeed = panel_application_plugin_insert (application, window, LAUNCHER_PLUGIN_NAME,
+-                                                                 -1, uris, application->drop_index);
+-                    }
+-
+-                  g_strfreev (uris);
++                  g_signal_emit_by_name (list->data, "drag-data-received", context, x, y, selection_data, info, drag_time);
++                  g_list_free (list);
++                  g_object_unref (G_OBJECT (application));
++                  return;
+                 }
+-
+-              application->drop_desktop_files = FALSE;
+             }
++          else
++            {
++              uris = gtk_selection_data_get_uris (selection_data);
++              succeed = quick_launch_add (application, window, uris);
++              g_strfreev (uris);
++            }
++          application->drop_desktop_files = FALSE;
+           break;
+ 
+         default:
+@@ -1075,6 +1242,12 @@
+     }
+   else
+     {
++      /* now the question "can it be dropped here?" can be answered; without another movement nobody would ask again */
++      panel_application_drag_motion (GTK_WIDGET (window), context, application->drop_x, application->drop_y,
++                                     drag_time, application);
++      g_object_unref (G_OBJECT (application));
++      return;
++
+ invalid_drag:
+       gdk_drag_status (context, 0, drag_time);
+     }
+@@ -1093,8 +1266,9 @@
+                                PanelApplication *application)
+ {
+   GdkAtom target;
+-  GtkWidget *itembar;
++  GtkWidget *itembar, *over = NULL;
+   GdkDragAction drag_action = 0;
++  gint index, mark = -1;
+ 
+   panel_return_val_if_fail (PANEL_IS_WINDOW (window), FALSE);
+   panel_return_val_if_fail (GDK_IS_DRAG_CONTEXT (context), FALSE);
+@@ -1108,46 +1282,41 @@
+   /* determine the drag target */
+   target = gtk_drag_dest_find_target (window, context, NULL);
+ 
++  itembar = gtk_bin_get_child (GTK_BIN (window));
++  index = quick_launch_index (itembar, x, &mark, &over);
++  application->drop_open = NULL;
++
+   if (target == gdk_atom_intern_static_string ("text/uri-list"))
+     {
+       /* request the drop data on-demand (if we don't have it already) */
+       if (!application->drop_data_ready)
+         {
+-          /* request the drop data from the source */
++          application->drop_x = x;
++          application->drop_y = y;
+           gtk_drag_get_data (window, context, target, drag_time);
+-
+-          /* we cannot drop here (yet!) */
+           return TRUE;
+         }
+-      else if (application->drop_desktop_files)
++      if (index >= 0)
+         {
+-          /* there are valid uris in the drop data */
+-          drag_action = GDK_ACTION_COPY;
++          drag_action = (gdk_drag_context_get_actions (context) & GDK_ACTION_LINK) ? GDK_ACTION_LINK : GDK_ACTION_COPY;
++          if (over != NULL && !application->drop_desktop_files)
++            application->drop_open = over;
+         }
+     }
+-  else if (target == gdk_atom_intern_static_string ("xfce-panel/plugin-name"))
++  else if (target == gdk_atom_intern_static_string ("xfce-panel/plugin-widget") && index >= 0)
+     {
+-      /* insert a new plugin */
+-      drag_action = GDK_ACTION_COPY;
+-    }
+-  else if (target == gdk_atom_intern_static_string ("xfce-panel/plugin-widget"))
+-    {
+-      /* move an existing plugin */
++      /* move an existing icon */
+       drag_action = GDK_ACTION_MOVE;
+     }
+ 
+   if (drag_action != 0)
+-    {
+-      /* highlight the drop zone */
+-      itembar = gtk_bin_get_child (GTK_BIN (window));
+-      application->drop_index = panel_itembar_get_drop_index (PANEL_ITEMBAR (itembar), x, y);
+-      panel_itembar_set_drop_highlight_item (PANEL_ITEMBAR (itembar), application->drop_index);
+-    }
++    application->drop_index = index;
++  panel_itembar_set_insert_mark (PANEL_ITEMBAR (itembar), drag_action != 0 && application->drop_open == NULL ? mark : -1);
+ 
+ not_a_drop_zone:
+   gdk_drag_status (context, drag_action, drag_time);
+ 
+-  return (drag_action == 0);
++  return TRUE;
+ }
+ 
+ 
+@@ -1172,6 +1341,20 @@
+   if (G_UNLIKELY (target == GDK_NONE))
+     return FALSE;
+ 
++  /* drag-leave came first and forgot what is under the pointer */
++  {
++    GtkWidget *over;
++    GtkWidget *itembar = gtk_bin_get_child (GTK_BIN (window));
++    gint mark, index = quick_launch_index (itembar, x, &mark, &over);
++    if (index < 0)
++      return FALSE;
++    application->drop_index = index;
++    if (application->last_open != over)
++      application->drop_open = NULL;
++    else
++      application->drop_open = over;
++  }
++
+   /* set state so the drag-data-received handler
+    * knows that this is really a drop this time. */
+   application->drop_occurred = TRUE;
+@@ -1201,10 +1384,12 @@
+   application->drop_data_ready = FALSE;
+   application->drop_desktop_files = FALSE;
+   application->drop_occurred = FALSE;
++  application->last_open = application->drop_open;
++  application->drop_open = NULL;
+ 
+-  /* unset the highlight position */
++  /* unset the mark */
+   itembar = gtk_bin_get_child (GTK_BIN (window));
+-  panel_itembar_set_drop_highlight_item (PANEL_ITEMBAR (itembar), -1);
++  panel_itembar_set_insert_mark (PANEL_ITEMBAR (itembar), -1);
+ }
+ 
+ 
+@@ -1597,7 +1782,7 @@
+   /* set the itembar drag destination targets */
+   gtk_drag_dest_set (GTK_WIDGET (window), 0,
+                      drop_targets, G_N_ELEMENTS (drop_targets),
+-                     GDK_ACTION_COPY | GDK_ACTION_MOVE);
++                     GDK_ACTION_COPY | GDK_ACTION_MOVE | GDK_ACTION_LINK);
+ 
+   /* signals for drag and drop */
+   g_signal_connect (G_OBJECT (window), "drag-data-received",
+--- a/panel/panel-itembar.c	2026-03-02 04:43:18.000000000 -0500
++++ b/panel/panel-itembar.c	2026-12-23 19:01:43.123768458 -0500
+@@ -120,6 +120,9 @@
+   gint highlight_index;
+   gint highlight_x, highlight_y, highlight_length;
+   gboolean highlight_small;
++
++  /* PANELESS: x of the insertion mark, -1 = none */
++  gint mark_x;
+ };
+ 
+ typedef enum
+@@ -275,6 +278,7 @@
+   itembar->dark_mode = FALSE;
+   itembar->nrows = 1;
+   itembar->highlight_index = -1;
++  itembar->mark_x = -1;
+   itembar->highlight_length = -1;
+ 
+   gtk_widget_set_has_window (GTK_WIDGET (itembar), FALSE);
+@@ -829,10 +833,42 @@
+       cairo_fill (cr);
+     }
+ 
++  if (itembar->mark_x != -1)
++    {
++      /* the insertion mark of a Windows 2000 toolbar: a bar 2 pixels wide with a foot at both ends */
++      GtkAllocation alloc;
++      gint x, h;
++      gtk_widget_get_allocation (widget, &alloc);
++      x = CLAMP (itembar->mark_x - alloc.x, 3, MAX (alloc.width - 4, 3));
++      h = alloc.height;
++      cairo_set_source_rgb (cr, 0, 0, 0);
++      cairo_rectangle (cr, x - 2, 3, 6, 1);
++      cairo_rectangle (cr, x - 1, 4, 4, 1);
++      cairo_rectangle (cr, x, 5, 2, h - 9);
++      cairo_rectangle (cr, x - 1, h - 4, 4, 1);
++      cairo_rectangle (cr, x - 2, h - 3, 6, 1);
++      cairo_fill (cr);
++    }
++
+   return result;
+ }
+ 
+ 
++
++void
++panel_itembar_set_insert_mark (PanelItembar *itembar,
++                               gint x)
++{
++  panel_return_if_fail (PANEL_IS_ITEMBAR (itembar));
++
++  if (itembar->mark_x != x)
++    {
++      itembar->mark_x = x;
++      gtk_widget_queue_draw (GTK_WIDGET (itembar));
++    }
++}
++
++
+ 
+ static void
+ panel_itembar_add (GtkContainer *container,
+--- a/panel/panel-itembar.h	2025-07-17 04:43:23.000000000 -0400
++++ b/panel/panel-itembar.h	2026-12-23 19:01:43.123131575 -0500
+@@ -55,6 +55,10 @@
+ panel_itembar_set_drop_highlight_item (PanelItembar *itembar,
+                                        gint idx);
+ 
++void
++panel_itembar_set_insert_mark (PanelItembar *itembar,
++                               gint x);
++
+ G_END_DECLS
+ 
+ #endif /* !__PANEL_ITEMBAR_H__ */
+--- a/plugins/launcher/launcher.c	2026-12-23 18:45:05.423502540 -0500
++++ b/plugins/launcher/launcher.c	2026-12-23 19:01:43.127086636 -0500
+@@ -346,6 +346,77 @@
+ 
+ 
+ static void
++launcher_plugin_button_drag_source (LauncherPlugin *plugin)
++{
++  static const GtkTargetEntry targets[] = {
++    { "xfce-panel/plugin-widget", GTK_TARGET_SAME_APP, 0 },
++    { "text/uri-list", 0, 1 },
++  };
++
++  if (g_object_get_data (G_OBJECT (plugin->button), "paneless-source") != NULL)
++    return;
++  g_object_set_data (G_OBJECT (plugin->button), "paneless-source", GINT_TO_POINTER (1));
++  gtk_drag_source_set (plugin->button, GDK_BUTTON1_MASK, targets, G_N_ELEMENTS (targets),
++                       GDK_ACTION_COPY | GDK_ACTION_MOVE | GDK_ACTION_LINK);
++}
++
++
++
++static void
++launcher_plugin_button_drag_begin (GtkWidget *widget,
++                                   GdkDragContext *context,
++                                   LauncherPlugin *plugin)
++{
++  GtkAllocation alloc;
++  gint scale = gtk_widget_get_scale_factor (widget), size = xfce_panel_plugin_get_icon_size (XFCE_PANEL_PLUGIN (plugin));
++  cairo_surface_t *surface;
++  cairo_t *cr;
++
++  /* pressing the button has asked for a new layout, without one nothing can be drawn */
++  gtk_widget_get_allocation (plugin->child, &alloc);
++  gtk_widget_get_preferred_size (plugin->child, NULL, NULL);
++  gtk_widget_size_allocate (plugin->child, &alloc);
++  surface = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, size * scale, size * scale);
++  cairo_surface_set_device_scale (surface, scale, scale);
++  cr = cairo_create (surface);
++  cairo_translate (cr, -(alloc.width - size) / 2, -(alloc.height - size) / 2);
++  gtk_widget_draw (plugin->child, cr);
++  cairo_destroy (cr);
++  cairo_surface_set_device_offset (surface, -size * scale / 2, -size * scale / 2);
++  gtk_drag_set_icon_surface (context, surface);
++  cairo_surface_destroy (surface);
++}
++
++
++
++static void
++launcher_plugin_button_drag_data_get (GtkWidget *widget,
++                                      GdkDragContext *context,
++                                      GtkSelectionData *data,
++                                      guint info,
++                                      guint drag_time,
++                                      LauncherPlugin *plugin)
++{
++  GFile *file;
++  gchar *uris[2] = { NULL, NULL };
++
++  if (info == 0)
++    {
++      gtk_selection_data_set (data, gtk_selection_data_get_target (data), 8, (const guchar *) "1", 1);
++      return;
++    }
++  if (plugin->items == NULL)
++    return;
++  file = garcon_menu_item_get_file (GARCON_MENU_ITEM (plugin->items->data));
++  uris[0] = g_file_get_uri (file);
++  gtk_selection_data_set_uris (data, uris);
++  g_free (uris[0]);
++  g_object_unref (file);
++}
++
++
++
++static void
+ launcher_plugin_init (LauncherPlugin *plugin)
+ {
+   GtkCssProvider *css_provider;
+@@ -430,6 +501,12 @@
+ 
+   panel_utils_set_atk_info (plugin->arrow, _("Open launcher menu"), NULL);
+ 
++  /* PANELESS: a Quick Launch icon can be dragged: along the bar, to the desktop, into a folder or the Recycle Bin */
++  g_signal_connect (G_OBJECT (plugin->button), "drag-begin",
++                    G_CALLBACK (launcher_plugin_button_drag_begin), plugin);
++  g_signal_connect (G_OBJECT (plugin->button), "drag-data-get",
++                    G_CALLBACK (launcher_plugin_button_drag_data_get), plugin);
++
+   /* accept all sorts of drag data, but filter in drag-drop, so we can
+    * send other sorts of drops to parent widgets */
+   gtk_drag_dest_set (plugin->button, 0, NULL, 0, 0);
+@@ -1311,6 +1388,16 @@
+     {
+       gint icon_size;
+ 
++      launcher_plugin_button_drag_source (plugin);      /* every icon but Start, which has a label */
++
++      /* PANELESS: the cells of Quick Launch are 23 pixels long, however high the taskbar is */
++      if (!gtk_widget_get_visible (plugin->arrow))
++        {
++          if (xfce_panel_plugin_get_orientation (panel_plugin) == GTK_ORIENTATION_HORIZONTAL)
++            p_width = MIN (p_width, 23);
++          else
++            p_height = MIN (p_height, 23);
++        }
+       gtk_widget_set_size_request (GTK_WIDGET (panel_plugin), p_width, p_height);
+       icon_size = xfce_panel_plugin_get_icon_size (panel_plugin);
+ 
+@@ -2125,6 +2212,10 @@
+ {
+   panel_return_val_if_fail (LAUNCHER_IS_PLUGIN (plugin), FALSE);
+ 
++  /* PANELESS: the taskbar decides what a drop on Quick Launch does; Start takes none */
++  if (NO_ARROW_INSIDE_BUTTON (plugin))
++    return FALSE;
++
+   if (launcher_plugin_supported_drop (context, widget) == GDK_NONE)
+     return FALSE;
+ 
+@@ -2162,7 +2253,7 @@
+   GdkAtom target;
+ 
+   target = launcher_plugin_supported_drop (context, widget);
+-  if (target == GDK_NONE)
++  if (target == GDK_NONE || NO_ARROW_INSIDE_BUTTON (plugin))
+     return FALSE;
+ 
+   gtk_drag_get_data (widget, context, target, drag_time);
+--- a/plugins/showdesktop/showdesktop.c	2026-12-23 18:45:05.423648544 -0500
++++ b/plugins/showdesktop/showdesktop.c	2026-12-23 19:01:43.126204438 -0500
+@@ -59,12 +59,12 @@
+ show_desktop_plugin_show_desktop_changed (XfwScreen *xfw_screen,
+                                           GParamSpec *pspec,
+                                           ShowDesktopPlugin *plugin);
+-static void
++G_GNUC_UNUSED static void
+ show_desktop_plugin_drag_leave (GtkWidget *widget,
+                                 GdkDragContext *context,
+                                 guint time,
+                                 ShowDesktopPlugin *plugin);
+-static gboolean
++G_GNUC_UNUSED static gboolean
+ show_desktop_plugin_drag_motion (GtkWidget *widget,
+                                  GdkDragContext *context,
+                                  gint x,
+@@ -181,12 +181,7 @@
+   g_signal_connect (G_OBJECT (plugin->button), "leave-notify-event",
+                     G_CALLBACK (show_desktop_plugin_leave), plugin);
+ 
+-  /* allow toggle the button when drag something.*/
+-  gtk_drag_dest_set (GTK_WIDGET (plugin->button), 0, NULL, 0, 0);
+-  g_signal_connect (G_OBJECT (plugin->button), "drag_motion",
+-                    G_CALLBACK (show_desktop_plugin_drag_motion), plugin);
+-  g_signal_connect (G_OBJECT (plugin->button), "drag_leave",
+-                    G_CALLBACK (show_desktop_plugin_drag_leave), plugin);
++  /* PANELESS: drops here belong to Quick Launch (panel-application.c) */
+ 
+   plugin->icon = gtk_image_new_from_icon_name ("org.xfce.panel.showdesktop", GTK_ICON_SIZE_MENU);
+   gtk_container_add (GTK_CONTAINER (button), plugin->icon);

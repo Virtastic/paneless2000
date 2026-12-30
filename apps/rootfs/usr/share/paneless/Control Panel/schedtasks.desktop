@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Scheduled Tasks
+Comment=Schedules computer tasks to run automatically
+Icon=paneless-schedtasks
+Exec=paneless-cpl schedtasks
+Terminal=false
+StartupNotify=true

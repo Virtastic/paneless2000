@@ -10,8 +10,8 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO=Virtastic/paneless2000; BRANCH=windows-2000
 N="$(cat "$HERE/update/RELEASE")"; TAG="release-$N"; NAME=paneless2000-amd64.iso
-OUT="${OUT:-/var/tmp/ment2k-release/$TAG}"
-SIGNKEY="${SIGNKEY:-$HOME/.ssh/windows2000-update}"; SIGNERS="${SIGNERS:-$HERE/winupdate/rootfs/usr/share/ment2k/update-signers}"
+OUT="${OUT:-/var/tmp/paneless-release/$TAG}"
+SIGNKEY="${SIGNKEY:-$HOME/.ssh/windows2000-update}"; SIGNERS="${SIGNERS:-$HERE/winupdate/rootfs/usr/share/paneless/update-signers}"
 
 offer() { # UPDATE.deb (already in OUT): UPDATE.deb.sig and latest.json beside it
   local deb="$OUT/$(basename "$1")"

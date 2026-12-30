@@ -1,5 +1,5 @@
---- a/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-22 08:49:17.882195616 -0500
-+++ b/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-22 08:49:17.898820560 -0500
+--- a/apps/rootfs/usr/local/bin/paneless-cpl	2026-12-22 08:49:17.882195616 -0500
++++ b/apps/rootfs/usr/local/bin/paneless-cpl	2026-12-22 08:49:17.898820560 -0500
 @@ -1266,7 +1266,9 @@
      for block in read('/proc/bus/input/devices').split('\n\n'):
          nm = re.search(r'N: Name="(.*)"', block)

@@ -2,7 +2,7 @@
 LibreOffice's soft shadow. LibreOffice cuts this 35x35 mask into corners and edges around the
 page (the page's white starts at 9 on the top/left and ends at 26 on the bottom/right, measured
 in the VM) and paints the ColorScheme "Shadow" colour (black, set in
-ment2k-office.xcd) through it: white = nothing, black = solid.
+paneless-office.xcd) through it: white = nothing, black = solid.
 Word 2000 at 1x (refs/wikipedia-office2000-win2000.png, measured): 1 px black frame around the
 page plus a 2 px black shadow right and bottom, starting 2 px in from the corner. At 2x LibreOffice draws this 35x35 mask scaled up (smoothly),
 so the office2000_svg theme gets the same 1x geometry: 2 device px lines with soft edges.

@@ -1,5 +1,5 @@
 Intel's speaker profile for the Pixelbook (EVE), copied unchanged from alsa-ucm-conf 1.2.15.3
-(ucm2/Intel/avs/avs_max98927, BSD-3-Clause) and reviewed for MENT2K: Speaker Volume 3 (+12 dB),
+(ucm2/Intel/avs/avs_max98927, BSD-3-Clause) and reviewed for PANELESS: Speaker Volume 3 (+12 dB),
 Digital Volume 60, lowest boost voltage, Current Limit 7 (1.70 A).
 pixelbook-setup installs these two files on EVE and diverts the package's paths, so an update of
 alsa-ucm-conf cannot change what the speaker amplifier is told. Updated package files appear

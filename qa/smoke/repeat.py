@@ -3,8 +3,8 @@
 import sys, os, time, tempfile, shutil
 sys.path.insert(0, sys.argv[6]); import vm, screen
 iso, out, slot, rounds, cpus = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
-CMD = r'''H=$(getent passwd $(ps -o user= -C xfce4-session | head -1) | cut -d: -f6); echo "panel: $(pgrep -a xfce4-panel | tr '\n' ' ')"; echo "xfd: $(pgrep -a xfdesktop)"; cat $H/.config/xfce4/desktop/icons.screen* 2>/dev/null | grep '^\[\|^row\|^col' | tr '\n' ' '; echo; grep shellkeep $H/.xsession-errors; head -c 300 /run/ment2k-crash/*; ls -la --time-style=full-iso $H/Desktop $H/.config/xfce4/desktop'''
-DEEP = r'''H=$(getent passwd $(ps -o user= -C xfce4-session | head -1) | cut -d: -f6); cat $H/.xsession-errors; echo ======; ls -la $H/.cache $H/.cache/sessions $H/.config/ment2k /var/crash 2>&1; echo =====; coredumpctl list --no-pager 2>&1 | tail; journalctl -b --no-pager -o short-precise | grep -i "panel\|segfault\|crash\|session\|xfconf" | tail -150; echo ====; ps axfo pid,ppid,lstart,args | cut -c1-200'''
+CMD = r'''H=$(getent passwd $(ps -o user= -C xfce4-session | head -1) | cut -d: -f6); echo "panel: $(pgrep -a xfce4-panel | tr '\n' ' ')"; echo "xfd: $(pgrep -a xfdesktop)"; cat $H/.config/xfce4/desktop/icons.screen* 2>/dev/null | grep '^\[\|^row\|^col' | tr '\n' ' '; echo; grep shellkeep $H/.xsession-errors; head -c 300 /run/paneless-crash/*; ls -la --time-style=full-iso $H/Desktop $H/.config/xfce4/desktop'''
+DEEP = r'''H=$(getent passwd $(ps -o user= -C xfce4-session | head -1) | cut -d: -f6); cat $H/.xsession-errors; echo ======; ls -la $H/.cache $H/.cache/sessions $H/.config/paneless /var/crash 2>&1; echo =====; coredumpctl list --no-pager 2>&1 | tail; journalctl -b --no-pager -o short-precise | grep -i "panel\|segfault\|crash\|session\|xfconf" | tail -150; echo ====; ps axfo pid,ppid,lstart,args | cut -c1-200'''
 for n in range(rounds):
     d = tempfile.mkdtemp(prefix="w2kr", dir="/var/tmp"); m = vm.Machine(iso, d, 70 + slot, 3072, (1280, 800), cpus=cpus); t0 = time.time()
     tag = "%d-%d" % (slot, n)

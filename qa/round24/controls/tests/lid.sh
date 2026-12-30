@@ -15,4 +15,4 @@ r '(sleep 1; echo close > /run/lid) &' 9
 for i in $(seq 45); do s=$(state); [ "$s" = running ] || break; sleep 1; done
 echo "$2: $s after $i s"
 [ "$s" = suspended ] || exit
-sleep 2; "$T" $N hmp system_wakeup >/dev/null; sleep 5; r 'echo open > /run/lid; chattr -i /hiberfil.sys; cat /run/ment2k-hibernate/failed 2>/dev/null; true' 20
+sleep 2; "$T" $N hmp system_wakeup >/dev/null; sleep 5; r 'echo open > /run/lid; chattr -i /hiberfil.sys; cat /run/paneless-hibernate/failed 2>/dev/null; true' 20

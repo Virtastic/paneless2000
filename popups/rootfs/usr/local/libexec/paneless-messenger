@@ -1,0 +1,272 @@
+#!/usr/bin/python3 -I
+"""The Messenger service: takes messages that other computers of the local network send with "net send" and hands them to the session of the user they are for.
+
+  paneless-messenger                  the service (its own account without rights; systemd lets only local networks reach it)
+  paneless-messenger firewall on|off  root, before and after it: the three ports in Ubuntu's firewall, if the owner has turned that on
+
+It is not started by itself: the user starts it in Services (or with "net start messenger", with the password), as Windows XP SP2 does it too."""
+import json
+import os
+import pwd
+import re
+import select
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import time
+
+sys.path.append('/usr/lib/paneless')
+import w2kmsg as W  # noqa: E402
+
+NOTE = 'Windows 2000 Messenger'
+PORTS = ('139/tcp', '137/udp', '138/udp')
+ALIASES, CALLS = 10, 16
+
+
+def firewall(on):
+    def run(*c):
+        return subprocess.run(['/usr/sbin/ufw', *c], stdin=subprocess.DEVNULL, capture_output=True, text=True, env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C'})
+    try:
+        used = any(l.strip().lower() == 'enabled=yes' for l in open('/etc/ufw/ufw.conf'))
+        saved = open('/etc/ufw/user.rules').read().lower()
+    except OSError:
+        return
+    if on and used:
+        have = run('show', 'added').stdout
+        for p in PORTS:
+            if not re.search(r'^ufw allow %s\b' % p, have, re.M):                # one the owner has made himself stays his
+                run('allow', p, 'comment', NOTE)
+    elif not on and NOTE.encode().hex() in saved:
+        for l in run('show', 'added').stdout.splitlines():
+            if NOTE in l and l.startswith('ufw allow '):
+                run('delete', 'allow', l.split()[2])
+
+
+class Limit:
+    """so many in a minute from one address, and from all together"""
+
+    def __init__(self, one, all_):
+        self.one, self.all, self.seen, self.lock = one, all_, [], threading.Lock()
+
+    def ok(self, who):
+        now = time.monotonic()
+        with self.lock:
+            self.seen = [x for x in self.seen if now - x[0] < 60]
+            if len(self.seen) >= self.all or sum(x[1] == who for x in self.seen) >= self.one:
+                return False
+            self.seen.append((now, who))
+            return True
+
+
+class Service:
+    def __init__(self):
+        self.watchers, self.near, self.aliases, self.lock = {}, {}, {}, threading.RLock()     # socket: uid (near: every program of this computer); name: uid
+        self.limit, self.calls = Limit(10, 40), threading.BoundedSemaphore(CALLS)
+
+    # ---- who is here
+    @staticmethod
+    def user(uid):
+        try:
+            return pwd.getpwuid(uid).pw_name.rpartition('\\')[2].upper()[:15]
+        except KeyError:
+            return None
+
+    def names(self):
+        """{name: uid, None for the computer} that can get a message"""
+        with self.lock:
+            out = {self.user(u): u for u in set(self.watchers.values())}
+            out.update(self.aliases)
+            out.pop(None, None)
+            out[W.computer()] = None
+            return out
+
+    @staticmethod
+    def screen():
+        """the user in front of the screen"""
+        try:
+            m = re.search(r'^ACTIVE_UID=(\d+)', open('/run/systemd/seats/seat0').read(), re.M)
+            return int(m[1]) if m else None
+        except OSError:
+            return None
+
+    def hand(self, sender, address, to, text):
+        """to the windows of the user it is for -> did anybody get it?"""
+        names, to = self.names(), W.clean(to, 15, False).upper()
+        if to not in names and to != '*':
+            return False
+        uid = self.screen() if names.get(to) is None else names[to]
+        line = json.dumps({'from': W.clean(sender, 15, False).upper() or '-', 'address': address, 'to': W.computer() if to == '*' else to, 'text': W.clean(text), 'time': time.time()}).encode() + b'\n'
+        got = False
+        with self.lock:
+            for s, u in list(self.watchers.items()):
+                if u == uid:
+                    try:
+                        s.sendall(line)
+                        got = True
+                    except OSError:
+                        self.watchers.pop(s, None)
+        if got:
+            print('A message from %s (%s) was shown to %s.' % (W.clean(sender, 15, False), address, self.user(uid)), flush=True)      # that, not what
+        return got
+
+    # ---- the programs of this computer
+    def inside(self, s):
+        uid = struct.unpack('3i', s.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[1]
+        with self.lock:
+            here = list(self.near.values())
+            full = here.count(uid) >= 12 or len(here) >= 40                    # nobody may use up all places
+            if not full:
+                self.near[s] = uid
+        try:
+            if full or uid < 1000 or uid == 65534:
+                return
+            line, end = b'', time.monotonic() + 5
+            while b'\n' not in line and len(line) < 4096:
+                s.settimeout(max(end - time.monotonic(), 0.01))
+                part = s.recv(4096)
+                if not part:
+                    break
+                line += part
+            job = json.loads(line)
+            do, name = job.get('do'), str(job.get('name', '')).upper()
+            if do == 'watch':
+                s.settimeout(1)
+                with self.lock:
+                    if sum(u == uid for u in self.watchers.values()) >= 8:
+                        return
+                    self.watchers[s] = uid
+                while s.recv(64) if select.select([s], [], [], None)[0] else True:      # until the session ends
+                    pass
+                return
+            with self.lock:
+                names = self.names()
+                answer = 0
+                if do == 'add':
+                    taken = {self.user(p.pw_uid) for p in pwd.getpwall()} | {'ADMINISTRATOR', 'SYSTEM'}
+                    answer = 2276 if name in names else 2270 if not W.NAME.fullmatch(name) or name in taken else \
+                        2277 if sum(u == uid for u in self.aliases.values()) >= ALIASES else 0
+                    if not answer:
+                        self.aliases[name] = uid
+                elif do == 'delete':
+                    answer = 0 if self.aliases.get(name) == uid else 2273
+                    if not answer:
+                        del self.aliases[name]
+                elif do != 'names':
+                    answer = 87
+                mine = [n for n, u in self.aliases.items() if u == uid]
+            s.sendall(json.dumps({'answer': answer, 'mine': mine, 'all': sorted(self.names())}).encode() + b'\n')
+        except (OSError, ValueError, AttributeError):
+            pass
+        finally:
+            with self.lock:
+                self.watchers.pop(s, None)
+                self.near.pop(s, None)
+            s.close()
+
+    # ---- the network
+    def call(self, s, address):
+        """one session on port 139"""
+        end = time.monotonic() + 20
+        try:
+            with s:
+                s.settimeout(6)
+                kind, b = W.read(s, 512)
+                if kind != 0x81 or len(b) < 68:
+                    return
+                to, suffix = W.decoded(b[:34])
+                if suffix != 3 or to not in self.names() and to != '*SMBSERVER':
+                    s.sendall(W.frame(0x83, b'\x82'))                          # called name not present
+                    return
+                s.sendall(W.frame(0x82, b''))
+                long = None
+                while time.monotonic() < end:
+                    kind, b = W.read(s)
+                    if kind:
+                        return
+                    cmd, _words, data = W.parts(b)
+                    ok, words = True, b''
+                    if cmd == W.ONE:
+                        (sender, to), rest = W.strings(data, 2)
+                        ok = self.limit.ok(address) and self.hand(sender, address, to, W.body(rest).decode(W.CODE, 'replace'))
+                    elif cmd == W.START:
+                        long, words = W.strings(data, 2)[0] + [b''], b'\1\0'
+                    elif cmd == W.TEXT and long and len(long[2]) < 2 * W.MOST:
+                        long[2] += W.body(data)
+                    elif cmd == W.END and long:
+                        ok = self.limit.ok(address) and self.hand(long[0], address, long[1], long[2].decode(W.CODE, 'replace'))
+                        long = None
+                    else:
+                        ok = False
+                    s.sendall(W.frame(0, W.block(cmd, words, to=b, status=0 if ok else 2 | 2283 << 16)))
+        except (OSError, ValueError, struct.error, IndexError):
+            pass
+        finally:
+            self.calls.release()
+
+    def asked(self, s):
+        """port 137: is this name here?"""
+        d, peer = s.recvfrom(1024)
+        if len(d) < 50 or d[2] & 0xf8 or struct.unpack_from('>H', d, 4)[0] != 1:       # questions only
+            return
+        name, suffix = W.decoded(d[12:46])
+        if struct.unpack_from('>2H', d, 46) != (0x20, 1) or suffix != 3 or name not in self.names():
+            return
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as x:
+            x.connect(peer)
+            own = x.getsockname()[0]
+        s.sendto(d[:2] + struct.pack('>5H', 0x8500, 0, 1, 0, 0) + d[12:46] + struct.pack('>2HIHH', 0x20, 1, 300, 6, 0) + socket.inet_aton(own), peer)
+
+    def everybody(self, s, own):
+        """port 138: a message to the workgroup"""
+        d, peer = s.recvfrom(2048)
+        sender, _group, text = W.mailslot(d)
+        if self.limit.ok(peer[0]):
+            self.hand(sender, peer[0], '*', text)
+
+    def run(self):
+        tcp = socket.create_server(('0.0.0.0', 139), backlog=8)
+        names, all_ = socket.socket(socket.AF_INET, socket.SOCK_DGRAM), socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        for s, port in ((names, 137), (all_, 138)):
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            s.bind(('0.0.0.0', port))
+        try:
+            os.unlink(W.SOCKET)
+        except OSError:
+            pass
+        near = socket.socket(socket.AF_UNIX)
+        near.bind(W.SOCKET)
+        os.chmod(W.SOCKET, 0o666)                                              # everybody who is logged on; who it is, the kernel says
+        near.listen(16)
+        ready = os.environ.get('NOTIFY_SOCKET')
+        if ready:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as n:
+                n.sendto(b'READY=1', '\0' + ready[1:] if ready[0] == '@' else ready)
+        while True:
+            for s in select.select([tcp, names, all_, near], [], [])[0]:
+                try:
+                    if s is near:
+                        c = near.accept()[0]
+                        try:
+                            threading.Thread(target=self.inside, args=(c,), daemon=True).start()
+                        except RuntimeError:                                   # no room for another thread
+                            c.close()
+                    elif s is tcp:
+                        c, peer = tcp.accept()
+                        if self.calls.acquire(blocking=False):
+                            threading.Thread(target=self.call, args=(c, peer[0]), daemon=True).start()
+                        else:
+                            c.close()
+                    elif s is names:
+                        self.asked(s)
+                    else:
+                        self.everybody(s, None)
+                except (OSError, ValueError, struct.error, IndexError):
+                    pass
+
+
+if sys.argv[1:2] == ['firewall']:
+    firewall(sys.argv[2:] == ['on'])
+else:
+    Service().run()

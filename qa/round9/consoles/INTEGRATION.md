@@ -2,7 +2,7 @@
 
 `patches/` apply from the project root in this order, each `patch -p1`. They give exactly the files in `rootfs/` (checked on a copy). They also
 apply after all patches of cmdline, programs, controlpanel and shellnet (checked in that order; `programs.txt` with an offset). Do not copy
-`rootfs/usr/share/ment2k/startmenu/programs.txt` as a whole file: cmdline and programs change it too.
+`rootfs/usr/share/paneless/startmenu/programs.txt` as a whole file: cmdline and programs change it too.
 
 | Patch | Folders it changes | New files |
 |---|---|---|
@@ -20,16 +20,16 @@ After the patches (bash, project root; a patch carries neither modes nor picture
 
 ```sh
 R=qa/round9/consoles/rootfs
-chmod 755 admintools/rootfs/usr/local/lib/ment2k/admintools/main.py       # programs.txt starts it by its name: without this dxdiag, sigverif, drwtsn32 do not open
-chmod 755 "apps/rootfs/usr/share/ment2k/Administrative Tools/secpol.desktop"
-mkdir -p admintools/rootfs/usr/share/ment2k/cpl2/dlg admintools/rootfs/usr/share/icons/Win2K
-cp -r $R/usr/share/ment2k/cpl2/dlg/. admintools/rootfs/usr/share/ment2k/cpl2/dlg/                          # dialog layouts
-cp -r $R/usr/local/share/ment2k/admintools/icons/. admintools/rootfs/usr/local/share/ment2k/admintools/icons/
-cp -r $R/usr/share/icons/Win2K/. admintools/rootfs/usr/share/icons/Win2K/                                  # icon ment2k-admin-secpol
+chmod 755 admintools/rootfs/usr/local/lib/paneless/admintools/main.py       # programs.txt starts it by its name: without this dxdiag, sigverif, drwtsn32 do not open
+chmod 755 "apps/rootfs/usr/share/paneless/Administrative Tools/secpol.desktop"
+mkdir -p admintools/rootfs/usr/share/paneless/cpl2/dlg admintools/rootfs/usr/share/icons/Win2K
+cp -r $R/usr/share/paneless/cpl2/dlg/. admintools/rootfs/usr/share/paneless/cpl2/dlg/                          # dialog layouts
+cp -r $R/usr/local/share/paneless/admintools/icons/. admintools/rootfs/usr/local/share/paneless/admintools/icons/
+cp -r $R/usr/share/icons/Win2K/. admintools/rootfs/usr/share/icons/Win2K/                                  # icon paneless-admin-secpol
 ```
 
 - `gtk-update-icon-cache` for Win2K has to run after this overlay, in the image and in the update of installed machines.
-- `ment2k-admintools-helper` stays 755, root. It has five new actions: journal-limit, service-recovery, service-pause, service-resume, logon-setting
+- `paneless-admintools-helper` stays 755, root. It has five new actions: journal-limit, service-recovery, service-pause, service-resume, logon-setting
   and their checks. They run through the polkit action that is there already and asks for the password. No new polkit rule, no sudoers entry.
 - The layouts need `w2kdlg.py` of cpl2 in the image (it is there).
 - New packages: none.

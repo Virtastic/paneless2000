@@ -6,8 +6,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.abspath(sys.argv[
 SOCK, FAULTS = W + "/s", W + "/faults"
 snap = W + "/snap"
 if not os.path.islink(snap): os.symlink("589", snap)
-os.environ.update(MENT2K_SETUP_SOCKET=SOCK, MENT2K_SETUP_SNAP=snap, XDG_RUNTIME_DIR=W)
-sys.path.insert(0, HERE + "/../rootfs/usr/local/lib/ment2k/installer")
+os.environ.update(PANELESS_SETUP_SOCKET=SOCK, PANELESS_SETUP_SNAP=snap, XDG_RUNTIME_DIR=W)
+sys.path.insert(0, HERE + "/../rootfs/usr/local/lib/paneless/installer")
 import setup_engine as e
 G = 1024 ** 3; extra = {}
 def blk():
@@ -31,7 +31,7 @@ def case(name, want, fn, *faults, before=None):
         try: fn(en)
         except e.EngineError as x: got = str(x)
         sent = "/meta/confirm" in open(FAULTS + ".calls").read()
-        good = (got == "ok") == (want == "ok") and (want == "ok" or want in got) and (want == "ok" or not sent) and "Secret-1" not in open(W + "/ment2k-setup-wizard.log").read() + open(FAULTS + ".calls").read()
+        good = (got == "ok") == (want == "ok") and (want == "ok" or want in got) and (want == "ok" or not sent) and "Secret-1" not in open(W + "/paneless-setup-wizard.log").read() + open(FAULTS + ".calls").read()
         bad += not good; print("PASS" if good else "FAIL", name, "->", got[:110], "" if want == "ok" else "(confirm sent: %s)" % sent)
     finally: p.terminate(); p.wait(); os.path.exists(SOCK) and os.unlink(SOCK)
 def upto(en, n=0):

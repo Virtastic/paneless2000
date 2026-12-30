@@ -1,4 +1,4 @@
-programs	Start menu: names, order and folders of a fresh Windows 2000 Professional	Start > Programs	syssetup.inf ProfileItems	ment2k-startmenu	works	r9 harness: --dump against the INF; screen in round 7	r9: "Freecell" as on the CD, original info tips, Imaging and Internet Connection Wizard added; extra on purpose: Document Viewer, Word, Excel, PowerPoint, Discord
+programs	Start menu: names, order and folders of a fresh Windows 2000 Professional	Start > Programs	syssetup.inf ProfileItems	paneless-startmenu	works	r9 harness: --dump against the INF; screen in round 7	r9: "Freecell" as on the CD, original info tips, Imaging and Internet Connection Wizard added; extra on purpose: Document Viewer, Word, Excel, PowerPoint, Discord
 programs	Start menu: Set Program Access and Defaults	Start (top)	SP3 and later	none	missing	r9 harness: --dump	needs a page in Add/Remove Programs; belongs to controlpanel
 programs	Start menu: Accessibility Wizard	Accessories > Accessibility	accwiz.exe	none	missing	r9 harness: --dump	controlpanel area builds it
 programs	Start menu: Fax, NetMeeting, Phone Dialer	Accessories > Communications	fxsocm.inf, conf, dialer.exe	none	missing	r9 harness: --dump	see their own rows
@@ -106,8 +106,8 @@ programs	Excel: menus, about 32 windows	Microsoft Excel	-	LibreOffice Calc	works
 programs	PowerPoint: menus, about 40 windows	Microsoft PowerPoint	-	LibreOffice Impress	works	proven in qa/round7/scan-programs/REPORT.md	
 programs	Office: Print, Options	File, Tools	-	LibreOffice	partial	proven in qa/round7/apps/REPORT.md	Options has a tree instead of tabs
 programs	Office: Mail Merge, Add-Ins, Theme	Tools, Format	-	LibreOffice without Base	greyed	proven in qa/round7/scan-programs/REPORT.md	
-xubuntu	Text: txt log md json	double click	Notepad	ment2k-notepad (was Mousepad)	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
-xubuntu	Text: ini inf	double click	Notepad	ment2k-notepad	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Text: txt log md json	double click	Notepad	paneless-notepad (was Mousepad)	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Text: ini inf	double click	Notepad	paneless-notepad	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
 xubuntu	Scripts: vbs js cmd bat	double click	wscript, cmd	Notepad for vbs and js, Wine for bat and cmd	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for vbs and js	vbs and js open for reading on purpose
 xubuntu	Tables: csv xls xlsx ods	double click	Excel	LibreOffice Calc	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
 xubuntu	Documents: rtf doc docx dot odt	double click	Word	LibreOffice Writer	works	proven by double click: r9 own machine at 2x (trial15 plus these files); dot: r9 default program asked for the type	
@@ -127,13 +127,13 @@ xubuntu	Video: avi mpg mov wmv webm	double click	Media Player	GStreamer	works	pr
 xubuntu	Archives: zip tgz	double click	(later: Compressed Folders)	Engrampa	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	its window says "Archive Manager"
 xubuntu	Archives: rar 7z tar gz cab iso	double click	-	Engrampa	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for 7z tar gz; rar cab iso: r9 default program asked for the type, proven in qa/round7/apps	
 xubuntu	Programs: exe msi lnk	double click	Windows	Wine	works	proven in wine/ and pkginstall/	the first start takes about a minute and shows the "Please wait" box
-xubuntu	Packages: deb appimage	double click	setup	ment2k-pkgsetup	works	proven in pkginstall/	
-xubuntu	Fonts: ttf	double click	Windows Font Viewer	ment2k-fontview	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
-xubuntu	Fonts: otf	double click	Windows Font Viewer	ment2k-fontview	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Packages: deb appimage	double click	setup	paneless-pkgsetup	works	proven in pkginstall/	
+xubuntu	Fonts: ttf	double click	Windows Font Viewer	paneless-fontview	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Fonts: otf	double click	Windows Font Viewer	paneless-fontview	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
 xubuntu	Mail: eml	double click	Outlook Express	Thunderbird	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
 xubuntu	Business cards: vcf	double click	Address Book, Properties	Address Book	partial	proven by double click: r9 own machine at 2x (trial15 plus these files): the book opens without the card	Windows shows the card and offers Add to Address Book
 xubuntu	Calendars: ics	double click	-	Outlook Express, import page	partial	proven by double click: r9 own machine at 2x (trial15 plus these files)	opens Thunderbird's own import page and the account wizard
-xubuntu	Certificates: cer crt p7b pfx	double click	Crypto Shell Extensions	ment2k-cpl2 certificate	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for cer and crt; p7b pfx: r9 default program asked for the type, proven in shellfolders	
+xubuntu	Certificates: cer crt p7b pfx	double click	Crypto Shell Extensions	paneless-cpl2 certificate	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for cer and crt; p7b pfx: r9 default program asked for the type, proven in shellfolders	
 xubuntu	Certificate revocation lists: crl	double click	Crypto Shell Extensions	gcr-viewer	partial	r9 default program asked for the type	GNOME window
 xubuntu	Help files: chm hlp	double click	hh, winhlp32	Wine	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for chm	r9
 xubuntu	Registry files: reg	double click	Registry Editor	Wine's registry	partial	proven by double click: r9 own machine at 2x (trial15 plus these files)	see programs: Registry files
@@ -155,7 +155,7 @@ xubuntu	Mousepad, Ristretto, Parole, Atril's look	their Windows counterparts	Not
 xubuntu	mate-calc, gucharmap, onboard	Calculator, Character Map, On-Screen Keyboard	the same	own programs, Onboard	works	r9 harness: --dump	
 xubuntu	Thunar, bulk rename, Catfish, Appfinder	Explorer, Search, Run	the same	own programs	works	proven in explorer/ and toolsreal	bulk rename has no Windows counterpart
 xubuntu	Xfce settings (display, keyboard, mouse, appearance, power, session, accessibility)	Control Panel	the same	own pages	works	proven in cplreal/REALITY.md	
-xubuntu	Xfce Terminal, xterm	Command Prompt	cmd	ment2k-cmd	works	proven in appsreal/REALITY.md	
+xubuntu	Xfce Terminal, xterm	Command Prompt	cmd	paneless-cmd	works	proven in appsreal/REALITY.md	
 xubuntu	Task manager, disks, baobab, users-admin, time-admin, printers	Task Manager, Disk Management, Control Panel	the same	own programs	works	proven in toolsreal/REALITY.md	
 xubuntu	GNOME Mines, Sudoku, puzzles	Minesweeper	-	Mines replaced, the others hidden	n/a	r9 harness: --dump	
 xubuntu	Gigolo (network places)	My Network Places	the same	own	works	proven in qa/round7/printnet	

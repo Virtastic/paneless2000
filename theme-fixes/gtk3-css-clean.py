@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Remove the CSS that GTK 3's parser rejects from the MENT2K gtk-3.0 theme.
+"""Remove the CSS that GTK 3's parser rejects from the PANELESS gtk-3.0 theme.
 
 Every GTK 3 process printed ~24 "Theme parsing error" warnings (plus a blank line each,
 GLib's log writer puts one before every WARNING) into ~/.xsession-errors. GTK drops a
@@ -7,7 +7,7 @@ declaration whose property/value it cannot parse, and a whole rule whose selecto
 cannot parse, so deleting exactly those changes nothing on screen (verified pixel-exact,
 see sessionfix/INTEGRATION.md). Run after every other step that edits the theme CSS.
 
-usage: gtk3-css-clean.py /usr/share/themes/MENT2K/gtk-3.0
+usage: gtk3-css-clean.py /usr/share/themes/PANELESS/gtk-3.0
 """
 import re
 import sys
@@ -71,4 +71,4 @@ def main(theme_dir):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/themes/MENT2K/gtk-3.0")
+    main(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/themes/PANELESS/gtk-3.0")

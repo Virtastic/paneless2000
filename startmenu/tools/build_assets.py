@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build the MENT2K Start menu bitmaps (1x and 2x) from the reference screenshot.
+"""Build the PANELESS Start menu bitmaps (1x and 2x) from the reference screenshot.
 
 usage: python -I build_assets.py <startmenu dir>
 
-Outputs into <startmenu>/rootfs/usr/share/ment2k/startmenu/:
+Outputs into <startmenu>/rootfs/usr/share/paneless/startmenu/:
   banner.png / banner@2.png   authentic Win2K "Windows 2000 Professional" side banner,
                               cut pixel-exact out of refs/gbg-startmenu.png
                               (a native 1:1 Windows 2000 Professional screenshot from
@@ -29,7 +29,7 @@ FACE = (212, 208, 200, 255)
 
 def main():
     root = os.path.abspath(sys.argv[1])
-    out = os.path.join(root, "rootfs/usr/share/ment2k/startmenu")
+    out = os.path.join(root, "rootfs/usr/share/paneless/startmenu")
     os.makedirs(out, exist_ok=True)
     ref = Image.open(os.path.join(root, "refs/gbg-startmenu.png")).convert("RGBA")
 

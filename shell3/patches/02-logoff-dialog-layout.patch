@@ -1,5 +1,5 @@
---- a/sounds/rootfs/usr/local/lib/ment2k/shutdown-dialog.py
-+++ b/sounds/rootfs/usr/local/lib/ment2k/shutdown-dialog.py
+--- a/sounds/rootfs/usr/local/lib/paneless/shutdown-dialog.py
++++ b/sounds/rootfs/usr/local/lib/paneless/shutdown-dialog.py
 @@ -247,20 +247,40 @@
  
  
@@ -21,10 +21,10 @@
 -    d.add_button("_No", Gtk.ResponseType.CANCEL)
 -    d.set_default_response(Gtk.ResponseType.OK)
 +    d.set_border_width(0)
-+    d.set_name("ment2k-logoff")
++    d.set_name("paneless-logoff")
 +    css = Gtk.CssProvider()
-+    css.load_from_data(b"#ment2k-logoff { -GtkDialog-content-area-border: 0; }"
-+                       b"#ment2k-logoff button { margin: 0; padding: 2px 0 4px 0; min-width: 0; }")
++    css.load_from_data(b"#paneless-logoff { -GtkDialog-content-area-border: 0; }"
++                       b"#paneless-logoff button { margin: 0; padding: 2px 0 4px 0; min-width: 0; }")
 +    Gtk.StyleContext.add_provider_for_screen(d.get_screen(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 +    fixed = Gtk.Fixed()
 +    fixed.set_size_request(282, 98)

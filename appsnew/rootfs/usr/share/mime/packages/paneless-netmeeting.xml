@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-netmeeting-speeddial">
+    <comment>SpeedDial</comment>
+    <glob pattern="*.cnf" weight="40"/>
+    <magic priority="80"><match type="string" value="[ConferenceShortcut]" offset="0"/></magic>
+    <icon name="paneless-netmeeting"/>
+  </mime-type>
+  <mime-type type="application/x-netmeeting-whiteboard">
+    <comment>Whiteboard Document</comment>
+    <glob pattern="*.nmw" weight="80"/>
+    <icon name="paneless-nm-board"/>
+  </mime-type>
+</mime-info>

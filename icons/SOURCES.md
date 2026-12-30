@@ -43,6 +43,6 @@ Candidates considered and rejected:
 
 ## Theme base
 
-* MENT2K by User738git, https://github.com/User738git/MENT2K (local clone `/var/tmp/ment2k-build/src/MENT2K`, commit `711173f`). `Icons/Idk2k` is forked from SE98. The overlay inherits from it and does not modify it.
+* MENT2K by User738git, https://github.com/User738git/MENT2K (local clone `/var/tmp/paneless-build/src/MENT2K`, commit `711173f`). `Icons/Idk2k` is forked from SE98. The overlay inherits from it and does not modify it.
 
 The icon artwork is © Microsoft Corporation. It is used here for a personal, non-redistributed build, as the owner requested.

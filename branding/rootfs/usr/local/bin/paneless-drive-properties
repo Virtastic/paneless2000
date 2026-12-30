@@ -1,0 +1,3 @@
+#!/bin/sh
+# Properties of a drive: the window is cpl2/driveprops.py. paneless-drive-properties [FOLDER] [PAGE]
+exec /usr/local/bin/paneless-cpl2 driveprops "$@"

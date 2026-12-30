@@ -1,0 +1,149 @@
+#!/usr/bin/python3 -I
+# paneless-filedlg: shows one Windows 2000 common dialog and prints the answer on stdout.
+# Used by libpaneless-filedlg.so (the GTK3 module) and handy from scripts:
+#   paneless-filedlg --mode open|save|folder|print|pagesetup [--title T] [--parent XID]
+#       [--multiple] [--folder PATH] [--name NAME] [--file PATH] [--no-overwrite-confirm]
+#       [--filter-variant "('Text', [(0, '*.txt')])"]... [--current-filter N]
+#       [--choice "id<TAB>label<TAB>default<TAB>key=label<TAB>..."]... [--accept-label L]
+#       [--branch "KEY"]: regedit's "Export range" below the rest; answers CHOICE branch<TAB>key (empty = All)
+#       print:     [--set key=value]... [--has-selection] [--current-page N] [--pages N]
+#       pagesetup: [--paper NAME] [--orientation portrait|landscape] [--margins t,b,l,r] (inches)
+# Output (one item per line):  OK | CANCEL, then PATH <path> / URI <uri> / FILTER <n> /
+#   CHOICE <id>\t<value> / SET <key>\t<value> / PAPER <name> / ORIENTATION <o> / MARGINS t,b,l,r
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import argparse
+
+MODULES = os.environ.pop('GTK3_MODULES', None)   # never hook our own process
+os.environ.pop('GTK_MODULES', None)
+LAYOUT = '/usr/local/lib/paneless/theme-fixes/libpaneless-msgbox.so'       # "... already exists": message boxes are laid out by it
+if os.path.exists(LAYOUT):
+    os.environ['GTK3_MODULES'] = LAYOUT
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--mode', default='open')
+    ap.add_argument('--title')
+    ap.add_argument('--parent')
+    ap.add_argument('--multiple', action='store_true')
+    ap.add_argument('--folder')
+    ap.add_argument('--name')
+    ap.add_argument('--file')
+    ap.add_argument('--no-overwrite-confirm', action='store_true')
+    ap.add_argument('--filter-variant', action='append', default=[])
+    ap.add_argument('--current-filter', type=int, default=-1)
+    ap.add_argument('--choice', action='append', default=[])
+    ap.add_argument('--branch')
+    ap.add_argument('--accept-label')
+    ap.add_argument('--set', action='append', default=[])
+    ap.add_argument('--has-selection', action='store_true')
+    ap.add_argument('--current-page', type=int, default=-1)
+    ap.add_argument('--pages', type=int, default=0)
+    ap.add_argument('--paper')
+    ap.add_argument('--orientation')
+    ap.add_argument('--margins')
+    a = ap.parse_args()
+
+    import gi
+    gi.require_version('Gtk', '3.0')
+    from gi.repository import Gtk
+    Gtk.init(None)
+    os.environ.pop('GTK3_MODULES', None)   # read by now
+    if MODULES:                            # programs started from here (Add Printer, Preferences) need them again
+        os.environ['GTK3_MODULES'] = MODULES
+    out = []
+    if a.mode in ('open', 'save', 'folder'):
+        from paneless_filedlg.request import Request, Filter
+        r = Request()
+        r.mode = a.mode
+        r.title = a.title
+        r.parent = int(a.parent) if a.parent and a.parent.isdigit() else a.parent
+        r.multiple = a.multiple
+        r.current_folder = a.folder
+        r.current_name = a.name
+        r.current_file = a.file
+        r.overwrite_confirm = not a.no_overwrite_confirm
+        # Chrome and Electron still hand over GTK's old stock names ("gtk-open") as the button text
+        stock = {'gtk-open': '_Open', 'gtk-save': '_Save', 'gtk-save-as': '_Save', 'gtk-ok': 'OK', 'gtk-apply': '_Apply',
+                 'gtk-add': '_Add', 'gtk-yes': '_Yes'}
+        r.accept_label = stock.get(a.accept_label, a.accept_label)
+        if r.accept_label and r.accept_label.startswith('gtk-'):
+            r.accept_label = None
+        if r.title == 'Insert Image':                   # Word, Excel, PowerPoint: Insert > Picture > From File, in Office 2000's words
+            r.title, r.accept_label = 'Insert Picture', 'In_sert'
+            insert = True
+        else:
+            insert = False
+        for fv in a.filter_variant:
+            try:
+                r.filters.append(Filter.from_variant_text(fv))
+            except Exception:
+                pass
+        if insert:
+            import re
+            for f in r.filters:
+                f.name = re.sub(r'^<?All images>?', 'All Pictures', re.sub(r'^<?All formats>?', 'All Files', f.name))
+        r.current_filter = a.current_filter if a.current_filter >= 0 else 0
+        for c in a.choice:
+            parts = c.split('\t')
+            if len(parts) >= 3:
+                opts = [tuple(p.split('=', 1)) for p in parts[3:] if '=' in p]
+                r.choices.append((parts[0], parts[1], opts, parts[2]))
+        r.branch = a.branch
+        if a.mode == 'folder':
+            from paneless_filedlg.browse import BrowseDialog
+            res = BrowseDialog(r).run()
+        else:
+            from paneless_filedlg.opensave import FileDialog
+            res = FileDialog(r).run()
+        if res.ok:
+            out.append('OK')
+            for p, u in zip(res.paths, res.uris):
+                out.append('URI ' + u)
+                if p.startswith('/'):
+                    out.append('PATH ' + p)
+            if res.filter_index >= 0 and r.filters:
+                out.append('FILTER %d' % res.filter_index)
+            for cid, val in res.choices:
+                out.append('CHOICE %s\t%s' % (cid, val))
+        else:
+            out.append('CANCEL')
+    elif a.mode == 'print':
+        from paneless_filedlg.printdlg import PrintDialog
+        settings = dict(s.split('=', 1) for s in a.set if '=' in s)
+        dlg = PrintDialog(settings, title=a.title, parent=a.parent, has_selection=a.has_selection,
+                          current_page=a.current_page, n_pages=a.pages)
+        res = dlg.run()
+        if res is None:
+            out.append('CANCEL')
+        else:
+            out.append('OK')
+            for k, v in res.items():
+                out.append('SET %s\t%s' % (k, v))
+    elif a.mode == 'pagesetup':
+        from paneless_filedlg.printdlg import PageSetupDialog
+        m = [float(x) for x in a.margins.split(',')] if a.margins else None
+        dlg = PageSetupDialog(paper=a.paper, orientation=a.orientation, margins=m, parent=a.parent,
+                              title=a.title)
+        res = dlg.run()
+        if res is None:
+            out.append('CANCEL')
+        else:
+            out.append('OK')
+            out.append('PAPER ' + res['paper'])
+            out.append('ORIENTATION ' + res['orientation'])
+            out.append('MARGINS ' + ','.join('%.4f' % x for x in res['margins']))
+            if res.get('printer'):
+                out.append('SET printer\t' + res['printer'])
+    try:
+        sys.stdout.write('\n'.join(out) + '\n')
+        sys.stdout.flush()
+    except BrokenPipeError:                             # the program that asked has ended meanwhile: nobody to tell, and no crash
+        os._exit(1)
+    sys.stdout.flush()
+
+
+if __name__ == '__main__':
+    main()

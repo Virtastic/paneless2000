@@ -4,7 +4,7 @@
 #   * from Start > Run, the desktop or a launcher (no terminal), it opens a console window
 #     titled "C:\WINNT\System32\cmd.exe";
 #   * cmd /c <command> runs the command and exits, cmd /k <command> runs it and stays.
-SHELL_CMD=/usr/local/lib/ment2k/cmd/cmd-shell
+SHELL_CMD=/usr/local/lib/paneless/cmd/cmd-shell
 run= keep=0 nobanner=0
 args=("$@")
 i=0
@@ -29,10 +29,10 @@ USAGE
   esac
   i=$((i + 1))
 done
-export MENT2K_CMD_RUN="$run" MENT2K_CMD_KEEP=$keep MENT2K_CMD_NOBANNER=$nobanner
-[ -z "$run" ] && unset MENT2K_CMD_RUN
+export PANELESS_CMD_RUN="$run" PANELESS_CMD_KEEP=$keep PANELESS_CMD_NOBANNER=$nobanner
+[ -z "$run" ] && unset PANELESS_CMD_RUN
 if [ -t 0 ] && [ -t 1 ]; then
   exec "$SHELL_CMD"
 fi
 # Not attached to a terminal: open a console window, like double-clicking cmd.exe.
-exec /usr/local/bin/ment2k-console --title 'C:\WINNT\System32\cmd.exe' -x "$SHELL_CMD"
+exec /usr/local/bin/paneless-console --title 'C:\WINNT\System32\cmd.exe' -x "$SHELL_CMD"

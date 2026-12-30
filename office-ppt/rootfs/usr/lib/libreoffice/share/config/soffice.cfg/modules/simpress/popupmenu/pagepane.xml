@@ -8,9 +8,9 @@
   <menu:menuitem menu:id=".uno:InsertSlide" menu:label="~New Slide..."/>
   <menu:menuitem menu:id=".uno:DeleteSlide" menu:label="~Delete Slide" menu:style="text"/>
   <menu:menuseparator/>
-  <menu:menuitem menu:id="ment2k.office:PptFormat?Layout" menu:label="Slide ~Layout..." menu:style="text"/>
+  <menu:menuitem menu:id="paneless.office:PptFormat?Layout" menu:label="Slide ~Layout..." menu:style="text"/>
   <menu:menuitem menu:id=".uno:ThemeDialog" menu:label="Slide ~Color Scheme..." menu:style="text"/>
-  <menu:menuitem menu:id="ment2k.office:PptFormat?Background" menu:label="Bac~kground..." menu:style="text"/>
+  <menu:menuitem menu:id="paneless.office:PptFormat?Background" menu:label="Bac~kground..." menu:style="text"/>
   <menu:menuitem menu:id=".uno:PresentationLayout" menu:label="Apply Design ~Template..."/>
   <menu:menuseparator/>
   <menu:menuitem menu:id=".uno:SlideChangeWindow" menu:label="Slide T~ransition..." menu:style="text"/>

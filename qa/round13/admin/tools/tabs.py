@@ -1,6 +1,6 @@
 """tabs.py: presses Tab through the new windows and prints the numbers of the controls in that order (test machine)"""
 import sys, types
-sys.argv = sys.argv[:1]; sys.path.insert(0, '/usr/local/lib/ment2k/admintools')
+sys.argv = sys.argv[:1]; sys.path.insert(0, '/usr/local/lib/paneless/admintools')
 import gi; gi.require_version('Gtk', '3.0')
 from gi.repository import GLib, Gtk
 import pwd, w2kui; w2kui.init_css()

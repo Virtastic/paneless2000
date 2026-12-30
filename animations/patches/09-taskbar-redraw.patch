@@ -1,5 +1,5 @@
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
 @@ -214,6 +214,14 @@
  XfdesktopIconView.view:active { background-image: none; background-color: #0a246a; color: #ffffff; }
  progressbar trough { background-image: none; }

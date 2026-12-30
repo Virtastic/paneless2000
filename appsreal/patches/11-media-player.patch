@@ -1,5 +1,5 @@
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/mplayer2.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/mplayer2.py
 @@ -5,6 +5,9 @@
  idle, seek bar, transport buttons, volume, "Go to" bar and the Show/Clip/Author/Copyright panel with the status line.
  Compact / Minimal views, Favorites (~/Favorites/Media), Options and Statistics from the original dialog templates.
@@ -213,32 +213,32 @@
 +# Text files: Notepad (its entry keeps the file name org.xfce.mousepad.desktop)
 +text/plain=org.xfce.mousepad.desktop
  # Pictures: Imaging. Paint keeps .bmp
- image/png=ment2k-imaging.desktop
- image/jpeg=ment2k-imaging.desktop
+ image/png=paneless-imaging.desktop
+ image/jpeg=paneless-imaging.desktop
 @@ -32,7 +34,7 @@
- image/bmp=ment2k-mspaint.desktop
- image/x-bmp=ment2k-mspaint.desktop
- image/x-ms-bmp=ment2k-mspaint.desktop
+ image/bmp=paneless-mspaint.desktop
+ image/x-bmp=paneless-mspaint.desktop
+ image/x-ms-bmp=paneless-mspaint.desktop
 -# Sound and video: Windows Media Player; Parole for what the replica cannot do (playlists, DVDs)
 +# Sound and video: Windows Media Player; Parole for DVDs
- audio/mpeg=ment2k-mplayer2.desktop
- audio/mp3=ment2k-mplayer2.desktop
- audio/x-mp3=ment2k-mplayer2.desktop
+ audio/mpeg=paneless-mplayer2.desktop
+ audio/mp3=paneless-mplayer2.desktop
+ audio/x-mp3=paneless-mplayer2.desktop
 @@ -83,12 +85,12 @@
- video/3gpp=ment2k-mplayer2.desktop
- video/3gpp2=ment2k-mplayer2.desktop
- video/dv=ment2k-mplayer2.desktop
+ video/3gpp=paneless-mplayer2.desktop
+ video/3gpp2=paneless-mplayer2.desktop
+ video/dv=paneless-mplayer2.desktop
 -audio/x-mpegurl=org.xfce.Parole.desktop
 -audio/mpegurl=org.xfce.Parole.desktop
 -application/vnd.apple.mpegurl=org.xfce.Parole.desktop
 -audio/x-scpls=org.xfce.Parole.desktop
-+audio/x-mpegurl=ment2k-mplayer2.desktop
-+audio/mpegurl=ment2k-mplayer2.desktop
-+application/vnd.apple.mpegurl=ment2k-mplayer2.desktop
-+audio/x-scpls=ment2k-mplayer2.desktop
++audio/x-mpegurl=paneless-mplayer2.desktop
++audio/mpegurl=paneless-mplayer2.desktop
++application/vnd.apple.mpegurl=paneless-mplayer2.desktop
++audio/x-scpls=paneless-mplayer2.desktop
  application/xspf+xml=org.xfce.Parole.desktop
 -audio/x-ms-asx=org.xfce.Parole.desktop
-+audio/x-ms-asx=ment2k-mplayer2.desktop
++audio/x-ms-asx=paneless-mplayer2.desktop
  x-content/video-dvd=org.xfce.Parole.desktop
  x-content/video-vcd=org.xfce.Parole.desktop
  x-content/video-svcd=org.xfce.Parole.desktop
@@ -246,16 +246,16 @@
  application/vnd.efi.iso=engrampa.desktop
  application/x-iso9660-image=engrampa.desktop
  # Internet
-+audio/midi=ment2k-mplayer2.desktop
-+audio/x-midi=ment2k-mplayer2.desktop
-+audio/x-ms-wax=ment2k-mplayer2.desktop
-+video/x-ms-wvx=ment2k-mplayer2.desktop
---- a/accessories/rootfs/usr/share/applications/ment2k-mplayer2.desktop
-+++ b/accessories/rootfs/usr/share/applications/ment2k-mplayer2.desktop
++audio/midi=paneless-mplayer2.desktop
++audio/x-midi=paneless-mplayer2.desktop
++audio/x-ms-wax=paneless-mplayer2.desktop
++video/x-ms-wvx=paneless-mplayer2.desktop
+--- a/accessories/rootfs/usr/share/applications/paneless-mplayer2.desktop
++++ b/accessories/rootfs/usr/share/applications/paneless-mplayer2.desktop
 @@ -5,5 +5,5 @@
- Exec=ment2k-mplayer2 %U
+ Exec=paneless-mplayer2 %U
  Icon=mplayer2
  Categories=AudioVideo;Player;
 -MimeType=audio/mpeg;audio/x-wav;audio/wav;audio/x-ms-wma;audio/midi;audio/x-midi;audio/ogg;audio/flac;video/x-msvideo;video/mpeg;video/x-ms-wmv;video/x-ms-asf;video/mp4;video/webm;video/x-matroska;
 +MimeType=audio/mpeg;audio/x-wav;audio/wav;audio/x-ms-wma;audio/midi;audio/x-midi;audio/ogg;audio/flac;video/x-msvideo;video/mpeg;video/x-ms-wmv;video/x-ms-asf;video/mp4;video/webm;video/x-matroska;audio/x-ms-asx;audio/x-mpegurl;audio/x-scpls;audio/x-ms-wax;video/x-ms-wvx;
- X-MENT2K-StartMenu=Programs/Accessories/Entertainment
+ X-PANELESS-StartMenu=Programs/Accessories/Entertainment

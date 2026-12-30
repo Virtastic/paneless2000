@@ -127,16 +127,19 @@ def repack(pk, roots, outdir, divert, lenient=False, version=None, plain=False, 
 PACKAGE = 'windows-2000-update'       # the fifth image's Setup Wizard shows "Windows 2000 Update"
 def build_setup(out, here, payload, index_sha, index):
     """The update file: setup program + payload (build PC only)."""
-    T, now = here + '/target/', int(time.time()); lib, share = 'usr/lib/ment2k/update/', 'usr/share/ment2k/update/'
-    files = {lib + 'engine': (T + 'engine.py', 0o755), lib + 'setup': (T + 'setup.py', 0o755), lib + 'userstep': (T + 'userstep.py', 0o755), lib + 'debfile.py': (T + 'debfile.py', 0o644),
-             'usr/lib/ment2k/arp.d/update': (T + 'arp-update', 0o755), 'etc/xdg/autostart/ment2k-user-update.desktop': (T + 'ment2k-user-update.desktop', 0o644),
-             'usr/share/polkit-1/actions/org.ment2k.update.policy': (T + 'org.ment2k.update.policy', 0o644)}
-    for u in ('ment2k-update.service', 'ment2k-update-resume.service'): files['usr/lib/systemd/system/' + u] = (T + u, 0o644)
+    T, now = here + '/target/', int(time.time()); lib, share = 'usr/lib/paneless/update/', 'usr/share/paneless/update/'
+    files = {lib + 'engine': (T + 'engine.py', 0o755), lib + 'setup': (T + 'setup.py', 0o755), lib + 'userstep': (T + 'userstep.py', 0o755), lib + 'debfile.py': (T + 'debfile.py', 0o644), lib + 'crossing.py': (T + 'crossing.py', 0o644),
+             lib + 'carry.py': (here + '/../rootfs/usr/lib/paneless/oldname/carry.py', 0o644), lib + 'paneless_oldname.py': (here + '/../rootfs/usr/lib/python3/dist-packages/paneless_oldname.py', 0o644),
+             'usr/lib/paneless/arp.d/update': (T + 'arp-update', 0o755), 'etc/xdg/autostart/paneless-user-update.desktop': (T + 'paneless-user-update.desktop', 0o644),
+             'usr/share/polkit-1/actions/org.paneless.update.policy': (T + 'org.paneless.update.policy', 0o644)}
+    for u in ('paneless-update.service', 'paneless-update-resume.service', 'paneless-update-offline.service'): files['usr/lib/systemd/system/' + u] = (T + u, 0o644)
     for a in sorted(os.listdir(here + '/art')):
         if a.endswith(('.png', '.txt')): files[share + a] = (here + '/art/' + a, 0o644)
     data = {n: (open(f, 'rb').read(), m) for n, (f, m) in files.items()}
     data[share + 'payload.tar.xz'] = (payload, 0o644); data[share + 'index.sha256'] = ((index_sha + '\n').encode(), 0o644)
     data[share + 'about'] = (('RELEASE=%d\nNAME=%s\n' % (index['release'], index['name'])).encode(), 0o644)
+    was = lambda n: re.sub('paneless', 'ment' '2k', n)         # the two old paths in this package: Windows Update up to release 23 reads the first and waits for a program of the second name
+    data[was(share) + 'about'] = data[share + 'about']
     buf, dirs = io.BytesIO(), set()
     with tarfile.open(fileobj=buf, mode='w', format=tarfile.GNU_FORMAT) as t:
         def entry(n, b=None, m=0o755, link=None):
@@ -148,8 +151,10 @@ def build_setup(out, here, payload, index_sha, index):
             else: x.size = len(b)
             t.addfile(x, None if link else io.BytesIO(b))
         for n, (b, m) in sorted(data.items()): entry(n, b, m)
-        entry('usr/lib/systemd/system/multi-user.target.wants/ment2k-update-resume.service', link='../ment2k-update-resume.service')
-        entry('usr/share/ment2k/drive-c/WINNT/svcpack.log', link='/var/log/svcpack.log')
+        entry(was(lib) + 'setup', link='/usr/lib/paneless/update/setup')
+        entry('usr/lib/systemd/system/multi-user.target.wants/paneless-update-resume.service', link='../paneless-update-resume.service')
+        entry('usr/lib/systemd/system/system-update.target.wants/paneless-update-offline.service', link='../paneless-update-offline.service')
+        entry('usr/share/paneless/drive-c/WINNT/svcpack.log', link='/var/log/svcpack.log')
     size = sum(len(b) for b, m in data.values()) // 1024 + 1
     ctl = {'control': (('Package: %s\nVersion: %d\nArchitecture: amd64\nMaintainer: Windows 2000 <root@localhost>\nInstalled-Size: %d\nDepends: python3 (>= 3.14), python3-gi, gir1.2-gtk-3.0, dpkg, apt\n'
                         'Section: admin\nPriority: optional\nDescription: Windows 2000 %s\n Setup program and files. The files of the system are replaced by its wizard, not by this package.\n'

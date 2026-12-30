@@ -15,14 +15,14 @@
 - **Licence of the output:** these are bitmap conversions of the kbd font. Ship them
   under kbd's GPL-2.0-or-later, the same terms as the console font already in
   every Ubuntu image. Bitmap typefaces as such aren't copyrightable in the US. Put
-  this file in `/usr/share/doc/ment2k/` next to the theme.
+  this file in `/usr/share/doc/paneless/` next to the theme.
 - No font was downloaded. The Ultimate Oldschool PC Font Pack (CC BY-SA) was
   considered but isn't needed, since the kbd font is the same VGA ROM design and is
   already on the host.
 
 ## Theme, scripts, menu text
 
-- `theme/ntldr/**`, `iso/*`, `rootfs/**`, `tools/*`: written for MENT2K (project licence).
+- `theme/ntldr/**`, `iso/*`, `rootfs/**`, `tools/*`: written for PANELESS (project licence).
 - `select_c.jpg`: an 8x8 solid #AAAAAA JPEG (the inverse-video bar). It is JPEG, not
   PNG, because Ubuntu's signed `grubx64.efi` has the JPEG reader built in but not
   PNG. That matters under Secure Boot, where `insmod png` is refused.

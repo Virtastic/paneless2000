@@ -1,14 +1,14 @@
---- a/network/rootfs/usr/lib/ment2k/network/ment2knet/folder.py	2026-12-22 09:09:46.710379417 -0500
-+++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/folder.py	2026-12-22 11:35:59.119651383 -0500
+--- a/network/rootfs/usr/lib/paneless/network/panelessnet/folder.py	2026-12-22 09:09:46.710379417 -0500
++++ b/network/rootfs/usr/lib/paneless/network/panelessnet/folder.py	2026-12-22 11:35:59.119651383 -0500
 @@ -11,6 +11,13 @@
  from .common import label, icon
  from .status import open_properties, toggle_enabled
  
 +
 +def new_connection():
-+    """shellfolders/: the Network Connection Wizard; ment2k-cpl2 starts nm-connection-editor when it cannot be loaded"""
-+    if os.path.exists('/usr/lib/ment2k/cpl2/netconwiz.py') and shutil.which('ment2k-cpl2'):
-+        return ['ment2k-cpl2', 'netwizard']
++    """shellfolders/: the Network Connection Wizard; paneless-cpl2 starts nm-connection-editor when it cannot be loaded"""
++    if os.path.exists('/usr/lib/paneless/cpl2/netconwiz.py') and shutil.which('paneless-cpl2'):
++        return ['paneless-cpl2', 'netwizard']
 +    return ['nm-connection-editor', '--create']
 +
  TITLE = 'Network and Dial-up Connections'
@@ -31,17 +31,17 @@
          if key == 'new':
 -            name, exe, ico = 'Shortcut to Make New Connection', 'nm-connection-editor --create', \
 +            name, exe, ico = 'Shortcut to Make New Connection', ' '.join(new_connection()), \
-                 'ment2k-conn-new'
+                 'paneless-conn-new'
          else:
              a = self.adapters[key]
---- a/network/rootfs/usr/local/bin/ment2k-connect-wizard	2026-12-22 00:46:18.957212690 -0500
-+++ b/network/rootfs/usr/local/bin/ment2k-connect-wizard	2026-12-22 11:35:59.120119410 -0500
+--- a/network/rootfs/usr/local/bin/paneless-connect-wizard	2026-12-22 00:46:18.957212690 -0500
++++ b/network/rootfs/usr/local/bin/paneless-connect-wizard	2026-12-22 11:35:59.120119410 -0500
 @@ -4,4 +4,8 @@
  if command -v nmcli >/dev/null 2>&1 && nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi; then
-   exec ment2k-wireless "$@"
+   exec paneless-wireless "$@"
  fi
 +# shellfolders/: the Network Connection Wizard; it starts nm-connection-editor itself when it cannot be loaded
-+if command -v ment2k-cpl2 >/dev/null 2>&1 && [ -e /usr/lib/ment2k/cpl2/netconwiz.py ]; then
-+  exec ment2k-cpl2 netwizard
++if command -v paneless-cpl2 >/dev/null 2>&1 && [ -e /usr/lib/paneless/cpl2/netconwiz.py ]; then
++  exec paneless-cpl2 netwizard
 +fi
  exec nm-connection-editor --create

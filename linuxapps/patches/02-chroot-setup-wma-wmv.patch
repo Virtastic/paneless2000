@@ -7,5 +7,5 @@
 -  gstreamer1.0-pipewire gstreamer1.0-libav abiword ristretto gtkterm >/dev/null || echo "  !! some accessories packages missing"
 +  gstreamer1.0-pipewire gstreamer1.0-libav gstreamer1.0-plugins-ugly abiword ristretto gtkterm >/dev/null || echo "  !! some accessories packages missing"
  cp -a "$S/accessories/rootfs/." /
- chmod 755 /usr/local/bin/ment2k-calc /usr/local/bin/ment2k-winmine /usr/local/bin/ment2k-sol \
-   /usr/local/bin/ment2k-freecell /usr/local/bin/ment2k-mspaint /usr/local/bin/ment2k-sndrec32 \
+ chmod 755 /usr/local/bin/paneless-calc /usr/local/bin/paneless-winmine /usr/local/bin/paneless-sol \
+   /usr/local/bin/paneless-freecell /usr/local/bin/paneless-mspaint /usr/local/bin/paneless-sndrec32 \

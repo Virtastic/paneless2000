@@ -5,16 +5,16 @@
  systemctl --global mask xfce4-notifyd.service || true    # its autostart tries `systemctl --user start` first
  
 +log "HiDPI: pixel-exact @2 copies of every GTK theme bitmap (crisp check boxes, tabs, handles at 2x)"
-+python3 /usr/local/lib/ment2k/gtk-theme-add-2x.py /usr/share/themes/MENT2K   # after all theme edits above
++python3 /usr/local/lib/paneless/gtk-theme-add-2x.py /usr/share/themes/PANELESS   # after all theme edits above
 +
  log "cleanup"
  apt-get "${APT[@]}" autoremove -y -qq >/dev/null
  apt-get clean
 --- /dev/null
-+++ b/fonts/rootfs/usr/local/lib/ment2k/gtk-theme-add-2x.py	2026-12-22 05:39:33.521363343 -0500
++++ b/fonts/rootfs/usr/local/lib/paneless/gtk-theme-add-2x.py	2026-12-22 05:39:33.521363343 -0500
 @@ -0,0 +1,63 @@
 +#!/usr/bin/env python3
-+"""MENT2K HiDPI: give every bitmap a GTK3 theme uses a pixel-exact @2 copy.
++"""PANELESS HiDPI: give every bitmap a GTK3 theme uses a pixel-exact @2 copy.
 +
 +GTK3 at window scale 2 draws a plain url("x.png") with cairo's bilinear filter, so the
 +Chicago95-derived check boxes, radio buttons, handles, notebook tabs, scrollbar arrows...
@@ -23,7 +23,7 @@
 +-gtk-scaled(url("x.png"), url("x@2.png")) so GTK picks the doubled bitmap at scale 2.
 +Idempotent; urls already inside -gtk-scaled() are left alone. 1x rendering is unchanged.
 +
-+usage: gtk-theme-add-2x.py THEME_DIR [THEME_DIR...]   (e.g. /usr/share/themes/MENT2K)
++usage: gtk-theme-add-2x.py THEME_DIR [THEME_DIR...]   (e.g. /usr/share/themes/PANELESS)
 +"""
 +import os, re, sys
 +from PIL import Image

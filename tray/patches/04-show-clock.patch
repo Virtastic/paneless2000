@@ -1,5 +1,5 @@
---- a/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
-+++ b/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
+--- a/shell2/rootfs/usr/lib/paneless-shell2/taskbar.py
++++ b/shell2/rootfs/usr/lib/paneless-shell2/taskbar.py
 @@ -81,7 +81,9 @@
  # ----------------------------------------------------------------------------- panel (xfconf)
  def panel_plugin_ids():

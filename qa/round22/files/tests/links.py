@@ -6,7 +6,7 @@ subprocess.run(['useradd', '-m', '-s', '/bin/bash', NAME], check=True)
 pw = secrets.token_hex(9); subprocess.run(['chpasswd'], input='%s:%s' % (NAME, pw), text=True, check=True)
 uid = pwd.getpwnam(NAME).pw_uid
 env = {k: v for k, v in os.environ.items() if k != 'PKEXEC_UID'}
-subprocess.run([H, 'forget', str(uid)], env=env); shutil.rmtree('/var/lib/ment2k/efs/work/%d' % uid, ignore_errors=True)    # of the user of the last run
+subprocess.run([H, 'forget', str(uid)], env=env); shutil.rmtree('/var/lib/paneless/efs/work/%d' % uid, ignore_errors=True)    # of the user of the last run
 shutil.rmtree(W, ignore_errors=True); os.mkdir(W)
 subprocess.run('openssl req -x509 -newkey rsa:2048 -nodes -keyout %s/k -out %s/c -subj /CN=Agent -days 30 -addext extendedKeyUsage=1.3.6.1.4.1.311.10.3.4.1' % (W, W), shell=True, check=True, capture_output=True)
 def ask(**r):
@@ -18,7 +18,7 @@ ok = True
 def check(what, good, more=''):
     global ok; ok &= bool(good); print('PASS' if good else 'FAIL', what, more)
 r = ask(do='enroll', password=pw, agent=open(W + '/c').read()); check('enroll', r[0] == 0, r)
-w = '/var/lib/ment2k/efs/work/%d' % uid; check('work folder belongs to the user', own(w) == (uid, '0o700') and own(w + '/plain') == (uid, '0o700'))
+w = '/var/lib/paneless/efs/work/%d' % uid; check('work folder belongs to the user', own(w) == (uid, '0o700') and own(w + '/plain') == (uid, '0o700'))
 shutil.rmtree(V, ignore_errors=True); os.mkdir(V, 0o755); open(V + '/secret', 'w').write('x')
 me('rmdir %s/plain; ln -s %s %s/plain' % (w, V, w)); check('the link is there', os.path.islink(w + '/plain'))
 r = ask(do='new-key', password=pw); check('a link to a system folder: it stays root\'s', own(V) == (0, '0o755'), (own(V), r))

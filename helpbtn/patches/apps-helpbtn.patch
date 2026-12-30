@@ -1,23 +1,23 @@
-diff -ruN a/apps/rootfs/usr/local/bin/ment2k-cpl b/apps/rootfs/usr/local/bin/ment2k-cpl
---- a/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-22 02:11:29.132722480 -0500
-+++ b/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-22 04:10:38.958048252 -0500
+diff -ruN a/apps/rootfs/usr/local/bin/paneless-cpl b/apps/rootfs/usr/local/bin/paneless-cpl
+--- a/apps/rootfs/usr/local/bin/paneless-cpl	2026-12-22 02:11:29.132722480 -0500
++++ b/apps/rootfs/usr/local/bin/paneless-cpl	2026-12-22 04:10:38.958048252 -0500
 @@ -25,6 +25,10 @@
  gi.require_version('Gtk', '3.0')
  gi.require_version('Gdk', '3.0')
  from gi.repository import Gtk, Gdk, GLib, GdkPixbuf, Pango  # noqa: E402
 +try:
-+    import ment2k_helpbtn   # Win2K "?" caption button + What's This? (helpbtn/)
++    import paneless_helpbtn   # Win2K "?" caption button + What's This? (helpbtn/)
 +except ImportError:
-+    ment2k_helpbtn = None
++    paneless_helpbtn = None
  import json, os, pwd, re, shlex, signal, socket, subprocess, sys, threading, time  # noqa: E402
  
- SHARE = '/usr/share/ment2k/system-properties'
+ SHARE = '/usr/share/paneless/system-properties'
 @@ -173,6 +177,8 @@
          self.set_resizable(False)
          # Win2K property sheets have only Close (and "?") in the caption: drop minimize/maximize
          self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
-+        if ment2k_helpbtn:
-+            ment2k_helpbtn.enable(self)   # Win2K: "? X"
++        if paneless_helpbtn:
++            paneless_helpbtn.enable(self)   # Win2K: "? X"
          self.apply_cb = apply_cb
          if parent:                       # child sheet: closing it must not end the program
              self.set_transient_for(parent)

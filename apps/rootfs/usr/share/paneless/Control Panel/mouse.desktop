@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Mouse
+Comment=Customizes your mouse settings
+Icon=input-mouse
+Exec=paneless-cpl mouse
+Terminal=false
+StartupNotify=true

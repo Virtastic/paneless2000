@@ -1,5 +1,5 @@
---- a/animations/rootfs/usr/local/lib/ment2k/effects/ment2k-effects-module.c
-+++ b/animations/rootfs/usr/local/lib/ment2k/effects/ment2k-effects-module.c
+--- a/animations/rootfs/usr/local/lib/paneless/effects/paneless-effects-module.c
++++ b/animations/rootfs/usr/local/lib/paneless/effects/paneless-effects-module.c
 @@ -470,7 +470,7 @@
  
  /* ---- selection fade --------------------------------------------------------------------------------------------- */

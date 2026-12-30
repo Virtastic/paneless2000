@@ -1,5 +1,5 @@
 cat > /tmp/b.py <<'P'
-import sys,os; sys.path[:0]=['/usr/lib/ment2k-systools']
+import sys,os; sys.path[:0]=['/usr/lib/paneless-systools']
 import ntbackup_engine as N, inspect, shutil, glob, subprocess
 os.chdir(os.path.expanduser('~'))
 print(inspect.signature(N.backup), inspect.signature(N.restore))

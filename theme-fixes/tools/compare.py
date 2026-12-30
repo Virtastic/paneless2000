@@ -11,7 +11,7 @@ def load(spec):
     elif c: im = im.crop(tuple(int(v) for v in c.split(',')))
     return im.resize((im.width * sc, im.height * sc), Image.NEAREST)
 a, b = load(sys.argv[3]), load(sys.argv[4])
-la = sys.argv[5] if len(sys.argv) > 5 else 'MENT2K (ours, theme-fixes)'
+la = sys.argv[5] if len(sys.argv) > 5 else 'PANELESS (ours, theme-fixes)'
 lb = sys.argv[6] if len(sys.argv) > 6 else 'Windows 2000 (real)'
 W = a.width + b.width + 30; H = max(a.height, b.height) + 24
 c = Image.new('RGB', (W, H), (255, 0, 255)); d = ImageDraw.Draw(c)

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Internet Connection Wizard
+Comment=Sets up your computer to access the Internet
+Exec=paneless-icw
+TryExec=paneless-icw
+Icon=paneless-icw
+Categories=Network;
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+X-PANELESS-StartMenu=Programs/Accessories/Communications

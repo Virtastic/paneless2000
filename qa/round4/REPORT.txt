@@ -1,8 +1,8 @@
 QA round 4 - Windows 2000 fidelity sweep of the "first hour"
-ISO A (main sweep): xubuntu-26.04.1-ment2k-pixelbook-amd64.iso, sha256 53ff98f5...af1989 (verified).
-ISO B (re-check): /var/tmp/ment2k-build/vm/trial.iso (all merges so far) - see section "TRIAL ISO" at the end.
+ISO A (main sweep): xubuntu-26.04.1-paneless-pixelbook-amd64.iso, sha256 53ff98f5...af1989 (verified).
+ISO B (re-check): /var/tmp/paneless-build/vm/trial.iso (all merges so far) - see section "TRIAL ISO" at the end.
 VM: own QEMU/KVM q35 OVMF live session (ISO read-only), std VGA EDID 1024x768 and 1280x800 (xrandr), VNC :20,
-QMP + 9p under /var/tmp/ment2k-qa4 (tools here: launch.sh / launch-trial.sh, q g s app c mont autocmp.py).
+QMP + 9p under /var/tmp/paneless-qa4 (tools here: launch.sh / launch-trial.sh, q g s app c mont autocmp.py).
 Refs: refs/ (gbg_* guidebookgallery, toasty_* toastytech, wh_* winhistory.de; URLs in refs/SOURCES.txt).
 Patches: patches/00-07 were merged by the main session; 08-12 are new, diffed against the current tree (re-checked
 10:10 after the fidelity4/pkginstall/deskmenu3/installer3/evepower/grubinst/linuxapps merges), `patch -p1 --dry-run`
@@ -15,7 +15,7 @@ FUNCTIONAL BREAKAGE
 F1 Explorer Edit > Copy / Cut, Ctrl+C / Ctrl+X, context-menu Copy/Cut: do nothing (traceback in user journal):
    fileops.py Clip.set() calls Gtk.Clipboard.set_with_data(), which PyGObject does not expose
    ("AttributeError: 'Clipboard' object has no attribute 'set_with_data'"). So no copy/move by clipboard at all in
-   Explorer (drag-and-drop untested). Source: explorer/rootfs/usr/lib/ment2k-explorer/fileops.py (class Clip).
+   Explorer (drag-and-drop untested). Source: explorer/rootfs/usr/lib/paneless-explorer/fileops.py (class Clip).
    PATCH 00-explorer-copy-cut-paste-crash.diff: keep copied URIs in-process (all Explorer windows share one Clip),
    publish the paths as text; get()/has() return them while the clipboard text is still ours. Verified live:
    Ctrl+C, Ctrl+V on "Big" -> "Copy of Big" with the Win2K "Copying..." dialog (flying papers, block progress,
@@ -24,7 +24,7 @@ F1 Explorer Edit > Copy / Cut, Ctrl+C / Ctrl+X, context-menu Copy/Cut: do nothin
    a C helper or Gtk4/Gdk.ContentProvider); Explorer<->Explorer works fully.
    STATUS: merged (patch 00). Re-tested on the trial ISO below.
 F2 [Win+D] Show Desktop does nothing (details G17). PATCH 09 (new) - BUT keys/ (in progress) handles Win+D in
-   ment2k-winkey.c and its patch 01 deletes the same lines of ment2k-everyday-setup: if keys/ merges, drop 09.
+   paneless-winkey.c and its patch 01 deletes the same lines of paneless-everyday-setup: if keys/ merges, drop 09.
 F3 [Outlook Express] New Mail / Ctrl+N does nothing while no account exists (details O4).
 F4 [Scanners and Cameras] ~9 s with no window (details G15). Merged (patch 07).
 F5 [Explorer Undo, trial ISO] one-level undo that undoes itself: a 2nd Ctrl+Z redoes the move (details T1).
@@ -33,7 +33,7 @@ F6 [Explorer right-drag, trial ISO] right-dragging files moves them at once; Win
    Create Shortcut(s) Here / Cancel on release (details T1). PATCH 12 (new, views.py choose_action).
 
 RANKED GAPS (most visible first; [owner/status] in brackets)
-#1 G19 [tray/ (2004_ment2k-taskbar-menu.patch)] [Taskbar right-click, first hour] right-clicking the empty taskbar or the clock shows xfce4-panel's plugin
+#1 G19 [tray/ (2004_paneless-taskbar-menu.patch)] [Taskbar right-click, first hour] right-clicking the empty taskbar or the clock shows xfce4-panel's plugin
    menu: "Separator" / "Clock" (greyed title), Properties, Move, Remove, Panel >. Win2K: Toolbars >, Cascade
    Windows, Tile Windows Horizontally/Vertically, Minimize All Windows, Task Manager..., Properties (clock adds
    Adjust Date/Time). "Remove" deletes the clock or the expanding separator for good, and Panel > leads to the
@@ -46,7 +46,7 @@ RANKED GAPS (most visible first; [owner/status] in brackets)
    organization", purple Account and sync), instead of the Win2K "Internet Properties" dialog (General/Security/
    Content/Connections/Programs/Advanced). Biggest single branding leak left. shots/32-inetcpl.png,
    shots/30-cpl-inetcpl.png (first cold launch: blank page for >9 s).
-   Source: apps/rootfs/usr/share/ment2k/Control Panel/inetcpl.desktop (Exec=exo-open --launch WebBrowser
+   Source: apps/rootfs/usr/share/paneless/Control Panel/inetcpl.desktop (Exec=exo-open --launch WebBrowser
    about:preferences) + apps/tools/gen_control_panel.py. Needs a small Win2K inetcpl replica (home page,
    Delete Files/Clear History, colours/fonts, security zones as static pages) writing Firefox prefs/policies;
    NOT a small patch. Also seen: Firefox "Open previous tabs? ... Firefox application menu" bar after a killed
@@ -62,69 +62,69 @@ RANKED GAPS (most visible first; [owner/status] in brackets)
    unchecked items and just the Marlett check mark / bullet for checked ones. The 13x13 indicator also makes these
    menus 20 px per item instead of the 17 px pitch used elsewhere. compare/compare-34-menu-before.png ->
    compare/compare-34-menu-patched.png (ref toasty_w2kfademenus.png: 17 px pitch), shots/34-viewmenu-patched*.png.
-   PATCH 05-menu-check-radio-marks.diff (theme-fixes ment2k-fixes.css after the menu rules + 6 small SVGs:
+   PATCH 05-menu-check-radio-marks.diff (theme-fixes paneless-fixes.css after the menu rules + 6 small SVGs:
    check/bullet in black, white on hover, grey disabled). Verified live via ~/.config/gtk-3.0/gtk.css.
 #5 G5 [merged 03] [every property sheet with a slider: Keyboard, Mouse, Sounds, Display Settings, Accessibility, Volume]
    Trackbar thumb is a flat rectangle; Win2K uses the 11x21 pointed thumb (point towards the ticks).
    compare/compare-30-cpl-keyboard.png, compare/compare-30-cpl-mouse.png -> patched
    compare/compare-31-keyboard-trackbar-patched.png.
-   PATCH 03-trackbar-pointed-thumb.diff (theme-fixes ment2k-fixes.css + new assets ment2k-trackbar.svg /
+   PATCH 03-trackbar-pointed-thumb.diff (theme-fixes paneless-fixes.css + new assets paneless-trackbar.svg /
    -vert.svg, pixel copy of the ref thumb, crispEdges so 2x stays sharp). Verified live via ~/.config/gtk-3.0.
-#6 G13 [tray/ (2005_ment2k-quicklaunch-tooltips.patch)] [Taskbar > Quick Launch tooltips] xfce rich tooltips: bold title + description line ("Launch Internet
+#6 G13 [tray/ (2005_paneless-quicklaunch-tooltips.patch)] [Taskbar > Quick Launch tooltips] xfce rich tooltips: bold title + description line ("Launch Internet
    Explorer Browser / Browses the Internet", "Launch Outlook Express / Reads and sends e-mail and news"), and
    Show Desktop says "Minimize all open windows and show the desktop". Win2K shows one plain, non-bold line =
    the shortcut name ("Launch Internet Explorer Browser", "Launch Outlook Express", "Show Desktop").
    compare/compare-42-ql-tooltips.png, shots/42-ql-*.png (no Win2K tooltip screenshot found online; text from
    the Win2K Quick Launch .lnk/.scf names). Source: xfce4-panel launcher plugin (tooltip = Name + Comment of the
-   launcher .desktop) and the showdesktop plugin, set up by the panel profile /usr/share/ment2k/MENT2K.tar.bz2.
+   launcher .desktop) and the showdesktop plugin, set up by the panel profile /usr/share/paneless/PANELESS.tar.bz2.
    Possible owner: shell3/ (taskbar gaps). Fix needs code (launcher tooltip markup), not a one-liner.
 #7 G16 [PATCH 08 (new)] [Tab focus rectangle on check boxes / radio buttons, every property sheet] the dotted rectangle runs across
    the whole control width (to the group-box edge) instead of hugging the text as in Win2K. Tab order itself is
    right (one stop per radio group), and no rectangle shows until the keyboard is used (Win2K default).
    compare/compare-72-focus-rect-before-after.png (left two = now, right two = patched), shots/71-fo-*.png.
    Source: the theme draws the focus border on the label (gtk-checks_radio.css), and the label fills the
-   control. PATCH 08-focus-rect-hugs-label.diff (apps/.../ment2k-cpl Sheet: on 'show', single-line check/radio
+   control. PATCH 08-focus-rect-hugs-label.diff (apps/.../paneless-cpl Sheet: on 'show', single-line check/radio
    labels get halign START; every cpl/cpl2/shell2 sheet inherits it). Verified live with Folder Options via
-   MENT2K_CPL. Not covered: check boxes outside Sheets (plain Gtk.Dialogs, Explorer dialogs).
+   PANELESS_CPL. Not covered: check boxes outside Sheets (plain Gtk.Dialogs, Explorer dialogs).
 #8 G17 [PATCH 09 (new); keys/ owns Win+D - see F2] [Win+D] does nothing. marco's show-desktop '<Mod4>d' never fires because xfsettingsd's passive grab of
    Super_L (Start menu on Win tap) owns the keyboard while Win is held. Win+R/E/F/M work (xfce shortcuts);
    Win2K Win+D toggles the desktop. shots/73-win-d.png (window still up), shots/74-win-d-patched.png.
-   Source: everyday/rootfs/usr/local/bin/ment2k-everyday-setup. PATCH 09-win-d-show-desktop.diff (xfce
+   Source: everyday/rootfs/usr/local/bin/paneless-everyday-setup. PATCH 09-win-d-show-desktop.diff (xfce
    <Super>d -> toggle with wmctrl -k on/off on _NET_SHOWING_DESKTOP; verified live, press twice restores).
 #9 G3 [merged 01] [Start menu] Programs > Accessories > Games: FreeCell, Minesweeper, Solitaire show a plain yellow FOLDER
    icon (icon name "applications-games" resolves to the Win2K folder icon); System Tools > Scheduled Tasks also a
    plain folder; System Tools lacks "Getting Started" (Win2K has it). shots/05-acc-games.png,
    shots/05-acc-systools.png -> patched shots/07-games-patched.png, 07-systools-patched.png; refs:
    refs/toasty_w2kstartmenu.png (menu style), compare/compare-02-startmenu.png.
-   PATCH 01-startmenu-games-icons-getting-started.diff (startmenu/rootfs/usr/local/bin/ment2k-startmenu: icons
-   aisleriot / gnome-mines / sgt-solo / ment2k-schedtasks from the Win2K theme; System Tools > Getting Started ->
-   ment2k-welcome). Verified live (patched start menu run from the 9p share).
+   PATCH 01-startmenu-games-icons-getting-started.diff (startmenu/rootfs/usr/local/bin/paneless-startmenu: icons
+   aisleriot / gnome-mines / sgt-solo / paneless-schedtasks from the Win2K theme; System Tools > Getting Started ->
+   paneless-welcome). Verified live (patched start menu run from the 9p share).
    Not patched: Accessibility has no "Accessibility Wizard", Entertainment no "CD Player" (no backend installed),
    Communications lacks Fax/Internet Connection Wizard/NetMeeting/Phone Dialer; HyperTerminal uses the cmd icon.
-#10 G14 [merged 06] [Win+E] opens My Computer as a plain folder window (Thunar-era "ment2k-explore mycomputer" binding); Win2K
+#10 G14 [merged 06] [Win+E] opens My Computer as a plain folder window (Thunar-era "paneless-explore mycomputer" binding); Win2K
    Win+E opens Windows Explorer = My Computer WITH the Folders tree (Folders button pressed).
-   shots/46-win-e.png -> shots/47-win-e-patched.png. Source: everyday/rootfs/usr/local/bin/ment2k-everyday-setup.
-   PATCH 06-win-e-explore-with-folders.diff (binding -> "ment2k-explorer -e mycomputer"; verified live).
-   Note: ment2k-explore (branding/) still execs thunar for every place; anything else that calls it opens
-   Thunar windows, not ment2k-explorer (grep shows only the Win+E binding uses it now).
+   shots/46-win-e.png -> shots/47-win-e-patched.png. Source: everyday/rootfs/usr/local/bin/paneless-everyday-setup.
+   PATCH 06-win-e-explore-with-folders.diff (binding -> "paneless-explorer -e mycomputer"; verified live).
+   Note: paneless-explore (branding/) still execs thunar for every place; anything else that calls it opens
+   Thunar windows, not paneless-explorer (grep shows only the Win+E binding uses it now).
 #11 G4 [merged 02; toolbar -> shellfolders/] [Settings > Network and Dial-up Connections] the web-view header art is a grey, sparse 256-colour
    reconstruction (looks broken) and there is no blue rule under the title; Explorer and Control Panel use the
    real colour watermark. compare/compare-09-ncpa-header.png, compare/compare-09-ncpa-vs-cpl.png
    -> compare/compare-11-ncpa-patched.png.
-   PATCH 02-ncpa-webview-colour-banner.diff (network/.../ment2knet/common.py webview_banner(): Explorer's
+   PATCH 02-ncpa-webview-colour-banner.diff (network/.../panelessnet/common.py webview_banner(): Explorer's
    res/webview-banner.png + the 32 px folder icon at (12,11), nearest-scaled at 2x; folder.py: 2 px #6699CC rule).
    Verified live. Not patched (bigger): this window is a separate GTK replica, so its toolbar differs from the
    real Explorer (no grip bars, no throbber flag, no Back/Forward drop arrows, no Move To/Copy To/Delete/Undo
    group, wide BOTH_HORIZ spacing, boxed "Go" button) - visible next to My Computer. Best fix: let
-   ment2k-explorer host it as a virtual folder like Control Panel.
+   paneless-explorer host it as a virtual folder like Control Panel.
 #12 G6 [shellfolders/] [Control Panel > Printers] bare window (menu bar + one icon + status bar) instead of the Win2K Printers
    Explorer folder (toolbar, Address bar, web view "Printers" banner). compare/compare-30-cpl-printers.png
-   (ref wh_win2000_fax.png shows the "Drucker" folder). Source: cpl2 (ment2k-cpl2 printers). Suggest hosting it
-   in ment2k-explorer like Control Panel/Administrative Tools (folder of .desktop items + Add Printer).
+   (ref wh_win2000_fax.png shows the "Drucker" folder). Source: cpl2 (paneless-cpl2 printers). Suggest hosting it
+   in paneless-explorer like Control Panel/Administrative Tools (folder of .desktop items + Add Printer).
 #13 G18 [open (shell3/?)] [Search for Files or Folders, Win+F] right-pane title "Search Results" renders in REGULAR weight; Win2K (and
    our Explorer web views) use bold Verdana. Rest of the Search window matches the ref closely.
    compare/compare-46-search.png, compare/compare-46-search-title.png. Source: shell2/rootfs/usr/lib/
-   ment2k-shell2/search.py (results header _draw, Pango 'Verdana Bold 12px' + 16 px). Not a parsing problem
+   paneless-shell2/search.py (results header _draw, Pango 'Verdana Bold 12px' + 16 px). Not a parsing problem
    (weight parses as 700, and the same description renders bold in a plain PangoCairo test in the guest), and
    building the description the Explorer way (widget font + BOLD) still drew regular inside the window, so the
    cause is in that widget's Pango context; not patched. Possible owner: shell3/ (Search gaps).
@@ -133,16 +133,16 @@ RANKED GAPS (most visible first; [owner/status] in brackets)
    Panel, Glossary, Reference). Start page lacks the three photos + arrow and the right-pane scroll bar; Contents
    tree items have no dotted focus box. Low: the help works and the frame/toolbar/tabs match.
    compare/compare-51-help.png (ref gbg_system_features_help_win2000pro.png). Source:
-   everyday/rootfs/usr/share/ment2k/help/contents.txt (+ topics/start.htm). Empty books with the Win2K titles
+   everyday/rootfs/usr/share/paneless/help/contents.txt (+ topics/start.htm). Empty books with the Win2K titles
    (pointing at existing topics) would close most of the visible gap.
 #15 G8 [shellfolders/] [Control Panel > Fonts] 510 Linux fonts (BigBlue TerminalPlus, Bitstream Charter, C059...) with the generic
    "a"/"O" icons; Win2K lists ~30 (Arial, Courier New, Tahoma, Times New Roman, Marlett, Symbol, Wingdings...).
    shots/30-cpl-fonts.png. Source: cpl2 fonts. Suggest listing families only and hiding non-Windows families
    by default (View > Hide Variations exists in Win2K).
-#16 G7 [shellfolders/ (report only)] [Control Panel > Add/Remove Hardware] opens Device Manager (ment2k-cpl devmgr) instead of the Add/Remove
+#16 G7 [shellfolders/ (report only)] [Control Panel > Add/Remove Hardware] opens Device Manager (paneless-cpl devmgr) instead of the Add/Remove
    Hardware Wizard welcome page. shots/30-cpl-hdwwiz.png. Source: apps/.../Control Panel/hdwwiz.desktop.
 #17 G10 [shellfolders/] [Recycle Bin] desktop and title-bar icon stay "empty" while the bin holds items (Win2K switches to the
-   full bin). shots/25-empty-confirm.png. Source: /usr/share/ment2k/desktop/Recycle Bin.desktop Icon=user-trash
+   full bin). shots/25-empty-confirm.png. Source: /usr/share/paneless/desktop/Recycle Bin.desktop Icon=user-trash
    (static launcher). Recycle Bin window itself, Confirm File Delete, Empty confirm match Win2K
    (compare/compare-24-recyclebin.png). Items keep their extension ("Test.txt" vs Win2K "Test").
 #18 G11 [shellfolders/] [My Computer] no CD drive: live medium/ISO not shown as "Compact Disc (D:)"; ref has A:, C:, D:, Control
@@ -150,17 +150,17 @@ RANKED GAPS (most visible first; [owner/status] in brackets)
 #19 G15 [merged 07] [Control Panel > Scanners and Cameras] nothing appears for ~9 s (VM; `scanimage -L` probes every SANE
    backend before the window is built); round-3 sweep saw "no window" because the probe outlived a 15 s timeout.
    Win2K opens the sheet at once. compare/compare-66-scanners.png (sheet itself matches the sticpl.cpl Devices tab
-   layout; no Win2K screenshot of it found online). Source: cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py
+   layout; no Win2K screenshot of it found online). Source: cpl2/rootfs/usr/lib/paneless/cpl2/printers.py
    ScannersAndCameras. PATCH 07-scanners-open-instantly.diff (probe in a thread, fill the list via
    GLib.idle_add; verified: window after 2.6 s, list fills later, no warnings).
 #20 G9 [merged 04] [Control Panel > Game Controllers] lists "QEMU QEMU USB Tablet" (joydev also claims absolute pointers).
-   PATCH 04-gamecontrollers-skip-pointer-devices.diff (apps/.../ment2k-cpl joysticks(): skip devices that also
+   PATCH 04-gamecontrollers-skip-pointer-devices.diff (apps/.../paneless-cpl joysticks(): skip devices that also
    have a mouseN handler). Verified: empty list as in Win2K (shots/33-joy-patched.png vs shots/30-cpl-joy.png).
 #21 G2 [open, low] [Explorer, low] Selected icons in Large Icons view use a solid 50% blend with navy (yellow folder turns
    olive-grey); Win2K's ILD_BLEND50 paints a 50% checkerboard dither of the highlight colour, which reads bluish.
    Low priority / verify against a real selected-icon ref before changing. shots/20-copy2.png (zoom: Big).
    Source: explorer views.py selection paint.
-#22 G23 [keys/ (in progress; ment2k-keys-module.c "Alt or F10 alone = menu mode")] [every menu bar] tapping Alt
+#22 G23 [keys/ (in progress; paneless-keys-module.c "Alt or F10 alone = menu mode")] [every menu bar] tapping Alt
    alone does nothing (GTK3); Win2K highlights File and shows the underlines. Alt+letter works.
    shots/43-alt-press.png vs shots/43-alt-f.png (old ISO). Not re-checked on the trial ISO.
 
@@ -187,7 +187,7 @@ O6 [Set up a Mail account... (start page) - the path for Gmail] opens Thunderbir
    route that would add a Gmail account (Thunderbird's own Gmail sign-in), but it is the biggest OE branding
    leak. compare/compare-t53-oe-account-hub.png (trial ISO).
 
-TRIAL ISO (/var/tmp/ment2k-build/vm/trial.iso, sha256 4b9c21b7...a33a1b, live, 3 GB VM, 1024x768)
+TRIAL ISO (/var/tmp/paneless-build/vm/trial.iso, sha256 4b9c21b7...a33a1b, live, 3 GB VM, 1024x768)
 Boot splash, desktop, Getting Started OK; /etc and /usr now owned by root (the 53ff98f5 ownership bug is gone).
 T1 Explorer copy / cut / paste / move / undo (two Explorer windows, T1 -> T2, files a.txt, b.txt, 3 MB c.bin):
    - Ctrl+C / Ctrl+V copy: OK (file and content correct).                       shots/t11-copy-paste.png
@@ -199,7 +199,7 @@ T1 Explorer copy / cut / paste / move / undo (two Explorer windows, T1 -> T2, fi
      no redo (second Undo = "Undo Copy"). No data loss, but surprising. compare/compare-t20-undo-history-patched.png
      (1st = trial, 2nd-4th = patched: Undo Move -> Undo Copy -> Undo greyed).
      PATCH 10-explorer-undo-history.diff (fileops.py: 10-entry stack; jobs started by Undo pass undoable=False
-     so they are not recorded). Verified live on the trial ISO with MENT2K_EXPLORER_DIR: move undone, then the
+     so they are not recorded). Verified live on the trial ISO with PANELESS_EXPLORER_DIR: move undone, then the
      copy undone (copy went to the Recycle Bin), then Undo greyed.
    - BUG (F6): right-drag between the two windows moves the file at once (re-tested slowly after a restart,
      shots/t71-rdrag-mid.png, t72-rdrag-drop.png). The menu exists (explorer.py _drop on Gdk.DragAction.ASK) but
@@ -216,7 +216,7 @@ T2 Menus: patch 05 is in, checked items show the Marlett bullet/check, BUT unche
    "menu menuitem radio" (0,0,3); my round-4 check used ~/.config/gtk-3.0/gtk.css (USER priority), which hid
    this. PATCH 11-menu-unchecked-marks-specificity.diff (adds :not(:checked) / :disabled:not(:checked) /
    :indeterminate:disabled menu selectors). Verified at THEME priority (copy of the theme in ~/.themes,
-   GTK_THEME=MENT2KT): compare/compare-t32-menu-marks-patch11.png.
+   GTK_THEME=PANELESST): compare/compare-t32-menu-marks-patch11.png.
 T3 Sliders: Keyboard Properties trackbars now have the pointed 11x21 thumb (patch 03 in).
    compare/compare-t30-trial-menu-slider.png.
 T4 Office from the Start menu: Programs lists Microsoft Excel / PowerPoint / Word with Office 2000 icons (no
@@ -230,8 +230,8 @@ T4 Office from the Start menu: Programs lists Microsoft Excel / PowerPoint / Wor
    standard toolbar mixed with formatting on one row. compare/compare-t63-excel.png (ref vm_excel2000-empty-sheet.gif).
    Owners office/ round 2 (sidebar) and office-excel/ (source patches not built).
    PowerPoint: the trial ISO opens LibreOffice's modern "Select a Template" picker (Beehive, Candy, DNA...) over
-   "Microsoft PowerPoint - [Presentation1]" because /usr/local/bin/ment2k-powerpoint-startup is NOT in the trial ISO
-   (office-ppt/ merged after it was built; ment2k-office only execs the dialog when the file exists).
+   "Microsoft PowerPoint - [Presentation1]" because /usr/local/bin/paneless-powerpoint-startup is NOT in the trial ISO
+   (office-ppt/ merged after it was built; paneless-office only execs the dialog when the file exists).
    compare/compare-t64-powerpoint.png. The tree's start-up dialog, run in the guest from the share, matches the
    PowerPoint 2000 one closely (AutoContent Wizard / Design Template / Blank presentation, Open an existing
    presentation + More Files..., Don't show this dialog box again, OK/Cancel): compare/compare-t65-ppt-startup-tree.png.
@@ -247,7 +247,7 @@ T6 Merged round-4 patches confirmed on the trial ISO (VM restarted 09:55 after t
    06 Win+E opens My Computer with the Folders tree (shots/t82-win-e.png); 07 Scanners and Cameras window in 0.8 s
    (shots/t84-scanners.png). 1280x800 (xrandr mode added): Start menu, Programs cascade, Explorer and taskbar
    lay out correctly (shots/t90-1280-start.png, t91-1280-explorer.png).
-   New, low: Game Controllers greys Add... and Troubleshoot... (apps/ ment2k-cpl GameControllers: button() greys
+   New, low: Game Controllers greys Add... and Troubleshoot... (apps/ paneless-cpl GameControllers: button() greys
    any button without a callback); Win2K keeps both enabled with an empty list. Not patched (needs an Add dialog).
    Not a gap: the yellow "Displays the files and folders on your computer" box in the My Computer web view is
    deliberate and measured against the explorer/ refs (chrome.py 'info' block).

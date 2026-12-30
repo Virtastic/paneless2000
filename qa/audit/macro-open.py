@@ -1,6 +1,6 @@
 """PowerPoint's start-up window must not run a presentation's macros without asking (review of 2026-12-28).
 In a throw-away machine, Office started with --accept='pipe,name=probe;urp;': macro-open.py [old]
-A presentation whose macro writes a file when it is opened, opened with the arguments of ment2k_options.py New.closed(); old = those of release 21."""
+A presentation whose macro writes a file when it is opened, opened with the arguments of paneless_options.py New.closed(); old = those of release 21."""
 import os, sys, time, uno
 from com.sun.star.beans import PropertyValue
 D, MARK = os.path.expanduser('~/macrotest.fodp'), os.path.expanduser('~/macro-ran')

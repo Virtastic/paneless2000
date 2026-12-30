@@ -13,9 +13,9 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | ftype type=command | hollow | same File Types store | S | high |
 | net use /persistent:yes and no | hollow | remember the default and use it for "Reconnect at logon" | S | high |
 | net time /setsntp:server | hollow | fixed word in a helper that writes a chrony sources file (chrony, in the image) | S | high |
-| net user /scriptpath and Logon script on the Profile page | hollow | the domain part already runs logon scripts in the session (ment2k-domain-session); same way for local accounts | S | high |
+| net user /scriptpath and Logon script on the Profile page | hollow | the domain part already runs logon scripts in the session (paneless-domain-session); same way for local accounts | S | high |
 | grpconv | hollow | entry in the program table: Windows' grpconv converts groups silently, so rebuild the menu and end | S | high |
-| Policies: Start menu, 12 more (NoFind, NoSetFolders, NoWindowsUpdate, NoCommonGroups, NoChangeStartMenu, ... | missing | same reader in ment2k-startmenu and the panel | S | high |
+| Policies: Start menu, 12 more (NoFind, NoSetFolders, NoWindowsUpdate, NoCommonGroups, NoChangeStartMenu, ... | missing | same reader in paneless-startmenu and the panel | S | high |
 | C:\WINNT\system32, C:\boot.ini, win.ini, hosts, inf | missing | hosts: link to /etc/hosts (editing with the password question); boot.ini: generated from GRUB, look only; system32: entries for our commands | M | high |
 | Policies with text, number or list | missing | extend policies.json and the helper with checked strings and lists; needed by wallpaper, RestrictRun, DisallowCpl, home page | M | high |
 | Policies: Control Panel (NoControlPanel, DisallowCpl, RestrictCpl, Add/Remove Programs, screen saver, display pages) | missing | our control and .cpl windows are own programs, one check at start each | M | high |
@@ -28,12 +28,12 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | Group Policy: 18 of about 480 administrative templates | partial | the groups in the next rows; each policy is shown only with a reader behind it | L | high |
 | Group Policy: Computer Configuration > Administrative Templates | missing | 107 entries of system.adm: scheduled tasks, disk quotas, offline files, logon messages, Windows File Protection scan, printers; all have programs here | L | high |
 | User rights: 33 of 34 look only | greyed | see the next four rows | L | high |
-| net config server /srvcomment /autodisconnect /hidden | hollow | Samba "server string", "deadtime", "server services"/browse options through ment2k-share-helper | S | medium |
+| net config server /srvcomment /autodisconnect /hidden | hollow | Samba "server string", "deadtime", "server services"/browse options through paneless-share-helper | S | medium |
 | netsh interface ip show joins, tcpstats, udpstats, ipstats, icmp, ipnet, ipaddress, offload | missing | the data already exist in our netstat, arp and route; joins: /proc/net/igmp; offload: ethtool -k | S | medium |
 | net user NAME as a normal user: password dates | partial | read-only word in the helper that gives the dates (never the hash) | S | medium |
 | Create Shared Folder wizard (shrpubw.exe) | missing | start the same wizard from the name shrpubw | S | medium |
 | PATH in a Command Prompt | partial | show %SystemRoot% entries first and keep the real search inside | S | medium |
-| Computer policy also for programs under Wine | partial | check in ment2k-wine for cmd.exe; mirror policies.json into HKCU Policies\Explorer and Policies\System (today only NoDrives and Comdlg32) | S | medium |
+| Computer policy also for programs under Wine | partial | check in paneless-wine for cmd.exe; mirror policies.json into HKCU Policies\Explorer and Policies\System (today only NoDrives and Comdlg32) | S | medium |
 | Policies: TaskPropertyPages, TaskExecution, TaskCreation, TaskDeletion, Intellimenus, StartMenuLogOff | untested | test | S | medium |
 | gpresult with local policies set | partial | print the Local Group Policy part from policies.json | S | medium |
 | Right: Access this computer from the network, Deny access | greyed | Samba "valid users" and "invalid users" in the global part | S | medium |
@@ -42,8 +42,8 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | Wine: home page and search page of Internet Explorer | hollow | write both from inetcpl at logon and at change | S | medium |
 | Wine: ODBC drivers | missing | mirror odbcinst.ini and odbc.ini into the registry; Wine's odbc32 uses unixODBC | S | medium |
 | Wine: Favorites, Recent, SendTo, Start Menu, Startup folders | partial | links to the real folders; the start menu is mirrored by wine-shortcuts.py (READ) | S | medium |
-| sfc /scanonce /scanboot /cancel /enable /quiet /purgecache /cachesize | hollow | /scanonce and /scanboot: systemd oneshot at the next start through ment2k-sfc-helper; /cancel removes it; /purgecache: apt-get clean; /cachesize: stored limit | M | medium |
-| net user /times | hollow | pam_time.so (present in the machine) with a file written by ment2k-lusrmgr-helper, message of msgina at the logon box | M | medium |
+| sfc /scanonce /scanboot /cancel /enable /quiet /purgecache /cachesize | hollow | /scanonce and /scanboot: systemd oneshot at the next start through paneless-sfc-helper; /cancel removes it; /purgecache: apt-get clean; /cachesize: stored limit | M | medium |
+| net user /times | hollow | pam_time.so (present in the machine) with a file written by paneless-lusrmgr-helper, message of msgina at the logon box | M | medium |
 | IP Security Monitor (ipsecmon.exe) | missing | swanctl --list-sas and /proc/net/xfrm_stat (strongswan-swanctl in the image) | M | medium |
 | Policies: Desktop (hide icons, NoSaveSettings, Active Desktop wallpaper, no properties) | missing | our desktop settings; xfconf lock for wallpaper | M | medium |
 | Policies: Network connections (19 NC_*), Offline Files (29) | missing | our ncpa windows and Offline Files; polkit rule for NetworkManager as real protection | M | medium |
@@ -65,7 +65,7 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | Wine: serial ports | partial | list only ports with a known UART, by HKLM\Software\Wine\Ports | S | low |
 | Wine: printers | partial | load the print part once at logon or after a printer change | S | low |
 | Wine: drives | partial | same serial number by .windows-serial in drive_c | S | low |
-| netsh ras (show user, registeredserver, tracing) | missing | our Incoming Connections (ment2k-ras-helper) holds the same users and settings | M | low |
+| netsh ras (show user, registeredserver, tracing) | missing | our Incoming Connections (paneless-ras-helper) holds the same users and settings | M | low |
 | SQL Server Client Network Utility (cliconfg.exe) | missing | freetds.conf (server aliases, port), which our SQL Server data source needs too | M | low |
 | rsm (Removable Storage command line) | missing | our Removable Storage already mounts, ejects and lists drives; same functions by command | M | low |
 | Policies: NetMeeting (36), Media Player (5), Windows Update (4), Installer | missing | own NetMeeting and Windows Update read them; Installer ones over wine msiexec NOT TESTED | M | low |
@@ -106,7 +106,7 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | Dr. Watson: crash dump, stack, registers, modules, tasks | greyed | systemd-coredump 259.9 (universe) with coredumpctl and gdb 17.1 (main); or gdb called by the present crash-note; wave file by paplay | M | medium |
 | System Information: Audio Codecs, Video Codecs, CD-ROM, Network Protocol, WinSock, Parallel, Program Groups, Print Jobs | missing | codecs: registry of GStreamer through gi, checked: 107 audio and 123 video decoders, 39 and 49 encoders (gstreamer1.0-tools 1.28.2 is installed); /proc/net/protocols (20 entries, checked); /sys, the Start menu, lpstat | M | medium |
 | Recovery Console | partial | F8 entry with a shell that knows copy, fixmbr (grub-install), chkdsk, enable, disable, listsvc and the C:\WINNT login | M | medium |
-| File Signature Verification lists two files of the image itself | partial | the list OURS of ment2k-sfc-helper, which leaves exactly these out | S | low |
+| File Signature Verification lists two files of the image itself | partial | the list OURS of paneless-sfc-helper, which leaves exactly these out | S | low |
 | Process > Page Faults/sec of _Total | hollow | sum of the differences of the living processes, not difference of the sums | S | low |
 | New Task Wizard: Enter on the first page | partial | default button of the page | S | low |
 | Services in the registry: Start, ImagePath | greyed | map Start 2/3/4 to the same helper as the Services console | S | low |
@@ -118,7 +118,7 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | Start parameters | greyed | drop-in in /run with ExecStart plus the words, for one start | S | low |
 | Create Partition asks for the password twice | partial | one helper call for table, partition and format; text without /dev | S | low |
 | Close Open File, Disconnect All | missing | smbcontrol close-share or ending the connection (Samba 4.23 is installed) | S | low |
-| Description of a group | greyed | own file in /etc/ment2k beside the group list | S | low |
+| Description of a group | greyed | own file in /etc/paneless beside the group list | S | low |
 | Backup options: excluded files for all users, tape, Remote Storage | greyed | excludes for all users: file in /etc by the helper; rest has no device | S | low |
 | dxdiag: Disable buttons, sound acceleration, More Help > Override | greyed | Direct3D: value renderer (gdi, no3d) of Wine, found in wined3d.dll; DirectSound: dsound.dll has only HelBuflen, nothing for an acceleration level, so that slider cannot be real | S | low |
 | regedit: Split, Connect Network Registry | greyed | Split: keys move Gtk.Paned; network: nothing real behind it | S | low |
@@ -132,9 +132,9 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | Function | Today | Alternative | Effort | Value |
 |---|---|---|---|---|
 | Regional formats for Windows programs (short date, decimal sign, time) | hollow | Write the same choices to HKCU\Control Panel\International of Wine (sShortDate, sLongDate, sDecimal, sThousand, sTimeFormat ...) | S | high |
-| Device Manager Disable is lost at restart | partial | Keep the note in /etc/ment2k and let a udev rule or early service unbind again; USB: authorized=0 | S | high |
+| Device Manager Disable is lost at restart | partial | Keep the note in /etc/paneless and let a udev rule or early service unbind again; USB: authorized=0 | S | high |
 | Compressed files in another colour; Hide protected system files; Folder windows in a separate process | greyed | All in our own Explorer: colour by file type/attribute, own list of protected names, one process per window | S | high |
-| Security zones: levels, Custom Level, Sites lists | hollow | Per zone in ment2k.cfg (Firefox 162 chrome code): browsingContext.allowJavascript=false and Services.perms (image, cookie, popup, install). Both tried in the machine: script stopped, came back when allowed | M | high |
+| Security zones: levels, Custom Level, Sites lists | hollow | Per zone in paneless.cfg (Firefox 162 chrome code): browsingContext.allowJavascript=false and Services.perms (image, cookie, popup, install). Both tried in the machine: script stopped, came back when allowed | M | high |
 | Log on using dial-up connection | hollow | NetworkManager is installed: list system connections of type gsm/ppp/vpn and nmcli con up before the logon; else hide it (setting dialup-enabled=false exists) | S | medium |
 | HTML editor choice | hollow | File > Edit and the Edit toolbar button: save the page source and open it in the chosen program (Notepad, Word) | S | medium |
 | Memory dump: Small Memory Dump, folder, overwrite | greyed | Small Memory Dump = pstore, already installed and running; copy to C:\WINNT\Minidump by a small root service | S | medium |
@@ -148,8 +148,8 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | Uninstall a device | partial | Let the wizard call the device helper itself (disable, driver removal) after its question | S | medium |
 | Add Fonts box with "Copy fonts to Fonts folder" | partial | Draw fontext 70 with w2kdlg; without the tick make a link instead of a copy | S | medium |
 | Never dial / Dial whenever / Always dial, Set Default | hollow | NetworkManager autoconnect of the default connection, and a question when Internet Explorer starts without a network | M | medium |
-| Display a notification about every script error; Disable script debugging | hollow | nsIConsoleService gives page script errors with source and line (tried in Firefox 162): IE error box and yellow status bar icon from ment2k.cfg | M | medium |
-| Content Advisor | missing | CD dialogs msrating.dll 103-358; http-on-examine-response in ment2k.cfg cancelled a page with the RTA rating (tried); approved sites by Firefox policy WebsiteFilter; supervisor password | M | medium |
+| Display a notification about every script error; Disable script debugging | hollow | nsIConsoleService gives page script errors with source and line (tried in Firefox 162): IE error box and yellow status bar icon from paneless.cfg | M | medium |
+| Content Advisor | missing | CD dialogs msrating.dll 103-358; http-on-examine-response in paneless.cfg cancelled a page with the RTA rating (tried); approved sites by Firefox policy WebsiteFilter; supervisor password | M | medium |
 | Certificates... and Publishers... | partial | Our certificate windows (certstores.py, certview.py, CD cryptui 229/130-132) on the store of Firefox: certutil of libnss3-tools or chrome code | M | medium |
 | Currency page, and digits, negative, leading zero, list separator, measurement | greyed | Wine registry (S); for Linux programs a user locale made by localedef (2.9 MB, M) | M | medium |
 | Scanner and Camera Installation Wizard | partial | Show the devices sane_devices() already finds, name page sti_ci 5002, network scanner by its address in the SANE net configuration; open our Imaging instead of simple-scan | M | medium |
@@ -231,8 +231,8 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | Title bar after Refresh | partial | find why the title event is missed after a reload; look first at our own title code | S | high |
 | Send > Shortcut to Desktop | missing | write a .url file to the Desktop (our Explorer already knows .url) | S | high |
 | Import .dbx (Outlook Express 5/6) | missing | undbx 0.21-4build1 (universe, not installed): .dbx to .eml, then our own import. Tried on a hand-made file only; a file of a real Outlook Express is still needed | S | high |
-| 'This application is NOT the default Mail handler' | hollow | ask xdg-mime for ment2k-outlook-express.desktop and set that same name | S | high |
-| Restricted sites / Trusted sites zones | hollow | docShell/BrowsingContext.allowJavascript per site (in Firefox's own code, used by devtools), cookie permission 'deny' through Services.perms, both from ment2k.cfg section 4; downloads refused by the download hook | M | high |
+| 'This application is NOT the default Mail handler' | hollow | ask xdg-mime for paneless-outlook-express.desktop and set that same name | S | high |
+| Restricted sites / Trusted sites zones | hollow | docShell/BrowsingContext.allowJavascript per site (in Firefox's own code, used by devtools), cookie permission 'deny' through Services.perms, both from paneless.cfg section 4; downloads refused by the download hook | M | high |
 | Narrator has nothing to read in our drawn programs | hollow | give the drawn controls ATK objects with role, name, state and action: once in w2k/common.py, then names per program | M | high |
 | On-Screen Keyboard: whole menu bar | missing | menu window over Onboard with gsettings org.onboard (layouts, hover click, sound feedback, force-to-top) or an own keyboard with XTEST (python3-xlib 0.33 is in the archive) | M | high |
 | Accept, Tentative, Decline of a meeting | missing | Thunderbird's own iTIP: calItipUtils.sys.mjs / calInvitationUtils.sys.mjs answer through the mail account; OE's three buttons over it | M | high |
@@ -255,7 +255,7 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | Disable script debugging; Display a notification about every script error | hollow | console listener (nsIConsoleService) shows IE's yellow status bar mark and the 'errors on page' box; Debug opens Firefox's Debugger | M | medium |
 | Content Advisor (Enable, Settings, Ratings, Approved Sites, password) | greyed | Approved Sites = Firefox's own policy WebsiteFilter (Block/Exceptions, present in 162: modules/policies/WebsiteFilter.sys.mjs) written to /etc/firefox/policies by our admin helper, supervisor password hashed; ratings read from RSACi/ICRA meta tags by our page ... | M | medium |
 | Encoding list | partial | browser.characterSet is still settable from chrome code (BrowserCommands.forceEncodingDetection only for repair): needs a trial | M | medium |
-| Synchronize: Web pages for offline use | partial | 'Make available offline' in Add to Favorites: save page and links to depth 1-3 with wget (presence not checked) into our .mht/HTML store, listed in ment2k-mobsync | M | medium |
+| Synchronize: Web pages for offline use | partial | 'Make available offline' in Add to Favorites: save page and links to depth 1-3 with wget (presence not checked) into our .mht/HTML store, listed in paneless-mobsync | M | medium |
 | Run in secure mode / at the logon screen | greyed | light-locker/greeter: start Magnifier, Narrator, OSK in the LightDM greeter session (greeter config a11y keys) | M | medium |
 | Stationery: Apply > More Stationery, Save as Stationery, New Using > Select | greyed | own HTML stationery folder; Thunderbird templates (own sheets, none of Microsoft's) | M | medium |
 | Source Edit tabs; Background picture and sound; Send Pictures with Message; Font | greyed | Source Edit: replace the editor's HTML from a text pane; picture: body background with embedded cid part | M | medium |
@@ -268,19 +268,19 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | Newsgroup commands | greyed | ROT13: a few lines of own code; Cancel: Thunderbird's cmd_cancel; Subscribe/Unsubscribe: our window's own code; Combine and Decode: own yEnc/uuencode joining | M | medium |
 | Insert Object kinds, Create from File as link, Display as Icon | partial | add Word, Excel, PowerPoint, WordPad documents, MIDI, Media Clip as our own objects that open their program; python3-olefile is installed | L | medium |
 | Always expand ALT text for images | hollow | user-style rule through the style sheet service already used for colours: img[alt] without picture shows full size text | S | low |
-| Enable Personalized Favorites Menu | hollow | visit counts from places.sqlite, the chevron code of ment2k-startmenu | S | low |
-| Enable offline items to be synchronized on a schedule | hollow | make ment2k-mobsync's timers read it | S | low |
+| Enable Personalized Favorites Menu | hollow | visit counts from places.sqlite, the chevron code of paneless-startmenu | S | low |
+| Enable offline items to be synchronized on a schedule | hollow | make paneless-mobsync's timers read it | S | low |
 | Close unused folders in History and Favorites; Show friendly URLs | hollow | our own side bar and status bar code (ie5/iebar.sys.mjs): one open folder at a time; short address in the status bar | S | low |
 | Page transitions, hit counting, Install On Demand, image dithering, UTF-8 URLs | hollow | none in Firefox 162; show them like the 'fixed' ones: state as it really is, with the message on a click | S | low |
 | Use Internet Explorer for FTP | hollow | set x-scheme-handler/ftp to our Explorer (gvfs opens ftp:// already) or to the browser's message | S | low |
 | New > Post, Internet Call; Contact opens only the Address Book | missing | start Outlook Express -compose news, -oe-vcard, and conf | S | low |
 | Go To list of visited pages | partial | session history entries of the tab | S | low |
-| Tip of the Day; For Netscape Users | greyed | own help topics in ment2k-help | S | low |
+| Tip of the Day; For Netscape Users | greyed | own help topics in paneless-help | S | low |
 | Combine and Decode | greyed | join message/partial or numbered uuencode parts in Python/JS, own code | S | low |
 | Cancel Message, ROT13 | greyed | Thunderbird's own cancel command (cmd_cancel in mailWindowOverlay.js); ROT13 = ten lines | S | low |
 | Synchronization Settings: Don't Synchronize, New Messages Only, Headers Only; Mark for Offline | partial | folder flag Offline/CheckNew and msgHdr flag Offline (nsMsgFolderFlags) of Thunderbird | S | low |
 | Select Newsgroups; Move/Copy to Folder, Delete and Save Attachments in a new message | greyed | newsgroup list window that exists for Newsgroups...; attachments bucket save | S | low |
-| Free Stuff, Upgrade, Questions, Feedback, Online Support, Get a Camera | missing | Questions and Support: own help topics; Camera: list of cameras from ment2k-camera | S | low |
+| Free Stuff, Upgrade, Questions, Feedback, Online Support, Get a Camera | missing | Questions and Support: own help topics; Camera: list of cameras from paneless-camera | S | low |
 | Chat (winchat.exe) | impossible | own two-pane window over NetMeeting's link code (nm/link.py, chat.py), found by Avahi | S | low |
 | Color Management | greyed | colord 1.4.8 and lcms2 2.17 are installed: embed or convert to a chosen ICC profile | S | low |
 | .hlp files: Annotate, Bookmark, History | partial | Wine 10.0 is installed; which of the three its viewer has must be looked at | S | low |
@@ -291,7 +291,7 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | Troubleshooting log: Mail | hollow | write the messages of mailnews.pop3/smtp/imap to Pop3.log, Smtp.log, Imap4.log in the store folder through a console listener | S | low |
 | Get Next 300 Headers | greyed | number from the setting; Thunderbird's cmd_getNextNMessages | S | low |
 | New Folder and Delete on a newsgroup; Reply to Group without a message | untested | grey them as Outlook Express did | S | low |
-| Newsgroups program is blank | partial | default x-scheme-handler/news to ment2k-outlook-express.desktop | S | low |
+| Newsgroups program is blank | partial | default x-scheme-handler/news to paneless-outlook-express.desktop | S | low |
 | COM number of a modem | partial | use the chosen number first | S | low |
 | Explorer Bar > Folders, Tip of the Day; Discuss bar | missing | Folders: our Explorer's tree in the side bar; Tip: own text list (tips of IE are Microsoft's text, short own ones). Discuss needs an Office server extension that no longer exists | M | low |
 | Radio bar | greyed | bar that plays an address (HTTP/ICY) through our Media Player code; station list = the user's favourites, no directory service | M | low |
@@ -386,7 +386,7 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | net user /workstations /profilepath /countrycode | hollow | workstations has a meaning only in a domain; profilepath like the Profile page; countrycode: locale of the account | M | low |
 | 16-bit Windows programs and winhelp.exe | missing | winhelp could open the existing help viewer; 16-bit Windows programs need a Wine with 16-bit parts | M | low |
 | Windows Report Tool (winrep.exe) | missing | collect msinfo32 data into a .cab file; sending has no address any more | M | low |
-| ntsd, odbcconf, wextract, proquota | missing | ntsd: gdb or winedbg; odbcconf: ment2k-odbc-helper | M | low |
+| ntsd, odbcconf, wextract, proquota | missing | ntsd: gdb or winedbg; odbcconf: paneless-odbc-helper | M | low |
 | Enterprise Trust | missing | list of trusted certificates in the user's store as certmgr.msc keeps it | M | low |
 
 ### Administrative Tools (24)
@@ -438,7 +438,7 @@ S = under a day of one helper, M = more, L = large. "hollow" = looks alive and d
 | Game Controllers: Add, Remove, port driver | greyed | Add = inputattach as a service on the chosen COM port; CD dialogs joy 119, 4099 | M | low |
 | Print server: Forms, add/delete Ports, Drivers | partial | Forms = CUPS custom media; Ports = device URIs of our own list; Drivers = lpinfo -m | M | low |
 | Add a new device from a list | partial | List only what really needs a hand: serial joystick (inputattach, installed), network printer and scanner, modem; each opens its own wizard | M | low |
-| Hardware Profiles | greyed | Profile = list of disabled devices and services; choice in the start menu (GRUB entry with ment2k.hwprofile=), early service applies it; CD dialogs sysdm 106-110 | L | low |
+| Hardware Profiles | greyed | Profile = list of disabled devices and services; choice in the start menu (GRUB entry with paneless.hwprofile=), early service applies it; CD dialogs sysdm 106-110 | L | low |
 
 ### Found on the CD, never listed (11)
 

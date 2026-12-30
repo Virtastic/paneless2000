@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Side-by-side comparison: ours (left, Xvfb + marco + MENT2K theme screenshot) | real Windows 2000 (right).
+"""Side-by-side comparison: ours (left, Xvfb + marco + PANELESS theme screenshot) | real Windows 2000 (right).
 
 usage: <venv>/bin/python -I compare.py <out.png> <ours.png> <ours crop x,y,w,h|-> <ref> <ref crop x,y,w,h|->
                                         [caption-left] [caption-right]
@@ -9,7 +9,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-FONT = '/var/tmp/ment2k-build/upper/usr/share/fonts/truetype/wine/tahomabd.ttf'
+FONT = '/var/tmp/paneless-build/upper/usr/share/fonts/truetype/wine/tahomabd.ttf'
 BG = (58, 110, 165)          # Win2K default desktop blue
 
 
@@ -22,7 +22,7 @@ def crop(im, spec):
 
 def main():
     out, ours, oc, ref, rc = sys.argv[1:6]
-    cl = sys.argv[6] if len(sys.argv) > 6 else 'MENT2K (this build)'
+    cl = sys.argv[6] if len(sys.argv) > 6 else 'PANELESS (this build)'
     cr = sys.argv[7] if len(sys.argv) > 7 else 'Windows 2000 (reference)'
     a = crop(Image.open(ours).convert('RGB'), oc)
     b = crop(Image.open(ref).convert('RGB'), rc)

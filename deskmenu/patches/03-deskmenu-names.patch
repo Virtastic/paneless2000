@@ -7,12 +7,12 @@ diff --color -ruN -x '*.so' -x '*.png' -x '*.gif' -x __pycache__ a/deskmenu/INTE
  
 +## Round 3: hidden extensions, icons of empty files, Win2K in-place rename (patch 03)
 +
-+Delivered as `patches/03-deskmenu-names.patch` (text) plus `patches/03-libment2k-deskmenu.so` (the rebuilt prebuilt
++Delivered as `patches/03-deskmenu-names.patch` (text) plus `patches/03-libpaneless-deskmenu.so` (the rebuilt prebuilt
 +module; a text patch cannot carry it). Apply from the project root:
 +
 +    patch -p1 < deskmenu/patches/03-deskmenu-names.patch
-+    install -m755 deskmenu/patches/03-libment2k-deskmenu.so deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/libment2k-deskmenu.so
-+    sha256sum deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/libment2k-deskmenu.so   # must match patches/03-libment2k-deskmenu.so.sha256
++    install -m755 deskmenu/patches/03-libpaneless-deskmenu.so deskmenu/rootfs/usr/local/lib/paneless/deskmenu/libpaneless-deskmenu.so
++    sha256sum deskmenu/rootfs/usr/local/lib/paneless/deskmenu/libpaneless-deskmenu.so   # must match patches/03-libpaneless-deskmenu.so.sha256
 +
 +No change to chroot-setup.sh or build.sh: both already copy deskmenu/rootfs (and rebuild the .so when gtk+-3.0 headers
 +are there). Screenshots: `patches/03-screenshots/compare-names-*.png`.
@@ -23,9 +23,9 @@ diff --color -ruN -x '*.so' -x '*.png' -x '*.gif' -x __pycache__ a/deskmenu/INTE
 +  "readme.txt" shows "readme", "archive.tar.gz" shows "archive.tar", "report.txt.exe" shows "report.txt" with the
 +  program icon kept, "file." and "noext" are left alone. Done by wrapping XfdesktopRegularFileIcon's peek_label
 +  (class size checked against the xfdesktop 4.20 layout first; on a mismatch it logs and leaves names alone).
-+- **Folder Options is followed live**: the same files and key Explorer reads (/etc/ment2k/folder-options.ini, then
-+  ~/.config/ment2k/folder-options.ini, any section, `hide_extensions`, default true). Both are watched; a change
-+  relabels every icon within about 200 ms (up to about 4 s if ~/.config/ment2k did not exist yet: GLib polls for it).
++- **Folder Options is followed live**: the same files and key Explorer reads (/etc/paneless/folder-options.ini, then
++  ~/.config/paneless/folder-options.ini, any section, `hide_extensions`, default true). Both are watched; a change
++  relabels every icon within about 200 ms (up to about 4 s if ~/.config/paneless did not exist yet: GLib polls for it).
 +- **Empty files get the icon of their extension**: for a zero-size regular file typed application/x-zerosize, the
 +  type is guessed from the name and its icon used (Notepad icon for "New Text Document.txt", Paint for .bmp, sound
 +  for .wav). Emblems (read-only, link) are still added by xfdesktop. Arrange by Type uses the same by-name type.
@@ -50,7 +50,7 @@ diff --color -ruN -x '*.so' -x '*.png' -x '*.gif' -x __pycache__ a/deskmenu/INTE
 +| Same labels as Explorer for the same folder (`compare-names-desktop-vs-explorer.png`) | PASS |
 +| report.txt.exe: label "report.txt", program icon | PASS |
 +| Empty .txt / .bmp / .wav / .jpeg icons (`compare-names-before-after.png`) | PASS (were blank) |
-+| Toggle hide_extensions off/on in ~/.config/ment2k/folder-options.ini (atomic replace, like shell2) | PASS, live (off and on at 1x, off at 2x) |
++| Toggle hide_extensions off/on in ~/.config/paneless/folder-options.ini (atomic replace, like shell2) | PASS, live (off and on at 1x, off at 2x) |
 +| New > Text Document: box shows "New Text Document", file is "New Text Document.txt" | PASS |
 +| Rename typing "notes" / "memo.txt" / "a.b" / "Memo.TXT" | PASS: notes.txt / memo.txt / a.b.txt / Memo.TXT |
 +| Rename report.txt.exe to "summary" (F2) | PASS: summary.exe |
@@ -81,9 +81,9 @@ diff --color -ruN -x '*.so' -x '*.png' -x '*.gif' -x __pycache__ a/deskmenu/INTE
  - Line Up Icons does nothing visible: xfdesktop always keeps icons on the grid already.
  - Lock Desktop Items and Synchronize are greyed (no equivalent). Undo is never shown. Briefcase is a plain folder.
  - Labels I could not confirm from the CD: IE "Open Home Page"; My Network Places "Find Computer..." (from HIVECLS, might
-diff --color -ruN -x '*.so' -x '*.png' -x '*.gif' -x __pycache__ a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c b/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c
---- a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c	2026-12-22 08:59:35.113489878 -0500
-+++ b/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c	2026-12-22 09:45:19.653224328 -0500
+diff --color -ruN -x '*.so' -x '*.png' -x '*.gif' -x __pycache__ a/deskmenu/rootfs/usr/local/lib/paneless/deskmenu/paneless-deskmenu-module.c b/deskmenu/rootfs/usr/local/lib/paneless/deskmenu/paneless-deskmenu-module.c
+--- a/deskmenu/rootfs/usr/local/lib/paneless/deskmenu/paneless-deskmenu-module.c	2026-12-22 08:59:35.113489878 -0500
++++ b/deskmenu/rootfs/usr/local/lib/paneless/deskmenu/paneless-deskmenu-module.c	2026-12-22 09:45:19.653224328 -0500
 @@ -44,12 +44,13 @@
  typedef gboolean (*clip_can_t) (gpointer mgr);
  typedef void (*clip_paste_t) (gpointer mgr, GFile *target, GtkWidget *w, GClosure *c);
@@ -194,7 +194,7 @@ diff --color -ruN -x '*.so' -x '*.png' -x '*.gif' -x __pycache__ a/deskmenu/root
 +    return l;
 +  static GQuark q;
 +  if (!q)
-+    q = g_quark_from_static_string ("ment2k-deskmenu-label");
++    q = g_quark_from_static_string ("paneless-deskmenu-label");
 +  LabelCache *c = g_object_get_qdata (icon, q);
 +  if (!c || strcmp (c->orig, l)) {
 +    c = g_new0 (LabelCache, 1);
@@ -379,13 +379,13 @@ diff --color -ruN -x '*.so' -x '*.png' -x '*.gif' -x __pycache__ a/deskmenu/root
    }
    r->win = gtk_window_new (GTK_WINDOW_POPUP);
    gtk_window_set_type_hint (GTK_WINDOW (r->win), GDK_WINDOW_TYPE_HINT_POPUP_MENU);
-   gtk_widget_set_name (r->win, "ment2k-deskmenu-rename");
+   gtk_widget_set_name (r->win, "paneless-deskmenu-rename");
 -  r->entry = gtk_entry_new ();
 +  gtk_container_set_border_width (GTK_CONTAINER (r->win), 1);     /* the 1 px black frame */
 +  /* Win2K's in-place edit is a multi-line edit control: centred text that wraps at the icon spacing and grows
 +   * downwards, sized to the text while it is short */
 +  r->entry = gtk_text_view_new ();
-   gtk_widget_set_name (r->entry, "ment2k-deskmenu-rename-entry");
+   gtk_widget_set_name (r->entry, "paneless-deskmenu-rename-entry");
 -  gtk_entry_set_has_frame (GTK_ENTRY (r->entry), FALSE);
 -  gtk_entry_set_text (GTK_ENTRY (r->entry), name);
 -  gtk_entry_set_alignment (GTK_ENTRY (r->entry), 0.5);
@@ -400,13 +400,13 @@ diff --color -ruN -x '*.so' -x '*.png' -x '*.gif' -x __pycache__ a/deskmenu/root
    gtk_container_add (GTK_CONTAINER (r->win), r->entry);
    GtkCssProvider *css = gtk_css_provider_new ();
    gtk_css_provider_load_from_data (css,
-     "#ment2k-deskmenu-rename { background: #000000; padding: 0; }"
--    "#ment2k-deskmenu-rename-entry { background: #ffffff; color: #000000; border: 1px solid #000000; box-shadow: none;"
+     "#paneless-deskmenu-rename { background: #000000; padding: 0; }"
+-    "#paneless-deskmenu-rename-entry { background: #ffffff; color: #000000; border: 1px solid #000000; box-shadow: none;"
 -    "  border-radius: 0; padding: 0 2px; min-height: 13px; margin: 0; font: 8pt Tahoma; }"
--    "#ment2k-deskmenu-rename-entry selection { background: #0a246a; color: #ffffff; }", -1, NULL);
-+    "#ment2k-deskmenu-rename-entry, #ment2k-deskmenu-rename-entry text { background-color: #ffffff; color: #000000;"
+-    "#paneless-deskmenu-rename-entry selection { background: #0a246a; color: #ffffff; }", -1, NULL);
++    "#paneless-deskmenu-rename-entry, #paneless-deskmenu-rename-entry text { background-color: #ffffff; color: #000000;"
 +    "  font: 8pt Tahoma; border: none; box-shadow: none; padding: 0; margin: 0; }"
-+    "#ment2k-deskmenu-rename-entry text selection { background-color: #0a246a; color: #ffffff; }", -1, NULL);
++    "#paneless-deskmenu-rename-entry text selection { background-color: #0a246a; color: #ffffff; }", -1, NULL);
    gtk_style_context_add_provider (gtk_widget_get_style_context (r->win), GTK_STYLE_PROVIDER (css), 801);
    gtk_style_context_add_provider (gtk_widget_get_style_context (r->entry), GTK_STYLE_PROVIDER (css), 801);
    g_object_unref (css);
@@ -476,13 +476,13 @@ diff --color -ruN -x '*.so' -x '*.png' -x '*.gif' -x __pycache__ a/deskmenu/root
  
  G_MODULE_EXPORT void gtk_module_init (gint *argc, gchar ***argv);
  
-+/* ---- Folder Options (shell2/ ment2k-folderoptions): the same files and key Explorer reads, followed live */
++/* ---- Folder Options (shell2/ paneless-folderoptions): the same files and key Explorer reads, followed live */
 +static gboolean
 +read_hide_ext (void)
 +{
 +  gboolean v = TRUE;
-+  gchar *user = g_build_filename (g_get_user_config_dir (), "ment2k", "folder-options.ini", NULL);
-+  const gchar *files[] = { "/etc/ment2k/folder-options.ini", user };
++  gchar *user = g_build_filename (g_get_user_config_dir (), "paneless", "folder-options.ini", NULL);
++  const gchar *files[] = { "/etc/paneless/folder-options.ini", user };
 +  for (guint n = 0; n < G_N_ELEMENTS (files); n++) {
 +    GKeyFile *k = g_key_file_new ();
 +    if (g_key_file_load_from_file (k, files[n], G_KEY_FILE_NONE, NULL)) {
@@ -553,8 +553,8 @@ diff --color -ruN -x '*.so' -x '*.png' -x '*.gif' -x __pycache__ a/deskmenu/root
 +  orig_get_gicon = k->get_gicon;
 +  k->get_gicon = w2k_get_gicon;
 +  hide_ext = read_hide_ext ();
-+  gchar *user = g_build_filename (g_get_user_config_dir (), "ment2k", "folder-options.ini", NULL);
-+  const gchar *files[] = { "/etc/ment2k/folder-options.ini", user };
++  gchar *user = g_build_filename (g_get_user_config_dir (), "paneless", "folder-options.ini", NULL);
++  const gchar *files[] = { "/etc/paneless/folder-options.ini", user };
 +  for (guint n = 0; n < G_N_ELEMENTS (files); n++) {
 +    GFile *f = g_file_new_for_path (files[n]);
 +    GFileMonitor *mon = g_file_monitor_file (f, G_FILE_MONITOR_WATCH_MOVES, NULL, NULL);
@@ -580,10 +580,10 @@ diff --color -ruN -x '*.so' -x '*.png' -x '*.gif' -x __pycache__ a/deskmenu/tool
 --- a/deskmenu/tools/run.sh	2026-12-22 08:58:10.010047271 -0500
 +++ b/deskmenu/tools/run.sh	2026-12-22 09:30:01.056351452 -0500
 @@ -28,6 +28,7 @@
-   for f in $P/rootfs/usr/share/ment2k/desktop/*.desktop "$P/theme-fixes/rootfs/usr/share/ment2k/desktop/Internet Explorer.desktop"; do
+   for f in $P/rootfs/usr/share/paneless/desktop/*.desktop "$P/theme-fixes/rootfs/usr/share/paneless/desktop/Internet Explorer.desktop"; do
      cp "$f" "$T/home/Desktop/"; chmod +x "$T/home/Desktop/$(basename "$f")"; done
    printf 'hello\n' > "$T/home/Desktop/readme.txt"; mkdir -p "$T/home/Desktop/Projects"
-+  [ -n "$SEED" ] && (cd "$T/home" && eval "$SEED")     # e.g. SEED='mkdir -p .config/ment2k; ...' before xfdesktop starts
++  [ -n "$SEED" ] && (cd "$T/home" && eval "$SEED")     # e.g. SEED='mkdir -p .config/paneless; ...' before xfdesktop starts
    cp $TF/fonts.conf $T/fonts.conf
    bwrap --die-with-parent --ro-bind $FULL / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run \
      --ro-bind /tmp/.X11-unix /tmp/.X11-unix \

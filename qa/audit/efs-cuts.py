@@ -1,10 +1,10 @@
 import json,os,subprocess,time,glob,signal,sys,secrets,random
-H='/usr/local/libexec/ment2k-efs-helper'
+H='/usr/local/libexec/paneless-efs-helper'
 PW=secrets.token_hex(8)+'Aa1'
 subprocess.run(['userdel','-r','u31'],capture_output=True)
 subprocess.run(['useradd','-m','-s','/bin/bash','u31'],check=True); subprocess.run(['chpasswd'],input='u31:'+PW,text=True,check=True)
 import pwd; uid=pwd.getpwnam('u31').pw_uid
-U='/var/lib/ment2k/efs/users/%d.json'%uid; WK='/var/lib/ment2k/efs/work/%d'%uid
+U='/var/lib/paneless/efs/users/%d.json'%uid; WK='/var/lib/paneless/efs/work/%d'%uid
 env=dict(os.environ,PKEXEC_UID=str(uid))
 def go(kill=None,pw=PW):
     p=subprocess.Popen([H],stdin=subprocess.PIPE,stderr=subprocess.PIPE,env=env,text=True,start_new_session=True)
@@ -23,8 +23,8 @@ for i in range(14):
     if go(random.uniform(.05,2.2))!=0: cut+=1
     if os.path.exists(U) and json.load(open(U)).get('policies'): break
 print('cut off',cut,'times'); print('then',go())
-print(json.load(open(U)).get('policies'), os.listdir('/var/lib/ment2k/efs/new'), os.listdir(WK))
-subprocess.run('ls -la %s %s/key-*; stat -c "%%U %%a %%n" /var/lib/ment2k/efs/*'%(WK,WK),shell=True)
+print(json.load(open(U)).get('policies'), os.listdir('/var/lib/paneless/efs/new'), os.listdir(WK))
+subprocess.run('ls -la %s %s/key-*; stat -c "%%U %%a %%n" /var/lib/paneless/efs/*'%(WK,WK),shell=True)
 pol=json.load(open(U))['policies'][0]
 sh=lambda c: subprocess.run(['runuser','-u','u31','--','sh','-c',c],capture_output=True,text=True)
 print(sh('cat %s/key-%s/recovery.key | wc -c'%(WK,pol)))

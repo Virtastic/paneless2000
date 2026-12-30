@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Counter logs go on after a crash: run as a user in a test machine (about 3 minutes: cron looks every minute)."""
 import json, os, signal, sys, tempfile, time
-sys.path[:0] = ['/usr/local/lib/ment2k/admintools']
+sys.path[:0] = ['/usr/local/lib/paneless/admintools']
 import perflogd as p
 f = tempfile.mkdtemp()
 d = p.clean({'name': 'r26 test', 'counters': ['\\Processor(_Total)\\% Processor Time'], 'interval': 2, 'folder': f, 'file': 'r26'})

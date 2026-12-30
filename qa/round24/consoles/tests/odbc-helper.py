@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
-"""As root in a test machine: ment2k-odbc-helper takes what the window sends and refuses everything that would load a library, store a password or break the file."""
+"""As root in a test machine: paneless-odbc-helper takes what the window sends and refuses everything that would load a library, store a password or break the file."""
 import json, subprocess, sys
-H = '/usr/local/libexec/ment2k-odbc-helper'; F = '/etc/odbc.ini'
+H = '/usr/local/libexec/paneless-odbc-helper'; F = '/etc/odbc.ini'
 def run(j): 
     p = subprocess.run([H], input=j if isinstance(j, str) else json.dumps(j), text=True, capture_output=True); return p.returncode
 def rd(): return open(F).read()

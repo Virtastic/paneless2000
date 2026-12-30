@@ -1,0 +1,10 @@
+#!/usr/bin/python3 -I
+# PANELESS network/Bluetooth tools (Bluetooth Devices / Add Bluetooth Device Wizard). Code: /usr/lib/paneless/network/panelessnet
+import os, sys
+here = os.path.dirname(os.path.realpath(__file__))
+for p in (os.environ.get('PANELESS_NET_LIB'), os.path.join(here, '../../lib/paneless/network'), '/usr/lib/paneless/network'):
+    if p and os.path.isdir(os.path.join(p, 'panelessnet')):
+        sys.path.insert(0, os.path.abspath(p))
+        break
+from panelessnet import app
+sys.exit(app.main_tool('bluetooth'))

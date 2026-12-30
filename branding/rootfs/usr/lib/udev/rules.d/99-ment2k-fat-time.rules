@@ -1,2 +1,0 @@
-# a FAT stick is plugged in: the kernel gets the time zone as it is now (summer or winter time), see ment2k-fat-time.service
-SUBSYSTEM=="block", ACTION!="remove", ENV{ID_FS_TYPE}=="vfat|exfat|msdos", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ment2k-fat-time.service"

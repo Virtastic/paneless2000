@@ -1,9 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Fax
-Comment=Changes your personal Fax options
-Icon=ment2k-fax
-Exec=ment2k-cpl2 fax
-Terminal=false
-StartupNotify=true

@@ -6,8 +6,8 @@ The Windows 2000 look for the page itself is not part of this version; it is kep
 
 ## Merge
 From the top of the tree:
-1. `patch -p1 < discordwin/patches/01-ment2k-cfg-discord-branch.patch`: a branch at the top of `logon-browser/firefox/rootfs/usr/lib/firefox/ment2k.cfg`. With
-   `MENT2K_APP=discord` in the environment Firefox loads our window file instead of the Internet Explorer one. Without it nothing changes.
+1. `patch -p1 < discordwin/patches/01-paneless-cfg-discord-branch.patch`: a branch at the top of `logon-browser/firefox/rootfs/usr/lib/firefox/paneless.cfg`. With
+   `PANELESS_APP=discord` in the environment Firefox loads our window file instead of the Internet Explorer one. Without it nothing changes.
 2. `patch -p1 < discordwin/patches/02-build-stage-discordwin.patch`: build.sh stages `discordwin/rootfs`, chroot-setup.sh copies it before the `futureapps:` block
    (so before `perf` and `updatesafe`).
 3. Build. No package is added and nothing is downloaded.
@@ -16,16 +16,16 @@ If a patch no longer applies: `discordwin/tools/mkpatch.sh` makes both again fro
 
 | Installed file | What |
 |---|---|
-| `/usr/local/bin/ment2k-discord` | launcher; own profile in `~/.config/ment2k/discord`, readable only by the user |
-| `/usr/lib/ment2k/discord/discord-window.js`, `chrome.manifest` | preferences, menus, status bar, permission questions, links, tray icon; runs in Firefox's window code, never in the page |
-| `/usr/lib/ment2k/discord/discord_dialogs.py` | the boxes: permissions, Options, About, "cannot connect", removal; the tray icon |
-| `/usr/share/ment2k/discord/` | `userChrome.css` (the frame only), 4 small pictures, `xulstore.json` (first window size) |
-| `/usr/lib/ment2k/arp.d/discord` | Add/Remove Programs |
-| `/usr/share/applications/discord-win2k.desktop`, `ment2k-discord` icons | Start menu, taskbar |
+| `/usr/local/bin/paneless-discord` | launcher; own profile in `~/.config/paneless/discord`, readable only by the user |
+| `/usr/lib/paneless/discord/discord-window.js`, `chrome.manifest` | preferences, menus, status bar, permission questions, links, tray icon; runs in Firefox's window code, never in the page |
+| `/usr/lib/paneless/discord/discord_dialogs.py` | the boxes: permissions, Options, About, "cannot connect", removal; the tray icon |
+| `/usr/share/paneless/discord/` | `userChrome.css` (the frame only), 4 small pictures, `xulstore.json` (first window size) |
+| `/usr/lib/paneless/arp.d/discord` | Add/Remove Programs |
+| `/usr/share/applications/discord-win2k.desktop`, `paneless-discord` icons | Start menu, taskbar |
 
-Uses what the image already has: Firefox, python3-gi, the MENT2K theme and Tahoma, tray's `trayconf.py`, pkginstall's `arp.d`.
+Uses what the image already has: Firefox, python3-gi, the PANELESS theme and Tahoma, tray's `trayconf.py`, pkginstall's `arp.d`.
 
-Neighbours, no conflict found: `futureapps/` lists an icon `discord` (the official program), ours is `ment2k-discord`; `inetcpl/` and `oexpress/` touch other parts or
+Neighbours, no conflict found: `futureapps/` lists an icon `discord` (the official program), ours is `paneless-discord`; `inetcpl/` and `oexpress/` touch other parts or
 files; perf's `finalize.py` turns the start line of `discord_dialogs.py` into `pyrun`, which is wanted (nothing to add to `KEEP`).
 
 ## How it behaves

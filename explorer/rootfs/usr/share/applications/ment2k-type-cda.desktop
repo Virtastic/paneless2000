@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=CD Player
-Exec=cdplayer -play %f
-Icon=ment2k-cdplayer
-MimeType=application/x-ms-cda;
-NoDisplay=true
-Terminal=false
-StartupNotify=true

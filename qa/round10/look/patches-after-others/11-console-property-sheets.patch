@@ -1,5 +1,5 @@
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/mmc.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/mmc.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/mmc.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/mmc.py
 @@ -156,11 +156,14 @@
                  pr = Gtk.CellRendererPixbuf()
                  pr.set_padding(1, 0)
@@ -51,8 +51,8 @@
          vb.pack_start(self.statusbar, False, False, 0)
  
          for r in roots:
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/regedit.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/regedit.py
 @@ -710,11 +710,14 @@
          self.tree = Gtk.TreeView(model=self.tstore)
          self.tree.set_headers_visible(False)
@@ -79,8 +79,8 @@
          vb.pack_start(paned, True, True, 0)
          self.status = w2kui.StatusBar((0,))
          vb.pack_start(self.status, False, False, 0)
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_devmgr.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_devmgr.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/snap_devmgr.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/snap_devmgr.py
 @@ -31,6 +31,7 @@
          self.tv.set_search_column(1)
          self.tv.set_headers_visible(False)
@@ -89,8 +89,8 @@
          col = Gtk.TreeViewColumn()
          pr = Gtk.CellRendererPixbuf()
          pr.set_padding(1, 0)
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_services.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_services.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/snap_services.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/snap_services.py
 @@ -6,7 +6,7 @@
  import gi
  
@@ -227,8 +227,8 @@
          self.on_apply = self.commit
          self.show_all()
  
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/w2kui.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/w2kui.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/w2kui.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/w2kui.py
 @@ -17,22 +17,29 @@
  import w2kicons  # noqa: E402
  
@@ -261,7 +261,7 @@
  .w2k-tab-tree tab { padding: 1px 6px; }
 -.w2k-sheet notebook > stack { padding: 6px; }
 +.w2k-sheet notebook > stack { padding: 0; }
-+.w2k-sheet, .w2k-sheet * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
++.w2k-sheet, .w2k-sheet * { font-family: "PANELESS MS Shell Dlg", Tahoma; font-size: 8pt; }
 +.w2k-sheet button { padding: 0 2px 2px 2px; }
 +.w2k-sheet entry.w2k-tall { padding-bottom: 4px; }          /* the text of a tall edit field stays at its top */
  treeview.w2k-tree:selected, treeview.w2k-tree:selected:focus, treeview.w2k-tree:selected:backdrop, treeview.w2k-tree.view:selected, treeview.w2k-tree.view:selected:backdrop { background-color: #ffffff; color: #000000; }
@@ -272,9 +272,9 @@
                                               Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
      s = Gtk.Settings.get_default()
 +    s.set_property('gtk-alternative-sort-arrows', True)         # a list sorted from A to Z has its arrow pointing up
-     # the tools are meant to look like Win2K even when launched outside the MENT2K session
-     if os.environ.get('MENT2K_ADMIN_FORCE_THEME'):
-         s.set_property('gtk-theme-name', 'MENT2K')
+     # the tools are meant to look like Win2K even when launched outside the PANELESS session
+     if os.environ.get('PANELESS_ADMIN_FORCE_THEME'):
+         s.set_property('gtk-theme-name', 'PANELESS')
 @@ -87,11 +95,12 @@
  
      def __init__(self):

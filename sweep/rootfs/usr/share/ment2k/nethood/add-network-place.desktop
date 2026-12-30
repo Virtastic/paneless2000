@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Add Network Place
-Comment=Adds a shortcut to a shared folder, a Web folder, or an FTP site.
-Exec=ment2k-cpl2 addplace
-Icon=ment2k-add-network-place
-NoDisplay=true

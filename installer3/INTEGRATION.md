@@ -22,21 +22,21 @@ From the project root:
     patch -p1 < installer3/patches/02-whitelabel-slides.patch
 
 - The `cp` overwrites `slides/{1..4}/slide.png`. `build.sh` needs no change (it already stages `installer/rootfs`).
-- 01 = background + caption: `ment2k-setup`, `chroot-setup.sh`. 02 = `whitelabel.yaml`, slide HTML, `render_provision.py`.
+- 01 = background + caption: `paneless-setup`, `chroot-setup.sh`. 02 = `whitelabel.yaml`, slide HTML, `render_provision.py`.
   They are independent; with only 02 there is no background. Both are based on the tree after the
-  `systemd.wants=ment2k-installer-strings.service` change. Nothing here is a service.
-- Regenerate slides: `python3 installer/tools/render_provision.py . installer/rootfs/usr/share/ment2k/desktop-provision`
+  `systemd.wants=paneless-installer-strings.service` change. Nothing here is a service.
+- Regenerate slides: `python3 installer/tools/render_provision.py . installer/rootfs/usr/share/paneless/desktop-provision`
   (Tahoma needed). The old previews in `installer/screenshots/slides/` are then stale.
 
-Switches (environment of `ment2k-setup`): `MENT2K_SETUP_NO_BACKDROP=1` = as before; `MENT2K_SETUP_NO_CAPTION=1` = background only.
+Switches (environment of `paneless-setup`): `PANELESS_SETUP_NO_BACKDROP=1` = as before; `PANELESS_SETUP_NO_CAPTION=1` = background only.
 
 ## How it works
-- `ment2k-setup` starts `setup-backdrop-run <its own PID>` detached and never waits for it. That PID becomes the installer's
+- `paneless-setup` starts `setup-backdrop-run <its own PID>` detached and never waits for it. That PID becomes the installer's
   at the final `exec`.
 - `setup-backdrop.py` shows one fullscreen window per monitor in marco's bottom layer: above the desktop, below every normal
   window and dialog. The window refuses focus. The taskbar is put in the same layer, under it (window state only, no
   panel setting is changed).
-- Caption: a window-manager hint (`_MOTIF_WM_HINTS`) on the installer's window. `GTK_THEME=MENT2K:setup` (`gtk-setup.css`)
+- Caption: a window-manager hint (`_MOTIF_WM_HINTS`) on the installer's window. `GTK_THEME=PANELESS:setup` (`gtk-setup.css`)
   drops GTK's own border so there is no double frame. The caption is covered by a small window that swallows clicks. Reason:
   marco's right-click menu on the caption has a Close that works even while files are being copied (seen with the stand-in).
 - `setup-backdrop-run` is the supervisor: it ends the background with the installer and restores the taskbar.
@@ -67,7 +67,7 @@ A fault found on the way: when the welcome page closes, marco sometimes raises t
 now checks the order twice a second and corrects it.
 
 ## Not tested
-- The real installer: that marco accepts the caption hint on it, that the snap finds `MENT2K:setup`, and how the pictures and
+- The real installer: that marco accepts the caption hint on it, that the snap finds `PANELESS:setup`, and how the pictures and
   slides look when Flutter draws them. Its `--dry-run` mode was not used.
 - Several monitors, touch, the 180 s timeout, the Pixelbook itself.
 

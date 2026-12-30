@@ -1,50 +1,50 @@
---- a/logon-browser/firefox/rootfs/usr/lib/firefox/ment2k.cfg
-+++ b/logon-browser/firefox/rootfs/usr/lib/firefox/ment2k.cfg
+--- a/logon-browser/firefox/rootfs/usr/lib/firefox/paneless.cfg
++++ b/logon-browser/firefox/rootfs/usr/lib/firefox/paneless.cfg
 @@ -4,7 +4,8 @@
  //     classic toolbar layout, local IE5 home page
- //  2. installs /usr/share/ment2k/firefox/chrome (userChrome.css + IE5 art) into the profile
+ //  2. installs /usr/share/paneless/firefox/chrome (userChrome.css + IE5 art) into the profile
  //  3. per window: "<title> - Microsoft Internet Explorer" title, Favorites menu, button labels,
 -//     IE5 Search / Favorites / History buttons (Explorer bar = Firefox sidebar)
 +//     IE5 Search / Favorites / History buttons (Explorer bar = Firefox sidebar), the Mail menu
 +//     button, split drop-down arrows on Back / Forward, "about:blank" shown in the Address bar
  // Everything is a defaultPref, so users can still change settings in about:config.
  try {
-   // MENT2K_ROOT: test-only prefix for the shipped files (unset in the image)
+   // PANELESS_ROOT: test-only prefix for the shipped files (unset in the image)
 @@ -71,7 +72,9 @@
    P("browser.preferences.moreFromMozilla", false);
    // IE5 on Win2K web-content defaults (Tools > Internet Options > Fonts): Times New Roman for
    // pages, Courier New for plain text, "Medium" = 16 px / 13 px; CSS sans-serif = Arial.
 -  // The names resolve to the metric-compatible Liberation faces (30-metric-aliases.conf).
 +  // These are Win2K's own TrueType files (office/ and iefonts/ install them in
-+  // /usr/share/fonts/truetype/ment2k-win2k); fonts/ 54-ment2k-win2k-rendering.conf draws them
++  // /usr/share/fonts/truetype/paneless-win2k); fonts/ 54-paneless-win2k-rendering.conf draws them
 +  // without smoothing below 17 px, as Win2K did.
    for (const lang of ["x-western", "x-unicode"]) {
      P("font.default." + lang, "serif");
      P("font.name.serif." + lang, "Times New Roman");
 @@ -90,7 +93,7 @@
        // IE5 "Standard Buttons" band: a toolbar of our own (registered per window below)
-       "ment2k-buttons-bar": ["back-button", "forward-button", "stop-reload-button", "home-button",
-                              "ment2k-search-button", "ment2k-favorites-button", "ment2k-history-button",
+       "paneless-buttons-bar": ["back-button", "forward-button", "stop-reload-button", "home-button",
+                              "paneless-search-button", "paneless-favorites-button", "paneless-history-button",
 -                             "email-link-button", "print-button"],
-+                             "ment2k-mail-button", "print-button"],
++                             "paneless-mail-button", "print-button"],
        // IE5 "Address" band + "Links" band
-       "nav-bar": ["urlbar-container", "ment2k-go-button", "personal-bookmarks"],
+       "nav-bar": ["urlbar-container", "paneless-go-button", "personal-bookmarks"],
        "toolbar-menubar": ["menubar-items"],
 @@ -99,7 +102,7 @@
        "PersonalToolbar": [],
      },
-     seen: ["save-to-pocket-button", "developer-button", "screenshot-button", "ment2k-search-button",
--           "ment2k-favorites-button", "ment2k-history-button", "ment2k-go-button"],
-+           "ment2k-favorites-button", "ment2k-history-button", "ment2k-go-button", "ment2k-mail-button"],
-     dirtyAreaCache: ["nav-bar", "toolbar-menubar", "TabsToolbar", "PersonalToolbar", "ment2k-buttons-bar"],
+     seen: ["save-to-pocket-button", "developer-button", "screenshot-button", "paneless-search-button",
+-           "paneless-favorites-button", "paneless-history-button", "paneless-go-button"],
++           "paneless-favorites-button", "paneless-history-button", "paneless-go-button", "paneless-mail-button"],
+     dirtyAreaCache: ["nav-bar", "toolbar-menubar", "TabsToolbar", "PersonalToolbar", "paneless-buttons-bar"],
      currentVersion: 28,
      newElementCount: 0,
 @@ -155,7 +158,7 @@
  
    // IE5 Standard Buttons band = a separate, non-overflowing toolbar above the Address band
-   const BUTTONS = ["back-button", "forward-button", "stop-reload-button", "home-button", "ment2k-search-button",
--                   "ment2k-favorites-button", "ment2k-history-button", "email-link-button", "print-button"];
-+                   "ment2k-favorites-button", "ment2k-history-button", "ment2k-mail-button", "print-button"];
+   const BUTTONS = ["back-button", "forward-button", "stop-reload-button", "home-button", "paneless-search-button",
+-                   "paneless-favorites-button", "paneless-history-button", "email-link-button", "print-button"];
++                   "paneless-favorites-button", "paneless-history-button", "paneless-mail-button", "print-button"];
    let areaRegistered = false;
    function makeButtonsBar(win) {
      const doc = win.document;
@@ -62,19 +62,19 @@
 +  // up and once more after its delayed startup.
 +  function fixButtonOrder(win) {
 +    const doc = win.document;
-+    const tb = doc.getElementById("ment2k-buttons-bar");
++    const tb = doc.getElementById("paneless-buttons-bar");
 +    const C = CUI();
 +    if (!tb || !C) return;
 +    try {
 +      // Firefox's own Mail button (email-link-button) is replaced by IE's Mail menu button
 +      const old = C.getPlacementOfWidget("email-link-button");
-+      if (old && old.area === "ment2k-buttons-bar") C.removeWidgetFromArea("email-link-button");
++      if (old && old.area === "paneless-buttons-bar") C.removeWidgetFromArea("email-link-button");
 +    } catch (e) { console.error(e); }
      BUTTONS.forEach((id, i) => {
        try {
          const pl = C.getPlacementOfWidget(id);
--        if (pl && pl.area !== "ment2k-buttons-bar") C.addWidgetToArea(id, "ment2k-buttons-bar", i);
-+        if (!pl || pl.area !== "ment2k-buttons-bar") C.addWidgetToArea(id, "ment2k-buttons-bar", i);
+-        if (pl && pl.area !== "paneless-buttons-bar") C.addWidgetToArea(id, "paneless-buttons-bar", i);
++        if (!pl || pl.area !== "paneless-buttons-bar") C.addWidgetToArea(id, "paneless-buttons-bar", i);
 +        else if (pl.position !== i) C.moveWidgetWithinArea(id, i);
        } catch (e) { console.error(e); }
      });
@@ -98,8 +98,8 @@
 +    const doc = win.document;
 +    for (const id of ["back-button", "forward-button"]) {
 +      const b = doc.getElementById(id);
-+      if (!b || b.__ment2kSplit) continue;
-+      b.__ment2kSplit = true;
++      if (!b || b.__panelessSplit) continue;
++      b.__panelessSplit = true;
 +      const onArrow = ev => {
 +        const r = b.getBoundingClientRect();
 +        return ev.button === 0 && ev.clientX >= r.right - 13;
@@ -108,34 +108,34 @@
 +        if (!onArrow(ev) || b.disabled) return;
 +        ev.preventDefault();
 +        ev.stopPropagation();
-+        b.__ment2kArrow = true;
++        b.__panelessArrow = true;
 +        const pop = doc.getElementById("backForwardMenu");
 +        if (pop) pop.openPopup(b, "after_start", 0, 0, false, false, ev);
 +      }, true);
 +      for (const t of ["click", "command"]) {
 +        b.addEventListener(t, ev => {
-+          if (b.__ment2kArrow || (t === "click" && onArrow(ev))) {
++          if (b.__panelessArrow || (t === "click" && onArrow(ev))) {
 +            ev.preventDefault();
 +            ev.stopImmediatePropagation();
-+            if (t === "command" || ev.detail) b.__ment2kArrow = false;
++            if (t === "command" || ev.detail) b.__panelessArrow = false;
 +          }
 +        }, true);
 +      }
-+      b.addEventListener("mouseup", () => win.setTimeout(() => { b.__ment2kArrow = false; }, 0), true);
++      b.addEventListener("mouseup", () => win.setTimeout(() => { b.__panelessArrow = false; }, 0), true);
 +    }
 +    // IE's Back list holds only the pages behind you (nearest first) and Forward's only those ahead;
 +    // Firefox's menu lists the whole session history with the current page as a radio item.
 +    // Listens on the window so it runs after Firefox fills the menu (main-popupset's handler).
 +    const pop = doc.getElementById("backForwardMenu");
-+    if (pop && !pop.__ment2kDir) {
-+      pop.__ment2kDir = true;
++    if (pop && !pop.__panelessDir) {
++      pop.__panelessDir = true;
 +      win.addEventListener("popupshowing", ev => {
 +        if (ev.target !== pop) return;
 +        const n = pop.triggerNode || pop.anchorNode;
 +        const t = n && n.closest && n.closest("#back-button, #forward-button");
 +        const dir = t ? (t.id === "back-button" ? -1 : 1) : 0;
-+        if (dir) pop.setAttribute("ment2k-dir", dir < 0 ? "back" : "forward");
-+        else pop.removeAttribute("ment2k-dir");
++        if (dir) pop.setAttribute("paneless-dir", dir < 0 ? "back" : "forward");
++        else pop.removeAttribute("paneless-dir");
 +        for (const it of pop.children) {
 +          const h = Number(it.getAttribute("historyindex"));
 +          it.hidden = dir !== 0 && !(h * dir > 0);
@@ -170,27 +170,27 @@
 +    }
 +    return false;
 +  }
-+  const OE = ["/usr/local/bin/ment2k-outlook-express", "/usr/bin/thunderbird"];
++  const OE = ["/usr/local/bin/paneless-outlook-express", "/usr/bin/thunderbird"];
 +
    function makeWidgets(win) {
      if (widgetsMade) return;
      widgetsMade = true;
 @@ -217,6 +319,38 @@
-     mk("ment2k-go-button", "Go", "Go to the address in the Address bar", w => {
+     mk("paneless-go-button", "Go", "Go to the address in the Address bar", w => {
        w.gURLBar.handleCommand();
      });
 +    // IE5 Mail button: a menu (Read Mail / New Message... / Send a Link... / Send Page... / Read News)
 +    try {
 +      CustomizableUI.createWidget({
-+        id: "ment2k-mail-button", type: "custom", defaultArea: "ment2k-buttons-bar", removable: true,
++        id: "paneless-mail-button", type: "custom", defaultArea: "paneless-buttons-bar", removable: true,
 +        onBuild(doc) {
 +          const b = doc.createXULElement("toolbarbutton");
 +          for (const [k, v] of Object.entries({
-+            id: "ment2k-mail-button", class: "toolbarbutton-1 chromeclass-toolbar-additional",
++            id: "paneless-mail-button", class: "toolbarbutton-1 chromeclass-toolbar-additional",
 +            type: "menu", label: "Mail", tooltiptext: "Mail", removable: "true",
 +          })) b.setAttribute(k, v);
 +          const pop = doc.createXULElement("menupopup");
-+          pop.id = "ment2k-mail-popup";
++          pop.id = "paneless-mail-popup";
 +          const win = doc.defaultView;
 +          const item = (label, key, fn) => {
 +            const mi = doc.createXULElement("menuitem");
@@ -216,8 +216,8 @@
    function relabel(doc, id, label, accesskey) {
 @@ -232,14 +366,24 @@
      if (doc.documentElement.getAttribute("windowtype") !== "navigator:browser") return;
-     if (win.__ment2kDone) return;
-     win.__ment2kDone = true;
+     if (win.__panelessDone) return;
+     win.__panelessDone = true;
 -    makeButtonsBar(win);
      makeWidgets(win);
 +    makeButtonsBar(win);
@@ -248,22 +248,22 @@
 -      try { setupWindow(subject); } catch (e) { console.error(e); }
 +      try {
 +        setupWindow(subject);
-+        if (subject.document.getElementById("ment2k-buttons-bar")) { fixButtonOrder(subject); splitButtons(subject); }
++        if (subject.document.getElementById("paneless-buttons-bar")) { fixButtonOrder(subject); splitButtons(subject); }
 +        linksChevron(subject);
 +        subject.setTimeout(() => { try { linksChevron(subject); } catch (e) { console.error(e); } }, 1500);
 +      } catch (e) { console.error(e); }
      },
    }, "browser-delayed-startup-finished");
  } catch (e) {
---- a/logon-browser/firefox/rootfs/usr/share/ment2k/firefox/chrome/ment2k-version
-+++ b/logon-browser/firefox/rootfs/usr/share/ment2k/firefox/chrome/ment2k-version
+--- a/logon-browser/firefox/rootfs/usr/share/paneless/firefox/chrome/paneless-version
++++ b/logon-browser/firefox/rootfs/usr/share/paneless/firefox/chrome/paneless-version
 @@ -1 +1 @@
--ment2k-ie5-2
-+ment2k-ie5-3
---- a/logon-browser/firefox/rootfs/usr/share/ment2k/firefox/chrome/userChrome.css
-+++ b/logon-browser/firefox/rootfs/usr/share/ment2k/firefox/chrome/userChrome.css
+-paneless-ie5-2
++paneless-ie5-3
+--- a/logon-browser/firefox/rootfs/usr/share/paneless/firefox/chrome/userChrome.css
++++ b/logon-browser/firefox/rootfs/usr/share/paneless/firefox/chrome/userChrome.css
 @@ -1,10 +1,11 @@
- /* MENT2K: Firefox as Internet Explorer 5 on Windows 2000.
+ /* PANELESS: Firefox as Internet Explorer 5 on Windows 2000.
   *
 - * Layout (top to bottom), as IE5 with default toolbars:
 - *   [marco Win2K title bar: "<page> - Microsoft Internet Explorer"]
@@ -278,7 +278,7 @@
 + *   Address [ (e) about:blank                       v]  Go || Links >>   (links drop from the chevron)
   *   page
   *   status bar  (e) Done ..................................... | (globe) Internet
-  * No tab strip (IE5 had none): links open in new windows (prefs in ment2k.cfg).
+  * No tab strip (IE5 had none): links open in new windows (prefs in paneless.cfg).
 @@ -41,7 +42,7 @@
    --toolbarbutton-active-background: transparent !important;
    --toolbarbutton-outer-padding: 0 !important;
@@ -309,7 +309,7 @@
 +  margin: 1px 0 3px !important;
 +}
 +/* every band: 22 px of content inside its own etched edges (bands are separated by shadow+hilite) */
-+#toolbar-menubar, #ment2k-buttons-bar, #nav-bar {
++#toolbar-menubar, #paneless-buttons-bar, #nav-bar {
 +  box-sizing: border-box !important;
 +  height: 24px !important;
 +  min-height: 24px !important;
@@ -415,8 +415,8 @@
  }
  
  /* ------------------------------------------------------------------ Standard Buttons band */
- /* #ment2k-buttons-bar is created by ment2k.cfg (a CustomizableUI toolbar that never overflows) */
- #ment2k-buttons-bar {
+ /* #paneless-buttons-bar is created by paneless.cfg (a CustomizableUI toolbar that never overflows) */
+ #paneless-buttons-bar {
 -  appearance: none !important;
    display: flex !important;
    align-items: center !important;
@@ -427,7 +427,7 @@
 -  border-top: 1px solid var(--ie-hilite) !important;
 -  border-bottom: 1px solid var(--ie-shadow) !important;
  }
- #ment2k-buttons-bar::before { align-self: stretch; }
+ #paneless-buttons-bar::before { align-self: stretch; }
  
  /* ------------------------------------------------------------------ Address + Links band */
 -#nav-bar {
@@ -450,8 +450,8 @@
 + * a drop-down menu button. Geometry measured on a real Win2K IE 5.01 screenshot (iefonts/refs):
 + *   Back 49+13 | Forward 24+13 | Stop 24 | Refresh 24 | Home 24 || Search 64 | Favorites 76 |
 + *   History 64 || Mail 31 | Print 24   (icon 4 px in, text 1 px after the icon, sep lines 2 px). */
- #ment2k-buttons-bar .toolbarbutton-1,
- #ment2k-buttons-bar #stop-reload-button > toolbarbutton {
+ #paneless-buttons-bar .toolbarbutton-1,
+ #paneless-buttons-bar #stop-reload-button > toolbarbutton {
    appearance: none !important;
 -  flex-direction: column !important;
 +  box-sizing: border-box !important;
@@ -474,8 +474,8 @@
    color: #000 !important;
 +  position: relative;
  }
- #ment2k-buttons-bar .toolbarbutton-1 > .toolbarbutton-icon,
- #ment2k-buttons-bar .toolbarbutton-1 > .toolbarbutton-badge-stack {
+ #paneless-buttons-bar .toolbarbutton-1 > .toolbarbutton-icon,
+ #paneless-buttons-bar .toolbarbutton-1 > .toolbarbutton-badge-stack {
 -  width: 20px !important;
 -  height: 20px !important;
 -  min-width: 20px !important;
@@ -489,9 +489,9 @@
    outline: none !important;
    -moz-context-properties: none !important;
  }
--#ment2k-buttons-bar .toolbarbutton-1 > .toolbarbutton-text {
-+#ment2k-buttons-bar .toolbarbutton-1 > .toolbarbutton-text { display: none !important; }
-+#ment2k-buttons-bar :is(#back-button, #ment2k-search-button, #ment2k-favorites-button, #ment2k-history-button) > .toolbarbutton-text {
+-#paneless-buttons-bar .toolbarbutton-1 > .toolbarbutton-text {
++#paneless-buttons-bar .toolbarbutton-1 > .toolbarbutton-text { display: none !important; }
++#paneless-buttons-bar :is(#back-button, #paneless-search-button, #paneless-favorites-button, #paneless-history-button) > .toolbarbutton-text {
    display: flex !important;
    min-height: 0 !important;
 -  padding: 3px 0 0 !important;
@@ -502,21 +502,21 @@
    color: #000 !important;
    background: none !important;
  }
-+#ment2k-buttons-bar #back-button        { width: 62px !important; }
-+#ment2k-buttons-bar #forward-button     { width: 37px !important; }
-+#ment2k-buttons-bar #ment2k-search-button    { width: 64px !important; }
-+#ment2k-buttons-bar #ment2k-favorites-button { width: 76px !important; }
-+#ment2k-buttons-bar #ment2k-history-button   { width: 64px !important; }
- #ment2k-buttons-bar .toolbarbutton-1:not([disabled]):hover {
++#paneless-buttons-bar #back-button        { width: 62px !important; }
++#paneless-buttons-bar #forward-button     { width: 37px !important; }
++#paneless-buttons-bar #paneless-search-button    { width: 64px !important; }
++#paneless-buttons-bar #paneless-favorites-button { width: 76px !important; }
++#paneless-buttons-bar #paneless-history-button   { width: 64px !important; }
+ #paneless-buttons-bar .toolbarbutton-1:not([disabled]):hover {
    border-color: var(--ie-hilite) var(--ie-shadow) var(--ie-shadow) var(--ie-hilite) !important;
  }
- #ment2k-buttons-bar .toolbarbutton-1:not([disabled]):is(:hover:active, [open], [checked]) {
+ #paneless-buttons-bar .toolbarbutton-1:not([disabled]):is(:hover:active, [open], [checked]) {
    border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important;
 -  padding: 2px 3px 0 5px !important;
 +  padding: 1px 0 0 4px !important;
 +}
 +/* split drop-down part of Back / Forward (12 px + the button's right edge = IE's 13 px part);
-+   a click on it opens the history list (ment2k.cfg) */
++   a click on it opens the history list (paneless.cfg) */
 +#back-button::after, #forward-button::after {
 +  content: "";
 +  flex: none;
@@ -537,7 +537,7 @@
  }
 +#back-button:not([disabled]):hover:active::after, #forward-button:not([disabled]):hover:active::after { background-position: 3px 9px; }
  /* disabled: comctl32's embossed image (grey shape + white offset), not a faded copy */
- #ment2k-buttons-bar .toolbarbutton-1[disabled], #ment2k-buttons-bar .toolbarbutton-1[disabled] > .toolbarbutton-icon { opacity: 1 !important; }
+ #paneless-buttons-bar .toolbarbutton-1[disabled], #paneless-buttons-bar .toolbarbutton-1[disabled] > .toolbarbutton-icon { opacity: 1 !important; }
 -#back-button[disabled]      { list-style-image: image-set(url("ie5/tb-back-disabled-1x.png") 1x, url("ie5/tb-back-disabled-2x.png") 2x) !important; }
 -#forward-button[disabled]   { list-style-image: image-set(url("ie5/tb-forward-disabled-1x.png") 1x, url("ie5/tb-forward-disabled-2x.png") 2x) !important; }
 -#stop-button[disabled]      { list-style-image: image-set(url("ie5/tb-stop-disabled-1x.png") 1x, url("ie5/tb-stop-disabled-2x.png") 2x) !important; }
@@ -545,7 +545,7 @@
 -#home-button[disabled]      { list-style-image: image-set(url("ie5/tb-home-disabled-1x.png") 1x, url("ie5/tb-home-disabled-2x.png") 2x) !important; }
 -#email-link-button[disabled] { list-style-image: image-set(url("ie5/tb-mail-disabled-1x.png") 1x, url("ie5/tb-mail-disabled-2x.png") 2x) !important; }
 -#print-button[disabled]     { list-style-image: image-set(url("ie5/tb-print-disabled-1x.png") 1x, url("ie5/tb-print-disabled-2x.png") 2x) !important; }
- #ment2k-buttons-bar .toolbarbutton-1[disabled] > .toolbarbutton-text {
+ #paneless-buttons-bar .toolbarbutton-1[disabled] > .toolbarbutton-text {
    color: var(--ie-shadow) !important;
    text-shadow: 1px 1px 0 var(--ie-hilite) !important;
 @@ -234,42 +281,63 @@
@@ -553,13 +553,13 @@
  #stop-reload-button > #stop-button { order: -1 !important; }
  
 -/* etched separators: Home | Search, History | Mail */
--#ment2k-search-button, #email-link-button { margin-inline-start: 9px !important; position: relative; }
--#ment2k-search-button::before, #email-link-button::before {
+-#paneless-search-button, #email-link-button { margin-inline-start: 9px !important; position: relative; }
+-#paneless-search-button::before, #email-link-button::before {
 -  content: ""; position: absolute; left: -6px; top: 2px; bottom: 2px; width: 0;
-+/* Mail: one button that drops IE's Mail menu (ment2k.cfg); arrow 2 px after the icon */
-+#ment2k-buttons-bar #ment2k-mail-button { width: 31px !important; }
-+#ment2k-mail-button > .toolbarbutton-menu-dropmarker { display: none !important; }
-+#ment2k-mail-button::after {
++/* Mail: one button that drops IE's Mail menu (paneless.cfg); arrow 2 px after the icon */
++#paneless-buttons-bar #paneless-mail-button { width: 31px !important; }
++#paneless-mail-button > .toolbarbutton-menu-dropmarker { display: none !important; }
++#paneless-mail-button::after {
 +  content: "";
 +  flex: none;
 +  width: 5px;
@@ -570,14 +570,14 @@
 +#email-link-button { display: none !important; }
 +
 +/* etched separators: Home || Search, History || Mail (8 px slots, line 2 px in) */
-+#ment2k-buttons-bar #ment2k-search-button { margin-inline-start: 7px !important; }
-+#ment2k-buttons-bar #ment2k-mail-button   { margin-inline-start: 6px !important; }
-+#ment2k-search-button::before, #ment2k-mail-button::before {
++#paneless-buttons-bar #paneless-search-button { margin-inline-start: 7px !important; }
++#paneless-buttons-bar #paneless-mail-button   { margin-inline-start: 6px !important; }
++#paneless-search-button::before, #paneless-mail-button::before {
 +  content: ""; position: absolute; top: 1px; bottom: 1px; width: 0;
    border-left: 1px solid var(--ie-shadow); border-right: 1px solid var(--ie-hilite);
  }
-+#ment2k-search-button::before { left: -6px; }
-+#ment2k-mail-button::before   { left: -5px; }
++#paneless-search-button::before { left: -6px; }
++#paneless-mail-button::before   { left: -5px; }
  
 -/* button art: muted ("cold") at rest, colour ("hot") under the mouse - as IE5 */
 -#back-button      { list-style-image: image-set(url("ie5/tb-back-cold-1x.png") 1x, url("ie5/tb-back-cold-2x.png") 2x) !important; }
@@ -585,9 +585,9 @@
 -#stop-button      { list-style-image: image-set(url("ie5/tb-stop-cold-1x.png") 1x, url("ie5/tb-stop-cold-2x.png") 2x) !important; }
 -#reload-button    { list-style-image: image-set(url("ie5/tb-refresh-cold-1x.png") 1x, url("ie5/tb-refresh-cold-2x.png") 2x) !important; }
 -#home-button      { list-style-image: image-set(url("ie5/tb-home-cold-1x.png") 1x, url("ie5/tb-home-cold-2x.png") 2x) !important; }
--#ment2k-search-button    { list-style-image: image-set(url("ie5/tb-search-cold-1x.png") 1x, url("ie5/tb-search-cold-2x.png") 2x) !important; }
--#ment2k-favorites-button { list-style-image: image-set(url("ie5/tb-favorites-cold-1x.png") 1x, url("ie5/tb-favorites-cold-2x.png") 2x) !important; }
--#ment2k-history-button   { list-style-image: image-set(url("ie5/tb-history-cold-1x.png") 1x, url("ie5/tb-history-cold-2x.png") 2x) !important; }
+-#paneless-search-button    { list-style-image: image-set(url("ie5/tb-search-cold-1x.png") 1x, url("ie5/tb-search-cold-2x.png") 2x) !important; }
+-#paneless-favorites-button { list-style-image: image-set(url("ie5/tb-favorites-cold-1x.png") 1x, url("ie5/tb-favorites-cold-2x.png") 2x) !important; }
+-#paneless-history-button   { list-style-image: image-set(url("ie5/tb-history-cold-1x.png") 1x, url("ie5/tb-history-cold-2x.png") 2x) !important; }
 -#email-link-button { list-style-image: image-set(url("ie5/tb-mail-cold-1x.png") 1x, url("ie5/tb-mail-cold-2x.png") 2x) !important; }
 -#print-button      { list-style-image: image-set(url("ie5/tb-print-cold-1x.png") 1x, url("ie5/tb-print-cold-2x.png") 2x) !important; }
 -#back-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/tb-back-hot-1x.png") 1x, url("ie5/tb-back-hot-2x.png") 2x) !important; }
@@ -595,9 +595,9 @@
 -#stop-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/tb-stop-hot-1x.png") 1x, url("ie5/tb-stop-hot-2x.png") 2x) !important; }
 -#reload-button:not([disabled]):hover    { list-style-image: image-set(url("ie5/tb-refresh-hot-1x.png") 1x, url("ie5/tb-refresh-hot-2x.png") 2x) !important; }
 -#home-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/tb-home-hot-1x.png") 1x, url("ie5/tb-home-hot-2x.png") 2x) !important; }
--#ment2k-search-button:hover    { list-style-image: image-set(url("ie5/tb-search-hot-1x.png") 1x, url("ie5/tb-search-hot-2x.png") 2x) !important; }
--#ment2k-favorites-button:hover { list-style-image: image-set(url("ie5/tb-favorites-hot-1x.png") 1x, url("ie5/tb-favorites-hot-2x.png") 2x) !important; }
--#ment2k-history-button:hover   { list-style-image: image-set(url("ie5/tb-history-hot-1x.png") 1x, url("ie5/tb-history-hot-2x.png") 2x) !important; }
+-#paneless-search-button:hover    { list-style-image: image-set(url("ie5/tb-search-hot-1x.png") 1x, url("ie5/tb-search-hot-2x.png") 2x) !important; }
+-#paneless-favorites-button:hover { list-style-image: image-set(url("ie5/tb-favorites-hot-1x.png") 1x, url("ie5/tb-favorites-hot-2x.png") 2x) !important; }
+-#paneless-history-button:hover   { list-style-image: image-set(url("ie5/tb-history-hot-1x.png") 1x, url("ie5/tb-history-hot-2x.png") 2x) !important; }
 -#email-link-button:hover { list-style-image: image-set(url("ie5/tb-mail-hot-1x.png") 1x, url("ie5/tb-mail-hot-2x.png") 2x) !important; }
 -#print-button:hover      { list-style-image: image-set(url("ie5/tb-print-hot-1x.png") 1x, url("ie5/tb-print-hot-2x.png") 2x) !important; }
 +/* button art (browseui.dll 267/268): muted ("cold") at rest, colour ("hot") under the mouse */
@@ -606,20 +606,20 @@
 +#stop-button      { list-style-image: image-set(url("ie5/sm-stop-cold-1x.png") 1x, url("ie5/sm-stop-cold-2x.png") 2x) !important; }
 +#reload-button    { list-style-image: image-set(url("ie5/sm-refresh-cold-1x.png") 1x, url("ie5/sm-refresh-cold-2x.png") 2x) !important; }
 +#home-button      { list-style-image: image-set(url("ie5/sm-home-cold-1x.png") 1x, url("ie5/sm-home-cold-2x.png") 2x) !important; }
-+#ment2k-search-button    { list-style-image: image-set(url("ie5/sm-search-cold-1x.png") 1x, url("ie5/sm-search-cold-2x.png") 2x) !important; }
-+#ment2k-favorites-button { list-style-image: image-set(url("ie5/sm-favorites-cold-1x.png") 1x, url("ie5/sm-favorites-cold-2x.png") 2x) !important; }
-+#ment2k-history-button   { list-style-image: image-set(url("ie5/sm-history-cold-1x.png") 1x, url("ie5/sm-history-cold-2x.png") 2x) !important; }
-+#ment2k-mail-button { list-style-image: image-set(url("ie5/sm-mail-cold-1x.png") 1x, url("ie5/sm-mail-cold-2x.png") 2x) !important; }
++#paneless-search-button    { list-style-image: image-set(url("ie5/sm-search-cold-1x.png") 1x, url("ie5/sm-search-cold-2x.png") 2x) !important; }
++#paneless-favorites-button { list-style-image: image-set(url("ie5/sm-favorites-cold-1x.png") 1x, url("ie5/sm-favorites-cold-2x.png") 2x) !important; }
++#paneless-history-button   { list-style-image: image-set(url("ie5/sm-history-cold-1x.png") 1x, url("ie5/sm-history-cold-2x.png") 2x) !important; }
++#paneless-mail-button { list-style-image: image-set(url("ie5/sm-mail-cold-1x.png") 1x, url("ie5/sm-mail-cold-2x.png") 2x) !important; }
 +#print-button       { list-style-image: image-set(url("ie5/sm-print-cold-1x.png") 1x, url("ie5/sm-print-cold-2x.png") 2x) !important; }
 +#back-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/sm-back-hot-1x.png") 1x, url("ie5/sm-back-hot-2x.png") 2x) !important; }
 +#forward-button:not([disabled]):hover   { list-style-image: image-set(url("ie5/sm-forward-hot-1x.png") 1x, url("ie5/sm-forward-hot-2x.png") 2x) !important; }
 +#stop-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/sm-stop-hot-1x.png") 1x, url("ie5/sm-stop-hot-2x.png") 2x) !important; }
 +#reload-button:not([disabled]):hover    { list-style-image: image-set(url("ie5/sm-refresh-hot-1x.png") 1x, url("ie5/sm-refresh-hot-2x.png") 2x) !important; }
 +#home-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/sm-home-hot-1x.png") 1x, url("ie5/sm-home-hot-2x.png") 2x) !important; }
-+#ment2k-search-button:hover    { list-style-image: image-set(url("ie5/sm-search-hot-1x.png") 1x, url("ie5/sm-search-hot-2x.png") 2x) !important; }
-+#ment2k-favorites-button:hover { list-style-image: image-set(url("ie5/sm-favorites-hot-1x.png") 1x, url("ie5/sm-favorites-hot-2x.png") 2x) !important; }
-+#ment2k-history-button:hover   { list-style-image: image-set(url("ie5/sm-history-hot-1x.png") 1x, url("ie5/sm-history-hot-2x.png") 2x) !important; }
-+#ment2k-mail-button:is(:hover, [open]) { list-style-image: image-set(url("ie5/sm-mail-hot-1x.png") 1x, url("ie5/sm-mail-hot-2x.png") 2x) !important; }
++#paneless-search-button:hover    { list-style-image: image-set(url("ie5/sm-search-hot-1x.png") 1x, url("ie5/sm-search-hot-2x.png") 2x) !important; }
++#paneless-favorites-button:hover { list-style-image: image-set(url("ie5/sm-favorites-hot-1x.png") 1x, url("ie5/sm-favorites-hot-2x.png") 2x) !important; }
++#paneless-history-button:hover   { list-style-image: image-set(url("ie5/sm-history-hot-1x.png") 1x, url("ie5/sm-history-hot-2x.png") 2x) !important; }
++#paneless-mail-button:is(:hover, [open]) { list-style-image: image-set(url("ie5/sm-mail-hot-1x.png") 1x, url("ie5/sm-mail-hot-2x.png") 2x) !important; }
 +#print-button:hover      { list-style-image: image-set(url("ie5/sm-print-hot-1x.png") 1x, url("ie5/sm-print-hot-2x.png") 2x) !important; }
 +#back-button[disabled]      { list-style-image: image-set(url("ie5/sm-back-disabled-1x.png") 1x, url("ie5/sm-back-disabled-2x.png") 2x) !important; }
 +#forward-button[disabled]   { list-style-image: image-set(url("ie5/sm-forward-disabled-1x.png") 1x, url("ie5/sm-forward-disabled-2x.png") 2x) !important; }
@@ -748,13 +748,13 @@
 +  padding: 0 3px 0 2px !important;
    list-style-image: image-set(url("ie5/go-1x.png") 1x, url("ie5/go-2x.png") 2x) !important;
  }
- #ment2k-go-button > .toolbarbutton-icon { width: 16px !important; height: 16px !important; min-width: 16px !important; }
- #ment2k-go-button > .toolbarbutton-icon { padding: 0 !important; background: none !important; }
--#ment2k-go-button > .toolbarbutton-text { display: flex !important; align-self: center !important; margin: 0 !important; line-height: 16px !important; height: 16px !important; min-height: 0 !important; align-items: center !important; padding: 0 0 0 3px !important; font: var(--ie-font) !important; color: #000 !important; }
-+#ment2k-go-button > .toolbarbutton-text { display: flex !important; align-self: center !important; margin: 0 !important; line-height: 16px !important; height: 16px !important; min-height: 0 !important; align-items: center !important; padding: 0 0 0 2px !important; margin-bottom: 1px !important; font: var(--ie-font) !important; color: #000 !important; }
- #ment2k-go-button:hover { list-style-image: image-set(url("ie5/go-hot-1x.png") 1x, url("ie5/go-hot-2x.png") 2x) !important; }
- #ment2k-go-button:hover { border-color: var(--ie-hilite) var(--ie-shadow) var(--ie-shadow) var(--ie-hilite) !important; }
- #ment2k-go-button:hover:active { border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important; }
+ #paneless-go-button > .toolbarbutton-icon { width: 16px !important; height: 16px !important; min-width: 16px !important; }
+ #paneless-go-button > .toolbarbutton-icon { padding: 0 !important; background: none !important; }
+-#paneless-go-button > .toolbarbutton-text { display: flex !important; align-self: center !important; margin: 0 !important; line-height: 16px !important; height: 16px !important; min-height: 0 !important; align-items: center !important; padding: 0 0 0 3px !important; font: var(--ie-font) !important; color: #000 !important; }
++#paneless-go-button > .toolbarbutton-text { display: flex !important; align-self: center !important; margin: 0 !important; line-height: 16px !important; height: 16px !important; min-height: 0 !important; align-items: center !important; padding: 0 0 0 2px !important; margin-bottom: 1px !important; font: var(--ie-font) !important; color: #000 !important; }
+ #paneless-go-button:hover { list-style-image: image-set(url("ie5/go-hot-1x.png") 1x, url("ie5/go-hot-2x.png") 2x) !important; }
+ #paneless-go-button:hover { border-color: var(--ie-hilite) var(--ie-shadow) var(--ie-shadow) var(--ie-hilite) !important; }
+ #paneless-go-button:hover:active { border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important; }
  
 -/* ---- Links band */
 +/* ---- Links band: IE 5.01's default layout keeps it collapsed at the right end of the Address row,
@@ -822,8 +822,8 @@
 +  background-position: 2px 5px !important;
  }
 -#PlacesToolbarItems > .bookmark-item > .toolbarbutton-icon {
-+/* Back/Forward drop-down lists: page titles only, as IE's (ment2k.cfg keeps one direction) */
-+#backForwardMenu[ment2k-dir] > menuitem > .menu-icon { display: none !important; }
++/* Back/Forward drop-down lists: page titles only, as IE's (paneless.cfg keeps one direction) */
++#backForwardMenu[paneless-dir] > menuitem > .menu-icon { display: none !important; }
 +/* the links under the chevron carry IE's Internet shortcut icon, not site favicons
 +   (Firefox 162 menus draw icons with an html:img.menu-icon) */
 +#PlacesChevronPopup .bookmark-item > .menu-icon {
@@ -930,7 +930,7 @@
 +  padding: 0 0 0 22px;
 +  border: none;
 +  background:
-+    var(--ment2k-sizegrip) no-repeat right bottom / 13px 13px,
++    var(--paneless-sizegrip) no-repeat right bottom / 13px 13px,
 +    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat right top / 1px 100%,
 +    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left bottom / 100% 1px,
 +    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 100% 1px,
@@ -941,8 +941,8 @@
    line-height: 17px;
    color: #000;
  }
-+:root { --ment2k-sizegrip: image-set(url("ie5/sizegrip-1x.png") 1x, url("ie5/sizegrip-2x.png") 2x); }
-+:root:is([sizemode="maximized"], [sizemode="fullscreen"]) { --ment2k-sizegrip: none; }
++:root { --paneless-sizegrip: image-set(url("ie5/sizegrip-1x.png") 1x, url("ie5/sizegrip-2x.png") 2x); }
++:root:is([sizemode="maximized"], [sizemode="fullscreen"]) { --paneless-sizegrip: none; }
  
  /* ------------------------------------------------------------------ content edge */
  #browser, #appcontent, #tabbrowser-tabbox, .browserContainer { background: var(--ie-face) !important; }

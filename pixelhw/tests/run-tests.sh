@@ -1,5 +1,5 @@
 #!/bin/bash
-# Emulated tests for the MENT2K Pixelbook (EVE) kit. No sudo, no hardware, no real system
+# Emulated tests for the PANELESS Pixelbook (EVE) kit. No sudo, no hardware, no real system
 # changes: every script runs inside bubblewrap with a fake /sys (DMI, power_supply, block,
 # lru_gen), a fake /proc/asound, empty private /etc /usr/local /var/lib, a fixture
 # /usr/share/alsa (Intel's upstream EVE UCM), an overlay-protected /usr/share,
@@ -45,7 +45,7 @@ new_env() {
   local K=$E/up/usrshare/pixelbook-kit
   mkdir -p "$K" "$E/up/alsa"
   cp -a "$HERE/fixtures/kit/." "$K/"
-  cp -a "$PB/usr/share/pixelbook-kit/ment2k" "$K/"
+  cp -a "$PB/usr/share/pixelbook-kit/paneless" "$K/"
   cp -a "$HERE/fixtures/ucm2" "$E/up/alsa/"
 }
 # sb <product_name> <cmd...>: run cmd in the sandbox of the current $E
@@ -135,7 +135,7 @@ new_env eve; ucm_up
 I=$UP/Intel/avs/avs_max98927/Google-Eve-1.0.conf
 sha_before=$(sha256sum < "$I")
 sb "Eve" "$SETUP"; check "first run exits 0" test $? = 0
-check "/etc/keyd/cros.conf = MENT2K layout" grep -q 'MENT2K keyd layout' "$E/up/etc/keyd/cros.conf"
+check "/etc/keyd/cros.conf = PANELESS layout" grep -q 'PANELESS keyd layout' "$E/up/etc/keyd/cros.conf"
 check "modprobe snd-avs.conf installed (dsp_driver=4)" grep -q dsp_driver=4 "$E/up/etc/modprobe.d/snd-avs.conf"
 check "no max98357a speaker kill on EVE (no MX98357A ACPI device)" test ! -e "$E/up/etc/modprobe.d/avs-max98357a.conf"
 check "WirePlumber speaker cap installed" test -e "$E/up/etc/wireplumber/wireplumber.conf.d/52-pixelbook-speaker-cap.conf"

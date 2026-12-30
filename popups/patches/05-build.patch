@@ -12,14 +12,14 @@
 +++ b/chroot-setup.sh
 @@ -596,6 +596,15 @@
  log "HiDPI: pixel-exact @2 copies of every GTK theme bitmap (crisp check boxes, tabs, handles at 2x)"
- python3 /usr/local/lib/ment2k/gtk-theme-add-2x.py /usr/share/themes/MENT2K   # after all theme edits above
+ python3 /usr/local/lib/paneless/gtk-theme-add-2x.py /usr/share/themes/PANELESS   # after all theme edits above
  
 +log "popups: windows and notices that open by themselves (low battery, unplugged drives, End Program, passwords, keyboard)"
 +cp -a "$S/popups/rootfs/." /             # after branding/ (two of its catalogs are extended), everyday/ and filedlg/
-+chmod 755 /usr/local/bin/zenity /usr/local/lib/ment2k/popups/zenity-w2k /usr/local/lib/ment2k/popups/gcr-prompter
++chmod 755 /usr/local/bin/zenity /usr/local/lib/paneless/popups/zenity-w2k /usr/local/lib/paneless/popups/gcr-prompter
 +if command -v gcc >/dev/null; then
-+  gcc -shared -fPIC -O2 -Wall -o /usr/local/lib/ment2k/popups/libment2k-prompt.so \
-+      /usr/local/lib/ment2k/popups/ment2k-prompt-module.c || true   # a prebuilt .so is shipped anyway
++  gcc -shared -fPIC -O2 -Wall -o /usr/local/lib/paneless/popups/libpaneless-prompt.so \
++      /usr/local/lib/paneless/popups/paneless-prompt-module.c || true   # a prebuilt .so is shipped anyway
 +fi
 +glib-compile-schemas /usr/share/glib-2.0/schemas   # On-Screen Keyboard defaults
 +

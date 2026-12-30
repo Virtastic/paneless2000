@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Starfield Simulation
+Comment=Flying through a starfield
+Exec=/usr/libexec/xfce4-screensaver/paneless-ssaver starfield
+TryExec=/usr/libexec/xfce4-screensaver/paneless-ssaver
+StartupNotify=false
+Terminal=false
+Type=Application
+Categories=Screensaver;
+OnlyShowIn=XFCE;
+Hidden=true

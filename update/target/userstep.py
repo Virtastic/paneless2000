@@ -1,9 +1,9 @@
 #!/usr/bin/python3 -I
 """At each logon: the settings of THIS account that an update of Windows brings. A value is changed only while it is still the old default.
-The list comes from the update (/var/lib/ment2k/update/steps.json); an account does each release once (~/.config/ment2k/update-release)."""
+The list comes from the update (/var/lib/paneless/update/steps.json); an account does each release once (~/.config/paneless/update-release)."""
 import hashlib, json, os, shutil, subprocess, sys, xml.etree.ElementTree as ET
-LIST, HOME = '/var/lib/ment2k/update/steps.json', os.path.expanduser('~'); CONF = os.environ.get('XDG_CONFIG_HOME') or HOME + '/.config'
-MARK, LOG = CONF + '/ment2k/update-release', CONF + '/ment2k/update-steps.log'
+LIST, HOME = '/var/lib/paneless/update/steps.json', os.path.expanduser('~'); CONF = os.environ.get('XDG_CONFIG_HOME') or HOME + '/.config'
+MARK, LOG = CONF + '/paneless/update-release', CONF + '/paneless/update-steps.log'
 
 
 def run(*a): return subprocess.run(a, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
@@ -46,7 +46,7 @@ def step(s, since):
         os.makedirs(os.path.dirname(p), exist_ok=True); t = p + '.w2k-tmp'
         if os.path.lexists(t): os.unlink(t)
         shutil.copy2('/etc/skel/' + s['path'], t, follow_symlinks=False); os.replace(t, p)
-        if p.endswith('.desktop'): run('ment2k-trust-launchers')
+        if p.endswith('.desktop'): run('paneless-trust-launchers')
         return True
     if k == 'run': return subprocess.run(s['argv'], stdin=subprocess.DEVNULL, timeout=60).returncode == 0
     return False
@@ -54,12 +54,12 @@ def step(s, since):
 
 def bad_news():
     """An update that was cut off, tried again at the start of the computer and taken back: say it once to each account."""
-    f, seen = '/var/lib/ment2k/update/failed', CONF + '/ment2k/update-failed-seen'
+    f, seen = '/var/lib/paneless/update/failed', CONF + '/paneless/update-failed-seen'
     try: t = str(os.stat(f).st_mtime_ns)
     except OSError: return
     if os.path.exists(seen) and open(seen).read() == t: return
     os.makedirs(os.path.dirname(seen), exist_ok=True); open(seen, 'w').write(t)
-    subprocess.Popen(['/usr/lib/ment2k/update/setup', '--failed'], stdin=subprocess.DEVNULL, start_new_session=True)
+    subprocess.Popen(['/usr/lib/paneless/update/setup', '--failed'], stdin=subprocess.DEVNULL, start_new_session=True)
 
 
 def main():

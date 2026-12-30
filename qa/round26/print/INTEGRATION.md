@@ -3,15 +3,15 @@
 ## Files
 Whole files under `rootfs/<part>/rootfs/...`, a patch for each changed one in `patches/` (`patch -p1` from the top, dry run clean).
 Order: `shellnet`, `shellfolders`, `tray`, `admintools`, `offline`, `popups`, then `chroot-setup.sh.patch`, `update-engine.py.patch`.
-- New programs with rights: `ment2k-tcpfilter-helper`, `ment2k-print-helper`, `ment2k-adapter-helper` (own polkit action each, `auth_admin`),
-  `ment2k-printhours`, `ment2k-wsdd` (no request from anybody; root only).
-- Units: `ment2k-tcpfilter.service`, `ment2k-printhours.service/.path` are enabled in chroot-setup.sh and do nothing until something is set.
-  `ment2k-printhours.timer` is never enabled (the program starts it). `ment2k-wsdd.service` stays off; the sharing helper turns it on.
+- New programs with rights: `paneless-tcpfilter-helper`, `paneless-print-helper`, `paneless-adapter-helper` (own polkit action each, `auth_admin`),
+  `paneless-printhours`, `paneless-wsdd` (no request from anybody; root only).
+- Units: `paneless-tcpfilter.service`, `paneless-printhours.service/.path` are enabled in chroot-setup.sh and do nothing until something is set.
+  `paneless-printhours.timer` is never enabled (the program starts it). `paneless-wsdd.service` stays off; the sharing helper turns it on.
 - `services.tsv` has the three names. Package: `wsdd` (packages.txt), added to PKG22.
-- `glib-compile-schemas` must run after `97_ment2k-nearme.gschema.override` is copied.
+- `glib-compile-schemas` must run after `97_paneless-nearme.gschema.override` is copied.
 
 ## What also others change
-In this round too: `ment2k-share-helper` (cmd, policy), `services.tsv` (cmd, consoles, explorer, policy), `snap_devmgr.py` (consoles),
+In this round too: `paneless-share-helper` (cmd, policy), `services.tsv` (cmd, consoles, explorer, policy), `snap_devmgr.py` (consoles),
 `printqueue.py` and `tcpip.py` (access), `offline/ui.py`, `engine.py` (policy). Merge three-way; here they are a few lines each except
 `printqueue.py`, `printadmin.py` and `tcpip.py`.
 
@@ -19,10 +19,10 @@ In this round too: `ment2k-share-helper` (cmd, policy), `services.tsv` (cmd, con
 1. Printer Properties > Security: remove Everyone, add a user, OK, close the password question: `cupsd.conf` unchanged. Again with password:
    the user prints, another one gets "Not allowed to print."
 2. Advanced: "Available from" two minutes from now: a page waits and prints at that minute.
-3. TCP/IP > Advanced > Options > TCP/IP filtering > Permit Only, TCP 80: `nft list table inet ment2k_filter`; restart: still there; web pages open.
+3. TCP/IP > Advanced > Options > TCP/IP filtering > Permit Only, TCP 80: `nft list table inet paneless_filter`; restart: still there; web pages open.
 4. Local Area Connection > Configure: Properties of the card alone, with Advanced; `ethtool` shows a change, also after a restart.
 5. VPN > Networking > TCP/IP > Advanced: untick the gateway, OK twice: `nmcli -g ipv4.never-default,ipv6.never-default con show NAME`.
-6. Share a folder: `systemctl is-active ment2k-wsdd`; end sharing: inactive, `ss -ulnp | grep 3702` empty.
+6. Share a folder: `systemctl is-active paneless-wsdd`; end sharing: inactive, `ss -ulnp | grep 3702` empty.
 7. A share nobody opened > Make Available Offline.
 On the Pixelbook only: Wi-Fi card's Advanced page (power saving, wake), and a Windows 10/11 computer that looks at its network folder.
 

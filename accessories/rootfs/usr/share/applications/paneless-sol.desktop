@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Solitaire
+Comment=Plays Solitaire.
+Exec=paneless-sol
+Icon=sgt-solo
+Categories=Game;CardGame;
+X-PANELESS-StartMenu=Programs/Accessories/Games

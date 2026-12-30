@@ -1,0 +1,907 @@
+#!/usr/bin/python3 -I
+"""Root part of joining and leaving a Windows 2000 domain. Run through pkexec (org.paneless.domain.helper: asks for the password every time).
+One request as JSON on standard input, so that no password is ever on a command line:
+
+  {"do": "join", "domain", "user", "password", "name": new computer name or null, "suffix": true = change the primary DNS suffix too}
+  {"do": "leave", "workgroup", "user", "password", "name", "suffix"}   user null: without telling the domain
+  {"do": "access", "account", "groups": [...]}                         what an account of the domain may do on this computer
+  {"do": "access-remove", "account"}
+
+It answers with one line of JSON: {"ok": true, ...} or {"error": number of the Windows error, "text": what Samba said}.
+
+  --policy    (paneless-domain-policy.timer, only while joined: after the start and every 90 minutes) who administers this computer, group policy
+  --boot      (paneless-domain-boot.service) a power cut stopped a change: joining is undone, leaving is finished
+  --check     (reapply.d) on a computer that is in no domain nothing of winbind may be switched on; --apply puts it right
+
+Accounts of this computer never depend on any of this: /etc/passwd is asked before winbind (nsswitch.conf), pam_unix before pam_winbind, and
+pam_winbind is skipped for every name that /etc/passwd holds. Every file is written beside the old one and moved into its place, and until the
+last step a journal in /var/lib/paneless/domain says how to get back."""
+import contextlib
+import fcntl
+import glob
+import grp
+import json
+import os
+import pwd
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, '/usr/local/lib/paneless/domain')
+import w2kdomain  # noqa: E402
+from w2kdomain import Fault, LABEL, check_clock, fault, look_up, net, who  # noqa: E402
+
+DIR = '/var/lib/paneless/domain'
+POLICY, MESSAGE = w2kdomain.POLICY, w2kdomain.MESSAGE
+LEFT = DIR + '/left'
+STATE, ACCESS, JOURNAL, KEEP, OLD = DIR + '/state.json', DIR + '/access.json', DIR + '/journal.json', DIR + '/undo', DIR + '/before'
+SMB, KRB, NSS = '/etc/samba/smb.conf', '/etc/krb5.conf', '/etc/nsswitch.conf'
+SECRETS = '/var/lib/samba/private/secrets.tdb'
+TIME = '/etc/chrony/sources.d/paneless-domain.sources'
+SUFFIX = '/etc/systemd/resolved.conf.d/50-primary-suffix.conf'
+ASKED = '/etc/polkit-1/rules.d/40-paneless-domain.rules'
+FILES = (SMB, KRB, NSS, SECRETS, TIME, SUFFIX, '/etc/hostname', '/etc/hosts', ACCESS, ASKED)
+# what pam-auth-update writes, and its own notes: only ever put back together, and only within one change
+PAM = tuple('/etc/pam.d/common-' + n for n in ('auth', 'account', 'password', 'session', 'session-noninteractive')) \
+    + tuple('/var/lib/pam/' + n for n in ('auth', 'account', 'password', 'session', 'session-noninteractive', 'seen'))
+NETID = '/usr/local/libexec/paneless-netid-helper'
+PROFILE = 'paneless-domain'
+LOGONS = DIR + '/logons.json'                                 # who of the domain logged on here, and when
+SUDO, MOST = 'sudo', 10
+RULE = '''// Written when this computer joined a domain, removed when it leaves. The same administrators as in /etc/group, but a password box does not
+// wait for a domain controller that is not there. Without an answer the system's own rule counts.
+polkit.addAdminRule(function(action, subject) {
+    try {
+        var ids = polkit.spawn(["/usr/local/libexec/paneless-domain-admins"]).split("\\n").filter(function(s) { return /^[0-9]+$/.test(s); });
+        if (ids.length)
+            return ids.map(function(s) { return "unix-user:" + s; });
+    } catch (e) {
+    }
+});
+'''
+MODULE = '/usr/lib/*/security/pam_winbind.so'
+PRINT = '/usr/lib/cups/backend/paneless-domain'
+LAST = '/var/lib/lightdm/.cache/paneless-greeter/state'
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C', 'DEBIAN_FRONTEND': 'noninteractive', 'HOME': '/root'}
+BEGIN, END = '   # ---- domain: written by System Properties > Network Identification', '   # ---- end of the domain'
+# what an account gets on this computer: groups.tsv's names, the same sets as in Users and Passwords
+USERS = ['users', 'cdrom', 'plugdev']
+ADMINS = ['adm', 'cdrom', 'dip', 'plugdev', 'lpadmin', 'netdev', 'users', 'sudo']
+NEVER = ('shadow', 'root', 'disk', 'kmem')
+
+
+def run(argv, text=None, seconds=120, **env):
+    try:
+        return subprocess.run(argv, input=text, stdin=None if text is not None else subprocess.DEVNULL, capture_output=True, text=True, errors='replace',
+                              env=dict(ENV, **env), timeout=seconds)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(argv, 124, '', 'NT_STATUS_IO_TIMEOUT')
+    except OSError as e:
+        return subprocess.CompletedProcess(argv, 127, '', str(e))
+
+
+def sync_dir(path):
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def put(path, text, mode=0o644):
+    path = os.path.realpath(path)
+    tmp = path + '.paneless-new'
+    try:
+        os.unlink(tmp)
+    except FileNotFoundError:
+        pass
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        f.write(text)
+        f.flush()
+        os.fchmod(f.fileno(), mode)
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+    sync_dir(os.path.dirname(path))
+
+
+def drop(path):
+    try:
+        os.unlink(path)
+        sync_dir(os.path.dirname(path))
+    except FileNotFoundError:
+        pass
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read()
+    except FileNotFoundError:
+        return ''
+
+
+# ------------------------------------------------------------------ the way back
+def forget(where):
+    """a folder of copies goes: renamed first, so that one that is half deleted is never taken for a whole one"""
+    shutil.rmtree(where + '.gone', ignore_errors=True)
+    try:
+        os.rename(where, where + '.gone')
+    except FileNotFoundError:
+        return
+    sync_dir(DIR)
+    shutil.rmtree(where + '.gone', ignore_errors=True)
+
+
+def save_files(where, files=FILES + PAM):
+    """copies of everything that joining changes; a file that is not there is remembered as such"""
+    forget(where)
+    os.makedirs(where, 0o700)
+    there = {}
+    for n, path in enumerate(files):
+        if os.path.isfile(path):
+            shutil.copy2(path, '%s/%d' % (where, n))
+            fd = os.open('%s/%d' % (where, n), os.O_RDONLY)
+            os.fsync(fd)
+            os.close(fd)
+        there[path] = n if os.path.isfile(path) else None
+    put(where + '/list.json', json.dumps(there), 0o600)
+
+
+def restore_files(where, only=FILES + PAM):
+    there = json.loads(read(where + '/list.json') or '{}')
+    for path in only:
+        if path not in there:
+            continue
+        if there[path] is None:
+            drop(path)
+            continue
+        copy = '%s/%d' % (where, there[path])
+        if not os.path.isfile(copy) or not os.path.isdir(os.path.dirname(path)):       # nothing to put back, or its program was removed: the others still go back
+            print('not put back: ' + path, file=sys.stderr)
+            continue
+        tmp = path + '.paneless-new'
+        shutil.copy2(copy, tmp)
+        fd = os.open(tmp, os.O_RDONLY)
+        os.fsync(fd)
+        os.close(fd)
+        os.replace(tmp, path)
+        sync_dir(os.path.dirname(path))
+
+
+def journal(**j):
+    put(JOURNAL, json.dumps(j), 0o600)
+    return j
+
+
+def pending():
+    """the change that was not finished: {'op': 'join' | 'leave', 'pam': the logon files need nothing more, ...}"""
+    try:
+        j = json.loads(read(JOURNAL) or '{}')
+        return j if isinstance(j, dict) else {}
+    except ValueError:
+        return {}
+
+
+def pam_back(j):
+    """The logon files as they were before the change. Once only: what the administrator sets later (password and lockout rules) must stay when
+    the rest of the change has to be tried again at the next start."""
+    if not j.get('pam'):
+        restore_files(KEEP, PAM)
+
+
+def finished():
+    drop(JOURNAL)
+    forget(KEEP)
+
+
+# ------------------------------------------------------------------ switches
+def pam(on):
+    # never the package's own profile: it would let the password of the domain's "ann" open the account of this computer's "ann"
+    off = [n for n in ('winbind', None if on else PROFILE) if n and os.path.exists('/usr/share/pam-configs/' + n)]
+    run(['pam-auth-update', '--package'] + (['--disable'] + off if off else []) + (['--enable', PROFILE] if on else []))
+    os.sync()
+    text = read('/etc/pam.d/common-auth')
+    if on and not ('pam_winbind.so' in text and re.search(r'^auth\b.*\bpam_unix\.so', text, re.M)):
+        raise Fault(5, 'The logon settings of this computer were changed by hand and are left alone.')
+
+
+def nss(on):
+    old = read(NSS)
+    new = re.sub(r'(?m)^((?:passwd|group):[^\n#]*?)[ \t]+winbind\b', r'\1', old)
+    if on:
+        new = re.sub(r'(?m)^((?:passwd|group):[^\n#]*?)[ \t]*$', r'\1 winbind', new)
+        if len(re.findall(r'(?m)^(?:passwd|group):[ \t]+files\b.*\bwinbind\b', new)) != 2:
+            raise Fault(5, 'The name service of this computer was changed by hand and is left alone.')
+    if new != old:
+        put(NSS, new)
+
+
+def service(on):
+    """from the next start on; a session of the domain that runs now keeps its names until then"""
+    r = run(['systemctl', 'enable' if on else 'disable', '--quiet', 'winbind.service', 'paneless-domain-policy.timer'])
+    if on and r.returncode:
+        raise Fault(5, r.stderr)
+
+
+def smb_domain(d, name):
+    text = smb_workgroup(read(SMB), d['domain'])
+    text = re.sub(r'(?mi)^([ \t]*server role[ \t]*=).*$', r'\1 member server', text, count=1)
+    block = [BEGIN,
+             '   security = ads',
+             '   realm = ' + d['realm'].upper(),
+             '   netbios name = ' + name[:15].upper(),
+             '   # numbers for the accounts of the domain and of the domains it trusts: far away from the ones of this computer (1000 to 59999)',
+             '   idmap config * : backend = autorid',
+             '   idmap config * : range = %d-1000999999' % w2kdomain.FIRST_ID,
+             '   idmap config * : rangesize = 1000000',
+             '   # always DOMAIN\\name, never the bare name: it could be an account of this computer',
+             '   winbind use default domain = no',
+             '   winbind enum users = no',
+             '   winbind enum groups = no',
+             '   # C:\\home\\ann.KESTREL, so that nobody of the domain gets the folder of an ann of this computer',
+             '   template homedir = /home/%U.%D',
+             '   template shell = /bin/bash',
+             '   # the last ten people of the domain can log on while it cannot be reached, as in Windows 2000',
+             '   winbind offline logon = yes',
+             '   winbind refresh tickets = yes',
+             '   winbind reconnect delay = 15',
+             '   kerberos method = secrets only',
+             END]
+    new, n = re.subn(r'(?m)^\[global\][ \t]*\n', lambda m: m.group(0) + '\n'.join(block) + '\n', smb_plain(text), count=1)
+    if n != 1:
+        raise Fault(5, 'The settings of File and Printer Sharing cannot be read.')
+    put(SMB, new)
+
+
+def smb_plain(text):
+    return re.sub(r'(?ms)^%s\n.*?^%s\n' % (re.escape(BEGIN), re.escape(END)), '', text)
+
+
+def smb_workgroup(text, name):
+    new, n = re.subn(r'(?mi)^([ \t]*workgroup[ \t]*=).*$', lambda m: m.group(1) + ' ' + name.upper(), text, count=1)
+    if n != 1:
+        raise Fault(5, 'The settings of File and Printer Sharing cannot be read.')
+    return new
+
+
+def smb_workgroup_only(name):
+    """never a reason to stay half in a domain: without the file, or without its line, there is less to do"""
+    text = smb_plain(read(SMB))
+    if not text:
+        return
+    try:
+        text = smb_workgroup(text, name)
+    except Fault:
+        text = re.sub(r'(?m)^\[global\][ \t]*$', lambda m: m.group(0) + '\n   workgroup = ' + name.upper(), text, count=1)
+    put(SMB, re.sub(r'(?mi)^([ \t]*server role[ \t]*=).*$', r'\1 standalone server', text, count=1))
+
+
+def identification(name, suffix):
+    r = run([NETID], json.dumps({'name': name, 'suffix': suffix}))
+    if r.returncode:
+        raise Fault(5, r.stderr or r.stdout)
+
+
+def identity():
+    name = (read('/etc/hostname').split() or ['computer'])[0].split('.')[0]
+    m = re.search(r'^127\.0\.1\.1[ \t]+%s\.(\S+)' % re.escape(name), read('/etc/hosts'), re.M | re.I)
+    return name, m.group(1) if m else ''
+
+
+# ------------------------------------------------------------------ joining and leaving
+def join(r):
+    typed, user, password, new = text(r.get('domain'), 155), text(r.get('user'), 256), secret(r.get('password')), r.get('name')
+    if new is not None and (not isinstance(new, str) or not re.fullmatch(LABEL, new) or new.isdigit()):
+        raise Fault(1210)
+    if not isinstance(r.get('suffix'), bool):
+        raise Fault(87)
+    if '.' not in typed:                                        # only the window can ask whether the domain that answers to a short name is the right one
+        raise Fault(1355)
+    first_things_first()
+    name, suffix = identity()
+    old = w2kdomain.state()
+    d = look_up(typed)
+    if (new or name).upper()[:15] == d['domain']:
+        raise Fault(1210)
+    check_clock(d)
+    save_files(KEEP)
+    journal(op='join')
+    try:
+        if not old:                                             # what a workgroup looked like, for the day this computer goes back to one
+            save_files(OLD, FILES)
+        wg = re.search(r'(?mi)^[ \t]*workgroup[ \t]*=[ \t]*(\S.*?)[ \t]*$', read(OLD + '/0'))
+        smb_domain(d, new or name)
+        put(KRB, '# Written by System Properties > Network Identification\n[libdefaults]\n\tdefault_realm = %s\n\tdns_lookup_kdc = true\n'
+                 '\tdns_lookup_realm = false\n\trdns = false\n\tforwardable = true\n\n[domain_realm]\n\t.%s = %s\n\t%s = %s\n'
+            % (d['realm'].upper(), d['realm'], d['realm'].upper(), d['realm'], d['realm'].upper()))
+        p = net(['join', '-S', d['dc']], who(user, d), password)
+        if p.returncode:
+            raise fault(p)
+        p = run(['net', 'ads', 'testjoin'], seconds=60)
+        if p.returncode:
+            raise fault(p, 1789)
+        if r['suffix'] or new:
+            identification(new or name, d['realm'] if r['suffix'] else suffix)
+        if os.path.isdir(os.path.dirname(TIME)):
+            put(TIME, '# Members of a domain take their time from it: Kerberos needs the same time on both sides\nserver %s iburst trust prefer\n' % d['realm'])
+        if os.path.isdir(os.path.dirname(ASKED)):
+            put(ASKED, RULE)
+        nss(True)
+        pam(True)
+        service(True)
+        if old and old['domain'] != d['domain']:
+            forget_members()
+        sid = re.search(r'S-1-5-21-[\d-]+', run(['net', 'getdomainsid']).stdout.partition('omain')[2])
+        rights = {'%s\\domain admins' % d['domain']: {'kind': 'group', 'groups': ADMINS},      # as Windows does when it joins
+                  '%s\\domain users' % d['domain']: {'kind': 'group', 'groups': USERS}}
+        put(ACCESS, json.dumps({'accounts': rights}, indent=1))
+        before = old.get('before') or {'workgroup': wg.group(1) if wg else 'WORKGROUP', 'suffix': suffix}
+        put('/run/paneless-identification', '')                   # "Changes will take effect after you restart this computer."
+        put(STATE, json.dumps({'domain': d['domain'], 'realm': d['realm'], 'sid': sid.group(0) if sid else '', 'boot': w2kdomain.boot_id(),
+                               'name': (new or name)[:15].upper(), 'suffix': bool(r['suffix']), 'before': before}, indent=1))      # from here on it is done
+    except BaseException:
+        undo_join()
+        raise
+    finished()
+    if old and old['domain'] == d['domain'] and new and new.upper() != name.upper():     # renamed: the account with the old name goes
+        net(['user', 'delete', name[:15].upper() + '$', '-S', d['dc']], who(user, d), password, 45)
+    return {'domain': d['domain'], 'realm': d['realm']}
+
+
+def undo_join():
+    """everything as it was; also after a power cut in the middle"""
+    was_member = bool(w2kdomain.state())                        # it belonged to another domain before
+    j = pending()
+    pam_back(j)
+    journal(**dict(j, op='join', pam=True))
+    restore_files(KEEP, FILES)
+    if not was_member:
+        for step in (lambda: pam(False), lambda: nss(False), lambda: service(False), lambda: drop(ACCESS), lambda: drop(POLICY), lambda: drop(MESSAGE)):
+            try:
+                step()
+            except (Fault, OSError):
+                pass
+        forget(OLD)
+    finished()
+
+
+def leave(r):
+    before = pending()
+    d = w2kdomain.state()
+    first_things_first()
+    if before.get('op') == 'leave' and d and not w2kdomain.state():
+        return {'told': None, 'domain': d['domain']}            # that was what was asked for
+    if not d:
+        raise Fault(2692)
+    group = r.get('workgroup')
+    if not isinstance(group, str) or group != group.strip() or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 !@#$^&()_.{}~-]{0,14}', group):
+        raise Fault(2202)
+    told = None
+    if r.get('user') is not None:
+        user, password = text(r['user'], 256), secret(r.get('password'))
+        # first the credentials: a wrong password must not leave a computer that is half out
+        p = net(['user', 'info', who(user, d).split('@')[0].split('\\')[-1]], who(user, d), password, 45)
+        f = fault(p) if p.returncode else None
+        if f and f.error in (1326, 1330, 1331, 1907, 1909):
+            raise f
+        p = net(['leave', '--keep-account'], who(user, d), password)       # as Windows 2000: the computer's account is disabled, not deleted
+        told = p.returncode == 0
+    leave_here(d, group.upper())
+    return {'told': told, 'domain': d['domain']}
+
+
+def forget_members():
+    """no account of the domain stays in a group of this computer"""
+    drop(LOGONS)
+    for g in grp.getgrall():
+        gone = [a for a in g.gr_mem if '\\' in a]
+        if gone and run(['gpasswd', '-M', ','.join(a for a in g.gr_mem if a not in gone), g.gr_name]).returncode:
+            for a in gone:                                      # -M refuses the whole list when somebody in it is no user any more
+                run(['gpasswd', '-d', a, g.gr_name])
+
+
+def leave_here(d, group, j=None):
+    """The part that needs nobody else: every step can be done twice, so a power cut only means doing them again (j: the journal then). What
+    cannot be done at all is said and left out: a computer that is half out of a domain helps nobody. Only a full or broken disk stops it."""
+    if j is None:
+        own = re.search(r'S-1-5-21-[\d-]+', run(['net', 'getlocalsid']).stdout)
+        save_files(KEEP, PAM)
+        j = journal(op='leave', group=group, d=d, sid=own.group(0) if own else '')
+    else:                                                       # a power cut may have hit pam-auth-update between two of its files
+        pam_back(j)
+    if not j.get('pam'):
+        pam(False)
+        j = journal(**dict(j, pam=True))
+    nss(False)
+    service(False)
+    smb_workgroup_only(group)
+    restore_files(OLD, (KRB, SECRETS))
+    if j.get('sid'):                                            # permissions of folders shared from here speak of this computer by its number
+        run(['net', 'setlocalsid', j['sid']])
+    drop(TIME)
+    drop(ASKED)
+    name, suffix = identity()
+    if d.get('suffix') and (suffix == d['realm'] or re.search(r'(?mi)^Domains=.*(?<![\w.-])%s(?![\w.-])' % re.escape(d['realm']), read(SUFFIX))):
+        try:                                                    # it is written in two files: either of them may still have it
+            identification(name, d.get('before', {}).get('suffix', ''))
+        except Fault as f:
+            print('primary DNS suffix: ' + f.text, file=sys.stderr)
+    forget_members()
+    for path in (ACCESS, POLICY, MESSAGE):
+        drop(path)
+    put('/run/paneless-identification', '')
+    put(LEFT, '')
+    drop(STATE)
+    forget(OLD)
+    finished()
+
+
+def recover():
+    """what a power cut, or a helper that was stopped, left half done -> True: there was something"""
+    for path in FILES + PAM + (STATE, JOURNAL, POLICY, MESSAGE, ACCESS, LOGONS, KEEP + '/list.json', OLD + '/list.json'):
+        drop(path + '.paneless-new')
+    for where in (KEEP, OLD):
+        shutil.rmtree(where + '.gone', ignore_errors=True)
+    j = pending()
+    if j.get('op') == 'join':
+        if w2kdomain.state() and os.stat(STATE).st_mtime >= os.stat(JOURNAL).st_mtime:
+            finished()                                          # the last step was done, only the tidying up was missing
+        elif os.path.exists(KEEP + '/list.json'):
+            undo_join()
+    elif j.get('op') == 'leave':
+        leave_here(j.get('d') or w2kdomain.state(), j.get('group') or 'WORKGROUP', j)
+    finished()
+    return bool(j)
+
+
+def first_things_first():
+    """No change on top of one that was not finished: its copies are the only way back to the files of before."""
+    if os.path.exists(JOURNAL):
+        try:
+            recover()
+        except (Fault, OSError, subprocess.SubprocessError, ValueError, KeyError) as e:
+            raise Fault(5, 'An earlier change of the domain could not be finished: %s: %s' % (type(e).__name__, e)) from e
+
+
+def forget_last():
+    """Log On to Windows must not offer a name that nobody can log on with any more"""
+    with contextlib.suppress(OSError, ValueError):
+        if '\\' in read(LAST):
+            drop(LAST)
+
+
+def boot():
+    if recover():
+        drop('/run/paneless-identification')
+    if w2kdomain.state() and not remembered():                  # until the domain has answered (policy) or somebody of it logs on
+        off_sudo()
+    if os.path.exists(LEFT):                                    # remembered logons of a domain that this computer has left
+        if not w2kdomain.state():
+            for n in ('', '.bak', '.bak.old'):
+                drop('/var/lib/samba/winbindd_cache.tdb' + n)
+            forget_last()
+        drop(LEFT)
+
+
+# ------------------------------------------------------------------ rights on this computer
+def proper(name):
+    """Can this be the name of an account of a domain? What the domain says goes into /etc/group too, where a comma or a colon would make
+    another account of it, and names a folder in C:\\home. Windows allows none of these characters."""
+    return isinstance(name, str) and name.count('\\') == 1 and len(name) <= 280 and all(w2kdomain.split(name)) \
+        and not re.search(r'[\x00-\x1f\x7f-\x9f\u2028\u2029:,"/\[\]|<>+=;?*]|\.\.|^-', name)
+
+
+def principal(v):
+    """an account of the domain, as the domain itself writes it"""
+    if not proper(v):
+        raise Fault(1317)
+    d = w2kdomain.state()
+    if not d:
+        raise Fault(2692)
+    if not w2kdomain.member():                                  # joined, not restarted: winbind does not run yet, so the domain is asked itself
+        dom, user = w2kdomain.split(w2kdomain.folded(v))
+        if dom != d['domain'] or re.search(r'[()\\]', user):
+            raise Fault(1317)
+        p = run(['net', 'ads', 'search', '-P', '(&(sAMAccountName=%s)(!(objectClass=computer)))' % user, 'objectClass'], seconds=60)
+        if p.returncode:
+            raise Fault(1355, p.stderr[-300:])
+        if not re.search(r'(?mi)^objectClass:', p.stdout):
+            raise Fault(1317)
+        return '%s\\%s' % (dom, user), 'group' if re.search(r'(?mi)^objectClass: group$', p.stdout) else 'user', 0
+    s = w2kdomain.sid(v)
+    if s is None:
+        raise Fault(1355 if not w2kdomain.reachable() else 1317)
+    try:
+        if s[1] == 'user':
+            p = pwd.getpwnam(v)
+            name, number = p.pw_name, p.pw_uid
+        else:
+            g = grp.getgrnam(v)
+            name, number = g.gr_name, g.gr_gid
+    except KeyError:
+        raise Fault(1317) from None
+    if number < w2kdomain.FIRST_ID or not proper(name):
+        raise Fault(1317)
+    return name, s[1], number
+
+
+def rights(r, remove=False):
+    name = r.get('account')
+    old = w2kdomain.access()
+    if remove:
+        if name not in old:
+            raise Fault(1317)
+        old.pop(name)
+        put(ACCESS, json.dumps({'accounts': old}, indent=1))
+        for g in grp.getgrall():
+            if name in g.gr_mem:
+                run(['gpasswd', '-d', name, g.gr_name])
+        refresh()
+        return {}
+    name, kind, number = principal(name)
+    want = r.get('groups')
+    if not isinstance(want, list) or len(want) > 40 or not all(isinstance(g, str) for g in want):
+        raise Fault(87)
+    have = {g.gr_name: g for g in grp.getgrall()}
+    if any(g not in have or g in NEVER or not re.fullmatch(r'[a-z_][a-z0-9_-]{0,31}', g) for g in want):
+        raise Fault(1319)
+    old[name] = {'kind': kind, 'id': number, 'groups': sorted(set(want))}
+    put(ACCESS, json.dumps({'accounts': old}, indent=1))
+    if kind == 'user' and number:
+        token(name)
+    refresh()
+    return {'account': name}
+
+
+def refresh():
+    """who had a right here only through something that has changed"""
+    if w2kdomain.member():
+        for name in {a for g in grp.getgrall() if g.gr_gid < w2kdomain.FIRST_ID for a in g.gr_mem if '\\' in a}:
+            try:
+                token(name)
+            except KeyError:
+                pass
+
+
+def members(r):
+    """[[account, group], ...] to add and to remove, from Local Users and Groups (its helper calls this)"""
+    jobs = [(x, True) for x in r.get('add', [])] + [(x, False) for x in r.get('remove', [])]
+    if len(jobs) > 200 or not all(isinstance(x, list) and len(x) == 2 and all(isinstance(s, str) for s in x) for x, _add in jobs):
+        raise Fault(87)
+    for (name, group), add in jobs:
+        name = principal(name)[0] if add else name
+        have = set(w2kdomain.access().get(name, {}).get('groups', []))
+        have = have | {group} if add else have - {group}
+        rights({'account': name, 'groups': sorted(have)}, remove=not have)
+    return {}
+
+
+def profile_delete(r):
+    """System > User Profiles > Delete: the folder goes, the next logon makes a new one"""
+    p = next((p for p in w2kdomain.profiles() if p.pw_name == r.get('account')), None)
+    if p is None:
+        raise Fault(1317)
+    if str(p.pw_uid) == os.environ.get('PKEXEC_UID') or any(os.stat('/proc/' + d).st_uid == p.pw_uid for d in os.listdir('/proc') if d.isdigit() and os.path.exists('/proc/' + d)):
+        raise Fault(5)
+    with open('/proc/self/mountinfo') as f:
+        if any((re.sub(r'\\(\d{3})', lambda m: chr(int(m.group(1), 8)), line.split()[4]) + '/').startswith(p.pw_dir + '/') for line in f):
+            raise Fault(5)
+    if not shutil.rmtree.avoids_symlink_attacks:
+        raise Fault(5)
+    shutil.rmtree(p.pw_dir)
+    return {}
+
+
+def recent():
+    """the accounts of the domain that logged on here last, the newest first"""
+    at = w2kdomain._json(LOGONS)
+    return sorted((n for n in at if proper(n) and isinstance(at[n], int)), key=lambda n: -at[n])[:MOST]
+
+
+def off_sudo(keep=()):
+    """Whenever a password box for administrators opens, every member of sudo is looked up, one after the other. A name of the domain takes
+    its time when no controller answers, and then an administrator of this computer waits as well. So only a few names stand there."""
+    for g in grp.getgrall():
+        if g.gr_name == SUDO:
+            for name in g.gr_mem:
+                if '\\' in name and name not in keep:
+                    run(['gpasswd', '-d', name, SUDO], seconds=20)
+
+
+def remembered():
+    """does this computer know an account of the domain without a controller? (Group Policy: cached logons 0 turns it off)"""
+    return not re.search(r'(?m)^   winbind offline logon = no$', read(SMB))
+
+
+def token(name, logon=False):
+    """The groups of this computer that an account of the domain is in now: what it was given itself and through the groups of the domain it
+    belongs to. Asked at every logon (paneless-domain-logon); /etc/group then holds the answer, so everything that asks for Administrators works."""
+    if not proper(name):
+        return
+    p = pwd.getpwnam(name)
+    if p.pw_uid < w2kdomain.FIRST_ID or p.pw_name != name:
+        return
+    given, mine = w2kdomain.access(), {name.lower()}
+    for gid in os.getgrouplist(name, p.pw_gid):
+        if gid >= w2kdomain.FIRST_ID:
+            try:
+                mine.add(grp.getgrgid(gid).gr_name.lower())
+            except KeyError:
+                pass
+    want = {g for a, x in given.items() if a.lower() in mine for g in x.get('groups', []) if g not in NEVER}
+    if logon:
+        put(LOGONS, json.dumps(dict({n: w2kdomain._json(LOGONS)[n] for n in recent()}, **{name: time.time_ns()})), 0o600)
+        off_sudo(recent())
+    if name not in recent():
+        want.discard(SUDO)
+    for g in grp.getgrall():
+        if g.gr_gid >= w2kdomain.FIRST_ID:
+            continue
+        if (g.gr_name in want) != (name in g.gr_mem):
+            run(['gpasswd', '-a' if g.gr_name in want else '-d', name, g.gr_name], seconds=20)
+
+
+# ------------------------------------------------------------------ what the domain asks of this computer
+def machine(argv, seconds=60, everything=False):
+    """one of Samba's programs with the account of this computer; every packet is signed. everything: `net ads gpo` lists on standard error"""
+    p = run(argv[:1] + ['-P', '--use-kerberos=required', '--client-protection=sign'] + argv[1:], seconds=seconds)
+    return p.stdout + p.stderr * everything if p.returncode == 0 else None
+
+
+@contextlib.contextmanager
+def locked(folder=DIR):
+    """as main() does for every other job: a logon must not wait for a question to the domain, so --policy holds this only while it writes"""
+    f = os.open(folder, os.O_RDONLY)
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(f)
+
+
+def administrators(d):
+    """Who was put into a group of the domain that was given something here gets it, and who was thrown out loses it, not only at the next
+    logon. Asked for the accounts that logged on here last; everybody else is asked for when he logs on."""
+    names = {a for g in grp.getgrall() if g.gr_gid < w2kdomain.FIRST_ID for a in g.gr_mem if '\\' in a}
+    with locked():
+        off_sudo(recent())
+    for name in sorted(names | set(recent())):
+        with locked():
+            try:
+                if w2kdomain.member():
+                    token(name)
+            except KeyError:
+                if w2kdomain.sid(name) is None and w2kdomain.reachable():      # the account was deleted
+                    for g in grp.getgrall():
+                        if name in g.gr_mem:
+                            run(['gpasswd', '-d', name, g.gr_name])
+
+
+SYSTEM, WINLOGON = r'software\microsoft\windows\currentversion\policies\system', r'software\microsoft\windows nt\currentversion\winlogon'
+# value of the policy -> our name for it. All of them belong to Log On to Windows; every other policy is left alone (INTEGRATION.md has the list)
+KNOWN = {(SYSTEM, 'legalnoticecaption'): 'title', (SYSTEM, 'legalnoticetext'): 'text', (SYSTEM, 'dontdisplaylastusername'): 'hide_last',
+         (SYSTEM, 'disablecad'): 'no_cad', (SYSTEM, 'shutdownwithoutlogon'): 'shutdown', (WINLOGON, 'passwordexpirywarning'): 'warn',
+         (WINLOGON, 'cachedlogonscount'): 'cached'}
+KNOWN.update({(WINLOGON, k): KNOWN[SYSTEM, k] for k in ('legalnoticecaption', 'legalnoticetext', 'dontdisplaylastusername', 'disablecad', 'shutdownwithoutlogon')})
+
+
+def template(data):
+    """[Registry Values] of a security template (GptTmpl.inf): MACHINE\\key\\name=type,value -> {our name: value}"""
+    s = data.decode('utf-16' if data[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8-sig', 'replace')
+    out = {}
+    for line in s.partition('[Registry Values]')[2].partition('\n[')[0].splitlines():
+        k, eq, v = line.partition('=')
+        key, _, name = k.strip().strip('"').partition('\\')[2].rpartition('\\')
+        kind, comma, v = v.strip().partition(',')
+        if eq and comma and (key.lower(), name.lower()) in KNOWN:
+            v = v.strip()
+            out[KNOWN[key.lower(), name.lower()]] = '\n'.join(x.strip('"') for x in v.split(',')) if kind == '7' else v.strip('"')
+    return out
+
+
+def registry(data):
+    """a Registry.pol: PReg, version 1, [key;value;type;size;data] in UTF-16"""
+    out, i = {}, 8
+    if data[:8] != b'PReg\x01\0\0\0':
+        return out
+
+    def word(end):
+        nonlocal i
+        j = i
+        while data[j:j + 2] != end:
+            j += 2
+            if j >= len(data):
+                raise ValueError('Registry.pol')
+        s = data[i:j].decode('utf-16-le', 'replace').rstrip('\0')
+        i = j + 2
+        return s
+    semi, close = ';'.encode('utf-16-le'), ']'.encode('utf-16-le')
+    while data[i:i + 2] == '['.encode('utf-16-le'):
+        i += 2
+        key, name = word(semi), word(semi)
+        kind, size = int.from_bytes(data[i:i + 4], 'little'), int.from_bytes(data[i + 6:i + 10], 'little')
+        value = data[i + 12:i + 12 + size]
+        i += 12 + size
+        if data[i:i + 2] != close:
+            raise ValueError('Registry.pol')
+        i += 2
+        if (key.lower(), name.lower()) in KNOWN:
+            out[KNOWN[key.lower(), name.lower()]] = str(int.from_bytes(value, 'little')) if kind == 4 else value.decode('utf-16-le', 'replace').rstrip('\0').replace('\0', '\n')
+    return out
+
+
+def group_policy(d):
+    dc = w2kdomain.controller(d)
+    said = dc and machine(['net', 'ads', 'gpo', 'list', d['name'] + '$'], 90, True)
+    if not said:
+        return
+    want, names = {}, []
+    for part in re.split(r'(?m)^-+\n\nname:', said)[1:]:                # in the order in which they count: the last one wins
+        get = lambda k: (re.search(r'(?m)^%s:[ \t]*(.*)$' % k, part) or ['', ''])[1].strip()
+        m = re.fullmatch(r'\\\\[^\\]+\\sysvol\\([A-Za-z0-9.-]+\\Policies\\\{[0-9A-Fa-f-]{36}\})', get('filesyspath'), re.I)
+        if not m or 'MACHINE_SETTINGS_DISABLED' in get('options') or 'ALL_DISABLED' in get('options'):
+            continue
+        names.append(get('displayname'))
+        with tempfile.TemporaryDirectory(prefix='paneless-gpo-') as own:
+            for path, read_it in (('MACHINE\\Registry.pol', registry), ('MACHINE\\Microsoft\\Windows NT\\SecEdit\\GptTmpl.inf', template)):
+                machine(['smbclient', '//%s/sysvol' % dc, '-c', 'get "%s\\%s" "%s/f"' % (m.group(1), path, own)])
+                try:
+                    with open(own + '/f', 'rb') as f:
+                        want.update(read_it(f.read(1 << 20)))
+                    os.unlink(own + '/f')
+                except FileNotFoundError:
+                    pass
+                except ValueError as e:
+                    print('group policy %s: %s' % (names[-1], e), file=sys.stderr)
+    number = lambda k, most: min(int(want[k]), most) if re.fullmatch(r'\d{1,9}', want.get(k, '')) else None
+    out = {'gpos': names, 'dc': dc}
+    out.update({k: v for k, v in (('hide_last', number('hide_last', 1)), ('no_cad', number('no_cad', 1)), ('shutdown', number('shutdown', 1)),
+                                  ('warn', number('warn', 999)), ('cached', number('cached', 50))) if v is not None})
+    with locked():
+        if w2kdomain.member():                                  # not left in the meantime
+            store(want, out)
+
+
+def store(want, out):
+    message = {k: re.sub(r'[\x00-\x08\x0b-\x1f\x7f]', '', want.get(k, ''))[:n] for k, n in (('title', 127), ('text', 2048))}
+    if any(message.values()):
+        put(MESSAGE, json.dumps(message))
+        out['message'] = True
+    else:
+        drop(MESSAGE)
+    if out != w2kdomain._json(POLICY):
+        put(POLICY, json.dumps(out, indent=1))
+    keep = 'no' if out.get('cached') == 0 else 'yes'
+    with locked(os.path.dirname(SMB)):                          # the Sharing page writes there too
+        offline(keep)
+
+
+def offline(keep):
+    text = read(SMB)
+    new = re.sub(r'(?m)^(   winbind offline logon = ).*$', r'\g<1>' + keep, text, count=1)
+    if new != text:
+        put(SMB, new)
+        run(['smbcontrol', 'winbindd', 'reload-config'])
+
+
+def name_service(d):
+    """"Register this connection's addresses in DNS", as Windows does at every start: only the address that the domain is reached with"""
+    dc = w2kdomain.controller(d)
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect((dc, 389))                                # sends nothing, only chooses the way
+            own = s.getsockname()[0]
+    except (OSError, TypeError):
+        return
+    if not own.startswith('127.'):
+        machine(['net', 'ads', 'dns', 'register', '%s.%s' % (d['name'].lower(), d['realm'].lower()), own])
+
+
+def policy():
+    d = w2kdomain.member()
+    if d and w2kdomain.reachable(20):
+        administrators(d)
+        name_service(d)
+        group_policy(d)
+
+
+# ------------------------------------------------------------------ a computer that is in no domain
+def tidy(apply):
+    """The packages switch themselves on when they are installed or renewed. -> list of what was wrong"""
+    wrong = []
+    if os.path.exists(PRINT) and os.stat(PRINT).st_mode & 0o777 != 0o700:      # CUPS runs it as root only like this, and only root can use another user's ticket
+        wrong.append(PRINT + ': permissions')
+        if apply:
+            os.chmod(PRINT, 0o700)
+    if not os.path.lexists('/etc/systemd/system/sysinit.target.wants/paneless-domain-boot.service'):
+        wrong.append('paneless-domain-boot.service: was switched off')
+        if apply:
+            run(['systemctl', 'enable', '--quiet', 'paneless-domain-boot.service'])
+    if os.path.exists(JOURNAL):
+        return wrong
+    if w2kdomain.state():
+        # a member whose logon module was removed: the logon files must not name what is not there. Installed again, the package switches its own
+        # profile on, which would let the password of the domain's "ann" open this computer's "ann": ours, once, is the only right one (see pam)
+        lines, there = [s for s in read('/etc/pam.d/common-auth').splitlines() if s.strip() and s[0] != '#'], bool(glob.glob(MODULE))
+        asks = [i for i, s in enumerate(lines) if 'pam_winbind.so' in s]
+        right = len(asks) == 1 and asks[0] > 0 and 'pam_localuser.so' in lines[asks[0] - 1] if there else not asks
+        if not right and os.path.exists('/usr/share/pam-configs/' + PROFILE):
+            wrong.append('/etc/pam.d: %s was %s' % (os.path.basename(MODULE), 'installed again' if there else 'removed'))
+            if apply:
+                pam(there)
+        return wrong
+    if 'pam_winbind.so' in ''.join(read('/etc/pam.d/common-' + n) for n in ('auth', 'account', 'password', 'session')):
+        wrong.append('/etc/pam.d: asked a domain that is not there')
+        if apply:
+            pam(False)
+    if re.search(r'(?m)^(passwd|group):.*\bwinbind\b', read(NSS)):
+        wrong.append(NSS + ': asked a domain that is not there')
+        if apply:
+            nss(False)
+    if any(os.path.lexists('/etc/systemd/system/' + t) for t in ('multi-user.target.wants/winbind.service', 'samba.service.wants/winbind.service',
+                                                                 'timers.target.wants/paneless-domain-policy.timer')):
+        wrong.append('winbind.service: was switched on')
+        if apply:
+            service(False)
+    return wrong
+
+
+def text(v, most):
+    if not isinstance(v, str) or not 0 < len(v) <= most or v.startswith('-') or v != v.strip() or re.search(r'[\x00-\x1f\x7f%]', v):
+        raise Fault(2202)
+    return v
+
+
+def secret(v):
+    if not isinstance(v, str) or len(v) > 256 or re.search(r'[\x00\r\n]', v):
+        raise Fault(1326)
+    return v
+
+
+def main():
+    if os.geteuid() != 0:
+        sys.exit('usage: pkexec %s < request' % sys.argv[0])
+    os.umask(0o022)
+    os.makedirs(DIR, 0o755, exist_ok=True)
+    arg = sys.argv[1:]
+    if arg == ['--policy']:
+        return policy()
+    lock = os.open(DIR, os.O_RDONLY)
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if arg == ['--boot']:
+        return boot()
+    if arg == ['--leave']:                                      # without telling the domain: the update is being removed, or the last way in
+        first_things_first()
+        d = w2kdomain.state()
+        if d:
+            leave_here(d, d.get('before', {}).get('workgroup') or 'WORKGROUP')
+        return forget_last()                                    # when the update goes, nothing of this part is there at the next start
+    if arg in (['--check'], ['--apply']):
+        wrong = tidy(arg == ['--apply'])
+        print('\n'.join(wrong), end='\n' if wrong else '')
+        sys.exit(10 if wrong else 0)
+    if len(arg) == 2 and arg[0] == '--token':
+        return token(arg[1], True)
+    if arg:
+        sys.exit('Bad request.')
+    try:
+        r = json.loads(sys.stdin.read(65536))
+        what = {'join': join, 'leave': leave, 'access': rights, 'access-remove': lambda r: rights(r, True), 'members': members,
+                'profile-delete': profile_delete}[r['do']]
+    except (ValueError, KeyError, TypeError):
+        sys.exit('Bad request.')
+    try:
+        print(json.dumps(dict(what(r), ok=True)))
+    except Fault as f:
+        print(json.dumps({'error': f.error, 'message': str(f), 'text': f.text}))
+    except (OSError, subprocess.SubprocessError, KeyError, ValueError) as e:
+        print(json.dumps({'error': 5, 'text': '%s: %s' % (type(e).__name__, e)}))
+
+
+if __name__ == '__main__':
+    main()

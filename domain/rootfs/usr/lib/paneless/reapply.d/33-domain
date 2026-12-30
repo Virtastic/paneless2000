@@ -1,0 +1,9 @@
+#!/bin/sh
+# Samba's winbind switches itself on when its packages are installed (logon, name service, service). On a computer that is in no domain nothing of it may run.
+# paneless-watch: /var/lib/dpkg/info/*winbind*.list
+# paneless-watch: /etc/nsswitch.conf
+# paneless-build: yes
+# Recipe interface: $1 = check | apply; exit 0 = nothing to do, 10 = drift found / redone (one line each)
+H=/usr/local/libexec/paneless-domain-helper
+[ -x "$H" ] || exit 0
+exec "$H" "--$1"

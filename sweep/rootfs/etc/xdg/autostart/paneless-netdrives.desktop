@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Network Drives
+Comment=Connects the network drives that were mapped with "Reconnect at logon"
+Exec=sh -c '[ ! -s "$HOME/.config/paneless/mapped-drives.json" ] || exec paneless-cpl2 netdrives'
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

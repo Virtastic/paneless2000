@@ -27,9 +27,9 @@ one a-pdf "$(L http://example.com/doc.pdf)" 2.5
 one q-password 'Services.prefs.setBoolPref("signon.rememberSignons", true); await nav("https://example.com/login"); const b = win.gBrowser.selectedBrowser; b.messageManager.loadFrameScript("data:,(" + encodeURIComponent("function(){ const d = content.document; d.getElementById(\"u\").setUserInput(\"me\"); d.getElementById(\"p\").setUserInput(\"abc123x\"); content.setTimeout(() => d.getElementById(\"s\").click(), 300); }") + ")()", false)' 2.5
 one q-unload 'await nav("http://example.com/unload"); const b = win.gBrowser.selectedBrowser; b.messageManager.loadFrameScript("data:,(" + encodeURIComponent("function(){ content.document.getElementById(\"i\").setUserInput(\"x\"); }") + ")()", false); await sleep(300); '"$(L 'http://example.com/two')" 1.8
 one p-urlbar 'win.gURLBar.focus(); win.gURLBar.search("exam")' 1.2
-one p-lock-secure 'await nav("https://example.com/two"); win.setTimeout(() => win.document.getElementById("ment2k-padlock").doCommand(), 0)' 1.5
+one p-lock-secure 'await nav("https://example.com/two"); win.setTimeout(() => win.document.getElementById("paneless-padlock").doCommand(), 0)' 1.5
 one p-lock-idle 'await nav("https://example.com/two"); await sleep(300)' 0.6
-one p-lock-http 'await nav("http://example.com/two"); win.setTimeout(() => win.document.getElementById("ment2k-padlock").doCommand(), 0)' 1.5
+one p-lock-http 'await nav("http://example.com/two"); win.setTimeout(() => win.document.getElementById("paneless-padlock").doCommand(), 0)' 1.5
 one b-favorites 'await nav("http://example.com/"); (win.SidebarController || win.SidebarUI).show("viewBookmarksSidebar")' 1.5; js '(win.SidebarController || win.SidebarUI).hide()'
 one b-history 'await nav("http://example.com/"); (win.SidebarController || win.SidebarUI).show("viewHistorySidebar")' 1.5; js '(win.SidebarController || win.SidebarUI).hide()'
 one e-dns "$(L http://nosuch.invalid/)" 1.8; one e-refused "$(L http://127.0.0.1:81/)" 1.8; one e-cert "$(L https://mail.badcert.example/)" 1.8; one e-file "$(L file:///nothing/here)" 1.5

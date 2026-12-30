@@ -2,20 +2,20 @@
 +++ b/chroot-setup.sh	
 @@ -590,6 +590,18 @@
  cp -a "$S/tray/rootfs/." /      # after everyday/ (its 16 px speaker is replaced) and cpl2/
- chmod 755 /usr/local/bin/ment2k-taskbar
+ chmod 755 /usr/local/bin/paneless-taskbar
  
 +log "winupdate: Windows Update web site over PackageKit, snaps, Flatpaks and firmware; Automatic Updates in Control Panel"
 +for p in python3-apt packagekit fwupd unattended-upgrades; do       # all in the stock layers; only a missing one is added
 +  dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'ok installed' \
 +    || apt-get "${APT[@]}" install -y -qq --no-install-recommends "$p" >/dev/null || echo "  !! winupdate package missing: $p"
 +done
-+cp -a "$S/winupdate/rootfs/." /          # after everyday/ (replaces its ment2k-windowsupdate), cpl2/ and pkginstall/
-+chmod 755 /usr/local/bin/ment2k-windowsupdate /usr/lib/ment2k/winupdate/{app.py,aptinfo,sources,helper}
-+chown -R root:root /usr/lib/ment2k/winupdate /usr/share/polkit-1/actions/org.ment2k.winupdate.policy
-+python3 -m compileall -q /usr/lib/ment2k/winupdate /usr/lib/ment2k/cpl2
++cp -a "$S/winupdate/rootfs/." /          # after everyday/ (replaces its paneless-windowsupdate), cpl2/ and pkginstall/
++chmod 755 /usr/local/bin/paneless-windowsupdate /usr/lib/paneless/winupdate/{app.py,aptinfo,sources,helper}
++chown -R root:root /usr/lib/paneless/winupdate /usr/share/polkit-1/actions/org.paneless.winupdate.policy
++python3 -m compileall -q /usr/lib/paneless/winupdate /usr/lib/paneless/cpl2
 +fc-cache -f >/dev/null 2>&1 || true
 +gtk-update-icon-cache -qf /usr/share/icons/Win2K || true
 +
  log "GTK3 theme: drop CSS the GTK parser rejects (silences ~24 warnings per app in ~/.xsession-errors)"
- python3 "$S/theme-fixes/gtk3-css-clean.py" /usr/share/themes/MENT2K/gtk-3.0   # after every theme CSS edit
+ python3 "$S/theme-fixes/gtk3-css-clean.py" /usr/share/themes/PANELESS/gtk-3.0   # after every theme CSS edit
  

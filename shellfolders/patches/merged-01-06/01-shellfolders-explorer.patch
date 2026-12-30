@@ -1,7 +1,7 @@
---- a/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py	2026-12-22 01:56:03.945879523 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py	2026-12-22 10:15:45.154705386 -0500
+--- a/explorer/rootfs/usr/lib/paneless-explorer/chrome.py	2026-12-22 01:56:03.945879523 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/chrome.py	2026-12-22 10:15:45.154705386 -0500
 @@ -1,6 +1,6 @@
- # MENT2K Explorer - window chrome: rebar bands, Standard Buttons, Address bar, throbber, status bar,
+ # PANELESS Explorer - window chrome: rebar bands, Standard Buttons, Address bar, throbber, status bar,
  # web view pane. Geometry measured on real Windows 2000 screenshots (refs/, 1x pixels).
 -import math
 +import math, re
@@ -71,8 +71,8 @@
      def _draw_pie(self, cr, x, y, used, total, bw):
          """Web view drive pie, as on refs/wh-win2000_03.png: 119x47 ellipse, 10 px deep, used = 3D face grey,
          free = window white, sides one shade darker, 1 px black outlines; the used wedge starts at
---- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 09:21:48.377874823 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 10:15:45.155454050 -0500
+--- a/explorer/rootfs/usr/lib/paneless-explorer/explorer.py	2026-12-22 09:21:48.377874823 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/explorer.py	2026-12-22 10:15:45.155454050 -0500
 @@ -185,6 +185,7 @@
          self.model.connect('items-added', self._on_items)
          self.model.connect('changed', lambda m: self.refresh(keep=True))
@@ -241,7 +241,7 @@
  
 +    def _on_virtual_failed(self, m, uri, err):
 +        """a virtual folder could not be read: use its stand-alone window instead"""
-+        print('ment2k-explorer: %s: %s' % (uri, err), file=sys.stderr, flush=True)
++        print('paneless-explorer: %s: %s' % (uri, err), file=sys.stderr, flush=True)
 +        self.throbber.stop()
 +        self.get_window() and self.get_window().set_cursor(None)
 +        if self.view.items:
@@ -303,7 +303,7 @@
 -            self.app.launch_ncpa()
 +            self.navigate('shell:ncpa') if 'shell:ncpa' in ns.VFOLDERS else self.app.launch_ncpa()
          elif target == 'wupdate':
-             self.app.run_cmd(['ment2k-windowsupdate']) if GLib.find_program_in_path('ment2k-windowsupdate') else \
+             self.app.run_cmd(['paneless-windowsupdate']) if GLib.find_program_in_path('paneless-windowsupdate') else \
                  self.app.open_uri_external('https://windowsupdate.microsoft.com/')
 @@ -1101,8 +1174,18 @@
          if it.kind == 'trashitem':
@@ -400,8 +400,8 @@
 +            self.vf.properties(self, items)
 +            return
          it = items[0]
-         if it.kind == 'drive' and it.gfile is not None and GLib.find_program_in_path('ment2k-drive-properties'):
-             self.app.run_cmd(['ment2k-drive-properties', it.gfile.get_path() or '/'])
+         if it.kind == 'drive' and it.gfile is not None and GLib.find_program_in_path('paneless-drive-properties'):
+             self.app.run_cmd(['paneless-drive-properties', it.gfile.get_path() or '/'])
 @@ -1227,6 +1338,11 @@
          PropertiesDialog(self, items, self.uri)
  
@@ -517,9 +517,9 @@
 +        full = ns.trash_count() > 0
 +        for w in self.windows():
 +            w.trash_changed()
-+        try:            # the desktop icon: ment2k-tray does this for the home drive, here also for removable ones
-+            if '/usr/lib/ment2k' not in sys.path:
-+                sys.path.append('/usr/lib/ment2k')
++        try:            # the desktop icon: paneless-tray does this for the home drive, here also for removable ones
++            if '/usr/lib/paneless' not in sys.path:
++                sys.path.append('/usr/lib/paneless')
 +            import recyclebin
 +            recyclebin.update(full)
 +        except ImportError:
@@ -561,7 +561,7 @@
 +            shellfolders.get(uri)
 +            return True
 +        except Exception as e:
-+            print('ment2k-explorer: %s: %s: %s' % (uri, type(e).__name__, e), file=sys.stderr, flush=True)
++            print('paneless-explorer: %s: %s: %s' % (uri, type(e).__name__, e), file=sys.stderr, flush=True)
 +        self.virtual_fallback(uri)
 +        return False
 +
@@ -581,8 +581,8 @@
 +            self.open_window('shell:ncpa')
 +            return
          # network/ ships the standalone "Network and Dial-up Connections" folder window
-         if GLib.find_program_in_path('ment2k-ncpa'):
-             self.run_cmd(['ment2k-ncpa'])
+         if GLib.find_program_in_path('paneless-ncpa'):
+             self.run_cmd(['paneless-ncpa'])
 @@ -2085,8 +2284,8 @@
          except GLib.Error as e:
              msgbox(parent, gf.get_basename(), 'Cannot find \'%s\'.' % gf.get_basename(), 'dialog-error')
@@ -621,8 +621,8 @@
                      self.ops.trash(win, files)
              elif method == 'EmptyTrash':
                  self.ops.empty_trash(win)
---- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 10:11:11.926569125 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 10:19:10.225715704 -0500
+--- a/explorer/rootfs/usr/lib/paneless-explorer/fileops.py	2026-12-22 10:11:11.926569125 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/fileops.py	2026-12-22 10:19:10.225715704 -0500
 @@ -51,7 +51,7 @@
      dlg.show_all()
      r = dlg.run()
@@ -698,8 +698,8 @@
          n = len(items)
          if n == 0:
              return False
---- a/explorer/rootfs/usr/lib/ment2k-explorer/model.py	2026-12-22 05:44:43.101249062 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/model.py	2026-12-22 10:15:45.157057631 -0500
+--- a/explorer/rootfs/usr/lib/paneless-explorer/model.py	2026-12-22 05:44:43.101249062 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/model.py	2026-12-22 10:15:45.157057631 -0500
 @@ -91,6 +91,9 @@
          extra['orig'] = op
          extra['deleted'] = info.get_attribute_as_string('trash::deletion-date') or ''
@@ -793,8 +793,8 @@
                  it = item_from_info(gf, info, self.uri)
                  if it.hidden and not self.show_hidden:
                      self.hidden_count += 1
---- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py	2026-12-22 09:21:48.376874805 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py	2026-12-22 10:15:45.157806909 -0500
+--- a/explorer/rootfs/usr/lib/paneless-explorer/shellns.py	2026-12-22 09:21:48.376874805 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/shellns.py	2026-12-22 10:15:45.157806909 -0500
 @@ -191,10 +191,69 @@
      return m.group(1) if m else None
  
@@ -845,9 +845,9 @@
 +            if not letters:                     # what the udev helper gave out (branding/ drive-letter)
 +                letters = {'': None}
 +                try:
-+                    for l in os.listdir('/run/ment2k-drives'):
++                    for l in os.listdir('/run/paneless-drives'):
 +                        if len(l) == 1:
-+                            with open('/run/ment2k-drives/' + l) as f:
++                            with open('/run/paneless-drives/' + l) as f:
 +                                letters[f.read().strip()] = l
 +                except OSError:
 +                    pass
@@ -1000,7 +1000,7 @@
  
  
 +# ---------------------------------------------------------------------------------------------
-+# Virtual shell folders (Printers, Fonts, ...): <share>/Shell Folders/<Name>/.ment2k-folder.json, the same
++# Virtual shell folders (Printers, Fonts, ...): <share>/Shell Folders/<Name>/.paneless-folder.json, the same
 +# file format as Control Panel's plus uri, provider (class in shellfolders.py), parent, cpl (its Control
 +# Panel applet), aliases, clsid, replaces (a Win2K path it stands for) and fallback_exec.
 +VFOLDERS = {}           # uri -> description
@@ -1008,7 +1008,7 @@
 +
 +
 +def _load_vfolders():
-+    base = os.path.join(MENT2K_SHARE, 'Shell Folders')
++    base = os.path.join(PANELESS_SHARE, 'Shell Folders')
 +    try:
 +        names = sorted(os.listdir(base))
 +    except OSError:
@@ -1069,8 +1069,8 @@
  def fs_location(uri):
      """Properties 'Location:' - the real parent folder as a Windows path."""
      gf = gfile_for(norm_uri(uri)) if uri else None
---- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 10:11:11.931935380 -0500
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 10:15:45.158457076 -0500
+--- a/explorer/rootfs/usr/lib/paneless-explorer/views.py	2026-12-22 10:11:11.931935380 -0500
++++ b/explorer/rootfs/usr/lib/paneless-explorer/views.py	2026-12-22 10:15:45.158457076 -0500
 @@ -18,6 +18,9 @@
  
  

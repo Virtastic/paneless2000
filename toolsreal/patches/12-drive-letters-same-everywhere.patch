@@ -1,5 +1,5 @@
---- a/branding/rootfs/usr/local/lib/ment2k/branding/drive-letter
-+++ b/branding/rootfs/usr/local/lib/ment2k/branding/drive-letter
+--- a/branding/rootfs/usr/local/lib/paneless/branding/drive-letter
++++ b/branding/rootfs/usr/local/lib/paneless/branding/drive-letter
 @@ -18,6 +18,11 @@
    exit 0
  fi
@@ -11,16 +11,16 @@
 +
  # --- what kind of drive is it? ---
  kind="Local Disk"; icon=drive-harddisk
- disk=${MENT2K_PARENT:-}
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/volumes.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/volumes.py
+ disk=${PANELESS_PARENT:-}
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/volumes.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/volumes.py
 @@ -69,7 +69,14 @@
                  efi = c['path']
      # drive letters
      letters = {}
 -    nxt = iter('DEFGHIJKLMNOPQRSTUVWXYZ')
 +    run = {}                                     # the letters that My Computer shows (branding/ keeps them)
-+    for f in glob.glob('/run/ment2k-drives/?'):
++    for f in glob.glob('/run/paneless-drives/?'):
 +        try:
 +            with open(f) as h:
 +                run['/dev/' + h.read().strip()] = os.path.basename(f)

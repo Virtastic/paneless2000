@@ -1,6 +1,6 @@
 #!/bin/bash
 # right-click every desktop item in the harness and save the menus (tools/run.sh start first)
-cd "$(dirname "$0")/.."; R=tools/run.sh; O=${1:-/tmp/ment2k-scratch/dmshots}; mkdir -p $O
+cd "$(dirname "$0")/.."; R=tools/run.sh; O=${1:-/tmp/paneless-scratch/dmshots}; mkdir -p $O
 shot() { # name x y [hover-x hover-y]
   $R x xdotool mousemove $2 $3 click 3; sleep 0.8
   [ -n "$4" ] && { $R x xdotool mousemove $4 $5; sleep 0.9; }

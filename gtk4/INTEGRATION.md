@@ -1,11 +1,11 @@
-# gtk4/ - MENT2K for GTK 4 + libadwaita
+# gtk4/ - PANELESS for GTK 4 + libadwaita
 
 A Windows 2000 classic theme for GTK4 and libadwaita apps (zenity, baobab, gnome-font-viewer,
-simple-scan, transmission-gtk, any AdwDialog / AdwAlertDialog). It matches the GTK3 MENT2K theme.
+simple-scan, transmission-gtk, any AdwDialog / AdwAlertDialog). It matches the GTK3 PANELESS theme.
 
 The base is the upstream Chicago95 GTK4/libadwaita port (grassmunk/Chicago95,
 `Theme/Chicago95/gtk-4.0`, GPL-3.0). It is recoloured from the Win95 palette to Win2K, and every
-Windows 2000 difference sits in one file, `gtk-ment2k.css`, which is imported last.
+Windows 2000 difference sits in one file, `gtk-paneless.css`, which is imported last.
 
 ## Contents
 
@@ -18,7 +18,7 @@ theme/gtk-4.0/
   gtk-lists.css        |
   gtk-menus.css        |
   gtk-adwaita.css     /
-  gtk-ment2k.css      Win2K deltas (edit this one first)
+  gtk-paneless.css      Win2K deltas (edit this one first)
   settings.ini        no animations / overlay scrollbars, aliased hinted Tahoma 8, decoration layout
   assets/             76 PNGs + 76 @2 pixel-doubled twins (via -gtk-scaled), generated
 test/
@@ -32,23 +32,23 @@ screenshots/          before-*, after-*, zenity-*, compare-*, gtk3-reference-*, 
 
 ## Install (chroot-setup.sh / rootfs)
 
-1. Copy the theme directory into the system MENT2K theme, next to the existing gtk-2.0 and gtk-3.0:
+1. Copy the theme directory into the system PANELESS theme, next to the existing gtk-2.0 and gtk-3.0:
 
    ```sh
-   install -d /usr/share/themes/MENT2K/gtk-4.0
-   cp -a gtk4/theme/gtk-4.0/. /usr/share/themes/MENT2K/gtk-4.0/
+   install -d /usr/share/themes/PANELESS/gtk-4.0
+   cp -a gtk4/theme/gtk-4.0/. /usr/share/themes/PANELESS/gtk-4.0/
    ```
-   Or put it at `rootfs/usr/share/themes/MENT2K/gtk-4.0/`. It must sit inside the same theme
+   Or put it at `rootfs/usr/share/themes/PANELESS/gtk-4.0/`. It must sit inside the same theme
    directory as `index.theme`. Paths in the CSS are relative (`assets/...`, `gtk-*.css`).
 
 2. Make libadwaita load it. libadwaita ignores `gtk-theme-name`, so it only loads a custom theme
    through the environment variable. The project already sets this globally; keep it:
    ```
-   # /etc/environment.d/90-ment2k.conf  (or /etc/environment)
-   GTK_THEME=MENT2K
+   # /etc/environment.d/90-paneless.conf  (or /etc/environment)
+   GTK_THEME=PANELESS
    ```
    Plain GTK4 apps (not libadwaita) also honour `GTK_THEME`. It overrides `gtk-theme-name` for both.
-   `GTK_THEME=MENT2K:dark` loads `gtk-dark.css`, which is the same theme.
+   `GTK_THEME=PANELESS:dark` loads `gtk-dark.css`, which is the same theme.
 
 3. Font rendering (needed for authentic, crisp Tahoma). GTK >= 4.16 defaults to
    `gtk-font-rendering=automatic`, which renders unhinted, anti-aliased text, and on some renderers
@@ -58,7 +58,7 @@ screenshots/          before-*, after-*, zenity-*, compare-*, gtk3-reference-*, 
    ```ini
    # /etc/xdg/gtk-4.0/settings.ini
    [Settings]
-   gtk-theme-name = MENT2K
+   gtk-theme-name = PANELESS
    gtk-font-name = Tahoma 8
    gtk-font-rendering = manual
    gtk-hint-font-metrics = true
@@ -94,16 +94,16 @@ screenshots/          before-*, after-*, zenity-*, compare-*, gtk3-reference-*, 
    which is the exact doubling Win2K would produce. Checked at GDK_SCALE=2 on 2400x1600
    (`screenshots/after-hidpi-2x-*.png`).
 
-To regenerate the assets after changing a PNG in MENT2K gtk-3.0:
-`python3 gtk4/test/make_assets.py /usr/share/themes/MENT2K/gtk-3.0 gtk4/theme/gtk-4.0/assets` (needs Pillow).
+To regenerate the assets after changing a PNG in PANELESS gtk-3.0:
+`python3 gtk4/test/make_assets.py /usr/share/themes/PANELESS/gtk-3.0 gtk4/theme/gtk-4.0/assets` (needs Pillow).
 
 ## Testing it yourself
 
 ```sh
 Xvfb :91 -screen 0 1280x800x24 -nolisten tcp &
-# shoot.sh expects a scratch XDG tree with share/themes/MENT2K -> this theme; adjust SP at its top
-GTK_THEME=MENT2K test/shoot.sh MENT2K out.png -- python3 test/gtk4_test.py main
-GDK_SCALE=2 test/shoot.sh MENT2K out2x.png -- zenity --question --text=Hi
+# shoot.sh expects a scratch XDG tree with share/themes/PANELESS -> this theme; adjust SP at its top
+GTK_THEME=PANELESS test/shoot.sh PANELESS out.png -- python3 test/gtk4_test.py main
+GDK_SCALE=2 test/shoot.sh PANELESS out2x.png -- zenity --question --text=Hi
 ```
 Use `GSK_RENDERER=gl` (shoot.sh's default). GTK 4.24 renamed `ngl` to `gl`.
 
@@ -151,7 +151,7 @@ Use `GSK_RENDERER=gl` (shoot.sh's default). GTK 4.24 renamed `ngl` to `gl`.
   icon theme (icons/ workstream), not on this CSS.
 - Animations and the spinner are disabled (settings.ini + CSS), as in Win2K.
 - Deliberate palette choice per brief: selection #0a246a and dark shadow #404040 (real Win2K
-  defaults). GTK3 MENT2K uses #000080 / #000000. If exact GTK3 parity is wanted instead, change
+  defaults). GTK3 PANELESS uses #000080 / #000000. If exact GTK3 parity is wanted instead, change
   the `@define-color` / `--` values at the top of `gtk.css` and the ring colour in make_assets.py.
 - The comments in the Chicago95 partials still talk about Win95 / #c0c0c0. The live values are the
   Win2K ones.

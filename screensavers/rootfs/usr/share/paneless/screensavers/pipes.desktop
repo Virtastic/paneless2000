@@ -1,0 +1,14 @@
+[Desktop Entry]
+# PANELESS screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+Type=Application
+Name=3D Pipes (OpenGL)
+Comment=Pipes growing through space
+# xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
+Exec=/usr/local/bin/paneless-ssaver pipes
+X-Paneless-Id=pipes
+X-Paneless-Theme=screensavers-paneless-pipes
+X-Paneless-Configure=/usr/local/bin/paneless-ssaver pipes /c
+X-Paneless-HasSettings=true
+X-Paneless-Preview=/usr/local/bin/paneless-ssaver pipes --preview %w
+X-Paneless-Fullscreen=/usr/local/bin/paneless-ssaver pipes /s
+NoDisplay=false

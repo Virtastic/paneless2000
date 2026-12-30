@@ -1,7 +1,7 @@
 #!/bin/bash
 # nbtry.sh CSSFILE -> measurements of the NBTest window at 1x
 P=/path/to/paneless2000
-T=/tmp/ment2k-scratch/hb-f4; F=/var/tmp/ment2k-fidelity4
+T=/tmp/paneless-scratch/hb-f4; F=/var/tmp/paneless-fidelity4
 cp "$1" $T/x.css
 export NAME=f4
 $P/helpbtn/tools/run.sh x xdotool search --name NBTest windowclose 2>/dev/null; sleep 0.5

@@ -1,6 +1,6 @@
 # filedlg: design
 
-Goal: every "Open", "Save As", "Browse for Folder", "Print" and "Page Setup" a user meets on MENT2K is
+Goal: every "Open", "Save As", "Browse for Folder", "Print" and "Page Setup" a user meets on PANELESS is
 the Windows 2000 common dialog (comdlg32 5.0 / shell32 SHBrowseForFolder), plus Win2K tooltips and tray
 balloons.
 
@@ -8,18 +8,18 @@ balloons.
 
 ```
 GTK3 app (GtkFileChooserDialog / GtkFileChooserNative / GtkPrintUnixDialog / GtkPageSetupUnixDialog)
-   └─ libment2k-filedlg.so (GTK3_MODULES) ──┐
-GTK4 app (GDK_DEBUG=portals), Firefox snap,   │   spawns    /usr/local/lib/ment2k/filedlg/ment2k-filedlg
+   └─ libpaneless-filedlg.so (GTK3_MODULES) ──┐
+GTK4 app (GDK_DEBUG=portals), Firefox snap,   │   spawns    /usr/local/lib/paneless/filedlg/paneless-filedlg
 Flatpaks, Qt/LibreOffice using the portal     ├──────────►  (Python 3 + GTK3: opensave.py, browse.py,
-   └─ xdg-desktop-portal ─► ment2k-portal ────┘             printdlg.py), answer on stdout
-scripts:  ment2k-filedlg --mode open|save|folder|print|pagesetup ...
+   └─ xdg-desktop-portal ─► paneless-portal ────┘             printdlg.py), answer on stdout
+scripts:  paneless-filedlg --mode open|save|folder|print|pagesetup ...
 ```
 
-- **The dialogs** (`ment2k_filedlg/`) are drawn, not themed. A Gtk.Fixed is laid out at the pixel coordinates
+- **The dialogs** (`paneless_filedlg/`) are drawn, not themed. A Gtk.Fixed is laid out at the pixel coordinates
   measured on the real screenshots (see refs/SOURCES.md). The custom-drawn controls (CBS_DROPDOWNLIST combos, flat
   toolbar buttons, Places bar, group boxes, printer list, up/down control) reuse explorer's `w2kdraw`
   primitives. Folder views and the folder tree are explorer's own `ShellView` / `FolderTree` / `FolderModel` /
-  `shellns`, imported from `/usr/lib/ment2k-explorer`. Names, icons and the Look in hierarchy are therefore identical
+  `shellns`, imported from `/usr/lib/paneless-explorer`. Names, icons and the Look in hierarchy are therefore identical
   to Explorer: Desktop, My Documents, My Computer, Local Disk (C:), My Network Places, `C:\Documents and Settings\...`.
 - **Why a separate helper process:**
   - A crash or exception in the Win2K dialog can never take the app down.
@@ -37,7 +37,7 @@ Considered:
     Geany...), never uses the portal at all. Only `GtkFileChooserNative` does.
 - (b) A GTK3 module. Chosen. It catches both dialog classes and the print dialogs.
 
-How the module works (`ment2k-filedlg-module.c`, header-free like branding's and theme-fixes' modules):
+How the module works (`paneless-filedlg-module.c`, header-free like branding's and theme-fixes' modules):
 - It overrides the `show` class handler of GtkFileChooserDialog, GtkPrintUnixDialog and GtkPageSetupUnixDialog.
   The GTK dialog is realized (GtkFileChooserNative needs a GdkWindow) but never mapped.
 - It collects the dialog state: action, title, transient parent XID, multiple, overwrite confirmation, current
@@ -55,7 +55,7 @@ How the module works (`ment2k-filedlg-module.c`, header-free like branding's and
     selected the requested printer, then emits OK. GtkPrintOperation then applies copies, ranges, orientation,
     number-up etc. from the settings.
   - **Page setup:** a new GtkPageSetup (paper, orientation, margins in inches) is set and OK is emitted.
-- Opt-out: `MENT2K_REAL_FILECHOOSER=1` per app or session. If the helper is missing, the stock dialog is used.
+- Opt-out: `PANELESS_REAL_FILECHOOSER=1` per app or session. If the helper is missing, the stock dialog is used.
 
 Verified in the harness with a Python GTK3 app (`tools/` + `$T/gtktest.py`): FileChooserDialog open, multi-open,
 save, select-folder; FileChooserNative open; GtkPrintOperation to "Print to File" (a real PDF was written);
@@ -63,7 +63,7 @@ save, select-folder; FileChooserNative open; GtkPrintOperation to "Print to File
 
 ## 3. Portal backend (sandboxed apps, GTK4, Firefox)
 
-- `ment2k-portal` is a D-Bus-activated Python service named `org.freedesktop.impl.portal.desktop.ment2k`.
+- `paneless-portal` is a D-Bus-activated Python service named `org.freedesktop.impl.portal.desktop.paneless`.
 - It implements `org.freedesktop.impl.portal.FileChooser` (OpenFile, SaveFile, SaveFiles, plus filters,
   current_filter, choices, current_folder/name/file, multiple, directory, accept_label) and
   `org.freedesktop.impl.portal.Print`:
@@ -71,8 +71,8 @@ save, select-folder; FileChooserNative open; GtkPrintOperation to "Print to File
   - Print sends the received fd to CUPS `lp -d <printer>` with copies/collate/orientation/number-up/ranges/
     InputSlot/MediaType/ColorModel. With Print to file, it writes the output-uri.
 - Each request object implements `Request.Close`, which kills the helper.
-- `/etc/xdg/xdg-desktop-portal/xfce-portals.conf` is Ubuntu's xfce file plus `FileChooser=ment2k;gtk;` and
-  `Print=ment2k;gtk;`. gtk stays as the fallback.
+- `/etc/xdg/xdg-desktop-portal/xfce-portals.conf` is Ubuntu's xfce file plus `FileChooser=paneless;gtk;` and
+  `Print=paneless;gtk;`. gtk stays as the fallback.
 - The service exits after 5 idle minutes.
 - GTK4 apps are switched to the portal by `GDK_DEBUG=portals`, appended in the Xsession snippet. The Firefox snap
   uses the portal on its own; for a deb Firefox, set the pref `widget.use-xdg-desktop-portal.file-picker=1`.
@@ -96,7 +96,7 @@ save, select-folder; FileChooserNative open; GtkPrintOperation to "Print to File
     - Typing `*.txt` filters the view; typing a folder navigates into it.
     - The extension is swapped when "Save as type" changes; Backspace goes up one level.
     - New Folder creates "New Folder (n)" and starts the rename.
-  - MRU list for File name is stored in `~/.config/ment2k/filedlg-mru.json`; History uses GtkRecentManager.
+  - MRU list for File name is stored in `~/.config/paneless/filedlg-mru.json`; History uses GtkRecentManager.
 - **Browse for Folder:** an Explorer FolderTree with 16 px rows (SHBrowseForFolder's tree), Recycle Bin and
   Control Panel removed. OK is disabled on virtual folders (My Computer, My Network Places).
 - **Print:**
@@ -117,19 +117,19 @@ save, select-folder; FileChooserNative open; GtkPrintOperation to "Print to File
 
 ## 5. Tooltips and balloons (from the fork)
 
-- **Tooltips:** CSS only (`ment2k-tooltips.css`, GTK3 + GTK4):
+- **Tooltips:** CSS only (`paneless-tooltips.css`, GTK3 + GTK4):
   - #FFFFE1 fill, a hard-coded #000000 1 px frame (theme-fixes changed `@border_dark` to #404040),
     square corners, no shadow.
   - GTK3's 6 px box margins are trimmed to the measured gaps: one line is 17 px, two lines are 30 px,
     like the ref.
   - The delay is GTK's fixed 500 ms, which equals Win2K's TTDT_INITIAL.
-- **Balloons:** a replacement notification daemon (`ment2k-balloon`), not an xfce4-notifyd theme.
+- **Balloons:** a replacement notification daemon (`paneless-balloon`), not an xfce4-notifyd theme.
   - notifyd draws a rectangular window and cannot draw a stem without a compositor.
   - The daemon draws the comctl32 balloon as an X shape mask (round rect + stem), filled with #FFFFE1
     and framed 1 px black.
   - One balloon at a time, with a queue.
   - Timeouts are 10–30 s, and the timer pauses on hover.
   - A click dismisses it and gives ActionInvoked "default".
-  - No close X: TTS_CLOSE arrived with XP. It can be enabled with `MENT2K_BALLOON_CLOSE=1`.
+  - No close X: TTS_CLOSE arrived with XP. It can be enabled with `PANELESS_BALLOON_CLOSE=1`.
   - The stem points 70 px left of the screen's right edge, at the bottom of the work area.
-  - Fallback to xfce4-notifyd via `~/.config/ment2k/balloon-off`.
+  - Fallback to xfce4-notifyd via `~/.config/paneless/balloon-off`.

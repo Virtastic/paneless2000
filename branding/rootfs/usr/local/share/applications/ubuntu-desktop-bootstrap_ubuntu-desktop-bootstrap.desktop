@@ -1,4 +1,4 @@
-# MENT2K branding override of /var/lib/snapd/desktop/applications/ubuntu-desktop-bootstrap_ubuntu-desktop-bootstrap.desktop (owner: branding). Presentation only.
+# PANELESS branding override of /var/lib/snapd/desktop/applications/ubuntu-desktop-bootstrap_ubuntu-desktop-bootstrap.desktop (owner: branding). Presentation only.
 [Desktop Entry]
 X-SnapInstanceName=ubuntu-desktop-bootstrap
 Type=Application

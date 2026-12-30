@@ -1,0 +1,226 @@
+#!/usr/bin/python3 -I
+"""Dial-up connections through a modem: the part that NetworkManager starts, as root, when such a connection is dialled, and that ends a
+while after it.  It speaks NetworkManager's interface for VPN programs, so NetworkManager keeps the connections and their passwords, decides who
+may use them, and sets addresses, routes and name servers.  Here only: the modem dials (tapi.py), pppd speaks PPP over the open line.
+
+The number to dial comes with every call as a secret that nobody keeps ("dial"): only the Connect window (dialup.py) knows it, so nothing but a click
+there dials, and the digits of a calling card are not written down.  What a connection holds comes from its owner and is not trusted: modem (an id
+of a modem that is there), dial (only the characters a modem dials), user, switches of pppd ('yes' or absent).  The password goes to pppd through a
+pipe: no command line, no file, no log.  How far the call is stands in /run/paneless-dialup/said, in words without a number or a name."""
+import ipaddress
+import os
+import re
+import signal
+import struct
+import subprocess
+import sys
+import threading
+import time
+
+sys.path.insert(0, '/usr/lib/paneless/cpl2')
+import gi  # noqa: E402
+gi.require_version('Gio', '2.0')
+from gi.repository import Gio, GLib  # noqa: E402
+import tapi  # noqa: E402
+
+NAME, PATH, IFACE = 'org.paneless.Dialup', '/org/freedesktop/NetworkManager/VPN/Plugin', 'org.freedesktop.NetworkManager.VPN.Plugin'
+RUN = '/run/paneless-dialup'
+XML = '''<node><interface name="%s">
+<method name="Connect"><arg type="a{sa{sv}}" direction="in"/></method>
+<method name="ConnectInteractive"><arg type="a{sa{sv}}" direction="in"/><arg type="a{sv}" direction="in"/></method>
+<method name="NeedSecrets"><arg type="a{sa{sv}}" direction="in"/><arg type="s" direction="out"/></method>
+<method name="Disconnect"/>
+<method name="SetConfig"><arg type="a{sv}" direction="in"/></method><method name="SetIp4Config"><arg type="a{sv}" direction="in"/></method>
+<method name="SetIp6Config"><arg type="a{sv}" direction="in"/></method><method name="SetFailure"><arg type="s" direction="in"/></method>
+<method name="NewSecrets"><arg type="a{sa{sv}}" direction="in"/></method>
+<property name="State" type="u" access="read"/>
+<signal name="StateChanged"><arg type="u"/></signal><signal name="SecretsRequired"><arg type="s"/><arg type="as"/></signal>
+<signal name="Config"><arg type="a{sv}"/></signal><signal name="Ip4Config"><arg type="a{sv}"/></signal><signal name="Ip6Config"><arg type="a{sv}"/></signal>
+<signal name="LoginBanner"><arg type="s"/></signal><signal name="Failure"><arg type="u"/></signal>
+</interface></node>''' % IFACE
+STARTING, STARTED, STOPPING, STOPPED = 3, 4, 5, 6                 # NMVpnServiceState
+SWITCHES = ('refuse-pap', 'refuse-chap', 'refuse-mschap', 'refuse-mschapv2', 'refuse-eap', 'require-mppe', 'require-mppe-40', 'require-mppe-128',
+            'nobsdcomp', 'nodeflate')
+LOGIN_FAILED, CONNECT_FAILED, BAD_IP = 0, 1, 2                    # NMVpnPluginFailure
+
+
+def say(text, new=False):
+    """for the Connecting window and the Status page: never a number or a name"""
+    os.makedirs(RUN, exist_ok=True)
+    os.chmod(RUN, 0o755)
+    fd = os.open(RUN + '/said', os.O_WRONLY | os.O_CREAT | (os.O_TRUNC if new else os.O_APPEND), 0o644)
+    os.fchmod(fd, 0o644)
+    os.write(fd, text.encode() + b'\n')
+    os.close(fd)
+
+
+class Plugin:
+    def __init__(self):
+        self.state, self.gone, self.line, self.pppd, self.last, self.job = 6, threading.Event(), None, None, time.time(), None
+        self.con = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        self.con.register_object_with_closures2(PATH, Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], self.called, lambda *_a: GLib.Variant('u', self.state), None)
+        self.loop = GLib.MainLoop()
+        Gio.bus_own_name_on_connection(self.con, NAME, Gio.BusNameOwnerFlags.NONE, None, lambda *_: self.loop.quit())
+        for s in (signal.SIGTERM, signal.SIGINT):
+            GLib.unix_signal_add(GLib.PRIORITY_HIGH, s, self.end)
+        GLib.timeout_add_seconds(30, self.idle)
+
+    def idle(self):
+        if self.state == STOPPED and time.time() - self.last > 120:
+            self.loop.quit()
+            return False
+        return True
+
+    def end(self):
+        self.hangup()
+        GLib.timeout_add(1500, self.loop.quit)
+        return False
+
+    def emit(self, name, v):
+        GLib.idle_add(lambda: self.con.emit_signal(None, PATH, IFACE, name, v) and False)
+
+    def become(self, st):
+        self.state, self.last = st, time.time()
+        self.emit('StateChanged', GLib.Variant('(u)', (st,)))
+
+    def called(self, _c, _s, _p, _i, method, args, inv):
+        a = args.unpack()
+        if method in ('Connect', 'ConnectInteractive'):
+            if self.state != STOPPED and not self.gone.is_set():
+                return inv.return_dbus_error(NAME + '.Busy', 'A dial-up connection is in use already.')
+            vpn = a[0].get('vpn', {})
+            before, self.gone = self.job, threading.Event()
+            self.job = threading.Thread(target=self.run, args=(dict(vpn.get('data', {})), dict(vpn.get('secrets', {})), self.gone, before), daemon=True)
+            self.job.start()
+            return inv.return_value(None)
+        if method == 'NeedSecrets':
+            return inv.return_value(GLib.Variant('(s)', ('' if a[0].get('vpn', {}).get('secrets', {}).get('dial') else 'vpn',)))
+        if method == 'Disconnect':
+            self.hangup()
+        inv.return_value(None)
+
+    def hangup(self):
+        self.gone.set()
+        if self.line:
+            self.line.stop()
+        if self.pppd:
+            try:
+                self.pppd.terminate()
+            except OSError:
+                pass
+
+    def run(self, data, secrets, gone, before):
+        if before:                                                # the call before this one is still hanging up
+            before.join(20)
+        self.become(STARTING)
+        why = CONNECT_FAILED
+        try:
+            why = self.dial(data, secrets, gone)
+        except tapi.NoModem as e:
+            say('MODEM used' if 'busy' in str(e).lower() else 'MODEM gone')
+        except Exception as e:                                    # noqa: BLE001: NetworkManager has to hear that it is over
+            print('%s: %s' % (type(e).__name__, e), file=sys.stderr, flush=True)
+        line, self.line, self.pppd = self.line, None, None
+        if line:
+            try:
+                line.stopped.clear()
+                line.hangup()
+            except tapi.NoModem:
+                pass
+            line.close()
+        if why is not None and not gone.is_set():
+            self.emit('Failure', GLib.Variant('(u)', (why,)))
+        self.become(STOPPED)
+
+    def dial(self, data, secrets, gone):
+        """None after a call that was connected, else NMVpnPluginFailure"""
+        say('OPEN', True)
+        number, m = tapi.dialable(secrets.get('dial', '')), tapi.modem(str(data.get('modem', '')))
+        user = re.sub(r'[\x00-\x1f\x7f]', '', str(data.get('user', '')))[:200]
+        if not tapi.digits(number) or m is None or not m['dev']:
+            say('MODEM gone')
+            return CONNECT_FAILED
+        line = self.line = tapi.Line(m['dev'], m['speed'], None, m.get('flow', 'hard'))
+        if not line.setup(m):
+            say('MODEM gone')
+            return CONNECT_FAILED
+        say('DIALING')
+        r = line.dial(number, 90)
+        if gone.is_set():
+            return None
+        if r != 'connect':
+            say('MODEM ' + (r or 'noanswer'))
+            return CONNECT_FAILED
+        say('CONNECT ' + re.sub(r'\D', '', getattr(line, 'said', '').split('/')[0])[:7])
+        up = RUN + '/up'
+        if os.path.exists(up):
+            os.unlink(up)
+        os.set_blocking(line.fd, True)                            # pppd's helper for a line that is open already
+        r, w = os.pipe()
+        os.write(w, str(secrets.get('password', '')).encode()[:250])
+        os.close(w)
+        args = ['/usr/sbin/pppd', 'notty', 'nodetach', 'local', 'nocrtscts', 'noauth', 'nodefaultroute', 'usepeerdns', 'noipv6', 'noipdefault', 'ipcp-accept-local',
+                'ipcp-accept-remote', 'novj', 'novjccomp', 'lcp-echo-interval', '20', 'lcp-echo-failure', '4', 'ip-up-script', '/usr/lib/paneless/dialup/ip-up',
+                'ip-down-script', '/bin/true', 'plugin', 'passwordfd.so', 'passwordfd', str(r), 'remotename', 'paneless-dialup', 'user', user or 'guest']
+        args += [k for k in SWITCHES if data.get(k) == 'yes']
+        if str(data.get('idle', '')).isdigit() and 0 < int(data['idle']) <= 86400:
+            args += ['idle', str(int(data['idle']))]
+        try:
+            p = self.pppd = subprocess.Popen(args, stdin=line.fd, stdout=line.fd, stderr=subprocess.DEVNULL, pass_fds=(r,), cwd='/')
+        finally:
+            os.close(r)
+        end = time.time() + 75
+        while p.poll() is None and not os.path.exists(up) and not gone.is_set():
+            if time.time() > end:
+                p.terminate()
+            time.sleep(.2)
+        if p.poll() is not None:
+            say('PPP %d' % p.returncode)
+            return LOGIN_FAILED if p.returncode == 19 else CONNECT_FAILED
+        if gone.is_set():
+            p.terminate()
+            p.wait(8)
+            return None
+        if not self.configure(up):
+            p.terminate()
+            p.wait(8)
+            return BAD_IP
+        while p.poll() is None:                                   # hanging up on the other side: pppd sees it by its echoes, the modem by its carrier
+            time.sleep(1)
+            if self.no_carrier(line):
+                p.terminate()
+        return None
+
+    @staticmethod
+    def no_carrier(line, had={}):                                 # noqa: B006: one line at a time
+        import fcntl
+        import termios
+        try:
+            on = bool(struct.unpack('I', fcntl.ioctl(line.fd, termios.TIOCMGET, b'\0' * 4))[0] & termios.TIOCM_CD)
+        except OSError:
+            return True
+        was = had.get(id(line))
+        had.clear()
+        had[id(line)] = on or bool(was)
+        return bool(was) and not on
+
+    def configure(self, up):
+        with open(up) as f:
+            dev, mine, other, *dns = f.read().split('\n')
+        n = lambda a: struct.unpack('=I', ipaddress.IPv4Address(a).packed)[0]                   # noqa: E731
+        if not re.fullmatch(r'[\w.-]{1,15}', dev):
+            return False
+        servers = [n(x) for x in dict.fromkeys(dns) if x]
+        V = GLib.Variant
+        self.emit('Config', V('(a{sv})', ({'tundev': V('s', dev), 'has-ip4': V('b', True), 'has-ip6': V('b', False),
+                                          'gateway': V('u', n('127.0.0.1'))},)))    # NetworkManager wants one; the way there is the telephone line
+        ip = {'address': V('u', n(mine)), 'ptp': V('u', n(other)), 'prefix': V('u', 32), 'tundev': V('s', dev)}
+        if servers:
+            ip['dns'] = V('au', servers)
+        self.emit('Ip4Config', V('(a{sv})', (ip,)))
+        self.become(STARTED)
+        return True
+
+
+if __name__ == '__main__':
+    Plugin().loop.run()

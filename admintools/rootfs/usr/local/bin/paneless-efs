@@ -1,0 +1,3 @@
+#!/bin/sh
+# Encrypting File System: paneless-efs setup | unlock | logon | new-key | recover [--parent XID]
+exec /usr/bin/python3 /usr/local/lib/paneless/admintools/efssetup.py "$@"

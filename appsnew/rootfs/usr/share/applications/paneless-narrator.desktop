@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Narrator
+Comment=Reads on-screen text, dialog boxes, menus, and buttons aloud if speakers or a sound output device is installed.
+Exec=narrator
+TryExec=narrator
+Icon=paneless-narrator
+Categories=Utility;Accessibility;
+Terminal=false
+StartupNotify=true
+StartupWMClass=narrator
+X-PANELESS-StartMenu=Programs/Accessories/Accessibility

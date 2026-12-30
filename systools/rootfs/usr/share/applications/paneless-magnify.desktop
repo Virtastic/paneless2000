@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Magnifier
+Comment=Enlarges selected text and other on-screen items for easier viewing.
+Exec=paneless-magnify
+Icon=paneless-magnify
+Terminal=false
+Categories=Utility;Accessibility;
+StartupNotify=true
+X-PANELESS-Owner=systools

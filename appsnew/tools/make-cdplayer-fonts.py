@@ -10,7 +10,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
 EXP, ROOT = sys.argv[1:3]
-ART = os.path.join(ROOT, 'usr/share/ment2k/cdplayer')
+ART = os.path.join(ROOT, 'usr/share/paneless/cdplayer')
 U, B = 100, 40
 
 
@@ -54,11 +54,11 @@ def make(src, px, bold, asc, desc, name, out):
     fb.setupNameTable({'familyName': name, 'styleName': 'Regular', 'uniqueFontIdentifier': name, 'fullName': name, 'psName': name.replace(' ', '').lstrip('.'), 'version': 'Version 1.0'})
     fb.setupOS2(sTypoAscender=asc * U, sTypoDescender=-desc * U, sTypoLineGap=0, usWinAscent=asc * U, usWinDescent=desc * U)
     fb.setupPost()
-    fb.save(os.path.join(ROOT, 'usr/share/fonts/truetype/ment2k', out))
+    fb.save(os.path.join(ROOT, 'usr/share/fonts/truetype/paneless', out))
 
 
-make('micross.ttf', 13, 1, 13, 3, 'MENT2K CD Display', 'MENT2K-CDDisplay.ttf')
-make('tahomabd.ttf', 10, 0, 10, 3, 'MENT2K CD Caption', 'MENT2K-CDCaption.ttf')
+make('micross.ttf', 13, 1, 13, 3, 'PANELESS CD Display', 'PANELESS-CDDisplay.ttf')
+make('tahomabd.ttf', 10, 0, 10, 3, 'PANELESS CD Caption', 'PANELESS-CDCaption.ttf')
 
 ZERO = '''.....#####.....|...#########...|..####...####..|..###.....###..|..###.....###..|''' + '.###.......###.|' * 9 + '''..###.....###..|..###.....###..|..####...####..|...#########...|.....#####.....'''
 ONE = '''.......###.....|.......###.....|.....#####.....|..########.....|..########.....''' + '|.......###.....' * 14

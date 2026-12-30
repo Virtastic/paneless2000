@@ -1,8 +1,8 @@
 # inside the sandbox: the image's own session environment, settings daemon and window manager
-for f in /etc/X11/Xsession.d/6[0-9]ment2k-* /etc/X11/Xsession.d/9[0-9]ment2k-gtk-theme; do [ -r "$f" ] && . "$f"; done
+for f in /etc/X11/Xsession.d/6[0-9]paneless-* /etc/X11/Xsession.d/9[0-9]paneless-gtk-theme; do [ -r "$f" ] && . "$f"; done
 export GDK_SCALE=$SC
 [ "$SC" = 2 ] && export XCURSOR_SIZE=48
-xfconf-query -c xsettings -p /Net/ThemeName --create -t string -s MENT2K
+xfconf-query -c xsettings -p /Net/ThemeName --create -t string -s PANELESS
 xfconf-query -c xsettings -p /Net/IconThemeName --create -t string -s Win2K
 xfconf-query -c xsettings -p /Gtk/FontName --create -t string -s "Tahoma 8"
 xfconf-query -c xsettings -p /Gtk/MonospaceFontName --create -t string -s "Monospace 9"

@@ -6,7 +6,7 @@
                          rSet.DisableItem(nWhich);
 -                    else
 -                        rSet.Put(SfxStringItem(nWhich, SfxResId(STR_QUITAPP)));
-+                    // MENT2K: keep the menu's own label ("Exit" in Office 2000 menus) instead
++                    // PANELESS: keep the menu's own label ("Exit" in Office 2000 menus) instead
 +                    // of forcing "Exit %PRODUCTNAME"; the command label stays the fallback.
                      break;
                  }

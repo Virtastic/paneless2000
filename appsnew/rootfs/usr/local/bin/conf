@@ -1,7 +1,7 @@
-#!/usr/lib/ment2k/pyrun
-# NetMeeting (conf.exe of Windows 2000). Code: /usr/lib/ment2k-accessories/w2k/nm
+#!/usr/lib/paneless/pyrun
+# NetMeeting (conf.exe of Windows 2000). Code: /usr/lib/paneless-accessories/w2k/nm
 import os
 import sys
-sys.path.insert(0, os.environ.get("MENT2K_ACC_LIB", "/usr/lib/ment2k-accessories"))
+sys.path.insert(0, os.environ.get("PANELESS_ACC_LIB", "/usr/lib/paneless-accessories"))
 from w2k.nm.main import main  # noqa: E402
 sys.exit(main(sys.argv))

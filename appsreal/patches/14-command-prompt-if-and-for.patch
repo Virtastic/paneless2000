@@ -1,5 +1,5 @@
---- a/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
-+++ b/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+--- a/cmd/rootfs/usr/share/paneless/cmd/cmdrc
++++ b/cmd/rootfs/usr/share/paneless/cmd/cmdrc
 @@ -228,9 +228,107 @@
    _m2k_len=$i REPLY="\"$o\""
    [[ ${r:i:1} == [0-9] ]] && REPLY+=" "                  # or bash takes "x"2>&1 as one word

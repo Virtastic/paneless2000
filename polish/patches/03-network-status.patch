@@ -1,6 +1,6 @@
-diff -ruN a/network/rootfs/usr/lib/ment2k/network/ment2knet/nm_backend.py b/network/rootfs/usr/lib/ment2k/network/ment2knet/nm_backend.py
---- a/network/rootfs/usr/lib/ment2k/network/ment2knet/nm_backend.py
-+++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/nm_backend.py
+diff -ruN a/network/rootfs/usr/lib/paneless/network/panelessnet/nm_backend.py b/network/rootfs/usr/lib/paneless/network/panelessnet/nm_backend.py
+--- a/network/rootfs/usr/lib/paneless/network/panelessnet/nm_backend.py
++++ b/network/rootfs/usr/lib/paneless/network/panelessnet/nm_backend.py
 @@ -25,6 +25,20 @@
  ACT_FILE = os.path.join(STATE_DIR, 'activated.json')
  
@@ -31,16 +31,16 @@ diff -ruN a/network/rootfs/usr/lib/ment2k/network/ment2knet/nm_backend.py b/netw
              res.append(a)
          if set(self._acts) - live and live:
              self._acts = {k: v for k, v in self._acts.items() if k in live}
-diff -ruN a/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py b/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py
---- a/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py
-+++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py
+diff -ruN a/network/rootfs/usr/lib/paneless/network/panelessnet/status.py b/network/rootfs/usr/lib/paneless/network/panelessnet/status.py
+--- a/network/rootfs/usr/lib/paneless/network/panelessnet/status.py
++++ b/network/rootfs/usr/lib/paneless/network/panelessnet/status.py
 @@ -77,6 +77,11 @@
          a = find(be, key)
-         super().__init__('%s Status' % (a.name if a else 'Connection'), 'ment2k-conn-lan',
+         super().__init__('%s Status' % (a.name if a else 'Connection'), 'paneless-conn-lan',
                           width=360, app=app)
 +        try:
-+            import ment2k_helpbtn            # Win2K: "? X" caption (helpbtn/)
-+            ment2k_helpbtn.enable(self)
++            import paneless_helpbtn            # Win2K: "? X" caption (helpbtn/)
++            paneless_helpbtn.enable(self)
 +        except ImportError:
 +            pass
          self.prev = None
@@ -58,7 +58,7 @@ diff -ruN a/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py b/network/
 -            self.s[k].set_xalign(1.0)
 -        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
 -        top = Gtk.Box(spacing=10)
--        top.pack_start(icon('ment2k-conn-lan', 32), False, False, 0)
+-        top.pack_start(icon('paneless-conn-lan', 32), False, False, 0)
 -        top.pack_start(g2, True, True, 0)
 -        inner.pack_start(top, False, False, 0)
 -        drow = Gtk.Box()

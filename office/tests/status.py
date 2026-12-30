@@ -3,8 +3,8 @@
 Start Word with --accept='pipe,name=probe;urp' and a document that may be overwritten, then run this as the same user."""
 import random, sys, time
 import uno
-sys.path.insert(0, "/usr/lib/libreoffice/share/extensions/ment2k-office/pythonpath")
-import ment2k_status as ms
+sys.path.insert(0, "/usr/lib/libreoffice/share/extensions/paneless-office/pythonpath")
+import paneless_status as ms
 from com.sun.star.beans import PropertyValue
 
 ctx = uno.getComponentContext()

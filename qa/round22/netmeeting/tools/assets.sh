@@ -1,7 +1,7 @@
 #!/bin/bash
 # assets.sh FOLDER-WITH-THE-CD'S-FILES: dialog templates, texts, bitmaps and icons of NetMeeting (as the tree has them for the other programs)
 set -e; X=$1; H=$(cd "$(dirname "$0")/.." && pwd); T=$(cd "$H/../../.." && pwd)/qa/round12/sheets/tools; R=$H/rootfs/appsnew/rootfs; PY=${PY:-python3}
-D=$R/usr/share/ment2k/cpl2/dlg; I=$R/usr/share/ment2k/cpl2/ico; B=$R/usr/share/ment2k/netmeeting; mkdir -p "$I" "$B"
+D=$R/usr/share/paneless/cpl2/dlg; I=$R/usr/share/paneless/cpl2/ico; B=$R/usr/share/paneless/netmeeting; mkdir -p "$I" "$B"
 one() { mkdir -p "$D/$1"; f=$2; shift; shift; "$PY" "$T/mkdlg.py" --out "$D/$M" "$X/$f" "$@" >/dev/null; "$PY" "$T/mkstr.py" "$X/$f" > "$D/$M/strings.txt"; }
 M=conf; one conf conf.exe 101 102 107 109 110 113 121 143 144 151 152 153 154 158 163 183 185 186 193 194 246 250 1400 20107 20110 20111 20112 20113 20114 20115 20117 20119 20122 20123 20124 20126 20129 20131 20132
 M=nmas; one nmas nmas.dll 100 101 102

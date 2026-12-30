@@ -1,21 +1,21 @@
---- a/apps/rootfs/etc/fonts/conf.d/60-ment2k-notepad.conf
-+++ b/apps/rootfs/etc/fonts/conf.d/60-ment2k-notepad.conf
+--- a/apps/rootfs/etc/fonts/conf.d/60-paneless-notepad.conf
++++ b/apps/rootfs/etc/fonts/conf.d/60-paneless-notepad.conf
 @@ -1,12 +1,13 @@
  <?xml version="1.0"?>
  <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
--<!-- MENT2K: Windows 2000 Notepad's default font is Lucida Console 10 pt. It is not free, so
--     requests for it get "MENT2K Console" (/usr/share/fonts/truetype/ment2k-console): DejaVu Sans
+-<!-- PANELESS: Windows 2000 Notepad's default font is Lucida Console 10 pt. It is not free, so
+-     requests for it get "PANELESS Console" (/usr/share/fonts/truetype/paneless-console): DejaVu Sans
 -     Mono glyphs (same 0.60 em advance as Lucida Console) with Lucida Console's vertical metrics,
 -     i.e. 13 px lines at 10 pt like Win2K. DejaVu Sans Mono is the fallback. -->
-+<!-- MENT2K: Windows 2000 Notepad's default font is Lucida Console 10 pt. The image ships Win2K's
-+     own lucon.ttf (iefonts/, /usr/share/fonts/truetype/ment2k-win2k), so the real face is used;
-+     "MENT2K Console" (/usr/share/fonts/truetype/ment2k-console: DejaVu Sans Mono glyphs with
++<!-- PANELESS: Windows 2000 Notepad's default font is Lucida Console 10 pt. The image ships Win2K's
++     own lucon.ttf (iefonts/, /usr/share/fonts/truetype/paneless-win2k), so the real face is used;
++     "PANELESS Console" (/usr/share/fonts/truetype/paneless-console: DejaVu Sans Mono glyphs with
 +     Lucida Console's advance and vertical metrics, 13 px lines at 10 pt) and DejaVu Sans Mono only
 +     stand in when that file is missing. -->
  <fontconfig>
    <alias binding="same">
      <family>Lucida Console</family>
--    <prefer><family>MENT2K Console</family><family>DejaVu Sans Mono</family></prefer>
-+    <accept><family>MENT2K Console</family><family>DejaVu Sans Mono</family></accept>
+-    <prefer><family>PANELESS Console</family><family>DejaVu Sans Mono</family></prefer>
++    <accept><family>PANELESS Console</family><family>DejaVu Sans Mono</family></accept>
    </alias>
  </fontconfig>

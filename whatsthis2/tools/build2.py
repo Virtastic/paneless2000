@@ -117,7 +117,7 @@ for src in sources:
                      'help_id': v['HelpID'], 'context': ctx, 'help': text, 'inf': os.path.basename(src)})
 
 
-def norm(s):     # same as ment2k_whatsthis.norm
+def norm(s):     # same as paneless_whatsthis.norm
     s = (s or '').replace('&&', '\0').replace('&', '').replace('\0', '&')
     s = re.sub(r'_(?=\w)', '', s).replace('__', '_')
     s = re.sub(r'\s+', ' ', s).strip().rstrip(':').strip()

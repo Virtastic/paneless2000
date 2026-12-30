@@ -16,7 +16,7 @@
 - **GTK/Python apps** use the existing explorer module `shellns` (Explorer, filedlg and now the Run dialog).
 - **Shell scripts** use cmd's existing `wincmd winpath` (the exact mapping behind the cmd prompt).
 - shellns gains:
-  - `ALIASES`: built at import from branding's `/usr/share/ment2k/drive-c` (data-driven: whatever links
+  - `ALIASES`: built at import from branding's `/usr/share/paneless/drive-c` (data-driven: whatever links
     branding puts there). Examples: `system32 -> /usr/bin`, `Fonts`, `Media`, `Temp -> /var/tmp`,
     `Web\Wallpaper`, `Program Files -> /opt`. It also has `~/.config` = `...\<user>\Application Data`.
     A real path is shown under its Win2K name, and the Win2K name resolves back.
@@ -41,10 +41,10 @@
 ## Patches (`patch -p1 < winpaths/patches/NN-*.patch` from the project root, all dry-run clean)
 | Patch | File(s) |
 |---|---|
-| 01-explorer-shellns-winpaths.patch | explorer/rootfs/usr/lib/ment2k-explorer/shellns.py |
-| 02-filedlg-winpaths.patch | filedlg/.../ment2k_filedlg/opensave.py: the MRU list shows Win paths; `%VAR%`, `My Documents\x` and `sub\f.txt` are accepted. printdlg.py: Print to File expands `%VAR%` and `C:\` |
-| 03-startmenu-run-winpaths.patch | startmenu/rootfs/usr/local/bin/ment2k-startmenu: Run resolves Win paths through shellns (lazy import from `$MENT2K_EXPLORER_DIR` or `/usr/lib/ment2k-explorer`; if it is missing, Run behaves as before). Browse... fills in the Win path |
-| 04-games-dialog-winpaths.patch | games/ment2k-game: `wp()` calls `wincmd winpath` (with an inline cmdrc-equivalent fallback). Every dialog path is wrapped. Backslashes are doubled because yad/zenity `--text` run g_strcompress, so `\n` inside `...\User\nethack` would otherwise break the line (this was verified with zenity) |
+| 01-explorer-shellns-winpaths.patch | explorer/rootfs/usr/lib/paneless-explorer/shellns.py |
+| 02-filedlg-winpaths.patch | filedlg/.../paneless_filedlg/opensave.py: the MRU list shows Win paths; `%VAR%`, `My Documents\x` and `sub\f.txt` are accepted. printdlg.py: Print to File expands `%VAR%` and `C:\` |
+| 03-startmenu-run-winpaths.patch | startmenu/rootfs/usr/local/bin/paneless-startmenu: Run resolves Win paths through shellns (lazy import from `$PANELESS_EXPLORER_DIR` or `/usr/lib/paneless-explorer`; if it is missing, Run behaves as before). Browse... fills in the Win path |
+| 04-games-dialog-winpaths.patch | games/paneless-game: `wp()` calls `wincmd winpath` (with an inline cmdrc-equivalent fallback). Every dialog path is wrapped. Backslashes are doubled because yad/zenity `--text` run g_strcompress, so `\n` inside `...\User\nethack` would otherwise break the line (this was verified with zenity) |
 
 Apply order: 01 first; 02 and 03 depend on it at runtime. 04 is independent.
 No chroot-setup.sh change is needed: the files are already installed by the existing copy steps. Explorer is
@@ -52,17 +52,17 @@ byte-compiled by `compileall` there.
 
 ## Tests
 - `tools/test_shellns.py <libdir>`: round trip real path -> Win text -> real path for 11 paths, plus 13 typed
-  forms. With `MENT2K_DRIVE_C=branding/rootfs/usr/share/ment2k/drive-c` it shows 0 failures.
+  forms. With `PANELESS_DRIVE_C=branding/rootfs/usr/share/paneless/drive-c` it shows 0 failures.
 - `tools/shots.sh before|after DIR`: runs in the filedlg harness (`filedlg/tools/run.sh`, two instances; for after,
   set `EXTRA_BINDS="--ro-bind <stage> /tmp/st --ro-bind <patched opensave.py> ... "`). `tools/compare.sh DIR`
   builds `screenshots/compare-*.png`.
-- `py_compile` passes for shellns.py, opensave.py, printdlg.py and ment2k-startmenu. `bash -n` passes for ment2k-game.
+- `py_compile` passes for shellns.py, opensave.py, printdlg.py and paneless-startmenu. `bash -n` passes for paneless-game.
 
 ## Remaining / not done
 - cmd itself is unchanged. `cd /usr/bin` there still shows `C:\usr\bin`, while Explorer now shows
   `C:\WINNT\system32` for the same folder. `cd C:\WINNT\system32` is the same in both. To align them, wincmd's
   `winpath` and cmdrc's `_m2k_winpath` would need the same drive-c alias table.
-- `ment2k-explorer %USERPROFILE%` on the command line is not expanded: `resolve_arg` only sends `X:\` forms to
+- `paneless-explorer %USERPROFILE%` on the command line is not expanded: `resolve_arg` only sends `X:\` forms to
   parse_address. This is a one-line follow-up in explorer.py.
 - Run opens a resolved folder with the default folder handler. That is Explorer on the image; in the harness it
   was baobab.

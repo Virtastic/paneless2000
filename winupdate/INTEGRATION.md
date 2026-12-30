@@ -1,6 +1,6 @@
 # winupdate: Windows Update and Automatic Updates
 
-Replaces everyday/'s first `ment2k-windowsupdate`. The page and the Internet Explorer frame are drawn in GTK3: no web engine, so no
+Replaces everyday/'s first `paneless-windowsupdate`. The page and the Internet Explorer frame are drawn in GTK3: no web engine, so no
 web page or browser add-on can start an installation.
 
 ## Merge
@@ -12,31 +12,31 @@ web page or browser add-on can start an installation.
 
 | File | What it is |
 |---|---|
-| `/usr/local/bin/ment2k-windowsupdate [--updates]` | start; `--updates` scans at once (used by pkginstall/'s notifier) |
-| `/usr/lib/ment2k/winupdate/` | `app.py` pages, `page.py` layout, `ieframe.py` frame, `dialogs.py`, `backend.py` PackageKit and jobs, `group.py` packages to entries |
+| `/usr/local/bin/paneless-windowsupdate [--updates]` | start; `--updates` scans at once (used by pkginstall/'s notifier) |
+| `/usr/lib/paneless/winupdate/` | `app.py` pages, `page.py` layout, `ieframe.py` frame, `dialogs.py`, `backend.py` PackageKit and jobs, `group.py` packages to entries |
 | `.../aptinfo`, `.../sources` | read-only apt view; snaps, Flatpaks, firmware, Outlook Express, history. Both run as the user |
 | `.../helper` | the only part that runs as root; takes fixed words, never package names, files or addresses |
-| `/usr/lib/ment2k/cpl2/wuaucpl.py` | Automatic Updates (Control Panel), from the original dialog template |
+| `/usr/lib/paneless/cpl2/wuaucpl.py` | Automatic Updates (Control Panel), from the original dialog template |
 
 ## Passwords
-- `org.ment2k.winupdate.{outlook,repair,auto}` are `auth_admin`: ask every time, like pkginstall/. The prompt is pkginstall/'s Run As box.
+- `org.paneless.winupdate.{outlook,repair,auto}` are `auth_admin`: ask every time, like pkginstall/. The prompt is pkginstall/'s Run As box.
 - apt updates ask nothing: Ubuntu's own polkit rule lets a logged-on administrator install updates of installed packages.
 - Snaps ask once for all of them, with snapd's own sentence; its policy is not ours to change.
 
 ## Automatic Updates
-| Choice | apt (`21ment2k-automatic-updates`) | Outlook Express timer | snaps |
+| Choice | apt (`21paneless-automatic-updates`) | Outlook Express timer | snaps |
 |---|---|---|---|
 | Notify | lists only | off | held |
 | Download and notify | lists + download | off | held |
-| Install on a schedule | all on, `apt-daily-upgrade.timer.d/ment2k-schedule.conf` | on | not held |
+| Install on a schedule | all on, `apt-daily-upgrade.timer.d/paneless-schedule.conf` | on | not held |
 | Turned off | all off | off | held |
 | As delivered | no file of ours: Ubuntu's defaults | on | not held |
 
-**With updatesafe/:** no shared files. Ours is `21ment2k-automatic-updates` (numbers only) plus the timer drop-in; updatesafe has `52`
+**With updatesafe/:** no shared files. Ours is `21paneless-automatic-updates` (numbers only) plus the timer drop-in; updatesafe has `52`
 (Mozilla as an allowed source), `90` (keep config files) and `99`. `20auto-upgrades` and `50unattended-upgrades` stay Ubuntu's.
 Checked in the VM with updatesafe's files and Ubuntu's real daily script (`tests/vm/offcheck`): "off" refreshes nothing and installs nothing,
 the Outlook Express timer is disabled and snaps are held. Back to install: all three run again, with Mozilla's source allowed.
-`99ment2k-reapply` was left out of that check (its program was not in the VM).
+`99paneless-reapply` was left out of that check (its program was not in the VM).
 
 ## Tested for real (26.04.1 live session in a VM, Ubuntu's archive, 1x)
 - Scan of 434 packages. Installed: 6 entries; 25 critical updates with a new kernel; the last 10 entries (138 MB).

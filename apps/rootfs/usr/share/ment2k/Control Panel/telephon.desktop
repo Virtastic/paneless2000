@@ -1,9 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Phone and Modem Options
-Comment=Configures your telephone dialing rules and modem properties
-Icon=phone
-Exec=ment2k-cpl telephon
-Terminal=false
-StartupNotify=true

@@ -1,5 +1,5 @@
---- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/explorer.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/explorer.py
 @@ -309,7 +309,7 @@
          else:
              mi = Gtk.MenuItem.new_with_mnemonic(label)
@@ -52,7 +52,7 @@
 -            (self.address.entry if self.view.has_focus() else self.view).grab_focus(); return True
 -        if k == Gdk.KEY_Delete and not st:
 +        if k == Gdk.KEY_F1 and not st:
-+            self.app.run_cmd(['ment2k-help']); return True
++            self.app.run_cmd(['paneless-help']); return True
 +        if (k in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete) and not st) or (ctrl and k in (Gdk.KEY_d, Gdk.KEY_D)):
              self.delete_selected(False); return True
          if k == Gdk.KEY_Delete and shift:
@@ -105,8 +105,8 @@
          win = self.windows()[0] if self.windows() else None
          try:
              if method in ('DisplayFolder',):
---- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/views.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/views.py
 @@ -541,7 +541,28 @@
                  x += cw
  
@@ -175,7 +175,7 @@
          shift = ev.state & Gdk.ModifierType.SHIFT_MASK
 @@ -770,11 +803,12 @@
          e = Gtk.Entry()
-         e.get_style_context().add_class('ment2k-rename')
+         e.get_style_context().add_class('paneless-rename')
          e.set_has_frame(False)
 +        e.set_width_chars(1)                             # or GTK makes the box 20 characters wide
          e.set_text(self.items[i].name)
@@ -330,8 +330,8 @@
          else:
              return False
          self.selected = self.rows[i]
---- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/fileops.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/fileops.py
 @@ -799,43 +799,42 @@
  
  

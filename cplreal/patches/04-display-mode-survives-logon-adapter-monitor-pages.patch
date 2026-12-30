@@ -1,5 +1,5 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/display.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/display.py
 @@ -11,6 +11,7 @@
  from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, SHARE, DRY, act, xset, xbool, xint, xfq, xfq_list,
                       run, read, message, spawn, dry_spawn, paint, surface, pixbuf, logical_size, edge, fill, rgb,
@@ -16,7 +16,7 @@
 -        da.connect('draw', self.draw_face)
 -        self.add(da)
 +        self.connect_after('draw', self.draw_face)
-         self.get_style_context().add_class('ment2k-button')
+         self.get_style_context().add_class('paneless-button')
          self.connect('clicked', self.pick)
  
 @@ -285,7 +284,8 @@
@@ -52,7 +52,7 @@
              1413: lambda c: ColorButton(lambda col: None),
          })
          add_page(self, p)
--        cur = read(os.path.expanduser('~/.config/ment2k/appearance-scheme')) or 'Windows Standard'
+-        cur = read(os.path.expanduser('~/.config/paneless/appearance-scheme')) or 'Windows Standard'
 +        size = xfq('xsettings', '/Gtk/FontName', 'Tahoma 8').split()[-1]
 +        cur = self.scheme0 = 'Windows Standard' + {'10': ' (large)', '12': ' (extra large)'}.get(size, '')
          p.combo(1400, [(s['name'], s['name']) for s in self.schemes], cur)
@@ -96,7 +96,7 @@
          if c2k:
 @@ -669,11 +670,8 @@
          p.check(30071, False)
-         tv.get_style_context().add_class('ment2k-cpl2-disabled-list')     # Win2K: disabled list = face colour
+         tv.get_style_context().add_class('paneless-cpl2-disabled-list')     # Win2K: disabled list = face colour
          tv.set_can_focus(False)
 -        for cid in (30065, 30066, 30067):
 +        for cid in (30065, 30066, 30067, 30071):            # no web pages on this desktop
@@ -142,7 +142,7 @@
          sc.connect('value-changed', lambda *_: self.on_res())
 -        p.click(1802, lambda: dry_spawn(['xfce4-display-settings']))
 +        p.click(1802, lambda: adapter.Advanced(self, out['name'] if out else '', self.mode_changed))
-         p.click(1821, lambda: dry_spawn(['ment2k-help']) if GLib.find_program_in_path('ment2k-help') else None)
+         p.click(1821, lambda: dry_spawn(['paneless-help']) if GLib.find_program_in_path('paneless-help') else None)
          self.on_res(initial=True)
 +
 +    def mode_changed(self, wh):
@@ -154,23 +154,23 @@
      def draw_settings_screen(self, cr, x, y, w, h):
          """desk.cpl's miniature desktop, with the teal recoloured to the desktop colour."""
 @@ -791,47 +795,31 @@
-         # "Password protected" goes to light-locker via ment2k-screensaver-lockd)
-         act(['ment2k-screensaver-apply', '--saver', s['id'] if s else 'none', '--wait', str(delay),
+         # "Password protected" goes to light-locker via paneless-screensaver-lockd)
+         act(['paneless-screensaver-apply', '--saver', s['id'] if s else 'none', '--wait', str(delay),
               '--password', 'on' if (s and self.ss.check(1020)) else 'off'])
--        # Appearance: Windows Standard family drives the MENT2K theme + Tahoma size
+-        # Appearance: Windows Standard family drives the PANELESS theme + Tahoma size
 +        # Appearance: the text size of the Windows Standard schemes
          sc = self.scheme()
 -        if sc:
 -            name = sc['name']
--            os.makedirs(os.path.expanduser('~/.config/ment2k'), exist_ok=True)
+-            os.makedirs(os.path.expanduser('~/.config/paneless'), exist_ok=True)
 -            if not DRY:
--                with open(os.path.expanduser('~/.config/ment2k/appearance-scheme'), 'w') as f:
+-                with open(os.path.expanduser('~/.config/paneless/appearance-scheme'), 'w') as f:
 -                    f.write(name + '\n')
 -            size = {'(large)': 10, '(extra large)': 12}.get(name.split(' ', 2)[-1] if '(' in name else '', 8)
 -            if name.startswith('High Contrast') and os.path.isdir('/usr/share/themes/HighContrast'):
 -                xset('xsettings', '/Net/ThemeName', 'string', 'HighContrastInverse' if 'White' not in name else 'HighContrast')
 -            else:
--                xset('xsettings', '/Net/ThemeName', 'string', 'MENT2K')
+-                xset('xsettings', '/Net/ThemeName', 'string', 'PANELESS')
 -            xset('xsettings', '/Gtk/FontName', 'string', 'Tahoma %d' % size)
 +        if sc and sc['name'] != self.scheme0:
 +            self.scheme0 = sc['name']

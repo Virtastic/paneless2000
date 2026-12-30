@@ -1,0 +1,53 @@
+/* PANELESS: marco's Alt+Tab popup styled as the Windows 2000 "CoolSwitch" window.
+ * Append to /usr/share/themes/PANELESS/gtk-3.0/gtk.css (or @import this file there).
+ *
+ * marco (src/ui/tabpopup.c) builds:  window.popup (MetaTabPopupWindow, GTK_WINDOW_POPUP)
+ *   > frame (shadow OUT; class "osd" when composited) > box.vertical > grid > image (MetaSelectImage)
+ *                                                                   > label (window title)
+ * Each image is padded 8+8 px per side; the selected one is filled by marco with the
+ * theme's "dark" selected colour, then GtkImage paints its own CSS background on top,
+ * which is what we use to draw the Win2K selection: a 2 px COLOR_HIGHLIGHT (#0A246A)
+ * square 40x40 around the 32x32 icon (ReactOS appswitch.c / Win2K: ICON_MARGIN 4,
+ * 2 px highlight frame) on the button face.
+ * Spec (Win2K): grey dialog with a raised dialog frame, icons 32x32 in up to 7 columns,
+ * the title of the selected window centred in a sunken box below.
+ */
+window.popup > frame,
+window.popup > frame.osd {
+  background-color: #d4d0c8;
+  background-image: none;
+  border-style: solid;
+  border-width: 2px;
+  border-color: #ffffff #404040 #404040 #ffffff;
+  box-shadow: inset 1px 1px #d4d0c8, inset -1px -1px #808080;
+  border-radius: 0;
+  padding: 0;
+}
+window.popup > frame > box { background-color: #d4d0c8; }
+
+window.popup > frame > box > grid > image {
+  background-color: #d4d0c8;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  -gtk-icon-effect: none;
+}
+window.popup > frame > box > grid > image:selected {
+  background-color: #d4d0c8;
+  background-image: linear-gradient(#d4d0c8, #d4d0c8), linear-gradient(#0a246a, #0a246a);
+  background-size: 36px 36px, 40px 40px;
+  background-position: center, center;
+  background-repeat: no-repeat;
+}
+
+/* the title: centred, in a sunken (pushed-button) box */
+window.popup > frame > box > label {
+  color: #000000;
+  font: 8pt Tahoma;
+  background-color: #d4d0c8;
+  border-style: solid;
+  border-width: 1px;
+  border-color: #808080 #ffffff #ffffff #808080;
+  padding: 3px 4px;
+  margin: 0 8px 8px 8px;
+}

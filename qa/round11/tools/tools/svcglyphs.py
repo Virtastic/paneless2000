@@ -23,7 +23,7 @@ if len(sys.argv) > 2:
         s, n = re.subn(r"    '%s': \[\n.*?\]," % name, lambda m: "    '%s': [\n%s]," % (name, body), s, count=1, flags=re.S); assert n == 1
     open(sys.argv[2], 'w').write(s)
 # the greyed "Up one level" was cut out of its picture one pixel too far to the left
-old = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../admintools/rootfs/usr/local/share/ment2k/admintools/icons')
+old = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../admintools/rootfs/usr/local/share/paneless/admintools/icons')
 for d, k in (('16', 1), ('16@2', 2)):
     a = Image.open(os.path.join(old, d, 'tb-up-dis.png')).convert('RGBA'); b = Image.new('RGBA', a.size); b.paste(a, (k, 0))
     b.save(os.path.join(sys.argv[1], d, 'tb-up-dis.png'), optimize=True)

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Encrypting File System
+Comment=Opens the encrypted files after a change of the password
+Exec=sh -c '[ -e /var/lib/paneless/efs/config.json ] && exec paneless-efs logon'
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

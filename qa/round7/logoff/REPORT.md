@@ -8,13 +8,13 @@ Now every program is asked to close first, one after another, as Windows does.
 From the project folder: `patch -p1` for the four files in `patches/`, then copy `rootfs/` over the project's `rootfs/`.
 | Patch | What |
 |---|---|
-| 01-ask-programs-then-status-box | `ment2k-shutdown`, `shutdown-dialog.py` (sounds/): questions, box, sound no longer waited for at log off |
+| 01-ask-programs-then-status-box | `paneless-shutdown`, `shutdown-dialog.py` (sounds/): questions, box, sound no longer waited for at log off |
 | 02-build | chroot-setup.sh: `chmod 755` for the two new programs |
-| 03-logon-cover-earlier | Xsession.d/95ment2k-logon-cover becomes 21: before im-config, whose search takes 1 to 3 s (CLAUDE.md names the old number) |
-| 04-update-restart-asks-first | update notifier called `ment2k-shutdown --restart`, which does not exist, so "Restart Now" did nothing. Now `--reboot`. Read in the code, NOT run |
+| 03-logon-cover-earlier | Xsession.d/95paneless-logon-cover becomes 21: before im-config, whose search takes 1 to 3 s (CLAUDE.md names the old number) |
+| 04-update-restart-asks-first | update notifier called `paneless-shutdown --restart`, which does not exist, so "Restart Now" did nothing. Now `--reboot`. Read in the code, NOT run |
 
-New files: `usr/local/lib/ment2k/end_session.py` (asks programs; `--box` = status box, drawn by the logon screen's code),
-`usr/local/lib/ment2k/x-first-paint` + `etc/lightdm/lightdm.conf.d/80-ment2k-first-paint.conf` (blue and hourglass on every new X server).
+New files: `usr/local/lib/paneless/end_session.py` (asks programs; `--box` = status box, drawn by the logon screen's code),
+`usr/local/lib/paneless/x-first-paint` + `etc/lightdm/lightdm.conf.d/80-paneless-first-paint.conf` (blue and hourglass on every new X server).
 
 ## Where the time went (log off, nothing open, seconds after OK)
 | | final3: 4 runs (b1-b4) | now: 3 last runs (Z1-Z3) | now, earlier runs (n7-n9) |
@@ -77,13 +77,13 @@ understand, so it just came back and nothing happened. Patches 05 + 06 repair it
 |---|---|
 | 05-ask-dialogs-first-and-full-path | a program's open dialog box is closed before its window (Outlook Express with a wizard open ended in "End Program"); `pick` mode; full path of xfce4-session-logout |
 | 06-windows-security | Ctrl+Alt+Del: choose, window goes, then the programs ask on the desktop |
-| 07-power-button | power button goes to `ment2k-powerbutton`; while the computer is locked the button does nothing |
+| 07-power-button | power button goes to `paneless-powerbutton`; while the computer is locked the button does nothing |
 | 08-critical-battery | at 2 % the programs are asked at once; the battery service still powers off by itself |
 | 09-cmd-shutdown | `shutdown`, `reboot`, `poweroff`, `halt` in cmd |
-| 10-build | chmod, `systemctl enable ment2k-quiet-end.service` |
+| 10-build | chmod, `systemctl enable paneless-quiet-end.service` |
 | 11-setup-finish-asks | Setup's Finish asks the programs first |
 
-New files: `ment2k-powerbutton`, `xfce4-session-logout` (in /usr/local/bin, before the real one), `cmd/shutdown-cmd`, `ment2k-quiet-end.service`.
+New files: `paneless-powerbutton`, `xfce4-session-logout` (in /usr/local/bin, before the real one), `cmd/shutdown-cmd`, `paneless-quiet-end.service`.
 
 ## Each way
 "Before" is read from the code, except the locked power button and Setup, which were seen or are the setup agent's current code.
@@ -119,7 +119,7 @@ show everything as before (read, not run). An installed system has the same serv
 | Outlook Express with the connection wizard open | logs off |
 | Hung Notepad by power button | End Program; Cancel stays |
 
-Fallback: `ment2k-shutdown` missing: the button opens XFCE's dialog. `end_session.py` missing: Shut Down Windows, without questions.
+Fallback: `paneless-shutdown` missing: the button opens XFCE's dialog. `end_session.py` missing: Shut Down Windows, without questions.
 
 ## Timing again (same evening, host load 8 to 15, seconds after OK)
 | Log off | final3 (X1-X3) | now (Y1-Y3) | now at 2x (2 runs) |

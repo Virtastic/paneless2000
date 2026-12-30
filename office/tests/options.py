@@ -1,15 +1,15 @@
 #!/usr/bin/python3
 """Every live control of Tools > Options changes Office: writes another value for each setting, asks Office for it, puts the old one back.
 In a throw-away machine, as the user, with an Office program started like this (one document open):
-  ment2k-office word FILE --accept='pipe,name=probe;urp'
+  paneless-office word FILE --accept='pipe,name=probe;urp'
   options.py word|excel|powerpoint
 """
 import sys
 import time
 
-sys.path[:0] = ['/usr/lib/libreoffice/share/extensions/ment2k-office/pythonpath', '/usr/lib/ment2k/office-options']
+sys.path[:0] = ['/usr/lib/libreoffice/share/extensions/paneless-office/pythonpath', '/usr/lib/paneless/office-options']
 import uno
-import ment2k_options as mo
+import paneless_options as mo
 import pages
 
 app = sys.argv[1]

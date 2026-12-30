@@ -3,7 +3,7 @@
 answer as told (a small module, compiled into a temporary folder; needs gcc and PAM's headers). Changes nothing on this computer. 0 = everything passed."""
 import os, pwd, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); TOP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else HERE + '/..') + '/rootfs/'
-TREE = os.path.abspath(HERE + '/../../../..') + '/'; B = tempfile.mkdtemp(prefix='ment2k-pam-test-'); ME = pwd.getpwuid(os.getuid()).pw_name; failed = 0
+TREE = os.path.abspath(HERE + '/../../../..') + '/'; B = tempfile.mkdtemp(prefix='paneless-pam-test-'); ME = pwd.getpwuid(os.getuid()).pw_name; failed = 0
 MODULE = r'''
 #include <security/pam_modules.h>
 #include <security/pam_ext.h>
@@ -47,7 +47,7 @@ UNIX = {'Priority': ['256']}
 for t, l in (('Auth', '[success=end default=ignore] pam_unix.so'), ('Account', '[success=end new_authtok_reqd=done default=ignore] pam_unix.so'), ('Password', '[success=end default=ignore] pam_unix.so')): UNIX.update({t + '-Type': ['Primary'], t: [l]})
 UNIX.update({'Session-Type': ['Additional'], 'Session': ['required pam_unix.so']})
 find = lambda part: (TOP if os.path.exists(TOP + part) else TREE) + part
-DOMAIN = profile(TOP + 'domain/rootfs/usr/share/pam-configs/ment2k-domain'); S = 'security/rootfs/usr/share/pam-configs/ment2k-'
+DOMAIN = profile(TOP + 'domain/rootfs/usr/share/pam-configs/paneless-domain'); S = 'security/rootfs/usr/share/pam-configs/paneless-'
 RULES = [profile(find(S + n)) for n in ('lockout-check', 'lockout-count', 'lockout-reset')]
 open(B + '/lockout.conf', 'w').write('deny = 3\nfail_interval = 900\nunlock_time = 1800\nlocal_users_only\ndir = %s/tally\n' % B)
 
@@ -68,7 +68,7 @@ FAR, TWICE = 'KESTREL\\ann', 'THISPC\\' + ME                                    
 
 
 def go(profiles, user, pw, winbind='ok'):
-    s = files(profiles).replace('/etc/ment2k/lockout.conf', B + '/lockout.conf'); mock = B + '/mock.so '
+    s = files(profiles).replace('/etc/paneless/lockout.conf', B + '/lockout.conf'); mock = B + '/mock.so '
     s = re.sub(r'(?m)^((?:account|session) .*)pam_unix\.so', lambda m: m[1] + mock + ' '.join('known=' + n for n in (ME, FAR)), s)          # there it asks the name service, which does not know THISPC\\name (this-computer.sh)
     s = re.sub(r'pam_unix\.so[^\n]*', lambda m: mock + 'known=' + ME, s); far = 'known=%s known=%s mode=%s' % (FAR, TWICE, winbind)
     s = re.sub(r'pam_winbind\.so[^\n]*', lambda m: B + '/not-there.so' if winbind == 'missing' else mock + far, s)

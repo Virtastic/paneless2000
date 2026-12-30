@@ -7,14 +7,14 @@ Each one passes `--dry-run` cleanly against the current tree, alone or all toget
 
 | Patch | What | Tested |
 |---|---|---|
-| 0001-installer-windows2000-names | Live boot service `ment2k-installer-strings` plus `/usr/local/bin/subiquity.os-prober`. See below. | Yes, in an own VM on the final ISO. The patched files were copied into the live session (`cmp`-identical to the patch output) and the unit was started there. (1) A full install completed to the done page; the install log ends in `finish: subiquity/Install/install: SUCCESS`. (2) Second live boot ("reinstall"): the existing install was detected and all pages were checked up to Review. The installed system was not booted: the patch only adds a unit that is condition-skipped there and a wrapper that just execs os-prober. |
+| 0001-installer-windows2000-names | Live boot service `paneless-installer-strings` plus `/usr/local/bin/subiquity.os-prober`. See below. | Yes, in an own VM on the final ISO. The patched files were copied into the live session (`cmp`-identical to the patch output) and the unit was started there. (1) A full install completed to the done page; the install log ends in `finish: subiquity/Install/install: SUCCESS`. (2) Second live boot ("reinstall"): the existing install was detected and all pages were checked up to Review. The installed system was not booted: the patch only adds a unit that is condition-skipped there and a wrapper that just execs os-prober. |
 | 0002-build-install-source-name | `install-sources.yaml` name "Windows 2000 Professional" and a new description (Applications and review pages). | Not built into an ISO. Simulated in the VM by bind-mounting the edited yaml over `/cdrom/casper/install-sources.yaml` and restarting subiquity-server: the pages showed the new text. The string is display-only in subiquity (`source.py`: only `name=` for the catalog). |
-| 0003-setup-launcher-no-maximize | `ment2k-setup` no longer asks marco to maximize the installer. It only raises it. The comments say why. | Yes (the window properties below) |
+| 0003-setup-launcher-no-maximize | `paneless-setup` no longer asks marco to maximize the installer. It only raises it. The comments say why. | Yes (the window properties below) |
 | 0004-OPTIONAL-welcome-cancel-button | Cancel button on the Win2K welcome page | Render only. **I recommend not applying it**: it is not authentic (see below). |
 
 ## 0001: what changes and how it stays safe
-`installer/rootfs/usr/local/lib/ment2k/installer/installer-strings` runs as root at live boot. The unit is
-`ment2k-installer-strings.service`: ConditionPathExists is `/snap/bin/ubuntu-desktop-bootstrap` and `/cdrom/.disk/info`
+`installer/rootfs/usr/local/lib/paneless/installer/installer-strings` runs as root at live boot. The unit is
+`paneless-installer-strings.service`: ConditionPathExists is `/snap/bin/ubuntu-desktop-bootstrap` and `/cdrom/.disk/info`
 (live only); it runs After `snapd.seeded` and Before `display-manager`. It makes three read-only bind mounts of files in
 `/run`. Nothing is written to disk, `/etc/os-release` is untouched, and the snap is neither modified nor rebuilt (it is
 `confinement: classic`, so it sees host bind mounts).
@@ -45,14 +45,14 @@ Each one passes `--dry-run` cleanly against the current tree, alone or all toget
      to the target.
 3. **Partition icon.** A product name containing "windows" makes the review page use the snap's `windows.svg`, the
    modern blue 4-pane logo. The Win2K flag (`assets/reference/Windows_Logo_(1992-2001).svg`, copied to
-   `/usr/share/ment2k/installer/storage-windows.svg`) is bind-mounted over that one asset.
-4. **Existing MENT2K install: "Ubuntu 26.04.1 LTS" becomes "Windows 2000 Professional"** (reinstall and alongside
+   `/usr/share/paneless/installer/storage-windows.svg`) is bind-mounted over that one asset.
+4. **Existing PANELESS install: "Ubuntu 26.04.1 LTS" becomes "Windows 2000 Professional"** (reinstall and alongside
    pages).
    - probert runs the first of `subiquity.os-prober` and `os-prober` on PATH. The server's PATH includes
      `/usr/local/bin` (checked in `/proc/<pid>/environ`).
    - The wrapper runs `/usr/bin/os-prober` and only rewrites the human-readable `long` field. It does so only for an
      ext4 partition that it mounts `ro,noload` (no journal replay) inside probert's private `unshare -m` namespace and
-     on which it finds `/usr/share/ment2k` plus `/usr/local/bin/ment2k-session-setup`.
+     on which it finds `/usr/share/paneless` plus `/usr/local/bin/paneless-session-setup`.
    - label, type and path are untouched. subiquity's server only checks `partition.os is None`, and the client only
      displays `long`.
    - On any failure the real output passes through unchanged. Outside the live session (no `/cdrom/casper`) it just
@@ -104,7 +104,7 @@ anyway.
 - systemd expands `$S` inside ExecStop, so the unit uses `$$S`.
 
 ## QA
-Own VM: VNC :13, `/var/tmp/ment2k-installer2`, booted from the final ISO read-only, blank 40G raw disk. Tools are in
+Own VM: VNC :13, `/var/tmp/paneless-installer2`, booted from the final ISO read-only, blank 40G raw disk. Tools are in
 `installer2/tools` (copies of the qa/install ones with paths changed).
-- Before: qa/install shots. After: `/var/tmp/ment2k-installer2/shots`.
+- Before: qa/install shots. After: `/var/tmp/paneless-installer2/shots`.
 - Compares: `installer2/screenshots/compare-*.png`.

@@ -35,7 +35,7 @@ not Windows 2000, C = small or rare. "OK" = nothing to repair. Summary at the en
 | Second monitor plugged in | `xfce4-display-settings -m`, as xfsettingsd calls it, with a fake xrandr | Xfce's own window; now a Display Properties question, then "Monitor Settings" that goes back after 15 s | yes with the wrapper | A | rootfs |
 | Accessibility key notices | the real texts sent | "Sticky keys are enabled" / "disabled" | reworded; the untrue one dropped | B | 03 |
 | Program update, firmware, new release, printer added | the real texts sent (notify-send) | "Automatic Updates" and printer balloons, no Ubuntu name | yes | OK | - |
-| Updates waiting; restart needed | ment2k-update-notifier --demo-updates, --demo-restart | balloons "New updates are ready to install", "Updating your computer is almost complete" | yes | OK | - |
+| Updates waiting; restart needed | paneless-update-notifier --demo-updates, --demo-restart | balloons "New updates are ready to install", "Updating your computer is almost complete" | yes | OK | - |
 | Bluetooth notices, VPN failed | the real texts sent | "bnep0", "/dev/rfcomm0", "no valid VPN secrets" | no | C | 03 |
 | Unknown sender says "killed by the OOM killer", "a hard disk is likely to fail" | sent | balloon with the sender's words | text stays (must be known) | C | open |
 | Folder names after a language change | xdg-user-dirs-gtk-update with another language | nothing | yes | OK | - |
@@ -57,7 +57,7 @@ not Windows 2000, C = small or rare. "OK" = nothing to repair. Summary at the en
 | **Hung program, closed with Alt+F4** | SIGSTOP | **nothing, for ever** | no | A | 08 |
 | Program crashes | SIGSEGV | the window vanishes without a word | Windows 2000: "Program Error" box | B | open |
 | Program ends for lack of memory | memory limit | the same | no | B | open |
-| Lock, wrong password, unlock, unlock with another user | ment2k-lock | Windows 2000 texts; the pointer was the black X of a bare X server | pointer no | B | 07 |
+| Lock, wrong password, unlock, unlock with another user | paneless-lock | Windows 2000 texts; the pointer was the black X of a bare X server | pointer no | B | 07 |
 | **Password must be changed at next logon, or has expired** | chage -d 0 | **the logon dialog stays grey for ever; the user cannot get in and nobody else either** (same code in the unlock screen) | no | A | 07 |
 | Account expired | chage -E 0 | "Your account has expired; please contact your system administrator." | almost msgina 1584 | OK | - |
 | Password expires in N days | - | not triggered; Windows 2000 asks "Do you want to change it now?" | - | C | open |
@@ -83,19 +83,19 @@ printer events (printnet), log off and power button (logoff).
 | 01 | administrator password box: plain Windows words for all 269 system messages; an unknown message stays as it is |
 | 02 | Explorer: drops on desktop icons, move to the desktop, paste into itself, unformatted, encrypted and pulled-out drives, `E:` |
 | 03 | notices and GPG password box: words |
-| 04 | passwords for discs and network folders, unknown server, busy drive: Windows boxes, served by ment2k-tray |
+| 04 | passwords for discs and network folders, unknown server, busy drive: Windows boxes, served by paneless-tray |
 | 05 | damaged package: standard text instead of a Python error |
 | 06 | five rare file types that scan-programs 03 does not have |
 | 07 | password that must be changed: Change Password at logon and unlock; no frozen logon dialog; pointer |
 | 08 | Alt+F4 on a hung program brings the End Program box |
 
 ### New files (`rootfs/`)
-- `usr/lib/ment2k/pkginstall/polkit_words.py` (01), module pkginstall
-- `usr/local/lib/ment2k/popups/mountop.py` (04) and `newmonitor.py`, module popups
+- `usr/lib/paneless/pkginstall/polkit_words.py` (01), module pkginstall
+- `usr/local/lib/paneless/popups/mountop.py` (04) and `newmonitor.py`, module popups
 - `usr/local/bin/xfce4-display-settings` (mode 755), module popups: only `-m` is ours, everything else goes to /usr/bin
-- `usr/local/lib/ment2k/security/expiredpw.py` (07), module security
-- `usr/local/bin/ment2k-winkey` (mode 755, 08): **replaces** the binary in keys/rootfs, built from the patched source
-- `libment2k-prompt.so` in popups/ is still the old build. chroot-setup.sh builds it anew when gcc is there; rebuild the shipped one too.
+- `usr/local/lib/paneless/security/expiredpw.py` (07), module security
+- `usr/local/bin/paneless-winkey` (mode 755, 08): **replaces** the binary in keys/rootfs, built from the patched source
+- `libpaneless-prompt.so` in popups/ is still the old build. chroot-setup.sh builds it anew when gcc is there; rebuild the shipped one too.
 
 ### Fallbacks tested
 - 07 without expiredpw.py: message instead of a frozen dialog. Cancel, wrong old password, two different new ones and a too short one all lead

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Build office-ppt/compare-*.png: real PowerPoint 2000 reference (left) vs MENT2K Impress (right)
+# Build office-ppt/compare-*.png: real PowerPoint 2000 reference (left) vs PANELESS Impress (right)
 import sys, os
 from PIL import Image, ImageDraw, ImageFont
 P = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,7 +23,7 @@ def comp(name, ref, mine, crop=None, h=None, refscale=None):
     c.paste(a2, (10, 34)); c.paste(b2, (a2.width + 20, 34))
     d = ImageDraw.Draw(c)
     d.text((10, 8), "Real PowerPoint 2000 / Win2K", fill="black", font=F)
-    d.text((a2.width + 20, 8), "MENT2K (%s)" % mine.replace(".png", ""), fill="black", font=F)
+    d.text((a2.width + 20, 8), "PANELESS (%s)" % mine.replace(".png", ""), fill="black", font=F)
     c.save(P + "/compare-%s.png" % name)
     print("compare-%s.png" % name, c.size)
 

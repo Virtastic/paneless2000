@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Windows 2000 icons used by the MENT2K Administrative Tools.
+"""Build the Windows 2000 icons used by the PANELESS Administrative Tools.
 
 usage: python -I build_icons.py <admintools dir>        (needs Pillow)
 
@@ -11,9 +11,9 @@ Inputs (all in <admintools>/icon-sources):
                                 resources, so they are not in the dump); colours snapped to
                                 the 16-colour VGA palette, button face made transparent.
 Outputs:
-  rootfs/usr/local/share/ment2k/admintools/icons/{16,32,16@2,32@2}/<name>.png
+  rootfs/usr/local/share/paneless/admintools/icons/{16,32,16@2,32@2}/<name>.png
       private tree/list/toolbar icons, loaded by file name by the tools
-  rootfs/usr/share/icons/Win2K/{16,22,24,32,48}x*{,@2}/apps/ment2k-admin-*.png
+  rootfs/usr/share/icons/Win2K/{16,22,24,32,48}x*{,@2}/apps/paneless-admin-*.png
       launcher icons for the .desktop files (Win2K icon theme overlay)
 Frame choice = icons/tools/build_theme.py: per size the deepest frame <= 8 bpp; a missing
 32 px frame is the 16 px one doubled nearest-neighbour; @2 = nearest-neighbour x2.
@@ -27,7 +27,7 @@ from PIL import Image
 
 A = os.path.abspath(sys.argv[1])
 SRC = os.path.join(A, 'icon-sources')
-PRIV = os.path.join(A, 'rootfs/usr/local/share/ment2k/admintools/icons')
+PRIV = os.path.join(A, 'rootfs/usr/local/share/paneless/admintools/icons')
 THEME = os.path.join(A, 'rootfs/usr/share/icons/Win2K')
 S32 = 'WINNT/system32/'
 MSI = 'Program Files/Common Files/Microsoft Shared/MSInfo/'
@@ -117,13 +117,13 @@ ICONS = [
 
 # launcher icons in the Win2K theme: theme name -> private name
 LAUNCHERS = {
-    'ment2k-admin-compmgmt': 'compmgmt',
-    'ment2k-admin-devmgmt': 'devmgr',
-    'ment2k-admin-diskmgmt': 'diskmgmt-app',
-    'ment2k-admin-services': 'services',
-    'ment2k-admin-eventvwr': 'eventvwr',
-    'ment2k-admin-regedit': 'regedit',
-    'ment2k-admin-msinfo32': 'msinfo32',
+    'paneless-admin-compmgmt': 'compmgmt',
+    'paneless-admin-devmgmt': 'devmgr',
+    'paneless-admin-diskmgmt': 'diskmgmt-app',
+    'paneless-admin-services': 'services',
+    'paneless-admin-eventvwr': 'eventvwr',
+    'paneless-admin-regedit': 'regedit',
+    'paneless-admin-msinfo32': 'msinfo32',
 }
 
 # Hand-drawn 16x16 toolbar glyphs (MMC / Services snap-in bitmaps; not in the dump).

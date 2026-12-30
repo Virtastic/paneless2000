@@ -1,13 +1,13 @@
---- a/startmenu/rootfs/usr/share/ment2k/startmenu/panel-start-button.css
-+++ b/startmenu/rootfs/usr/share/ment2k/startmenu/panel-start-button.css
+--- a/startmenu/rootfs/usr/share/paneless/startmenu/panel-start-button.css
++++ b/startmenu/rootfs/usr/share/paneless/startmenu/panel-start-button.css
 @@ -4,27 +4,26 @@
-    launcher's plugin id (it replaces whiskermenu plugin-5 in the MENT2K profile).
+    launcher's plugin id (it replaces whiskermenu plugin-5 in the PANELESS profile).
     Win2K, measured from a native 800x600 screenshot: button 55x22, 2px from the
     taskbar's left edge; raised flag at (4,2), bold "Start" text from x=22;
--   pressed = everything 1px down/right (drawn by ment2k-startmenu's overlay).
+-   pressed = everything 1px down/right (drawn by paneless-startmenu's overlay).
 -   NOT verified on a real xfce4-panel (none on the build host): check in the VM. */
 -#launcher-5 { padding: 0 0 0 2px; }
-+   pressed = everything 1px down/right (class ment2k-down: theme-fixes' GTK module; then ment2k-startmenu's
++   pressed = everything 1px down/right (class paneless-down: theme-fixes' GTK module; then paneless-startmenu's
 +   overlay lies on top, same pixels).
 +   The panel ignores the launcher's own padding, so the 2 px at the left are a transparent border; GTK paints
 +   the LAST listed shadow on top. Checked pixel by pixel in xfce4-panel 4.20 (taskbar2/). */
@@ -19,15 +19,15 @@
 +  padding: 0 4px 0 22px;          /* 22 + "Start" (29px) + 4 = 55px */
 +  border: 0 solid transparent; border-left-width: 2px; border-radius: 0; border-image: none;
    background-color: #d4d0c8;
-   background-image: -gtk-scaled(url("file:///usr/share/ment2k/startmenu/start-flag.png"),
-                                 url("file:///usr/share/ment2k/startmenu/start-flag@2.png"));
+   background-image: -gtk-scaled(url("file:///usr/share/paneless/startmenu/start-flag.png"),
+                                 url("file:///usr/share/paneless/startmenu/start-flag@2.png"));
    background-repeat: no-repeat;
    background-position: 4px 2px;
    background-size: 16px 16px;
 -  box-shadow: inset -1px -1px #404040, inset 1px 1px #ffffff,
 -              inset -2px -2px #808080, inset 2px 2px #d4d0c8; }
 +  box-shadow: inset -2px -2px #808080, inset 1px 1px #ffffff, inset -1px -1px #404040; }
- #launcher-5 button:active, #launcher-5 button:checked, #launcher-5 button.ment2k-down {
+ #launcher-5 button:active, #launcher-5 button:checked, #launcher-5 button.paneless-down {
    background-position: 5px 3px;
 -  padding: 1px 4px 0 23px;
 -  box-shadow: inset 1px 1px #404040, inset -1px -1px #ffffff,
@@ -37,16 +37,16 @@
  #launcher-5 button label {
    font-family: Tahoma, sans-serif; font-weight: bold; font-size: 11px;
    color: #000000; padding: 0; margin: 0; }
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu
 @@ -1139,6 +1139,8 @@
-         ctx.add_class("ment2k-menu")
+         ctx.add_class("paneless-menu")
          if main:
-             ctx.add_class("ment2k-main")
+             ctx.add_class("paneless-main")
 +            # Win2K: the menu's last row touches the Start button, over the taskbar's top 4 px; GTK would slide it off
 +            m.set_property("anchor-hints", Gdk.AnchorHints.SLIDE_X)
              if CONF.getboolean("small_icons", False):
-                 ctx.add_class("ment2k-small")     # Win2K "Show small icons in Start menu"
+                 ctx.add_class("paneless-small")     # Win2K "Show small icons in Start menu"
          top = m.get_toplevel()
 @@ -1585,7 +1587,7 @@
          layout.set_font_description(Pango.FontDescription.from_string("Tahoma Bold 11px"))
@@ -57,14 +57,14 @@
          PangoCairo.show_layout(cr, layout)
          return True
  
---- a/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c
-+++ b/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c
+--- a/theme-fixes/rootfs/usr/local/lib/paneless/theme-fixes/paneless-msgbox-module.c
++++ b/theme-fixes/rootfs/usr/local/lib/paneless/theme-fixes/paneless-msgbox-module.c
 @@ -478,7 +478,9 @@
   * Windows opens the Start menu when the mouse button goes DOWN, and the Start button stays down until the menu closes. The
   * panel's launcher starts a helper when the button comes UP again, so ours went down, up and down once more. Here the press
-  * itself asks the resident Start menu over D-Bus; class "ment2k-down" keeps the button down until the menu's own picture of
-- * the pressed button (ment2k-startmenu, PressedStartButton) lies on top. */
-+ * the pressed button (ment2k-startmenu, PressedStartButton) lies on top.
+  * itself asks the resident Start menu over D-Bus; class "paneless-down" keeps the button down until the menu's own picture of
+- * the pressed button (paneless-startmenu, PressedStartButton) lies on top. */
++ * the pressed button (paneless-startmenu, PressedStartButton) lies on top.
 + * Signal "event", because the launcher starts its item on every release over it, also when the press was not its own: a second
 + * click closed the menu (GTK, on the press) and the release opened it again. */
  typedef struct { int type; gpointer window; signed char send_event; unsigned int time; double x, y; double *axes;
@@ -89,10 +89,10 @@
 +                return 1;
              if (!(bus = g_bus_get_sync(2, NULL, NULL)))                             /* G_BUS_TYPE_SESSION, already open */
                  break;
-             gtk_style_context_add_class(gtk_widget_get_style_context(w), "ment2k-down");
+             gtk_style_context_add_class(gtk_widget_get_style_context(w), "paneless-down");
 @@ -566,7 +570,7 @@
      {
-         const char *prg = g_get_prgname(), *all = getenv("MENT2K_DIALOG_CLOSE_ONLY");
+         const char *prg = g_get_prgname(), *all = getenv("PANELESS_DIALOG_CLOSE_ONLY");
          if (prg && !strcmp(prg, "xfce4-panel"))
 -            g_signal_override_class_handler("button-press-event", gtk_button_get_type(), (GCallback)button_press);
 +            g_signal_override_class_handler("event", gtk_button_get_type(), (GCallback)button_event);

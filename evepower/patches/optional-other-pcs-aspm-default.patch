@@ -1,5 +1,5 @@
---- a/rootfs/etc/tlp.d/90-ment2k-pixelbook.conf
-+++ b/rootfs/etc/tlp.d/90-ment2k-pixelbook.conf
+--- a/rootfs/etc/tlp.d/90-paneless-pixelbook.conf
++++ b/rootfs/etc/tlp.d/90-paneless-pixelbook.conf
 @@ -9,7 +9,8 @@
  PLATFORM_PROFILE_ON_BAT=low-power
  WIFI_PWR_ON_AC=off

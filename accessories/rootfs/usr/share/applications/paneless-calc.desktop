@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Comment=Performs basic arithmetic tasks with an on-screen calculator.
+Exec=paneless-calc
+Icon=accessories-calculator
+Categories=Utility;Calculator;
+StartupNotify=false
+X-PANELESS-StartMenu=Programs/Accessories

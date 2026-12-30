@@ -1,15 +1,15 @@
---- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/shellns.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/shellns.py
 @@ -63,6 +63,94 @@
  PROFILE = 'C:\\Documents and Settings\\' + USER
  
  # ---------------------------------------------------------------------------------------------
 +# Win2K names for system folders (presentation only, reversible). branding/ puts the C:\ root
-+# folders at / as symlinks ("/WINNT" -> /usr/share/ment2k/drive-c/WINNT, whose entries link to the
++# folders at / as symlinks ("/WINNT" -> /usr/share/paneless/drive-c/WINNT, whose entries link to the
 +# real folders: system32 -> /usr/bin, Fonts -> /usr/share/fonts, Media, Temp, Web\Wallpaper ...;
 +# "/Program Files" -> /opt). A folder reached by its real path is shown under that Win2K name too,
 +# and a typed Win2K path goes back to the real folder. Everything else stays C:\ + the path.
-+DRIVE_C = os.environ.get('MENT2K_DRIVE_C', '/usr/share/ment2k/drive-c')   # override for tests only
++DRIVE_C = os.environ.get('PANELESS_DRIVE_C', '/usr/share/paneless/drive-c')   # override for tests only
 +
 +
 +def _aliases():

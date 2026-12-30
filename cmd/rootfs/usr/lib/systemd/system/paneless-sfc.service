@@ -1,0 +1,18 @@
+[Unit]
+Description=Check the protected files of the system (sfc /scanonce, /scanboot)
+ConditionPathExists=/var/lib/paneless/sfc.json
+Wants=network-online.target
+After=network-online.target multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/paneless-sfc-helper boot
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h
+# apt-get in the middle of a package is not killed at shutdown
+TimeoutStopSec=3min
+KillMode=mixed
+
+[Install]
+WantedBy=graphical.target

@@ -1,8 +1,8 @@
 cmdpaths/ test transcript (2026-12-22 04:40)
 Patch: patches/01-cmd-winpaths-shared-table.patch (cmd/rootfs wincmd + cmdrc).
 BEFORE = current cmd/rootfs files (work/orig), AFTER = patched (work/new).
-All runs use the project's explorer shellns.py (MENT2K_EXPLORER_DIR) and branding's drive-c
-table (MENT2K_DRIVE_C), a throwaway HOME, USER=user. Host /opt holds containerd, ghidra, splashtop-business.
+All runs use the project's explorer shellns.py (PANELESS_EXPLORER_DIR) and branding's drive-c
+table (PANELESS_DRIVE_C), a throwaway HOME, USER=user. Host /opt holds containerd, ghidra, splashtop-business.
 
 ######## 1. Command Prompt session: tools/run.sh before|after
 # cmdrc runs in a pty (bash --rcfile cmdrc -i), so readline and the Enter rewrite (backslashes,
@@ -205,11 +205,11 @@ C:\WINNT\Web\Wallpaper                           /WINNT/Web/Wallpaper         /u
 C:\Documents and Settings\user\Application Data\xfce4 ~/Application Data/xfce4     ~/.config/xfce4   <-- DIFFERS
 C:\Documents and Settings\user\My Documents      ~/My Documents               ~/My Documents
 C:\etc                                           /etc                         /etc
-C:\WINNT\system32\..                             /WINNT/system32/..           <branding>/usr/share/ment2k/drive-c/WINNT   <-- DIFFERS
+C:\WINNT\system32\..                             /WINNT/system32/..           <branding>/usr/share/paneless/drive-c/WINNT   <-- DIFFERS
 
 mismatches: 16
 
-games/ment2k-game wp() (calls wincmd winpath, no session env):
+games/paneless-game wp() (calls wincmd winpath, no session env):
   /opt/ghidra -> C:\\opt\\ghidra
   ~/Games/RPG -> C:\\Documents and Settings\\user\\Games\\RPG
   /var/tmp/x -> C:\\var\\tmp\\x
@@ -240,11 +240,11 @@ C:\WINNT\Web\Wallpaper                           /usr/share/backgrounds       /u
 C:\Documents and Settings\user\Application Data\xfce4 ~/.config/xfce4              ~/.config/xfce4
 C:\Documents and Settings\user\My Documents      ~/My Documents               ~/My Documents
 C:\etc                                           /etc                         /etc
-C:\WINNT\system32\..                             <branding>/usr/share/ment2k/drive-c/WINNT <branding>/usr/share/ment2k/drive-c/WINNT
+C:\WINNT\system32\..                             <branding>/usr/share/paneless/drive-c/WINNT <branding>/usr/share/paneless/drive-c/WINNT
 
 mismatches: 0
 
-games/ment2k-game wp() (calls wincmd winpath, no session env):
+games/paneless-game wp() (calls wincmd winpath, no session env):
   /opt/ghidra -> C:\\Program Files\\ghidra
   ~/Games/RPG -> C:\\Documents and Settings\\user\\Games\\RPG
   /var/tmp/x -> C:\\WINNT\\Temp\\x
@@ -323,18 +323,18 @@ C:\WINNT\Fonts>exit
 wincmd winpath /usr/bin, no session env (games; imports shellns):
 C:\WINNT\system32
    (109 ms)
-same with MENT2K_CMD_ALIASES (inside cmd; no GIO import):
+same with PANELESS_CMD_ALIASES (inside cmd; no GIO import):
 C:\WINNT\system32
    (39 ms)
 BEFORE wincmd for comparison:
 C:\usr\bin
    (39 ms)
-no explorer installed (MENT2K_EXPLORER_DIR=/nonexistent): old mapping, no error:
+no explorer installed (PANELESS_EXPLORER_DIR=/nonexistent): old mapping, no error:
 C:\usr\bin
 wincmd aliases (the table cmdrc loads once per session; paths shortened):
 #~
-<project>/branding/rootfs/usr/share/ment2k/drive-c/WINNT/Web	C:\WINNT\Web
-<project>/branding/rootfs/usr/share/ment2k/drive-c/WINNT	C:\WINNT
+<project>/branding/rootfs/usr/share/paneless/drive-c/WINNT/Web	C:\WINNT\Web
+<project>/branding/rootfs/usr/share/paneless/drive-c/WINNT	C:\WINNT
 ~/.config	C:\Documents and Settings\user\Application Data
 /usr/share/backgrounds	C:\WINNT\Web\Wallpaper
 /usr/share/fonts	C:\WINNT\Fonts
@@ -344,8 +344,8 @@ wincmd aliases (the table cmdrc loads once per session; paths shortened):
 
 ######## 5. Syntax
 $ patch -p1 --dry-run < cmdpaths/patches/01-cmd-winpaths-shared-table.patch   (from project root)
-checking file cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
-checking file cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+checking file cmd/rootfs/usr/local/lib/paneless/cmd/wincmd
+checking file cmd/rootfs/usr/share/paneless/cmd/cmdrc
 bash -n work/new/cmdrc: OK
 bash -n tools/run.sh: OK
 bash -n tools/run-image.sh: OK

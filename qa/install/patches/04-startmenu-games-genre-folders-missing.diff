@@ -1,6 +1,6 @@
-diff -ruN a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 03:32:39.822868225 -0500
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 03:34:53.060008240 -0500
+diff -ruN a/startmenu/rootfs/usr/local/bin/paneless-startmenu b/startmenu/rootfs/usr/local/bin/paneless-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu	2026-12-22 03:32:39.822868225 -0500
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu	2026-12-22 03:34:53.060008240 -0500
 @@ -21,6 +21,7 @@
  """
  import configparser
@@ -15,17 +15,17 @@ diff -ruN a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/u
                "thunderbird_thunderbird.desktop", "xfce4-mail-reader.desktop", "xfce4-web-browser.desktop",
 -              "picom.desktop", "org.mozilla.firefox.desktop", "org.mozilla.Thunderbird.desktop"}
 +              "picom.desktop", "org.mozilla.firefox.desktop", "org.mozilla.Thunderbird.desktop",
-+              # tools pulled in by ment2k-games-install (yad, imagemagick, winetricks)
++              # tools pulled in by paneless-games-install (yad, imagemagick, winetricks)
 +              "yad-icon-browser.desktop", "display-im7.q16.desktop", "display-im6.q16.desktop",
 +              "winetricks.desktop"}
  HIDDEN_EXES = {"firefox", "firefox-esr", "thunderbird", "picom"}
  
  
-+# ment2k-games-install: each game's launcher (ment2k-game-<id>.desktop) names its folder in
-+# X-MENT2K-StartMenu (e.g. "Programs/Games/Real-Time Strategy"); the engines' own launchers
++# paneless-games-install: each game's launcher (paneless-game-<id>.desktop) names its folder in
++# X-PANELESS-StartMenu (e.g. "Programs/Games/Real-Time Strategy"); the engines' own launchers
 +# (OpenRA, DOSBox-X, Chocolate Doom, ...) go in Programs > Games > Game Engines, as listed in the
 +# menu file the games installer writes.
-+GAMES_MENU = "/etc/xdg/menus/applications-merged/ment2k-games.menu"
++GAMES_MENU = "/etc/xdg/menus/applications-merged/paneless-games.menu"
 +
 +
 +def game_engine_ids():
@@ -40,9 +40,9 @@ diff -ruN a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/u
 +
 +
 +def explicit_place(app):
-+    """X-MENT2K-StartMenu=Programs/<folder>/<folder> -> ("<folder>", "<folder>")."""
++    """X-PANELESS-StartMenu=Programs/<folder>/<folder> -> ("<folder>", "<folder>")."""
 +    try:
-+        v = app.get_string("X-MENT2K-StartMenu")
++        v = app.get_string("X-PANELESS-StartMenu")
 +    except (AttributeError, TypeError):
 +        v = None
 +    if not v:
@@ -69,11 +69,11 @@ diff -ruN a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/u
          if not isinstance(a, DesktopAppInfo) or not a.should_show():
              continue
          aid = a.get_id() or ""
--        if aid in taken or aid in seen or aid.startswith("ment2k-") or aid in HIDDEN_IDS:
+-        if aid in taken or aid in seen or aid.startswith("paneless-") or aid in HIDDEN_IDS:
 +        if aid in taken or aid in seen or aid in HIDDEN_IDS:
 +            continue
-+        # MENT2K's own launchers are placed by role, except the games installer's (X-MENT2K-StartMenu)
-+        if aid.startswith("ment2k-") and not (aid.startswith("ment2k-game-") and explicit_place(a)):
++        # PANELESS's own launchers are placed by role, except the games installer's (X-PANELESS-StartMenu)
++        if aid.startswith("paneless-") and not (aid.startswith("paneless-game-") and explicit_place(a)):
              continue
          exe = os.path.basename((a.get_executable() or "").split()[0] if a.get_executable() else "")
          if exe in HIDDEN_EXES or a.get_name() in ("Internet Explorer", "Outlook Express"):

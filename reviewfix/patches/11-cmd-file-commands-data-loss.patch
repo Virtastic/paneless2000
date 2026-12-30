@@ -1,5 +1,5 @@
---- a/cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
-+++ b/cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
+--- a/cmd/rootfs/usr/local/lib/paneless/cmd/wincmd
++++ b/cmd/rootfs/usr/local/lib/paneless/cmd/wincmd
 @@ -631,6 +631,9 @@
      else:
          concat = False
@@ -94,8 +94,8 @@
          if p is None or not os.path.lexists(p):
              err("The system cannot find the file specified.")
              return 1
---- a/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
-+++ b/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+--- a/cmd/rootfs/usr/share/paneless/cmd/cmdrc
++++ b/cmd/rootfs/usr/share/paneless/cmd/cmdrc
 @@ -168,7 +168,10 @@
  #   * cd\ and chdir\ work without a space;
  #   * %VAR% expands (case-insensitively), undefined %FOO% stays literal;

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Internet Shortcut
+Exec=paneless-url %F
+Icon=internet-web-browser
+NoDisplay=true
+Terminal=false
+MimeType=application/x-mswinurl;

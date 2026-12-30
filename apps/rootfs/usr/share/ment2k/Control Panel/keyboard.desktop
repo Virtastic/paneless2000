@@ -1,9 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Keyboard
-Comment=Customizes your keyboard settings
-Icon=input-keyboard
-Exec=ment2k-cpl keyboard
-Terminal=false
-StartupNotify=true

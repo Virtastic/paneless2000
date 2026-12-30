@@ -2,8 +2,8 @@ diff --color -ru a/branding/rootfs/usr/local/share/applications/gdebi.desktop b/
 --- a/branding/rootfs/usr/local/share/applications/gdebi.desktop	2026-12-22 08:49:55.502838911 -0500
 +++ b/branding/rootfs/usr/local/share/applications/gdebi.desktop	2026-12-22 08:49:55.521837635 -0500
 @@ -1,4 +1,4 @@
--# MENT2K branding override of /usr/share/applications/gdebi.desktop (owner: branding). Presentation only.
-+# MENT2K branding override of /usr/share/applications/gdebi.desktop (owner: pkginstall). Presentation only.
+-# PANELESS branding override of /usr/share/applications/gdebi.desktop (owner: branding). Presentation only.
++# PANELESS branding override of /usr/share/applications/gdebi.desktop (owner: pkginstall). Presentation only.
  [Desktop Entry]
  Name=GDebi Package Installer
  GenericName=Package Installer
@@ -19,8 +19,8 @@ diff --color -ru a/branding/rootfs/usr/local/share/applications/snap-store_snap-
 --- a/branding/rootfs/usr/local/share/applications/snap-store_snap-store.desktop	2026-12-22 08:49:55.503838929 -0500
 +++ b/branding/rootfs/usr/local/share/applications/snap-store_snap-store.desktop	2026-12-22 08:49:55.529029119 -0500
 @@ -1,4 +1,4 @@
--# MENT2K branding override of /var/lib/snapd/desktop/applications/snap-store_snap-store.desktop (owner: apps). Presentation only.
-+# MENT2K branding override of /var/lib/snapd/desktop/applications/snap-store_snap-store.desktop (owner: pkginstall). Presentation only.
+-# PANELESS branding override of /var/lib/snapd/desktop/applications/snap-store_snap-store.desktop (owner: apps). Presentation only.
++# PANELESS branding override of /var/lib/snapd/desktop/applications/snap-store_snap-store.desktop (owner: pkginstall). Presentation only.
  [Desktop Entry]
  X-SnapInstanceName=snap-store
  Type=Application
@@ -41,7 +41,7 @@ diff --color -ru a/branding/rootfs/usr/local/share/applications/update-manager.d
  Name=Windows Update
  Comment=Keeps your computer up to date with the latest updates
 -Exec=/usr/bin/update-manager
-+Exec=ment2k-windowsupdate
++Exec=paneless-windowsupdate
  Icon=system-software-update
  Terminal=false
  Type=Application
@@ -57,7 +57,7 @@ diff --color -ru a/branding/tools/gen_desktop_overrides.py b/branding/tools/gen_
      "xfburn.desktop": ("branding", H),
      "engrampa.desktop": ("branding", H),
 -    "gdebi.desktop": ("branding", H),
-+    "gdebi.desktop": ("pkginstall", {"NoDisplay": "true", "MimeType": None}),  # .deb = ment2k-pkgsetup
++    "gdebi.desktop": ("pkginstall", {"NoDisplay": "true", "MimeType": None}),  # .deb = paneless-pkgsetup
      "info.desktop": ("branding", H),
      "vim.desktop": ("branding", H),
      "org.bluesabre.Mugshot.desktop": ("branding", H),
@@ -67,12 +67,12 @@ diff --color -ru a/branding/tools/gen_desktop_overrides.py b/branding/tools/gen_
      "update-manager.desktop": ("everyday", {"Name": "Windows Update", "GenericName": None,
 -                               "Comment": "Keeps your computer up to date with the latest updates", "Icon": "system-software-update"}),
 +                               "Comment": "Keeps your computer up to date with the latest updates", "Icon": "system-software-update",
-+                               "Exec": "ment2k-windowsupdate", "NoDisplay": "true"}),  # pkginstall: never Software Updater
++                               "Exec": "paneless-windowsupdate", "NoDisplay": "true"}),  # pkginstall: never Software Updater
      "software-properties-gtk.desktop": ("everyday", H),
      "software-properties-drivers.desktop": ("admintools", H),
 -    "snap-store_snap-store.desktop": ("apps", {"Name": "Add/Remove Programs", "Comment": "Installs and removes programs and Windows components"}),
 +    "snap-store_snap-store.desktop": ("pkginstall", {"Name": "Add/Remove Programs", "Comment": "Installs and removes programs and Windows components",
-+                                      "NoDisplay": "true", "MimeType": None}),  # Add/Remove = ment2k-cpl2 appwiz
++                                      "NoDisplay": "true", "MimeType": None}),  # Add/Remove = paneless-cpl2 appwiz
      "synaptic.desktop": ("apps", H),
      "firmware-updater_firmware-updater.desktop": ("branding", H),
      "simple-scan.desktop": ("apps", {"Name": "Scanners and Cameras", "Comment": "Adds, removes, and configures scanners and cameras"}),

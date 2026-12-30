@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Backup
+Comment=Archives data to protect it from accidental loss.
+Exec=paneless-ntbackup
+Icon=paneless-ntbackup
+Terminal=false
+Categories=System;Utility;Archiving;
+StartupNotify=true
+X-PANELESS-Owner=systools

@@ -1,17 +1,17 @@
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu
 @@ -370,11 +370,11 @@
      # Accessories > Accessibility
      "magnifier": (["org.kde.kmag.desktop", "kmag.desktop", "magnus.desktop"], ["xzoom"]),
 -    "narrator": (["orca.desktop"], ["orca"]),
-+    "narrator": (["ment2k-narrator.desktop", "orca.desktop"], ["orca"]),
++    "narrator": (["paneless-narrator.desktop", "orca.desktop"], ["orca"]),
      "osk": (["onboard.desktop", "org.gnome.Caribou.desktop"], ["onboard"]),
-     "utilman": (["ment2k-utilman.desktop", "xfce4-accessibility-settings.desktop"], None),
+     "utilman": (["paneless-utilman.desktop", "xfce4-accessibility-settings.desktop"], None),
      # Accessories > Communications
 -    "hyperterm": (["gtkterm.desktop", "cutecom.desktop", "putty.desktop"], None),
-+    "hyperterm": (["ment2k-hypertrm.desktop", "gtkterm.desktop", "cutecom.desktop", "putty.desktop"], None),
++    "hyperterm": (["paneless-hypertrm.desktop", "gtkterm.desktop", "cutecom.desktop", "putty.desktop"], None),
      # Accessories > Entertainment
 -    "cdplayer": (["org.gnome.SoundJuicer.desktop", "xfmpc.desktop"], None),
-+    "cdplayer": (["ment2k-cdplayer.desktop", "org.gnome.SoundJuicer.desktop", "xfmpc.desktop"], None),
++    "cdplayer": (["paneless-cdplayer.desktop", "org.gnome.SoundJuicer.desktop", "xfmpc.desktop"], None),
      "sndrec": (["org.gnome.SoundRecorder.desktop", "audio-recorder.desktop"], None),
      "volume": (["org.pulseaudio.pavucontrol.desktop", "pavucontrol.desktop"], ["pavucontrol"]),

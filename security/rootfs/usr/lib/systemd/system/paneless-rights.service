@@ -1,0 +1,15 @@
+[Unit]
+Description=User rights of Local Security Policy
+ConditionPathExists=|/etc/paneless/rights.json
+ConditionPathExists=|/etc/polkit-1/rules.d/05-paneless-rights.rules
+ConditionPathExists=|/etc/paneless/rights.pending
+After=local-fs.target paneless-account-policy.service paneless-security-set.service
+Before=display-manager.service getty.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/lib/paneless/security/secrights.py start
+TimeoutStartSec=30
+
+[Install]
+WantedBy=multi-user.target

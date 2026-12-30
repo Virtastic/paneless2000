@@ -21,7 +21,7 @@ what a new user on a clean Win2K install heard. The INFs that matter:
 | Critical Stop | SystemHand | **chord.wav** | HIVEDEF / MMOPT | `dialog-error` |
 | Default sound (Default Beep) | .Default (SystemDefault) | **ding.wav** | HIVEDEF / MMOPT | `bell`, `bell-window-system`, `bell-terminal` |
 | Exclamation | SystemExclamation | **chord.wav** | HIVEDEF / MMOPT | `dialog-warning` |
-| Exit Windows | SystemExit | *(none)*, see note 1 | HIVEDEF `""` | `desktop-logout` = Windows Logoff Sound.wav (played by the MENT2K hook, switchable) |
+| Exit Windows | SystemExit | *(none)*, see note 1 | HIVEDEF `""` | `desktop-logout` = Windows Logoff Sound.wav (played by the PANELESS hook, switchable) |
 | Maximize | Maximize | *(none)* | HIVEDEF `""` | `window-maximized` → disabled |
 | Menu command | MenuCommand | *(none)* | HIVEDEF `""` | `menu-click` → disabled |
 | Menu popup | MenuPopup | *(none)* | HIVEDEF `""` | `menu-popup` → disabled |
@@ -32,7 +32,7 @@ what a new user on a clean Win2K install heard. The INFs that matter:
 | Question | SystemQuestion | **chord.wav** | HIVEDEF / MMOPT | `dialog-question` |
 | Restore Down | RestoreDown | *(none)* | HIVEDEF `""` | `window-unmaximized` → disabled |
 | Restore Up | RestoreUp | *(none)* | HIVEDEF `""` | `window-unminimized` → disabled |
-| Start Windows | SystemStart | **Windows Logon Sound.wav** | HIVEDEF `%WINDOWS_NT_LOGON_SOUND_WAV%` | `desktop-login` (played by the MENT2K logon hook) |
+| Start Windows | SystemStart | **Windows Logon Sound.wav** | HIVEDEF `%WINDOWS_NT_LOGON_SOUND_WAV%` | `desktop-login` (played by the PANELESS logon hook) |
 | Select / Show toolbar band | CCSelect / ShowBand | *(none)* | IEUINIT | disabled |
 
 ## Windows Explorer: `AppEvents\Schemes\Apps\Explorer`
@@ -73,9 +73,9 @@ Wireless Link / infrared file transfer applet), `ringout.wav`, and the Utopia fi
    `Windows Logoff Sound.wav` into `C:\WINNT\Media`. The string `WINDOWS_NT_LOGOFF_SOUND_WAV`
    is defined in HIVEDEF but never used. winhistory.de reports the same: the file is
    present but not used in the default scheme. Many OEM images and later re-applied
-   schemes did set it, which is why most people remember the shutdown sound. MENT2K plays it by
+   schemes did set it, which is why most people remember the shutdown sound. PANELESS plays it by
    default because the image owner asked for it. Set `LOGOFF_SOUND=0` in
-   `/etc/ment2k/sounds.conf` (or `~/.config/ment2k/sounds.conf`) for the strict
+   `/etc/paneless/sounds.conf` (or `~/.config/paneless/sounds.conf`) for the strict
    clean-install behaviour.
 2. **New Mail Notification.** MMOPT ("Sample Sounds") writes `notify.wav` with no-clobber.
    Outlook Express's `MSOE50.INF` also has a no-clobber `chimes.wav` for `.Current`. Whichever
@@ -85,7 +85,7 @@ Wireless Link / infrared file transfer applet), `ringout.wav`, and the Utopia fi
    Thunar emits no canberra event for this, and no freedesktop ID fits, so it is not
    mapped. Faking it with `button-pressed` would make every GTK button click, which is wrong.
 4. **Startup vs logon.** On NT-family Windows the "Start Windows" event plays when the user
-   shell starts after logon, not at boot. MENT2K therefore plays it when the XFCE desktop appears,
+   shell starts after logon, not at boot. PANELESS therefore plays it when the XFCE desktop appears,
    and the boot splash (Plymouth) stays silent, which is also authentic.
 
 ## Freedesktop lookup detail

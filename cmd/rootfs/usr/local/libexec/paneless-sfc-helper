@@ -1,0 +1,168 @@
+#!/usr/bin/python3 -I
+"""Windows File Checker (sfc.exe): the files of the installed packages against their check sums.
+
+  --list    as anybody: one line for each file that is changed or missing
+  repair    as root, through polkit (org.paneless.sfc.helper, the password every time): looks again by itself and puts the packages of those files back,
+            in the version that is installed, from Ubuntu's archive.  It takes no names; settings files stay as they are.
+  once, always, cancel   as root in the same way: look at the next start, at every start, no more (paneless-sfc.service, behind the logon screen)
+  boot      what that service runs; what it did is in the Event Log
+  enable    the check after updates (paneless-reapply.timer) is on again
+  purge     the kept packages go, then repair
+  cache N   at most N megabytes of packages are kept"""
+import fnmatch
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8', 'DEBIAN_FRONTEND': 'noninteractive', 'NEEDRESTART_MODE': 'l', 'APT_LISTCHANGES_FRONTEND': 'none'}
+# files of packages that Windows itself has changed: no other version belongs there
+OURS = ('/usr/share/paneless/', '/usr/lib/x86_64-linux-gnu/libmousepad.so', '/usr/lib/libreoffice/program/bootstraprc', '/usr/share/applications/atril.desktop')
+NAME = re.compile(r'[a-z0-9][a-z0-9+.-]+(:[a-z0-9]+)?')
+
+
+def run(cmd, **k):
+    return subprocess.run(cmd, env=ENV, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors='surrogateescape', **k)
+
+
+def left_out():
+    """the files that were never installed on purpose (path-exclude in dpkg's settings)"""
+    pats = []
+    for f in sorted(glob.glob('/etc/dpkg/dpkg.cfg.d/*')):
+        try:
+            with open(f, encoding='utf-8') as h:
+                pats += re.findall(r'^path-exclude=(\S+)', h.read(), re.M)
+        except OSError:
+            continue
+    return lambda p: any(fnmatch.fnmatchcase(p, x) or p + '/*' == x for x in pats)
+
+
+def changed():
+    bad, gone = [], left_out()
+    for line in run(['nice', 'dpkg', '--verify']).stdout.splitlines():
+        m = re.match(r'(\S{9})\s+(c )?\s*(/.*)$', line)
+        # not the settings files, and only a changed or missing file: rights a user may not read do not count
+        if m and not m.group(2) and m.group(1)[2] == '5':
+            bad.append(m.group(3))
+        elif line.startswith('missing') and ' c /' not in line and 'Permission denied' not in line:
+            bad.append(line.split(None, 1)[1].split(' (')[0].strip())
+    return [p for p in bad if not p.startswith(OURS) and not (gone(p) and not os.path.exists(p))]
+
+
+def packages(files):
+    out = {}
+    for f in files:
+        for line in run(['dpkg-query', '-S', f]).stdout.splitlines():
+            names, sep, path = line.rpartition(': ')
+            if sep and path == f and not line.startswith('diversion '):
+                for n in names.split(', '):
+                    if NAME.fullmatch(n):
+                        v = run(['dpkg-query', '-W', '-f', '${Version}', n]).stdout.strip()
+                        if v:
+                            out[n] = v
+    return out
+
+
+STATE, BUSY, UNIT = '/var/lib/paneless/sfc.json', '/var/lib/paneless/sfc.busy', 'paneless-sfc.service'
+CACHE = '/etc/apt/apt.conf.d/52paneless-sfc'
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd = os.open(path + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, 'w') as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(path + '.new', path)
+
+
+def drop(path):
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+
+
+def plan(scan):
+    """None, 'once' or 'always'"""
+    if not scan:
+        drop(STATE)
+        return run(['systemctl', '--quiet', 'disable', UNIT]).returncode
+    r = run(['systemctl', '--quiet', 'enable', UNIT])
+    if r.returncode:
+        print(r.stderr.strip()[-300:], file=sys.stderr)
+        return 1
+    write(STATE, json.dumps({'scan': scan}) + '\n')
+    return 0
+
+
+def tell(text):
+    """into the Event Log, under Windows' name of the source: a plain logger tag has no spaces"""
+    subprocess.run(['logger', '--journald'], input='SYSLOG_IDENTIFIER=Windows File Protection\nPRIORITY=6\nMESSAGE=%s\n' % text.replace('\n', ' '),
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True, errors='surrogateescape', env=ENV)
+
+
+def boot():
+    """At the start of the computer.  A scan that a power failure ended comes again: the plan goes only when it is through"""
+    try:
+        with open(STATE) as f:
+            scan = json.load(f).get('scan')
+    except (OSError, ValueError, AttributeError):
+        scan = None
+    if scan not in ('once', 'always'):
+        return plan(None)
+    if os.path.exists(BUSY):                                                   # the last one was cut off, perhaps in the middle of a package
+        run(['dpkg', '--force-confold', '--configure', '-a'])
+    write(BUSY, '')
+    tell('Windows File Protection file scan was started.')
+    was = changed()
+    still = repair(was) if was else []
+    for p in was:
+        tell('The protected system file %s could not be restored to its original, valid version.' % p if p in still else
+             'File replacement was attempted on the protected system file %s. This file was restored to the original version to maintain system stability.' % p)
+    tell('Windows File Protection file scan completed successfully.')
+    if scan == 'once':
+        plan(None)
+    drop(BUSY)
+    return 0
+
+
+def main(args):
+    if args == ['--list']:
+        print('\n'.join(changed()))
+        return 0
+    size = int(args[1]) if len(args) == 2 and args[0] == 'cache' and re.fullmatch(r'[0-9]{1,6}', args[1]) else 0
+    if os.geteuid() or args not in (['repair'], ['once'], ['always'], ['cancel'], ['enable'], ['purge'], ['boot']) and not size:
+        print(__doc__, file=sys.stderr)
+        return 2
+    if size:
+        write(CACHE, '// sfc /cachesize: the daily maintenance keeps no more megabytes of packages than this\nAPT::Periodic::MaxSize "%d";\n' % size)
+        return 0
+    if args[0] in ('once', 'always', 'cancel'):
+        return plan(None if args == ['cancel'] else args[0])
+    if args == ['enable']:
+        return run(['systemctl', '--quiet', 'enable', '--now', 'paneless-reapply.timer']).returncode
+    if args == ['boot']:
+        return boot()
+    if args == ['purge']:
+        run(['apt-get', 'clean'])
+    print('\n'.join(repair(changed())))
+    return 0
+
+
+def repair(bad):
+    """the files that are still wrong afterwards"""
+    left = dict(packages(bad))
+    for n, v in sorted(left.items()):                                          # one after the other: a package that is no longer offered stops no other one
+        r = run(['apt-get', '-y', '-q', '--reinstall', '--allow-downgrades', '--no-install-recommends', '--no-remove', '-o', 'DPkg::Lock::Timeout=60',
+                 '-o', 'Dpkg::Options::=--force-confold', 'install', '%s=%s' % (n, v)])
+        if r.returncode:
+            print(r.stderr.strip()[-600:], file=sys.stderr)
+    return changed()
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

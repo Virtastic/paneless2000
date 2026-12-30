@@ -1,13 +1,13 @@
---- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/printdlg.py	2026-12-22 04:07:58.073026015 -0500
-+++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/printdlg.py	2026-12-22 11:35:59.118779632 -0500
+--- a/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless_filedlg/printdlg.py	2026-12-22 04:07:58.073026015 -0500
++++ b/filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless_filedlg/printdlg.py	2026-12-22 11:35:59.118779632 -0500
 @@ -87,6 +87,14 @@
      return False
  
  
 +def preferences(queue):
 +    """Properties of the selected printer: Printing Preferences (shellfolders/), else system-config-printer"""
-+    ours = queue and os.path.exists('/usr/lib/ment2k/cpl2/printerprops.py') and GLib.find_program_in_path('ment2k-cpl2')
-+    cmd = ['ment2k-cpl2', 'printerprefs', queue] if ours else ['system-config-printer']
++    ours = queue and os.path.exists('/usr/lib/paneless/cpl2/printerprops.py') and GLib.find_program_in_path('paneless-cpl2')
++    cmd = ['paneless-cpl2', 'printerprefs', queue] if ours else ['system-config-printer']
 +    if GLib.find_program_in_path(cmd[0]):
 +        GLib.spawn_async(cmd, flags=GLib.SpawnFlags.SEARCH_PATH)
 +

@@ -1,5 +1,5 @@
---- a/apps/rootfs/usr/local/bin/ment2k-cpl
-+++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+--- a/apps/rootfs/usr/local/bin/paneless-cpl
++++ b/apps/rootfs/usr/local/bin/paneless-cpl
 @@ -1484,6 +1484,51 @@
      return re.sub(r'[^A-Za-z0-9_-]', '_', name)
  
@@ -26,7 +26,7 @@
 +            speed = 5 * (1 + m[0])
 +            if len(m[1]) > 1 and m[1][1]:
 +                return speed, 0
-+            level = int(xfq('pointers', '/%s/Ment2kAcceleration' % xfce_dev_key(d), '2'))
++            level = int(xfq('pointers', '/%s/PanelessAcceleration' % xfce_dev_key(d), '2'))
 +            level = level if level in ACCEL_STEP else 2
 +            return min(10.0, max(0.0, (speed - 1 - ACCEL_STEP[level]) / 0.8)), level
 +    return 5.0, 2
@@ -44,7 +44,7 @@
 +        profile[1 if level == 0 and len(profile) > 1 else 0] = 1
 +        run(['xfconf-query', '-c', 'pointers', '-p', k + '/Properties/libinput_Accel_Profile_Enabled', '--create', '--force-array']
 +            + [x for v in profile for x in ('-t', 'int', '-s', str(v))], 3)
-+        xfq_set('pointers', k + '/Ment2kAcceleration', 'int', level)
++        xfq_set('pointers', k + '/PanelessAcceleration', 'int', level)
 +        xfq_set('pointers', k + '/Acceleration', 'double',
 +                '%.2f' % (speed if level == 0 else min(10.0, max(0.0, 1 + 0.8 * speed + ACCEL_STEP[level]))))
 +
@@ -64,7 +64,7 @@
 @@ -1608,19 +1653,19 @@
          p = self.page('Motion')
          h = Gtk.Box(spacing=10)
-         h.pack_start(icon('ment2k-mouse-speed', 32), False, False, 0)
+         h.pack_start(icon('paneless-mouse-speed', 32), False, False, 0)
 -        sb, self.speed = hscale(0.1, 10.0, accel, 'Slow', 'Fast')
 +        sb, self.speed = hscale(0, 10, accel, 'Slow', 'Fast')
          h.pack_start(sb, True, True, 0)

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Connect to Wireless Network
+Comment=Connect to a wireless network.
+Exec=paneless-wireless
+Icon=paneless-wireless-network
+Terminal=false
+NoDisplay=true
+Categories=Network;

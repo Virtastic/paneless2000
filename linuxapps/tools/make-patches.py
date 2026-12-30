@@ -10,11 +10,11 @@ def patch(name, f, edits):
 A = 'log "filedlg: Win2K common dialogs (module + portal), tooltips, balloons"\n'
 patch("01-chroot-setup-linuxapps.patch", "chroot-setup.sh", [(A, r'''log "linuxapps: Atril, GIMP, HexChat, Rhythmbox, Transmission, simple-scan, Engrampa, Imaging as Win2K programs; file types"
 cp -a "$S/linuxapps/rootfs/." /          # after branding/ (its simple-scan and Volume Control entries are replaced)
-chmod 755 /usr/local/lib/ment2k/linuxapps/launch
+chmod 755 /usr/local/lib/paneless/linuxapps/launch
 if command -v gcc >/dev/null; then
   for m in gtk3app gtk4app; do
-    gcc -shared -fPIC -O2 -Wall -o /usr/local/lib/ment2k/linuxapps/libment2k-$m.so \
-        /usr/local/lib/ment2k/linuxapps/ment2k-$m.c -ldl || true   # prebuilt .so shipped
+    gcc -shared -fPIC -O2 -Wall -o /usr/local/lib/paneless/linuxapps/libpaneless-$m.so \
+        /usr/local/lib/paneless/linuxapps/paneless-$m.c -ldl || true   # prebuilt .so shipped
   done
 fi
 glib-compile-schemas /usr/share/glib-2.0/schemas

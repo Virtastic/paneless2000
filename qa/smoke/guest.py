@@ -4,7 +4,7 @@ The agent below is handed to the guest's systemd as a boot credential (SMBIOS st
 If that does not work, boot.py types a one-line bootstrap at the text console instead."""
 import base64, json, re, select, socket, time
 
-PORT = "/dev/virtio-ports/ment2k.smoke"
+PORT = "/dev/virtio-ports/paneless.smoke"
 
 AGENT = r'''
 import os,sys,json,subprocess,time,pwd,signal
@@ -66,14 +66,14 @@ def _b64(s):
 
 def credentials(scale=None):
     """SMBIOS type 11 strings: a transient unit that runs the agent, and optionally the forced 2x setting."""
-    unit = ("[Unit]\nDescription=MENT2K smoke test agent (test machine only)\nDefaultDependencies=no\n"
+    unit = ("[Unit]\nDescription=PANELESS smoke test agent (test machine only)\nDefaultDependencies=no\n"
             "After=systemd-udevd.service\nConflicts=shutdown.target\nBefore=shutdown.target\n[Service]\n"
             "ExecStart=/usr/bin/python3 -c \"import base64;exec(base64.b64decode('%s'))\"\nKillMode=process\n"
             "TimeoutStopSec=2\n" % _b64(AGENT))
-    creds = {"systemd.extra-unit.ment2k-smoke.service": unit,
-             "systemd.unit-dropin.sysinit.target": "[Unit]\nWants=ment2k-smoke.service\n"}
+    creds = {"systemd.extra-unit.paneless-smoke.service": unit,
+             "systemd.unit-dropin.sysinit.target": "[Unit]\nWants=paneless-smoke.service\n"}
     if scale:
-        creds["tmpfiles.extra"] = "f+ /etc/ment2k/scale 0644 root root - %d\n" % scale
+        creds["tmpfiles.extra"] = "f+ /etc/paneless/scale 0644 root root - %d\n" % scale
     return ["io.systemd.credential.binary:%s=%s" % (k, _b64(v)) for k, v in creds.items()]
 
 

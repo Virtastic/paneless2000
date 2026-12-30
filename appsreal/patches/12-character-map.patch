@@ -1,5 +1,5 @@
---- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/charmap.py
-+++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/charmap.py
+--- a/accessories/rootfs/usr/lib/paneless-accessories/w2k/charmap.py
++++ b/accessories/rootfs/usr/lib/paneless-accessories/w2k/charmap.py
 @@ -515,6 +515,7 @@
      def copy(self, *_):
          cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)

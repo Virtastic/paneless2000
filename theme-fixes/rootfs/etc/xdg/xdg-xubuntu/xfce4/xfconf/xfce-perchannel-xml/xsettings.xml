@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- MENT2K (theme-fixes): Windows 2000 look from the very first frame of a new session -->
+<!-- PANELESS (theme-fixes): Windows 2000 look from the very first frame of a new session -->
 <channel name="xsettings" version="1.0">
   <property name="Net" type="empty">
-    <property name="ThemeName" type="string" value="MENT2K"/>
+    <property name="ThemeName" type="string" value="PANELESS"/>
     <property name="IconThemeName" type="string" value="Win2K"/>
     <property name="FallbackIconTheme" type="string" value="Idk2k"/>
     <property name="SoundThemeName" type="string" value="Windows2000"/>

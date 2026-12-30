@@ -1,13 +1,13 @@
 #!/usr/bin/python3
 """The sounds of PowerPoint 2000's lists (Slide Transition, Custom Animation, Action Settings) that LibreOffice's gallery does not have, made by calculation:
-no recording of anybody is in them.  usage: make-pptsounds.py     (writes office/rootfs/usr/share/ment2k/media/office/*.wav, the same bytes every time)"""
+no recording of anybody is in them.  usage: make-pptsounds.py     (writes office/rootfs/usr/share/paneless/media/office/*.wav, the same bytes every time)"""
 import math
 import os
 import random
 import wave
 
 R = 22050
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rootfs/usr/share/ment2k/media/office")
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rootfs/usr/share/paneless/media/office")
 rng = random.Random(2000)
 
 

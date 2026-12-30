@@ -1,9 +1,0 @@
-# Windows 2000 on Xubuntu (cues): "Hide keyboard navigation indicators", "Show extra keyboard help in programs" and "Move pointer to the
-# default button in dialog boxes" in GTK3 programs, by ~/.config/ment2k/cues. MENT2K_NO_CUES=1 turns the module off for one program.
-if [ -r /usr/local/lib/ment2k/cues/libment2k-cues.so ]; then
-  case ":${GTK3_MODULES:-}:" in
-    *:/usr/local/lib/ment2k/cues/libment2k-cues.so:*) ;;
-    *) GTK3_MODULES=${GTK3_MODULES:+$GTK3_MODULES:}/usr/local/lib/ment2k/cues/libment2k-cues.so
-       export GTK3_MODULES ;;
-  esac
-fi

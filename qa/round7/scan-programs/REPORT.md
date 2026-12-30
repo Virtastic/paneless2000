@@ -36,8 +36,8 @@ Tested = opened in the VM after installing the patch, unless the row says otherw
 | Theme, Mail Merge, Templates and Add-Ins | Word > Format, Tools; Add-Ins in Excel and PowerPoint | no | themes called "LibreOffice"; Mail Merge only says "Microsoft Office Base component is absent"; Add-Ins = LibreOffice's Extensions box with a link to its web site | B | fixed 16: greyed, with Excel > Help > Office on the Web (LibreOffice's web site). An .oxt file still opens the Extensions box |
 | Task Manager About, Backup Help | their Help menus | no | plain box | B | fixed 06 |
 | Volume Control list | Options > Properties | no | "speech-dispatcher-dummy", "espeak-ng" | B | fixed 06: "Speech" |
-| Paint View Bitmap | View menu | yes | window name "ment2k-mspaint" in Alt+Tab | C | fixed 07 |
-| Scheduled Tasks wizard text | old ment2k-cpl | no | named systemd timers | C | fixed 06, not opened |
+| Paint View Bitmap | View menu | yes | window name "paneless-mspaint" in Alt+Tab | C | fixed 07 |
+| Scheduled Tasks wizard text | old paneless-cpl | no | named systemd timers | C | fixed 06, not opened |
 
 ### Open
 
@@ -113,7 +113,7 @@ Buttons and tabs inside the Office dialogs were not walked one by one.
 | 16 greyed items | seen greyed in all three programs | n/a |
 | 17 About box | all three programs, OK and Esc close it; save question still right (No closes) | module switched off: box with general text, tested |
 
-Installation notes: `usr/lib/libreoffice/.../aboutdialog.ui` and `libment2k-officedlg.so` in `rootfs/` belong into `officedlg/rootfs/` (the .so replaces the one there and is built from the source as patched by 17). No real screenshot of an Office 2000 About box was found, so 17 follows the About box of Internet Explorer here, not a reference.
+Installation notes: `usr/lib/libreoffice/.../aboutdialog.ui` and `libpaneless-officedlg.so` in `rootfs/` belong into `officedlg/rootfs/` (the .so replaces the one there and is built from the source as patched by 17). No real screenshot of an Office 2000 About box was found, so 17 follows the About box of Internet Explorer here, not a reference.
 None of 14-17 was looked at at 2x.
 
 The layout of the white panel in the Certificate window follows the CD's dialog template and pictures; I found no screenshot of the real one to compare with.

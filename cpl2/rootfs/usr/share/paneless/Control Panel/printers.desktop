@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Printers
+Comment=Adds, removes, and configures local and network printers
+Icon=paneless-printers
+Exec=paneless-cpl2 printers
+Terminal=false
+StartupNotify=true

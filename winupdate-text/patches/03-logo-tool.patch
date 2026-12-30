@@ -4,14 +4,14 @@
    banner      Microsoft Windows Update (globe-and-flag icon from the Win2K SP4 CD's wuaucpl.cpl + Libre Franklin)
    ms          white Microsoft wordmark (vector, assets/reference)
    arrow, complete, failed, info, warning, plus, minus   pixel art, drawn here
--  MENT2KFranklin-Medium.ttf   static Medium instance of Libre Franklin (OFL), narrowed to Franklin Gothic's widths
+-  PANELESSFranklin-Medium.ttf   static Medium instance of Libre Franklin (OFL), narrowed to Franklin Gothic's widths
 +The page's fonts are made by winupdate-text/tools/make-page-font.py.
  usage: build_assets.py <tree root> <wuaucpl icon-102.ico>"""
  import io, os, struct, subprocess, sys
  from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
  P, ICO = sys.argv[1:3]
- OUT = P + '/winupdate/rootfs/usr/share/ment2k/winupdate'
--FDIR = P + '/winupdate/rootfs/usr/share/fonts/truetype/ment2k-winupdate'
+ OUT = P + '/winupdate/rootfs/usr/share/paneless/winupdate'
+-FDIR = P + '/winupdate/rootfs/usr/share/fonts/truetype/paneless-winupdate'
 -os.makedirs(OUT, exist_ok=True); os.makedirs(FDIR, exist_ok=True)
 +os.makedirs(OUT, exist_ok=True)
  BLUE = (100, 135, 220)
@@ -48,15 +48,15 @@
 -    for r in list(f['name'].names):
 -        if r.nameID in (16, 17, 25):
 -            f['name'].removeNames(nameID=r.nameID)
--    for nid, s in ((1, 'MENT2K Franklin Medium'), (2, 'Regular'), (4, 'MENT2K Franklin Medium'), (6, 'MENT2KFranklin-Medium'),
--                   (3, 'MENT2K Franklin Medium 1.0; from Libre Franklin (SIL Open Font License 1.1)')):
+-    for nid, s in ((1, 'PANELESS Franklin Medium'), (2, 'Regular'), (4, 'PANELESS Franklin Medium'), (6, 'PANELESSFranklin-Medium'),
+-                   (3, 'PANELESS Franklin Medium 1.0; from Libre Franklin (SIL Open Font License 1.1)')):
 -        f['name'].setName(s, nid, 3, 1, 0x409)
 -    f['OS/2'].usWeightClass = 400
--    f.save(FDIR + '/MENT2KFranklin-Medium.ttf')
+-    f.save(FDIR + '/PANELESSFranklin-Medium.ttf')
 -
 -
 -make_font()
--FR = FDIR + '/MENT2KFranklin-Medium.ttf'
+-FR = FDIR + '/PANELESSFranklin-Medium.ttf'
 -
 -
  def text(im, xy, s, px, k, wght, width):

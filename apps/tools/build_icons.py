@@ -17,26 +17,26 @@ OUT = os.path.join(ROOT, 'usr/share/icons/Win2K')
 
 # icon name                 source .ico (WINNT/system32)     Windows 2000 item
 ICONS = [
-    ('ment2k-sysdm',          'sysdm.cpl_14_1.ico'),         # Control Panel: System
-    ('ment2k-userprofiles',   'sysdm.cpl_14_2.ico'),         # System Properties: User Profiles tab
-    ('ment2k-hwprofiles',     'sysdm.cpl_14_8.ico'),         # System Properties: Hardware Profiles
-    ('ment2k-netid',          'sysdm.cpl_14_9.ico'),         # System Properties: Network Identification
-    ('ment2k-hdwwiz',         'hdwwiz.cpl_14_100.ico'),      # Control Panel: Add/Remove Hardware
-    ('ment2k-folder-options', 'appwiz.cpl_14_1504.ico'),     # Control Panel: Folder Options (folder + big tools)
-    ('ment2k-printers',       'shell32.dll_14_138.ico'),     # Control Panel: Printers (folder)
-    ('ment2k-inetcpl',        'inetcpl.cpl_14_4487.ico'),    # Control Panel: Internet Options (globe + tools)
-    ('ment2k-mouse-speed',    'main.cpl_14_104.ico'),        # Mouse Properties > Motion
-    ('ment2k-kbd-delay',      'main.cpl_14_105.ico'),        # Keyboard Properties > Repeat delay
-    ('ment2k-kbd-rate',       'main.cpl_14_106.ico'),        # Keyboard Properties > Repeat rate
-    ('ment2k-mouse-snap',     'main.cpl_14_108.ico'),        # Mouse Properties > Snap to default
-    ('ment2k-mouse-click',    'main.cpl_14_110.ico'),        # Mouse Properties > Files and Folders
-    ('ment2k-scanners',       'sticpl.cpl_14_111.ico'),      # Control Panel: Scanners and Cameras
-    ('ment2k-schedtasks',     'mstask.dll_14_100.ico'),      # Control Panel: Scheduled Tasks
-    ('ment2k-sounds',         'mmsys.cpl_14_3004.ico'),      # Control Panel: Sounds and Multimedia
-    ('ment2k-eventvwr',       'eventvwr.exe_14_101.ico'),    # Administrative Tools: Event Viewer
-    ('ment2k-services',       'filemgmt.dll_14_236.ico'),    # Administrative Tools: Services
-    ('ment2k-devmgr',         'devmgr.dll_14_201.ico'),      # Device Manager
-    ('ment2k-perfmon',        'perfmon.exe_14_10.ico'),      # Administrative Tools: Performance
+    ('paneless-sysdm',          'sysdm.cpl_14_1.ico'),         # Control Panel: System
+    ('paneless-userprofiles',   'sysdm.cpl_14_2.ico'),         # System Properties: User Profiles tab
+    ('paneless-hwprofiles',     'sysdm.cpl_14_8.ico'),         # System Properties: Hardware Profiles
+    ('paneless-netid',          'sysdm.cpl_14_9.ico'),         # System Properties: Network Identification
+    ('paneless-hdwwiz',         'hdwwiz.cpl_14_100.ico'),      # Control Panel: Add/Remove Hardware
+    ('paneless-folder-options', 'appwiz.cpl_14_1504.ico'),     # Control Panel: Folder Options (folder + big tools)
+    ('paneless-printers',       'shell32.dll_14_138.ico'),     # Control Panel: Printers (folder)
+    ('paneless-inetcpl',        'inetcpl.cpl_14_4487.ico'),    # Control Panel: Internet Options (globe + tools)
+    ('paneless-mouse-speed',    'main.cpl_14_104.ico'),        # Mouse Properties > Motion
+    ('paneless-kbd-delay',      'main.cpl_14_105.ico'),        # Keyboard Properties > Repeat delay
+    ('paneless-kbd-rate',       'main.cpl_14_106.ico'),        # Keyboard Properties > Repeat rate
+    ('paneless-mouse-snap',     'main.cpl_14_108.ico'),        # Mouse Properties > Snap to default
+    ('paneless-mouse-click',    'main.cpl_14_110.ico'),        # Mouse Properties > Files and Folders
+    ('paneless-scanners',       'sticpl.cpl_14_111.ico'),      # Control Panel: Scanners and Cameras
+    ('paneless-schedtasks',     'mstask.dll_14_100.ico'),      # Control Panel: Scheduled Tasks
+    ('paneless-sounds',         'mmsys.cpl_14_3004.ico'),      # Control Panel: Sounds and Multimedia
+    ('paneless-eventvwr',       'eventvwr.exe_14_101.ico'),    # Administrative Tools: Event Viewer
+    ('paneless-services',       'filemgmt.dll_14_236.ico'),    # Administrative Tools: Services
+    ('paneless-devmgr',         'devmgr.dll_14_201.ico'),      # Device Manager
+    ('paneless-perfmon',        'perfmon.exe_14_10.ico'),      # Administrative Tools: Performance
 ]
 
 

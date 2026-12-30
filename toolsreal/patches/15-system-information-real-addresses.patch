@@ -1,5 +1,5 @@
---- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_sysinfo.py
-+++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_sysinfo.py
+--- a/admintools/rootfs/usr/local/lib/paneless/admintools/snap_sysinfo.py
++++ b/admintools/rootfs/usr/local/lib/paneless/admintools/snap_sysinfo.py
 @@ -114,14 +114,27 @@
      return rows
  

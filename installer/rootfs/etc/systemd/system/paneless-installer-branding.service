@@ -1,0 +1,23 @@
+# PANELESS (installer/): Windows 2000 look for the live installer (ubuntu-desktop-bootstrap).
+# The installer reads its whitelabel config, page images and slides from the fixed path
+# /usr/share/desktop-provision/, which ships in the *live* squashfs layer (xubuntu-live-settings)
+# and therefore shadows anything in the PANELESS layer below it. In the live session only, bind-mount
+# the PANELESS version over it. Both conditions are live-only paths, so this is inert on the
+# installed system. If it fails, the installer simply keeps the stock Xubuntu branding.
+[Unit]
+Description=Windows 2000 Setup branding for the live installer
+ConditionPathIsDirectory=/usr/share/desktop-provision
+ConditionPathExists=/snap/bin/ubuntu-desktop-bootstrap
+ConditionPathExists=/usr/share/paneless/desktop-provision/whitelabel.yaml
+After=local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/mount --bind /usr/share/paneless/desktop-provision /usr/share/desktop-provision
+ExecStart=-/usr/bin/mount -o remount,bind,ro /usr/share/desktop-provision
+ExecStop=-/usr/bin/umount /usr/share/desktop-provision
+
+[Install]
+WantedBy=multi-user.target

@@ -1,14 +1,14 @@
-// ---- 4. Internet Options (inetcpl/): the browser side of the ment2k-inetcpl dialog.
+// ---- 4. Internet Options (inetcpl/): the browser side of the paneless-inetcpl dialog.
 //
-// The dialog (ment2k-inetcpl) never writes into the Firefox profile. Firefox applies every change itself
+// The dialog (paneless-inetcpl) never writes into the Firefox profile. Firefox applies every change itself
 // through its own services, so prefs.js, places.sqlite and logins.db are only ever written by Firefox:
-//   browser running  dialog -> Unix socket $XDG_RUNTIME_DIR/ment2k-ie-<profile>.sock (0600, one JSON line each way)
-//   browser closed   dialog -> ~/.config/ment2k/internet-options.pending.json, applied here at the next start
-//                    (deleting history, forms or passwords starts a short headless run: MENT2K_IE_WORKER=1)
+//   browser running  dialog -> Unix socket $XDG_RUNTIME_DIR/paneless-ie-<profile>.sock (0600, one JSON line each way)
+//   browser closed   dialog -> ~/.config/paneless/internet-options.pending.json, applied here at the next start
+//                    (deleting history, forms or passwords starts a short headless run: PANELESS_IE_WORKER=1)
 // Only the settings in ALLOW can be changed, each with its own value check. Nothing about certificates, TLS,
 // safe browsing, the sandbox, add-on signing or updates is in the list, so the dialog cannot weaken them.
-// Not for the other programs that run in a Firefox window and profile of their own (discordwin/ sets MENT2K_APP).
-if (!Services.env.get("MENT2K_APP")) try { (function () {
+// Not for the other programs that run in a Firefox window and profile of their own (discordwin/ sets PANELESS_APP).
+if (!Services.env.get("PANELESS_APP")) try { (function () {
   "use strict";
   const Cc = Components.classes, Ci = Components.interfaces;
   const env = k => Services.env.get(k);
@@ -18,15 +18,15 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
     for (const u of urls) {
       try { const m = ChromeUtils.importESModule(u); if (m[name]) return m[name]; } catch (e) { /* moved: try the next path */ }
     }
-    throw new Error("ment2k: no module for " + name);
+    throw new Error("paneless: no module for " + name);
   };
   const file = path => { const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile); f.initWithPath(path); return f; };
   const prof = () => Services.dirsvc.get("ProfD", Ci.nsIFile);
-  const CONF = (env("XDG_CONFIG_HOME") || env("HOME") + "/.config") + "/ment2k";
+  const CONF = (env("XDG_CONFIG_HOME") || env("HOME") + "/.config") + "/paneless";
   const PENDING = CONF + "/internet-options.pending.json";
   const DEFAULTS = CONF + "/internet-options.defaults.json";
-  const DIALOG = "/usr/local/bin/ment2k-inetcpl";
-  const WORKER = env("MENT2K_IE_WORKER") === "1";
+  const DIALOG = "/usr/local/bin/paneless-inetcpl";
+  const WORKER = env("PANELESS_IE_WORKER") === "1";
 
   // ---- what may be changed, and to what
   const bool = v => typeof v === "boolean";
@@ -58,13 +58,13 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
     "browser.display.document_color_use": int(0, 2),
     "browser.display.use_document_fonts": int(0, 1),
     "intl.accept_languages": v => typeof v === "string" && /^([A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*)(, ?[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*){0,40}$/.test(v),
-    "ment2k.ie.hover_color": colorOrNone,
-    "ment2k.ie.underline": one("always", "hover", "never"),
-    "ment2k.ie.ignore_sizes": bool,
-    "ment2k.ie.user_sheet": v => v === "" || (typeof v === "string" && /^\/.{1,1000}\.css$/i.test(v) && !/[\x00-\x1f]/.test(v)),
-    "ment2k.ie.history_days": int(-1, 999),              // -1: keep everything (nothing set in the dialog yet)
-    "ment2k.ie.go_button": bool,
-    "ment2k.ie.check_default": bool,
+    "paneless.ie.hover_color": colorOrNone,
+    "paneless.ie.underline": one("always", "hover", "never"),
+    "paneless.ie.ignore_sizes": bool,
+    "paneless.ie.user_sheet": v => v === "" || (typeof v === "string" && /^\/.{1,1000}\.css$/i.test(v) && !/[\x00-\x1f]/.test(v)),
+    "paneless.ie.history_days": int(-1, 999),              // -1: keep everything (nothing set in the dialog yet)
+    "paneless.ie.go_button": bool,
+    "paneless.ie.check_default": bool,
     // AutoComplete
     "browser.urlbar.autoFill": bool,
     "browser.urlbar.suggest.history": bool,
@@ -193,7 +193,7 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
     const failed = [];
     for (const w of what || []) {
       if (!Object.hasOwn(DELETE, w)) { failed.push(w); continue; }
-      try { await DELETE[w](); } catch (e) { console.error("ment2k: clear " + w, e); failed.push(w); }
+      try { await DELETE[w](); } catch (e) { console.error("paneless: clear " + w, e); failed.push(w); }
     }
     return failed;
   }
@@ -207,7 +207,7 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
   // "Days to keep pages in history": Firefox has no such setting any more, so older visits are removed here
   // at startup and once a day. 0 keeps today only, as in IE5. Does nothing until the dialog has set a number.
   async function pruneHistory() {
-    const days = PB.getIntPref("ment2k.ie.history_days", -1);
+    const days = PB.getIntPref("paneless.ie.history_days", -1);
     if (days < 0) return;
     const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - days);
     await Places().history.removeVisitsByFilter({ beginDate: new Date(0), endDate: d });
@@ -235,15 +235,15 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
     let css = "";
     const own = n => (PB.prefHasUserValue(n) && color(PB.getStringPref(n, "")) ? PB.getStringPref(n) : null);
     for (const [sel, prop, n] of COLORS) if (own(n)) css += `${sel} { ${prop}: ${own(n)}; }\n`;
-    const u = PB.getStringPref("ment2k.ie.underline", "always");
+    const u = PB.getStringPref("paneless.ie.underline", "always");
     if (u !== "always") css += ":any-link { text-decoration-line: none; }\n";
     if (u === "hover") css += ":any-link:hover { text-decoration-line: underline; }\n";
-    const h = PB.getStringPref("ment2k.ie.hover_color", "");
+    const h = PB.getStringPref("paneless.ie.hover_color", "");
     if (color(h)) css += `:any-link:hover { color: ${h}; }\n`;
-    if (PB.getBoolPref("ment2k.ie.ignore_sizes", false)) css += "* { font-size: inherit !important; }\n";
-    const f = PB.getStringPref("ment2k.ie.user_sheet", "");
-    if (f && ALLOW["ment2k.ie.user_sheet"](f)) {
-      try { css += readText(file(f), 512 * 1024); } catch (e) { console.error("ment2k: style sheet", e); }
+    if (PB.getBoolPref("paneless.ie.ignore_sizes", false)) css += "* { font-size: inherit !important; }\n";
+    const f = PB.getStringPref("paneless.ie.user_sheet", "");
+    if (f && ALLOW["paneless.ie.user_sheet"](f)) {
+      try { css += readText(file(f), 512 * 1024); } catch (e) { console.error("paneless: style sheet", e); }
     }
     const old = sheet;
     sheet = css && Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(
@@ -288,7 +288,7 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
   function serve() {
     const dir = env("XDG_RUNTIME_DIR");
     if (!dir) return;                                        // no private directory, no socket: changes wait for the next start
-    sockFile = file(dir); sockFile.append("ment2k-ie-" + prof().leafName + ".sock");
+    sockFile = file(dir); sockFile.append("paneless-ie-" + prof().leafName + ".sock");
     if (sockFile.exists()) sockFile.remove(false);           // left by a crash: the profile lock says we are alone
     server = Cc["@mozilla.org/network/server-socket;1"].createInstance(Ci.nsIServerSocket);
     server.initWithFilename(sockFile, 0o600, 4);
@@ -305,7 +305,7 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
             const b = new TextEncoder().encode(JSON.stringify(o) + "\n");
             const bo = Cc["@mozilla.org/binaryoutputstream;1"].createInstance(Ci.nsIBinaryOutputStream);
             bo.setOutputStream(output); bo.writeByteArray([...b]); bo.flush();
-          } catch (e) { console.error("ment2k: internet options", e); }
+          } catch (e) { console.error("paneless: internet options", e); }
         };
         const wait = () => input.asyncWait({
           onInputStreamReady() {
@@ -320,7 +320,7 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
               let rq = null;
               try { rq = JSON.parse(new TextDecoder().decode(Uint8Array.from(line, c => c.charCodeAt(0)))); } catch (e) { /* below */ }
               if (!rq || typeof rq !== "object") { reply({ ok: false, error: "bad request" }); continue; }
-              handle(rq).then(reply, e => { console.error("ment2k:", e); reply({ ok: false, error: String(e) }); });
+              handle(rq).then(reply, e => { console.error("paneless:", e); reply({ ok: false, error: String(e) }); });
             }
             wait();
           },
@@ -341,17 +341,17 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
     let here = "";
     try { here = win.gBrowser.selectedBrowser.currentURI.spec; } catch (e) { /* no page */ }
     Subprocess.call({ command: DIALOG, arguments: ["--from-ie"], environmentAppend: true, stderr: "ignore",
-                      environment: { MENT2K_IE_URL: here } })
-      .catch(e => { console.error("ment2k:", e); win.openPreferences(); });
+                      environment: { PANELESS_IE_URL: here } })
+      .catch(e => { console.error("paneless:", e); win.openPreferences(); });
   }
   function setupWindow(win) {
     const doc = win.document;
-    if (doc.documentElement.getAttribute("windowtype") !== "navigator:browser" || doc.getElementById("ment2k-internet-options")) return;
+    if (doc.documentElement.getAttribute("windowtype") !== "navigator:browser" || doc.getElementById("paneless-internet-options")) return;
     const tools = doc.getElementById("menu_ToolsPopup");
     if (tools) {
-      const sep = doc.createXULElement("menuseparator"); sep.id = "ment2k-internet-options-separator";
+      const sep = doc.createXULElement("menuseparator"); sep.id = "paneless-internet-options-separator";
       const mi = doc.createXULElement("menuitem");
-      mi.id = "ment2k-internet-options";
+      mi.id = "paneless-internet-options";
       mi.setAttribute("label", "Internet Options...");
       mi.setAttribute("accesskey", "O");
       mi.addEventListener("command", () => openDialog(win));
@@ -364,37 +364,37 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
       if (prev && prev.localName === "menuseparator" && !old.nextElementSibling) prev.hidden = true;
     }
     const fxview = doc.getElementById("menu_openFirefoxView");
-    if (fxview) fxview.hidden = true;                        // browser.tabs.firefox-view is off in ment2k.cfg
+    if (fxview) fxview.hidden = true;                        // browser.tabs.firefox-view is off in paneless.cfg
     showGo(win);
   }
   function showGo(win) {
-    const go = win.document.getElementById("ment2k-go-button");
-    if (go) go.hidden = !PB.getBoolPref("ment2k.ie.go_button", true);
+    const go = win.document.getElementById("paneless-go-button");
+    if (go) go.hidden = !PB.getBoolPref("paneless.ie.go_button", true);
   }
   const eachWindow = cb => { for (const w of Services.wm.getEnumerator("navigator:browser")) { try { cb(w); } catch (e) { console.error(e); } } };
 
   // Programs > "should check to see whether it is the default browser": our own Win2K question, not Firefox's
   function checkDefault() {
-    if (!PB.getBoolPref("ment2k.ie.check_default", false)) return;
+    if (!PB.getBoolPref("paneless.ie.check_default", false)) return;
     try {
       const sh = Cc["@mozilla.org/browser/shell-service;1"].getService(Ci.nsIShellService);
       if (sh.isDefaultBrowser(false)) return;
       const Subprocess = load("Subprocess", "resource://gre/modules/Subprocess.sys.mjs");
       Subprocess.call({ command: DIALOG, arguments: ["--ask-default"], stderr: "ignore" }).catch(() => {});
-    } catch (e) { console.error("ment2k:", e); }
+    } catch (e) { console.error("paneless:", e); }
   }
 
   // ---- startup
   const once = (topic, fn) => {
-    const o = { observe(s) { Services.obs.removeObserver(o, topic); try { fn(s); } catch (e) { console.error("ment2k " + topic + ":", e); } } };
+    const o = { observe(s) { Services.obs.removeObserver(o, topic); try { fn(s); } catch (e) { console.error("paneless " + topic + ":", e); } } };
     Services.obs.addObserver(o, topic);
   };
   const D = PB.getDefaultBranch("");
-  D.setStringPref("ment2k.ie.hover_color", "");
-  D.setStringPref("ment2k.ie.underline", "always");
-  D.setBoolPref("ment2k.ie.ignore_sizes", false);
-  D.setStringPref("ment2k.ie.user_sheet", "");
-  D.setIntPref("ment2k.ie.history_days", -1);
+  D.setStringPref("paneless.ie.hover_color", "");
+  D.setStringPref("paneless.ie.underline", "always");
+  D.setBoolPref("paneless.ie.ignore_sizes", false);
+  D.setStringPref("paneless.ie.user_sheet", "");
+  D.setIntPref("paneless.ie.history_days", -1);
   // No "Open previous tabs?" bar, "Restore Session" page or Troubleshoot Mode question after an unclean exit (Ctrl+Shift+T
   // still brings the pages back), no "Close window and quit Firefox?" on Ctrl+Q, and no Firefox-branded messages:
   // the in-product message router (default browser, backup, sign-in, "what's new" and feature prompts) is off.
@@ -405,15 +405,15 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
   for (const id of ["onboarding", "cfr", "message-groups", "messaging-experiments"]) {
     D.setStringPref("browser.newtabpage.activity-stream.asrouter.providers." + id, JSON.stringify({ id, enabled: false }));
   }
-  D.setBoolPref("ment2k.ie.go_button", true);
-  D.setBoolPref("ment2k.ie.check_default", false);
+  D.setBoolPref("paneless.ie.go_button", true);
+  D.setBoolPref("paneless.ie.check_default", false);
 
   once("profile-after-change", () => {                       // user prefs are loaded, no window is open yet
     let p = null;
-    try { p = takePending(); } catch (e) { console.error("ment2k: pending settings", e); dropPending(); }
+    try { p = takePending(); } catch (e) { console.error("paneless: pending settings", e); dropPending(); }
     if (p) {
       const bad = setPrefs(p.prefs);
-      if (bad.length) console.error("ment2k: not applied: " + bad);
+      if (bad.length) console.error("paneless: not applied: " + bad);
       delete p.prefs;
       if (!p.delete?.length && !p.reset_search) dropPending();
       else pendingWork = p;
@@ -432,18 +432,18 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
     // headless run started by the dialog while the browser is closed: do the work, open nothing, leave
     once("final-ui-startup", () => {
       let done = false;
-      finishPending().catch(e => console.error("ment2k:", e)).finally(() => { done = true; });
-      Services.tm.spinEventLoopUntil("ment2k-inetcpl worker", () => done);
+      finishPending().catch(e => console.error("paneless:", e)).finally(() => { done = true; });
+      Services.tm.spinEventLoopUntil("paneless-inetcpl worker", () => done);
       Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
     });
     return;
   }
   once("final-ui-startup", () => {
-    finishPending().catch(e => console.error("ment2k:", e));
+    finishPending().catch(e => console.error("paneless:", e));
     serve();
-    const styled = [...COLORS.map(c => c[2]), "ment2k.ie.hover_color", "ment2k.ie.underline", "ment2k.ie.ignore_sizes", "ment2k.ie.user_sheet"];
+    const styled = [...COLORS.map(c => c[2]), "paneless.ie.hover_color", "paneless.ie.underline", "paneless.ie.ignore_sizes", "paneless.ie.user_sheet"];
     for (const n of styled) PB.addObserver(n, restyle);
-    PB.addObserver("ment2k.ie.go_button", () => eachWindow(showGo));
+    PB.addObserver("paneless.ie.go_button", () => eachWindow(showGo));
     const defs = {};
     const def = PB.getDefaultBranch("");
     for (const n of Object.keys(ALLOW)) defs[n] = read(def, n);
@@ -451,7 +451,7 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
                      "ja", "ko", "x-western", "x-tamil", "th", "x-unicode"]) {
       for (const n of ["font.default.", "font.name.serif.", "font.name.sans-serif.", "font.name.monospace.", "font.size.variable.", "font.size.monospace."]) defs[n + l] = read(def, n + l);
     }
-    try { writeJSON(DEFAULTS, { profile: prof().path, prefs: defs }); } catch (e) { console.error("ment2k:", e); }
+    try { writeJSON(DEFAULTS, { profile: prof().path, prefs: defs }); } catch (e) { console.error("paneless:", e); }
   });
   for (const t of ["browser-window-before-show", "browser-delayed-startup-finished"]) {
     Services.obs.addObserver({ observe(w) { try { setupWindow(w); showGo(w); } catch (e) { console.error(e); } } }, t);
@@ -459,12 +459,12 @@ if (!Services.env.get("MENT2K_APP")) try { (function () {
   once("browser-delayed-startup-finished", () => {
     checkDefault();
     const timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
-    const prune = () => pruneHistory().catch(e => console.error("ment2k:", e));
+    const prune = () => pruneHistory().catch(e => console.error("paneless:", e));
     timer.initWithCallback(() => { prune(); timer.initWithCallback(prune, 24 * 3600 * 1000, Ci.nsITimer.TYPE_REPEATING_SLACK_LOW_PRIORITY); },
                            60 * 1000, Ci.nsITimer.TYPE_ONE_SHOT_LOW_PRIORITY);
-    globalThis.__ment2kHistoryTimer = timer;                 // keep it alive
+    globalThis.__panelessHistoryTimer = timer;                 // keep it alive
   });
   Services.obs.addObserver({ observe: stopServing }, "quit-application");
 })(); } catch (e) {
-  console.error("ment2k.cfg: Internet Options: " + e);
+  console.error("paneless.cfg: Internet Options: " + e);
 }

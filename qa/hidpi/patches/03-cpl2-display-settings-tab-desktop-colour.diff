@@ -1,5 +1,5 @@
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py	2026-12-22 05:36:37.876792297 -0500
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py	2026-12-22 05:36:37.892534729 -0500
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/display.py	2026-12-22 05:36:37.876792297 -0500
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/display.py	2026-12-22 05:36:37.892534729 -0500
 @@ -59,7 +59,9 @@
  
  def desktop_color(key):

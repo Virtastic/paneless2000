@@ -1,14 +1,14 @@
---- a/cpl2/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json	
-+++ b/cpl2/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json	
+--- a/cpl2/rootfs/usr/share/paneless/Control Panel/.paneless-folder.json	
++++ b/cpl2/rootfs/usr/share/paneless/Control Panel/.paneless-folder.json	
 @@ -55,6 +55,13 @@
-       "exec": "ment2k-control-panel \"/usr/share/ment2k/Administrative Tools\""
+       "exec": "paneless-control-panel \"/usr/share/paneless/Administrative Tools\""
      },
      {
 +      "file": "wuaucpl.desktop",
 +      "name": "Automatic Updates",
 +      "description": "Configures Automatic Updates",
-+      "icon": "ment2k-wuaucpl",
-+      "exec": "ment2k-cpl2 wuaucpl"
++      "icon": "paneless-wuaucpl",
++      "exec": "paneless-cpl2 wuaucpl"
 +    },
 +    {
        "file": "timedate.desktop",

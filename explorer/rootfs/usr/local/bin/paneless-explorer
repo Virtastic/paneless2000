@@ -1,0 +1,8 @@
+#!/bin/sh
+# PANELESS Explorer (Windows 2000 Windows Explorer). Usage:
+#   paneless-explorer [LOCATION]            folder, file (opens its folder, selected), C:\path, URI, or
+#                                         mycomputer|mydocs|recycle|controlpanel|network|desktop|c
+#   paneless-explorer /e,C:\path            Explore (with the Folders tree), like explorer.exe
+#   paneless-explorer --select FILE | --properties FILE | --daemon
+D=${PANELESS_EXPLORER_DIR:-/usr/lib/paneless-explorer}
+exec /usr/bin/python3 "$D/explorer.py" "$@"

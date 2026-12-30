@@ -1,0 +1,3 @@
+# Settings from release 23 or earlier (an account that was away during the update, a folder that came back from a backup) get today's names.
+# Before everything else of ours reads them; with nothing to do it takes a few hundredths of a second
+[ ! -r /usr/lib/paneless/oldname/carry.py ] || timeout 60 /usr/bin/python3 -I /usr/lib/paneless/oldname/carry.py home --logon >/dev/null 2>&1 || true

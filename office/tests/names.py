@@ -8,13 +8,13 @@ import sys
 
 here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'rootfs/usr/lib')
 where, asked = {}, {}
-for f in glob.glob(here + '/ment2k/office-options/*.py'):
+for f in glob.glob(here + '/paneless/office-options/*.py'):
     if os.path.basename(f) in ('xlboxes.py', 'xlcharts.py', 'xlformat.py', 'xladd.py'):
         continue                                # they register as "Excel.NAME"
     for n in ast.parse(open(f, encoding='utf-8').read()).body:
         if isinstance(n, ast.ClassDef):
             where.setdefault(n.name, []).append(os.path.basename(f))
-for f in glob.glob(here + '/libreoffice/share/extensions/ment2k-office/pythonpath/*.py'):
+for f in glob.glob(here + '/libreoffice/share/extensions/paneless-office/pythonpath/*.py'):
     for n in ast.walk(ast.parse(open(f, encoding='utf-8').read())):
         if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value in where:
             asked.setdefault(n.value, set()).add(os.path.basename(f))

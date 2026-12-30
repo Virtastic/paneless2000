@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=CD Player
+Comment=Plays audio compact discs
+Exec=cdplayer
+Icon=paneless-cdplayer
+Categories=AudioVideo;Audio;Player;
+MimeType=x-content/audio-cdda;
+Terminal=false
+StartupNotify=true
+StartupWMClass=cdplayer

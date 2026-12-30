@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.paneless.OfflineFiles
+Exec=/usr/lib/paneless/offline/offlined.py

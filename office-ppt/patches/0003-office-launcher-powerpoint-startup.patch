@@ -1,15 +1,15 @@
---- a/office/rootfs/usr/local/bin/ment2k-office	2026-12-22 09:10:40.574619487 -0500
-+++ b/office/rootfs/usr/local/bin/ment2k-office	2026-12-22 09:10:40.590167462 -0500
+--- a/office/rootfs/usr/local/bin/paneless-office	2026-12-22 09:10:40.574619487 -0500
++++ b/office/rootfs/usr/local/bin/paneless-office	2026-12-22 09:10:40.590167462 -0500
 @@ -10,6 +10,12 @@
    powerpoint|powerpnt|impress) mod=--impress; app=powerpoint ;;
-   *) echo "usage: ment2k-office word|excel|powerpoint [FILE]..." >&2; exit 2 ;;
+   *) echo "usage: paneless-office word|excel|powerpoint [FILE]..." >&2; exit 2 ;;
  esac
 +# office-ppt: PowerPoint 2000 start-up dialog + New Slide picker when started without files.
-+# It comes back here with MENT2K_PPT_STARTUP=done and -n TEMPLATE / FILE / .uno:NewDoc / .uno:Open.
-+if [ "$app" = powerpoint ] && [ $# -eq 0 ] && [ -z "${MENT2K_PPT_STARTUP:-}" ] && \
-+   [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -x /usr/local/bin/ment2k-powerpoint-startup ]; then
-+  exec /usr/local/bin/ment2k-powerpoint-startup
++# It comes back here with PANELESS_PPT_STARTUP=done and -n TEMPLATE / FILE / .uno:NewDoc / .uno:Open.
++if [ "$app" = powerpoint ] && [ $# -eq 0 ] && [ -z "${PANELESS_PPT_STARTUP:-}" ] && \
++   [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -x /usr/local/bin/paneless-powerpoint-startup ]; then
++  exec /usr/local/bin/paneless-powerpoint-startup
 +fi
  export SAL_USE_VCLPLUGIN=gtk3
- [ -d /usr/share/themes/MENT2K-Office/gtk-3.0 ] && export GTK_THEME=MENT2K-Office
+ [ -d /usr/share/themes/PANELESS-Office/gtk-3.0 ] && export GTK_THEME=PANELESS-Office
  # Icon theme by scale: office2000_svg (system default, pixel-exact at 2x) / office2000 (PNG,

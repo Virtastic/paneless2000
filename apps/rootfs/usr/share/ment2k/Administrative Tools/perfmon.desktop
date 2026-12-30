@@ -1,9 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Performance
-Comment=Displays graphs of system performance and configures data logs and alerts.
-Icon=ment2k-perfmon
-Exec=ment2k-cpl perfmon
-Terminal=false
-StartupNotify=true

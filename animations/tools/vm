@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """vm [-d DBGDIR] 'python code' | vm -f file.py : run code in the interactive.py session and print the answer."""
 import sys, os, time
-a = sys.argv[1:]; d = os.environ.get("DBG", "/var/tmp/ment2k-anim/vm1")
+a = sys.argv[1:]; d = os.environ.get("DBG", "/var/tmp/paneless-anim/vm1")
 if a[0] == "-d": d = a[1]; a = a[2:]
 code = open(a[1]).read() if a[0] == "-f" else a[0]
 n = "%d" % time.time_ns()

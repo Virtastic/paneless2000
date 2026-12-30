@@ -1,6 +1,6 @@
 #!/bin/bash
 # compare-all.sh: opens each dialog in the state of its reference picture and writes ../compare-<name>.png (harness must run: run.sh start 1)
-cd "$(dirname "$0")"; PY=${PY:-python3}; export DISPLAY=$(cat /var/tmp/ment2k-oedialogs/run-dlg/display); T=$(mktemp -d)
+cd "$(dirname "$0")"; PY=${PY:-python3}; export DISPLAY=$(cat /var/tmp/paneless-oedialogs/run-dlg/display); T=$(mktemp -d)
 while read -r n ref label; do [ -n "$n" ] || continue; case "$n" in "#"*) continue;; esac; [ $# = 0 ] || [[ " $* " == *" $n "* ]] || continue
   g=$(./run.sh jsf t-cmp.js "$n" | tr -d '"\n'); IFS=, read -r x y w h t <<<"$g"; xdotool mousemove 1020 5 2>/dev/null; sleep 0.3; import -window root "$T/s.png"
   [[ $w =~ ^[0-9]+$ ]] || { echo "$n: $g"; continue; }; "$PY" compare.py "../compare-$n.png" "$T/s.png" "$((w+8))x$((h+26))+$((x-4))+$((y-22))" "../refs/$ref" full "$label"

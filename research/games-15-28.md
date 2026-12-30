@@ -1,4 +1,4 @@
-# MENT2K Pixelbook: classic games, batch 15–28 (native-Linux routes)
+# PANELESS Pixelbook: classic games, batch 15–28 (native-Linux routes)
 
 Research date: 2026-12-21. Research only. Nothing was downloaded, built or installed.
 Target: Xubuntu 26.04 LTS "resolute" (amd64), Pixelbook 2017 (i5-7Y57 or m3-7Y30, HD 615 / Mesa, 2400x1600, passive cooling).
@@ -41,7 +41,7 @@ Pixelbook rating: A = great, B = good with tweaks, C = playable with compromises
 - **Why there's no good native option:** the source is lost or closed, and GLSMAC is still incomplete. No decompilation project was found. **Not verified:** whether community patches (Thinker mod, PRACX for high-res) work under Wine 10. I didn't research them this round.
 - **Data:** the GOG/Steam "Planetary Pack" install folder, which includes Alien Crossfire.
 - **Pixelbook:** 2D and very light. Run it in a Wine virtual desktop at 1200x800 (2x integer) or use high-res patches. Mouse-driven, so the touchpad works well.
-- **Packaging:** offer a "SMAC (Wine)" launcher with a dedicated 32-bit prefix (`WINEPREFIX=~/.local/share/ment2k/wine/smac`). The import helper runs `innoextract` on the GOG installer or copies an existing folder. Risk: the Wine route can regress between versions. GLSMAC is AGPL and fine to ship but premature.
+- **Packaging:** offer a "SMAC (Wine)" launcher with a dedicated 32-bit prefix (`WINEPREFIX=~/.local/share/paneless/wine/smac`). The import helper runs `innoextract` on the GOG installer or copies an existing folder. Risk: the Wine route can regress between versions. GLSMAC is AGPL and fine to ship but premature.
 
 ## 16. Civilization II
 
@@ -77,7 +77,7 @@ Pixelbook rating: A = great, B = good with tweaks, C = playable with compromises
 - **Packaging availability:** **not in Ubuntu 26.04** (`openxcom` returns no results on [packages.ubuntu.com](https://packages.ubuntu.com/search?keywords=openxcom&searchon=names&suite=all&section=all)). **No Flathub listing found** (unverified absence). Luxtorpeda can run it from Steam. [Luxtorpeda](https://github.com/luxtorpeda-dev/luxtorpeda)
 - **Data:** the original folders `GEODATA GEOGRAPH MAPS ROUTES SOUND TERRAIN UFOGRAPH UFOINTRO UNITS` go into `~/.local/share/openxcom/UFO/` (TFTD goes in `TFTD/`). Sources: GOG, Steam or CD. This is from my knowledge of OpenXcom; the UFOpaedia install page timed out, so **re-check the exact path for OXCE**.
 - **Pixelbook:** 320x200 native. Use OXCE scalers or integer scaling. 6x fits 1920x1200 inside 2400x1600, or use "fit with aspect". Negligible CPU and GPU load. Touchpad is fine.
-- **Packaging:** bundle the AppImage under `/opt/ment2k/oxce`, or build a .deb from source in CI. Add a `.desktop` launcher and an import helper that copies the folders from a GOG installer (`innoextract`) or a Steam folder. Risks are low: an active project, GPL.
+- **Packaging:** bundle the AppImage under `/opt/paneless/oxce`, or build a .deb from source in CI. Add a `.desktop` launcher and an import helper that copies the folders from a GOG installer (`innoextract`) or a Steam folder. Risks are low: an active project, GPL.
 
 ## 19. Diablo (+ Hellfire)
 
@@ -128,7 +128,7 @@ Pixelbook rating: A = great, B = good with tweaks, C = playable with compromises
 - **Packaging availability:** **not in Ubuntu apt**, and **no Flathub listing found** (`com.github.alexbatalov.fallout2-ce` returns 404; absence otherwise unverified). The upstream README instructs you to put the `fallout2-ce` binary in the game folder and install `libsdl2-2.0-0`. Builds with CMake against SDL2.
 - **Data:** `master.dat`, `critter.dat`, `patch000.dat` and `data/`, all lowercase or all uppercase, consistent with `fallout2.cfg`. GOG: `innoextract setup_fallout2_*.exe -I app`. Steam and Epic also work. Sister project fallout1-ce covers Fallout 1 (not researched).
 - **Pixelbook:** 640x480 native, with configurable resolution and scaling via `f2_res.ini`. Use 1200x800 (2x). The load is trivial. Touchpad is fine.
-- **Packaging:** build a .deb in CI (CMake + SDL2) and install it to `/opt/ment2k/fallout2-ce`. The launcher runs inside `~/.local/share/ment2k/fallout2/` once the data is imported. Risks: single-maintainer project with slowed releases. The SUL license forbids commercial redistribution.
+- **Packaging:** build a .deb in CI (CMake + SDL2) and install it to `/opt/paneless/fallout2-ce`. The launcher runs inside `~/.local/share/paneless/fallout2/` once the data is imported. Risks: single-maintainer project with slowed releases. The SUL license forbids commercial redistribution.
 
 ## 23. The Elder Scrolls III: Morrowind
 
@@ -212,17 +212,17 @@ Pixelbook rating: A = great, B = good with tweaks, C = playable with compromises
 
 ---
 
-## Packaging plan: `ment2k-games` bundle
+## Packaging plan: `paneless-games` bundle
 
 ### Tier 0: shared infrastructure (always preinstalled)
 
 - `flatpak` with the Flathub remote, `innoextract` (GOG installers), `p7zip`/`unshield`/`cabextract` (CD and installer extraction), `game-data-packager` (universe), and `wine` 10.0 (universe) with i386 multiarch. Optionally, `steam-installer` (multiverse; needs i386).
-- A `ment2k-import` helper (bash or Python + zenity, styled for Win2K), run as "Add your game files…":
+- A `paneless-import` helper (bash or Python + zenity, styled for Win2K), run as "Add your game files…":
   1. The user picks a source: a GOG `setup_*.exe`, a mounted CD/ISO, an existing install folder, or a Steam library.
   2. The helper detects the game by file signatures, e.g. `DIABDAT.MPQ`, `master.dat`, `Morrowind.esm`, `pak0.pk3`, `DOOM.WAD`, `GEODATA/`, `chitin.key`, `d2data.mpq`.
-  3. It copies or extracts **only into `~/.local/share/ment2k/<game>/`** (or the engine's Flatpak data dir) and verifies MD5s against known-good lists.
+  3. It copies or extracts **only into `~/.local/share/paneless/<game>/`** (or the engine's Flatpak data dir) and verifies MD5s against known-good lists.
   4. It enables the corresponding `.desktop` launcher by toggling `NoDisplay=` and drops a Win2K-style Start Menu entry under "Games".
-- Per-game launchers live in `/usr/share/applications/ment2k-<game>.desktop` as wrappers that check for data and offer the import step if it is missing.
+- Per-game launchers live in `/usr/share/applications/paneless-<game>.desktop` as wrappers that check for data and offer the import step if it is missing.
 - Pixelbook defaults set by the wrappers: FPS caps (60, or 30–45 for OpenMW), integer scaling, `SDL_VIDEO_*` hints, and Wine virtual desktops at 1200x800 for low-res Windows games. Optionally `powerprofilesctl launch -p balanced` wrapping.
 
 ### Tier 1: playable out of the box (engine plus free, redistributable data)

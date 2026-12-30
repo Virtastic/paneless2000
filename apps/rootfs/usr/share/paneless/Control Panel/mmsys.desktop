@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Sounds and Multimedia
+Comment=Assigns sounds to events and configures sound devices
+Icon=paneless-sounds
+Exec=paneless-cpl sounds
+Terminal=false
+StartupNotify=true

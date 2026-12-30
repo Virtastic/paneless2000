@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Runs in the harness: clicks every check box and radio button of the pages whose group box comes last in the template."""
 import sys, time
-sys.path.insert(0, '/usr/lib/ment2k-accessories')
+sys.path.insert(0, '/usr/lib/paneless-accessories')
 from w2k.common import Gtk, Gdk
 from w2k.res import w2kdlg
 from gi.repository import Gdk as G

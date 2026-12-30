@@ -4,8 +4,8 @@ windows was found; the positions and words are read from the resources of the Wi
 import os, textwrap
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FD = os.environ.get('FONTS', '/usr/share/fonts/truetype/ment2k')
-R, B = ImageFont.truetype(FD + '/MENT2K-Tahoma11-Regular.ttf', 11), ImageFont.truetype(FD + '/MENT2K-Tahoma11-Bold.ttf', 11)
+FD = os.environ.get('FONTS', '/usr/share/fonts/truetype/paneless')
+R, B = ImageFont.truetype(FD + '/PANELESS-Tahoma11-Regular.ttf', 11), ImageFont.truetype(FD + '/PANELESS-Tahoma11-Bold.ttf', 11)
 FACE, DARK, BLACK, WHITE = (212, 208, 200), (128, 128, 128), (0, 0, 0), (255, 255, 255)
 dx, dy = (lambda v: round(v * 6 / 4)), (lambda v: round(v * 13 / 8))
 

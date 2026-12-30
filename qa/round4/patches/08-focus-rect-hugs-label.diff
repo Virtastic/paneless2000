@@ -1,5 +1,5 @@
---- a/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-22 09:11:45.633009600 -0500
-+++ b/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-22 09:11:45.645685937 -0500
+--- a/apps/rootfs/usr/local/bin/paneless-cpl	2026-12-22 09:11:45.633009600 -0500
++++ b/apps/rootfs/usr/local/bin/paneless-cpl	2026-12-22 09:11:45.645685937 -0500
 @@ -204,6 +204,20 @@
          self.ok.set_can_default(True)
          self.ok.grab_default()

@@ -1,6 +1,0 @@
-Name: Account lockout: refuse a locked account
-Default: no
-Priority: 1100
-Auth-Type: Primary
-Auth:
-	[auth_err=die default=ignore]	pam_faillock.so preauth conf=/etc/ment2k/lockout.conf

@@ -812,7 +812,7 @@ Show all undo commands:
 
   Keyboard key table:
 
-      sudo rm /etc/udev/hwdb.d/61-pixel*-keyboard.hwdb /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb
+      sudo rm /etc/udev/hwdb.d/61-pixel*-keyboard.hwdb /etc/udev/hwdb.d/62-paneless-eve-keyboard.hwdb
       sudo systemd-hwdb update
       sudo udevadm trigger -s input
 
@@ -847,7 +847,7 @@ Show all undo commands:
   then log off and on.
 
       mkdir -p ~/.config
-      cp /usr/share/pixelbook-kit/ment2k/pixelbook-tablet.conf.example ~/.config/pixelbook-tablet.conf
+      cp /usr/share/pixelbook-kit/paneless/pixelbook-tablet.conf.example ~/.config/pixelbook-tablet.conf
       notepad ~/.config/pixelbook-tablet.conf
 
   Small memory and disk tuning:
@@ -927,11 +927,11 @@ Import your own game
 
 Useful commands. The game names are the ones from `--list` above.
 
-    ment2k-game --list
-    ment2k-game doom --import
+    paneless-game --list
+    paneless-game doom --import
   (Shows which games are ready; imports one again.)
 
-Logs are in `~/.local/share/ment2k-games/logs/`.
+Logs are in `~/.local/share/paneless-games/logs/`.
 
 What each game needs
 --------------------
@@ -999,7 +999,7 @@ Shooters and immersive sims:
    If a Wine game shows a black or odd picture, start it from the Command
    Prompt with this in front, to turn off the full-screen scaler:
 
-       MENT2K_GAMESCOPE=0 ment2k-game aoe2
+       PANELESS_GAMESCOPE=0 paneless-game aoe2
 
 
 ============================================================================
@@ -1286,7 +1286,7 @@ Locked out? Wait until the time has passed, or restart. As a last way in,
 press F8 at the start, choose Safe Mode with Command Prompt, log on there
 with your name and password (the lock does not count there), and type this:
 
-    python3 -I /usr/local/lib/ment2k/security/acctpolicy.py off
+    python3 -I /usr/local/lib/paneless/security/acctpolicy.py off
 
 Fax, telephone and dial-up
 --------------------------

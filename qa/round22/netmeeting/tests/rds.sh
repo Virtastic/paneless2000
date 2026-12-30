@@ -2,7 +2,7 @@
 # rds.sh (root, test machine): B is only Remote Desktop Sharing (password "goose-42-test", of this test only), A a NetMeeting that calls it
 bash two.sh stop; KEEP=1 bash two.sh; sleep 5; pkill -f "drive.py [B]"; sleep 1
 cat > /tmp/rdsset.py <<'X'
-import sys; sys.path.insert(0, "/usr/lib/ment2k-accessories")
+import sys; sys.path.insert(0, "/usr/lib/paneless-accessories")
 from w2k.nm import store
 v = store.make_verifier("goose-42-test"); store.save_rds(dict(v, on=True, lock=len(sys.argv) > 1)); print(store.rds())
 X

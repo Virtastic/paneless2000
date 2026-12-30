@@ -12,8 +12,8 @@ def put(p, b, m=0o644, link=False):
     open(P(p), 'wb').write(b); os.chmod(P(p), m); extra.append('-%s 0/0 %d 2026-12-24 00:00 squashfs-root%s' % ({0o644: 'rw-r--r--', 0o755: 'rwxr-xr-x'}[m], len(b), p))
 def sub(p, a, b, enc='utf-8'):
     t = open(P(p)).read(); assert a in t, (p, a); open(P(p), 'w').write(t.replace(a, b, 1))
-put('/usr/share/ment2k/release', b'RELEASE=4\nNAME=Update Rollup 3\nBUILT=2026-12-24\n')
-gone = ['/usr/share/ment2k/grub/themes/ntldr/3840x2160/boot.txt', '/usr/local/lib/ment2k/deskmenu/__pycache__']
+put('/usr/share/paneless/release', b'RELEASE=4\nNAME=Update Rollup 3\nBUILT=2026-12-24\n')
+gone = ['/usr/share/paneless/grub/themes/ntldr/3840x2160/boot.txt', '/usr/local/lib/paneless/deskmenu/__pycache__']
 for g in gone: subprocess.run(['rm', '-r', P(g)], check=True)
 q = '/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml'
 sub(q, 'name="sort-order" type="uint" value="4"', 'name="sort-order" type="uint" value="0"'); sub(q, 'name="size" type="uint" value="27"', 'name="size" type="uint" value="30"')

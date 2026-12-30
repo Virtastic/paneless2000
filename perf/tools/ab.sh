@@ -1,25 +1,25 @@
 #!/bin/bash
 # Alternating before/after time-to-first-window in ONE harness, on 4 efficiency cores (2.x GHz class, the closest thing to
 # a Kaby Lake Y here). usage: ab.sh BEFORE_LAYER AFTER_LAYER RUNS OUT [file with commands]
-S=/tmp/ment2k-scratch; export NAME=ab LAYER=$1; R="$(dirname "$0")/run.sh"; D=$S/perf/run-$NAME; CPUS=${CPUS:-28-31}
+S=/tmp/paneless-scratch; export NAME=ab LAYER=$1; R="$(dirname "$0")/run.sh"; D=$S/perf/run-$NAME; CPUS=${CPUS:-28-31}
 export EXTRA_BINDS="--ro-bind $1 /tmp/layers/before --ro-bind $2 /tmp/layers/after"
 $R start $SCALE >/dev/null; $R cmd 'exec xfsettingsd'; sleep 1.5
 if [ -n "$5" ]; then cp "$5" $D/cmds; else cat > $D/cmds <<E3
 /usr/bin/zenity --info --text=hi
 mousepad
-ment2k-explorer mycomputer
-ment2k-explorer mydocs
-ment2k-startmenu --run
-ment2k-taskmgr
-ment2k-cpl system
-ment2k-cpl mouse
-ment2k-cpl2 display
-ment2k-cpl2 timedate
-ment2k-calc
-ment2k-cmd
-ment2k-notepad
+paneless-explorer mycomputer
+paneless-explorer mydocs
+paneless-startmenu --run
+paneless-taskmgr
+paneless-cpl system
+paneless-cpl mouse
+paneless-cpl2 display
+paneless-cpl2 timedate
+paneless-calc
+paneless-cmd
+paneless-notepad
 regedit
-ment2k-search
+paneless-search
 E3
 fi
 cat > $D/list.sh <<E2

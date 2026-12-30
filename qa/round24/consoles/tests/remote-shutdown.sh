@@ -1,7 +1,7 @@
 #!/bin/bash
 # As root in a throw-away machine: the order from another computer (Samba's client), without really switching off: systemctl's poweroff is replaced by a mark
 F=0; say() { if [ "$2" = 0 ]; then echo "PASS $1"; else echo "FAIL $1"; F=1; fi; }
-H=/usr/local/libexec/ment2k-share-helper; O=/run/ment2k-shutdown/order.json; PW=$(head -c 9 /dev/urandom | base64 | tr -d /+=)
+H=/usr/local/libexec/paneless-share-helper; O=/run/paneless-shutdown/order.json; PW=$(head -c 9 /dev/urandom | base64 | tr -d /+=)
 useradd -m rita 2>/dev/null; useradd -m otto 2>/dev/null; printf 'rita:%s\notto:%s\n' "$PW" "$PW" | chpasswd
 ask() { PKEXEC_UID=$(id -u "$1") $H 2>&1; }; order() { u=$1; shift; printf 'username = %s\npassword = %s\n' "$u" "$PW$BAD" | net rpc "$@" -S 127.0.0.1 -A /dev/stdin 2>&1; }
 ! systemctl is-active -q smbd; say "nothing listens before somebody has the right" $?
@@ -15,8 +15,8 @@ BAD=x order rita shutdown -t 60 | grep -qi "LOGON_FAILURE"; say "a wrong passwor
 order rita shutdown -t 5 -r -C "a'; touch /tmp/hacked; '"; [ -e $O ] && python3 -c "
 import json,time; d=json.load(open('$O')); print(d); assert d['restart'] and not d['force'] and d['user']=='rita' and 25<d['at']-time.time()<31"; say "rita's order: restart, at least 30 seconds" $?
 [ ! -e /tmp/hacked ]; say "her text runs no command" $?
-systemctl is-active -q ment2k-remote-shutdown.timer; say "timer" $?
-order rita abortshutdown; sleep 1; [ ! -e $O ] && ! systemctl is-active -q ment2k-remote-shutdown.timer; say "taken back" $?
+systemctl is-active -q paneless-remote-shutdown.timer; say "timer" $?
+order rita abortshutdown; sleep 1; [ ! -e $O ] && ! systemctl is-active -q paneless-remote-shutdown.timer; say "taken back" $?
 echo '{"do":"remote-shutdown","accounts":[]}' | ask rita; ! systemctl is-active -q smbd && ! testparm -s 2>/dev/null | grep -q "shutdown script"; say "right taken away: the service stops" $?
 net sam rights list SeRemoteShutdownPrivilege 2>&1 | grep -q rita; [ $? = 1 ]; say "and Samba has forgotten it" $?
 for u in rita otto; do smbpasswd -x $u >/dev/null 2>&1; userdel -r $u 2>/dev/null; done

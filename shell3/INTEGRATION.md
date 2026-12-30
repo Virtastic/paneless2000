@@ -2,8 +2,8 @@
 
 ## Merge
 1. Copy `rootfs/` over `/` (after startmenu/, shell2/, cpl2/, everyday/, admintools/, cmd/; before perf/ and updatesafe/).
-   All files are new. Executable: `usr/local/lib/ment2k/startmenu-connections`,
-   `usr/local/lib/ment2k/admintools/console.py`.
+   All files are new. Executable: `usr/local/lib/paneless/startmenu-connections`,
+   `usr/local/lib/paneless/admintools/console.py`.
 2. From the project folder: `for p in shell3/patches/*.patch; do patch -p1 < $p; done`. Each is dry-run clean alone and in sequence.
    01 and 06 need `rootfs/` (programs.txt, help.txt). **05 needs 10** (search.py draws its title with the helper that 10 adds to Explorer's w2kdraw.py).
 
@@ -24,13 +24,13 @@
 
 An earlier patch 10 (tray) was dropped: tray/ contains it.
 
-**winupdate/ 01 touches the same file as 08** (`cpl2/.../bin/ment2k-cpl2`). 08 changes: the usage text (the `mouse` line, new `keyboard` and
-`sysdlg` lines), one CSS line `.ment2k-cpl2-sized { padding-bottom: 2px; }`, and two applets `'keyboard'` and `'sysdlg'`. It is based on the tree
+**winupdate/ 01 touches the same file as 08** (`cpl2/.../bin/paneless-cpl2`). 08 changes: the usage text (the `mouse` line, new `keyboard` and
+`sysdlg` lines), one CSS line `.paneless-cpl2-sized { padding-bottom: 2px; }`, and two applets `'keyboard'` and `'sysdlg'`. It is based on the tree
 that already has winupdate/.
 
 ## Program names: one table for Start > Run and cmd
-`/usr/share/ment2k/startmenu/programs.txt`: `name <TAB> program and arguments [<TAB> file that must exist]`.
-- Replaces WIN_ALIASES, WIN_COMMANDS, CONTROL_ARGS and CONTROL_FOLDERS in ment2k-startmenu and the name list in cmdrc.
+`/usr/share/paneless/startmenu/programs.txt`: `name <TAB> program and arguments [<TAB> file that must exist]`.
+- Replaces WIN_ALIASES, WIN_COMMANDS, CONTROL_ARGS and CONTROL_FOLDERS in paneless-startmenu and the name list in cmdrc.
 - To add a program, add a line. Several lines for one name: the first one that is there wins.
 - appsnew/: sndvol32, cdplayer, narrator and hypertrm in `/usr/local/bin` are used as soon as they exist. Other names need a line.
 - The coordinator asked for `resolve(key)`. I used the table instead, so Run and cmd cannot differ; `tools/check-table.py` compares it with PREFER.
@@ -58,7 +58,7 @@ Real systemd, polkit, CUPS and NetworkManager; enabling a disabled connection; P
 - `admintools/.../snap_misc.py:305` says the Indexing Service is not installed, which contradicts the Search dialog.
 - "Use Personalized Menus" is on by default in Windows 2000 (KB 233101); startmenu.conf ships it off. Main session's decision.
 - Help start page: the three photographs are left out. Taskbar Help icon differs from the real one.
-- ment2k-mspaint's window class is `org.xfce.ristretto` when it starts without a file (accessories/).
+- paneless-mspaint's window class is `org.xfce.ristretto` when it starts without a file (accessories/).
 
 ## Stock windows that can still open
 Display > Settings > Advanced (xfce4-display-settings); Sounds > recording Volume/Advanced (pavucontrol); printer Properties and Add Printer

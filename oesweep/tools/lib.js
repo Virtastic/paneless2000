@@ -1,4 +1,4 @@
-const { OE } = ChromeUtils.importESModule("chrome://ment2k-oe/content/oe.sys.mjs");
+const { OE } = ChromeUtils.importESModule("chrome://paneless-oe/content/oe.sys.mjs");
 const { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
 const wins = () => [...Services.wm.getEnumerator(null)];
 const dlgs = () => wins().filter(w => /dialogs\/host\.xhtml/.test(w.location.href));

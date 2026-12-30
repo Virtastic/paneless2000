@@ -13,7 +13,7 @@ R = [Image.open(r).convert('RGB') for r in refs]
 w = A.width + sum(r.width + 10 for r in R) + 20
 h = max([A.height] + [r.height for r in R]) + 20
 C = Image.new('RGB', (w, h), (255, 0, 255)); C.paste(A, (10, 15)); x = A.width + 20
-d = ImageDraw.Draw(C); d.text((10, 2), 'MENT2K (ours)', fill='black')
+d = ImageDraw.Draw(C); d.text((10, 2), 'PANELESS (ours)', fill='black')
 for r, n in zip(R, refs):
     C.paste(r, (x, 15)); d.text((x, 2), 'Windows 2000 (ref) ' + n.split('/')[-1], fill='black'); x += r.width + 10
 C.save(out); print(out, C.size, box)

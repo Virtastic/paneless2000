@@ -1,0 +1,21 @@
+# PANELESS: Pixelbook (EVE) keyboard. Installed by pixelbook-setup into /etc/udev/hwdb.d/ ONLY on EVE.
+#
+# keyd (/etc/keyd/cros.conf) expects the top row to arrive as F1-F10 and maps it to
+# Back/Refresh/.../Volume up, with Search + top row giving real F1-F10 (Alt+F4 etc.).
+# systemd v263+ (commit 0490b976, Oct 2026) maps the Eve top row in 60-keyboard.hwdb to
+# back/refresh/zoom/scale/... directly, which would bypass keyd and make F1-F10 unreachable.
+# This file sorts after 60-keyboard.hwdb and 61-pixel-keyboard.hwdb, so it wins.
+evdev:atkbd:dmi:bvn*:bvr*:bd*:svnGoogle:pnEve:*
+evdev:atkbd:dmi:bvn*:bvr*:bd*:svnGoogle:pnEVE:*
+ KEYBOARD_KEY_3b=f1
+ KEYBOARD_KEY_3c=f2
+ KEYBOARD_KEY_3d=f3
+ KEYBOARD_KEY_3e=f4
+ KEYBOARD_KEY_3f=f5
+ KEYBOARD_KEY_40=f6
+ KEYBOARD_KEY_41=f7
+ KEYBOARD_KEY_42=f8
+ KEYBOARD_KEY_43=f9
+ KEYBOARD_KEY_44=f10
+ KEYBOARD_KEY_5d=f13
+ KEYBOARD_KEY_d8=leftmeta

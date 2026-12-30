@@ -6,8 +6,8 @@
  
 +log "Internet Options: the Win2K Internet Properties sheet for Internet Explorer/Firefox (inetcpl/)"
 +cp -a "$S/inetcpl/rootfs/." /
-+chmod 755 /usr/local/bin/ment2k-inetcpl
-+python3 -m compileall -q /usr/lib/ment2k/inetcpl
++chmod 755 /usr/local/bin/paneless-inetcpl
++python3 -m compileall -q /usr/lib/paneless/inetcpl
 +cat >> /etc/xdg/mimeapps.list <<'MIME'
 +[Default Applications]
 +x-scheme-handler/http=firefox.desktop
@@ -18,4 +18,4 @@
 +
  log "GRUB: Windows 2000 NTLDR boot menu"
  cp -a "$S/grub/rootfs/." /
- chmod 755 /etc/grub.d/00_0ment2k_toplevel /etc/grub.d/09_ment2k /etc/grub.d/25_ment2k_end /etc/grub.d/42_ment2k_f8
+ chmod 755 /etc/grub.d/00_0paneless_toplevel /etc/grub.d/09_paneless /etc/grub.d/25_paneless_end /etc/grub.d/42_paneless_f8

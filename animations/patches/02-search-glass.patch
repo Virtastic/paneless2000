@@ -1,5 +1,5 @@
---- a/shell2/rootfs/usr/lib/ment2k-shell2/search.py
-+++ b/shell2/rootfs/usr/lib/ment2k-shell2/search.py
+--- a/shell2/rootfs/usr/lib/paneless-shell2/search.py
++++ b/shell2/rootfs/usr/lib/paneless-shell2/search.py
 @@ -8,6 +8,7 @@
  # "Search" explorer bar and the results list are ours.  explorer/ exposes no embeddable pane API
  # yet, so this runs as its own process (single instance per FOLDER is not enforced, like Win2K).
@@ -12,7 +12,7 @@
                     explorer_modules, have, spawn, fmt_kb, fmt_date, win_path, type_name, link_label,
                     bitmap_surface, no_min_max)
  import searchengine as se
-+sys.path.append('/usr/lib/ment2k')
++sys.path.append('/usr/lib/paneless')
 +import w2kclip                              # the real clips of shell32.dll
  
  EXM = explorer_modules()

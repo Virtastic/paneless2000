@@ -1,0 +1,329 @@
+# unit<TAB>name<TAB>service name<TAB>what it does: how Administrative Tools > Services, NET START, the Registry Editor and the
+# password prompts call the services of this computer. A service that is not here (one a program brought) keeps its own name.
+# A fifth column says that the Services window and NET START show it: "list" always, "eve" on the Pixelbook only. A row without it is a step of the
+# start-up or a part of another service: shown with View > Show hidden services, or when it failed (systemd.py, shown()).
+accounts-daemon	Security Accounts Manager	SamSs	Stores security information for local user accounts.	list
+alsa-restore	Sound Settings	SndSet	Saves and restores the volume and the settings of the sound devices.
+alsa-state	Sound State	SndState	Keeps the settings of the sound devices while Windows is running.
+anacron	Task Scheduler Catch-up	SchedCatch	Runs scheduled tasks that were missed while the computer was off.
+apparmor	Program Protection	AppProtect	Limits what protected programs can reach on this computer.
+apport	Dr. Watson	DrWatson	Records program errors.
+apport-autoreport	Dr. Watson Reports	DrWatsonRpt	Processes program error reports.
+apt-daily	Windows Update Check	WUCheck	Looks for updates for this computer every day.
+apt-daily-upgrade	Automatic Updates Installation	WUInstall	Installs security updates every day.
+apt-news	Windows Update News	WUNews	Downloads news about updates.
+avahi-daemon	Computer Browser	Browser	Maintains an up-to-date list of computers and printers on your network and supplies the list to programs that request it.	list
+blueman-mechanism	Bluetooth Connections	BthConn	Sets up network connections over Bluetooth.
+bluetooth	Bluetooth Service	Bluetooth	Manages Bluetooth devices and their connections.	list
+bolt	Thunderbolt Device Manager	Thunderbolt	Authorizes and manages Thunderbolt devices.
+brltty	Braille Display Support	Braille	Supports Braille displays.
+brltty-udev	Braille Display Detection	BrailleDet	Starts Braille display support when a display is connected.
+chrony	Windows Time	W32Time	Sets the computer clock.	list
+chrony-wait	Windows Time Synchronization	W32TimeSync	Waits until the computer clock has been set.
+colord	Image Color Management	ICM	Manages color profiles for monitors, printers and scanners.
+console-getty	Console Logon	ConLogon	Provides a logon prompt on the console.
+console-setup	Console Font	ConFont	Sets the font and the keyboard of the text console.
+cron	Task Scheduler	Schedule	Enables a program to run at a designated time.	list
+cups	Print Spooler	Spooler	Loads files to memory for later printing.	list
+cups-browsed	Network Printer Search	PrnSearch	Finds shared printers on the network and adds them to Printers.
+dbus	COM+ Event System	EventSystem	Carries messages between programs and services.	list
+dbus-broker	COM+ Event System	EventSystem	Carries messages between programs and services.	list
+dmesg	Startup Log	StartLog	Saves the messages of the last start.
+dpkg-db-backup	Installed Programs Backup	ProgBackup	Backs up the list of installed programs every day.
+dracut-cmdline	Startup Files: Settings	StartFiles1	Reads the startup settings before Windows starts.
+dracut-initqueue	Startup Files: Waiting for Disks	StartFiles4	Waits for the disk that Windows starts from.
+dracut-mount	Startup Files: System Drive	StartFiles6	Checks that the system drive is ready.
+dracut-pre-mount	Startup Files: Before the System Drive	StartFiles5	Prepares the system drive before it is opened.
+dracut-pre-pivot	Startup Files: Handover	StartFiles7	Hands over from the startup files to Windows.
+dracut-pre-trigger	Startup Files: Before the Devices	StartFiles3	Prepares the detection of the devices.
+dracut-pre-udev	Startup Files: Device Rules	StartFiles2	Prepares the device drivers that the startup needs.
+dracut-shutdown	Shutdown Files	ShutFiles	Prepares the files Windows needs for the last step of shutting down.
+dracut-shutdown-onfailure	Shutdown Files Cleanup	ShutFilesCl	Cleans up when the files for shutting down could not be prepared.
+e2scrub_all	Disk Error Checking	DiskCheck	Checks the disks for errors.
+e2scrub_reap	Disk Error Checking Cleanup	DiskCheckCl	Removes what is left of earlier disk checks.
+esm-cache	Extended Updates List	ExtUpd	Keeps the list of extended security updates.
+friendly-recovery	Recovery Console	RecCon	Shows the recovery menu.
+fstrim	Disk Defragmenter	Defrag	Tells solid-state disks which space is free.
+fwupd	Firmware Update	FwUpdate	Installs firmware updates for the hardware in this computer.
+fwupd-refresh	Firmware Update Check	FwCheck	Looks for firmware updates.
+getty-static	Text Logon	TextLogon	Provides logon prompts on the text screens.
+gpu-manager	Display Adapter Detection	GpuDetect	Detects the display adapters and sets them up.
+grub-initrd-fallback	Startup Failure Detection	BootFail	Notices when Windows did not start.
+grub2-common	Startup Record	BootOK	Records that Windows started successfully.
+hardinfo2	System Information	SysInfo	Reads hardware details for System Information.
+iio-sensor-proxy	Light and Motion Sensors	LightMotion	Reads the light and motion sensors.
+ipp-usb	USB Printer Support	UsbPrint	Connects USB printers that need no driver.
+keyboard-setup	Keyboard Layout	KbdLayout	Sets the keyboard layout at startup.
+keyd	Keyboard Shortcuts	KbdMap	Assigns the functions of the keys in the top row.
+kmod-static-nodes	Driver List	DrvList	Prepares the list of device drivers.
+ldconfig	Program Library List	LibList	Rebuilds the list of program libraries.
+lightdm	Winlogon	Winlogon	Provides the logon screen and starts the desktop.
+lm-sensors	Hardware Sensors	HwSensors	Sets up temperature and fan sensors.
+logrotate	Event Log Maintenance	LogMaint	Archives and removes old log files.
+man-db	Help Index	HelpIdx	Updates the index of the command reference.
+paneless-account-policy	Account Policies	AcctPolicy	Completes a change of the account policies or logon hours that a power failure interrupted.
+paneless-rights	User Rights	UserRights	Puts the user rights of Local Security Policy into force before the logon.
+paneless-allusers	All Users Start Menu	AllUsers	Shows the shared Start menu to everyone who uses this computer.
+paneless-clear-pagefile	Virtual Memory Cleanup	ClearPage	Clears the paging file when the computer shuts down, if Local Security Policy asks for it.
+paneless-fax	Fax Service	Fax	Helps you send and receive faxes	list
+paneless-devices-disabled	Disabled Devices	DevDisabled	Keeps the devices disabled that were disabled in Device Manager.
+paneless-domain-boot	Domain Membership	DomainMember	Completes a change of the domain that a power failure interrupted.
+paneless-domain-policy	Group Policy	GrpPolicy	Applies the settings of the domain to this computer.
+paneless-domain-watch	Net Logon Monitor	NetlogonMon	Restarts Net Logon when it no longer answers, so that logons do not wait for it.
+paneless-firefox-snap-cleanup	Internet Explorer Cleanup	IECleanup	Removes an unused copy of the browser once after Setup.
+paneless-hibernate-boot	Hibernate File Cleanup	HibFile	Empties the hibernate file after a normal start.
+paneless-installer-branding	Windows 2000 Setup	Setup	Prepares Windows 2000 Setup.
+paneless-installer-strings	Windows 2000 Setup Text	SetupText	Prepares the texts of Windows 2000 Setup.
+paneless-oe-update	Outlook Express Updates	OEUpdate	Installs security updates for Outlook Express.
+paneless-quiet-end	Shutdown Screen	ShutScreen	Shows the shutdown screen.
+paneless-reapply	Windows File Protection	WFP	Checks that updates have not replaced protected Windows files.
+paneless-shutdown-scripts	Shutdown Scripts	ShutdownScripts	Runs the shutdown scripts of Group Policy.
+paneless-startup-scripts	Startup Scripts	StartupScripts	Runs the startup scripts of Group Policy.
+paneless-ups	Uninterruptible Power Supply	UPS	Manages an uninterruptible power supply (UPS) connected to the computer.	list
+paneless-recovery@	Service Recovery	SvcRecovery	Runs a file or restarts the computer when a service failed, as set on its Recovery page.
+paneless-sfc	Windows File Checker	Sfc	Checks the protected Windows files when the computer starts, if you asked for it with SFC.
+paneless-security-set	Security Configuration	SecConfig	Completes a change of the security settings that a power failure interrupted.
+ModemManager	Telephony	TapiSrv	Provides Telephony API (TAPI) support for programs that control telephony devices on the local computer.	list
+motd-news	Message of the Day	Motd	Downloads the message of the day.
+netplan-configure	Network Setup	NetSetup	Prepares the network settings at startup.
+networkd-dispatcher	Network Event Notification	NetEvents	Tells programs when the network changes.
+NetworkManager	Network Connections	Netman	Manages objects in the Network and Dial-Up Connections folder, in which you can view both local area network and remote connections.	list
+NetworkManager-dispatcher	Network Connections Events	NetmanEvt	Runs tasks when a network connection starts or ends.
+NetworkManager-wait-online	Network Connections Startup	NetmanStart	Waits until the network is ready.
+nftables	IP Traffic Filter Rules	IpFilterRules	Applies packet filtering rules.
+nm-priv-helper	Network Connections Helper	NetmanHlp	Performs network tasks that need administrator rights.
+openvpn	Virtual Private Networking	VPN	Manages virtual private network connections.
+packagekit	Application Management	AppMgmt	Provides software installation services such as install, update and remove.	list
+packagekit-offline-update	Software Installation at Startup	AppMgmtBoot	Installs updates while Windows starts.
+pam_namespace	Protected Folders	ProtFold	Prepares protected folders for users.
+pixelbook-amp-guard	Speaker Protection	SpkGuard	Keeps the speaker amplifiers within safe limits.
+pixelbook-charge-limit	Battery Charge Limit	BattLimit	Stops charging the battery at the level you set.	eve
+pixelbook-setup	Hardware Setup	HwSetup	Sets up the keyboard, sound and touchpad once.
+pixelbook-tune	Performance Settings	PerfTune	Applies the power and memory settings for this computer.
+plocate-updatedb	Indexing Service	cisvc	Indexes the names of files on the disk for fast searching.	list
+plymouth-halt	Shutdown Picture (Halt)	ShutHalt	Shows the shutdown picture.
+plymouth-kexec	Shutdown Picture (Quick Restart)	ShutQuick	Shows the shutdown picture.
+plymouth-poweroff	Shutdown Picture	ShutPic	Shows the shutdown picture.
+plymouth-quit	Startup Picture End	StartEnd	Takes the startup picture off the screen.
+plymouth-quit-wait	Startup Picture Wait	StartWait	Waits until the startup picture is gone.
+plymouth-read-write	Startup Picture Log	StartPicLog	Saves the log of the startup picture.
+plymouth-reboot	Restart Picture	RestartPic	Shows the restart picture.
+plymouth-start	Startup Picture	StartPic	Shows the startup picture.
+plymouth-switch-root	Startup Picture Handover	StartHand	Keeps the startup picture on the screen while Windows loads.
+plymouth-switch-root-initramfs	Shutdown Picture Handover	ShutHand	Keeps the shutdown picture on the screen while Windows ends.
+polkit	RunAs Service	seclogon	Enables starting processes under alternate credentials.	list
+quotaon-root	Disk Quota Startup	DiskQuotaOn	Turns on the disk quotas of the system drive when Windows starts.
+rc-local	Startup Script	StartScript	Runs the startup script.
+rsync	File Replication	NtFrs	Maintains file synchronization of folders with other computers.
+rsyslog	System Log	SysLog	Writes system messages to log files.
+rtkit-daemon	Multimedia Priority	MmPrio	Gives sound and video programs the processor time they need.
+secureboot-db	Secure Startup Updates	SecBoot	Updates the lists of trusted startup programs.
+setvtrgb	Console Colors	ConColors	Sets the colors of the text console.
+snapd	Windows Installer	MSIServer	Installs, repairs and removes programs from Software Installation.	list
+snapd.apparmor	Windows Installer Protection	MSIProtect	Loads the limits of installed programs.
+snapd.autoimport	Windows Installer Certificates	MSICert	Reads certificates from removable disks.
+snapd.core-fixup	Windows Installer Repair	MSIFix	Corrects the permissions of devices.
+snapd.failure	Windows Installer Recovery	MSIRecover	Recovers the installer after an error.
+snapd.recovery-chooser-trigger	Windows Installer Recovery Menu	MSIMenu	Opens the recovery menu.
+snapd.seeded	Windows Installer Startup	MSIStart	Waits until the installer is ready.
+snapd.snap-repair	Windows Installer Self-Repair	MSISelf	Downloads and runs repairs for the installer.
+snapd.system-shutdown	Windows Installer Shutdown	MSIStop	Ends the installer when Windows shuts down.
+speech-dispatcherd	Speech	Speech	Reads text aloud for programs that ask for it.
+spice-vdagentd	Virtual Machine Agent	VMAgent	Connects a virtual machine to the computer it runs on.
+ssh	Secure Shell Server	sshd	Allows a remote user to log on to the system and run console programs.	list
+ssl-cert	Certificate Setup	CertSetup	Creates a certificate for this computer.
+sysstat	Performance Logs and Alerts	SysmonLog	Configures performance logs and alerts.	list
+sysstat-collect	Performance Logs Collection	SysmonCol	Collects performance data.
+sysstat-rotate	Performance Logs Archive	SysmonArc	Archives performance data.
+sysstat-summary	Performance Logs Summary	SysmonSum	Summarizes performance data once a day.
+system-update-cleanup	Windows Update Cleanup	WUClean	Finishes an update that was installed at startup.
+thermald	Temperature Control	Thermal	Keeps the processor from getting too hot.
+tlp	Power Schemes	PowerSch	Applies the power scheme for battery or AC power.
+tpm-udev	Security Chip Detection	TpmDetect	Sets up the security chip.
+ua-reboot-cmds	Extended Updates Restart	ExtUpdRst	Finishes extended updates after a restart.
+ua-timer	Extended Updates Timer	ExtUpdTmr	Checks for extended updates regularly.
+ubuntu-advantage	Extended Updates	ExtUpdates	Connects this computer to extended security updates.
+ubuntu-advantage-desktop-daemon	Extended Updates Settings	ExtUpdSet	Provides the settings of extended updates.
+udisks2	Logical Disk Manager	dmserver	Logical Disk Manager Watchdog Service	list
+ufw	IP Traffic Filter	IpFilterDriver	Protects this computer from unwanted network traffic.
+unattended-upgrades	Automatic Updates	wuauserv	Enables the download and installation of critical Windows updates.	list
+update-notifier-download	Additional Downloads	AddDown	Downloads files that some programs need.
+update-notifier-motd	New Version Check	NewVer	Checks whether a new version is available.
+paneless-ras	Routing and Remote Access	RemoteAccess	Lets the users you allowed connect to this computer (Incoming Connections).	list
+strongswan-starter	IPSEC Policy Agent	PolicyAgent	Manages IP security and starts the ISAKMP/Oakley (IKE) and the IP security driver.	list
+xl2tpd	Remote Access L2TP Service	RasL2tp	Carries virtual private connections of the type L2TP.
+upower	Power Management	Power	Watches the batteries and the power supply of this computer.
+usbmuxd	Apple Device Support	AppleMux	Connects to Apple devices over USB.
+uuidd	Unique ID Generator	UidGen	Creates unique numbers for programs.
+whoopsie	Dr. Watson Report Sending	DrWatsonSend	Sends error reports.
+wpa_supplicant	Wireless Configuration	WZCSVC	Provides authenticated access to wireless networks.	list
+smbd	Server	lanmanserver	Provides RPC support and file, print, and named pipe sharing.	list
+nmbd	TCP/IP NetBIOS Helper Service	LmHosts	Enables support for NetBIOS over TCP/IP (NetBT) service and NetBIOS name resolution.	list
+winbind	Net Logon	Netlogon	Supports pass-through authentication of account logon events for computers in a domain.	list
+alsa-utils	Sound Startup	SndInit	Restores the volume at startup.
+blk-availability	Volume Availability	VolAvail	Releases volumes before Windows shuts down.
+casper	Windows 2000 Setup Shutdown	SetupStop	Ends Windows 2000 Setup cleanly.
+casper-md5check	Setup Disk Check	SetupChk	Checks the disk that Windows 2000 Setup was started from.
+cloud-config	Setup Settings	SetupSet	Applies the settings of Windows 2000 Setup.
+cloud-final	Setup Completion	SetupDone	Finishes Windows 2000 Setup.
+cloud-init-hotplugd	Setup Device Detection	SetupDev	Tells Windows 2000 Setup about new devices.
+cloud-init-local	Setup Preparation	SetupPrep	Prepares Windows 2000 Setup.
+cloud-init-main	Setup Service	SetupSvc	Runs the steps of Windows 2000 Setup.
+cloud-init-network	Setup Network	SetupNet	Prepares the network for Windows 2000 Setup.
+cryptdisks	Encrypted Disks	EFSDisks	Opens encrypted disks at startup.
+cryptdisks-early	Encrypted Disks (Early)	EFSDisksE	Opens encrypted disks at startup.
+dm-event	Logical Disk Events	DmEvent	Watches volumes for changes and errors.
+finalrd	Shutdown Preparation	ShutPrep	Prepares files that are needed while Windows shuts down.
+hwclock	Hardware Clock	HwClock	Reads and sets the clock of the computer.
+lvm2-lvmpolld	Logical Disk Progress	DmPoll	Follows long operations on volumes.
+lvm2-monitor	Logical Disk Monitoring	DmMonitor	Watches mirrored volumes and snapshots.
+netplan-ovs-cleanup	Network Bridge Cleanup	NetBrCl	Removes unused network bridges.
+saned	Still Image Service	StiSvc	Shares a scanner on the network.
+screen-cleanup	Console Cleanup	ConClean	Removes what is left of closed console sessions.
+snapd.hold	Windows Installer Update Delay	MSIHold	Delays updates while Windows starts.
+snap.mesa-2404.component-monitor	Display Driver Files	DispFiles	Watches the display driver files of installed programs.
+snap.ubuntu-desktop-bootstrap.subiquity-server	Windows 2000 Setup Engine	SetupEng	Copies files and sets up this computer during Windows 2000 Setup.
+sudo	RunAs Cleanup	RunAsCl	Forgets old administrator permissions.
+udisks2-inhibit	Setup Disk Lock	SetupLock	Keeps new disks closed during Windows 2000 Setup.
+x11-common	Display Files	DispPrep	Prepares files for the display.
+xfs_scrub_all	Disk Error Checking (All Disks)	DiskCheckA	Checks disks for errors.
+xfs_scrub_all_fail	Disk Error Checking Report	DiskCheckR	Reports errors found on disks.
+zfs-import	Storage Pools	StoPool	Opens storage pools.
+zfs-import-cache	Storage Pools (Known)	StoPoolK	Opens storage pools that were used before.
+zfs-import-scan	Storage Pools (Search)	StoPoolS	Searches the disks for storage pools.
+zfs-load-key	Storage Pool Keys	StoKey	Opens encrypted storage pools.
+zfs-load-module	Storage Pool Driver	StoDrv	Loads the driver for storage pools.
+zfs-mount	Storage Pool Folders	StoFold	Connects the folders of storage pools.
+zfs-share	Storage Pool Sharing	StoShare	Shares the folders of storage pools.
+zfs-volume-wait	Storage Pool Volumes	StoVol	Waits for the volumes of storage pools.
+zfs-zed	Storage Pool Events	StoEvt	Reports events of storage pools.
+at-spi-dbus-bus	Accessibility	Access	Lets accessibility programs read the screen.
+dconf	User Settings	UserSet	Saves the settings of programs.
+xfconfd	Desktop Settings	DeskSet	Saves the settings of the desktop.
+filter-chain	Sound Effects	SndFx	Applies sound effects.
+gnome-keyring-daemon	Protected Storage	ProtectedStorage	Provides protected storage for sensitive data, such as private keys, to prevent access by unauthorized services, processes, or users.	list
+gpg-agent	Key Agent	KeyAgent	Keeps keys unlocked while they are in use.
+keyboxd	Key List	KeyList	Keeps the list of public keys.
+dirmngr	Certificate Lookup	CertLook	Looks up certificates on the network.
+gcr-ssh-agent	Secure Shell Keys	SshKeys	Keeps Secure Shell keys.
+ssh-agent	Secure Shell Key Agent	SshAgent	Keeps Secure Shell keys.
+gvfs-daemon	Workstation	lanmanworkstation	Provides network connections and communications.	list
+gvfs-metadata	Explorer Folder Settings	ExpSet	Remembers the settings of folders.
+gvfs-udisks2-volume-monitor	Removable Storage	NtmsSvc	Manages removable media, drives, and libraries.	list
+gvfs-mtp-volume-monitor	Explorer Portable Devices	ExpMtp	Tells Explorer about portable devices.
+gvfs-gphoto2-volume-monitor	Explorer Cameras	ExpCam	Tells Explorer about cameras.
+gvfs-goa-volume-monitor	Explorer Online Folders	ExpWeb	Tells Explorer about online folders.
+gvfs-afc-volume-monitor	Explorer Apple Devices	ExpApple	Tells Explorer about Apple devices.
+mpris-proxy	Bluetooth Media Keys	BthKeys	Connects the buttons of Bluetooth headsets.
+obex	Bluetooth File Transfer	BthFile	Sends and receives files over Bluetooth.
+pipewire	Sound	SndSrv	Manages audio devices for Windows-based programs.
+pipewire-pulse	Sound (Programs)	SndPrg	Connects programs to the sound devices.
+wireplumber	Sound Devices	SndDev	Selects the sound devices.
+pk-debconf-helper	Software Installation Questions	AppMgmtAsk	Shows the questions of a program that is being installed.
+snap.firmware-updater.firmware-notifier	Firmware Update Notice	FwNotice	Tells you about firmware updates.
+snap.snapd-desktop-integration.snapd-desktop-integration	Windows Installer Desktop Support	MSIDesk	Gives installed programs the look of the desktop.
+snapd.session-agent	Windows Installer (User)	MSIUser	Tells you about updates of installed programs.
+speech-dispatcher	Speech	SpeechUser	Reads text aloud for programs that ask for it.
+spice-vdagent	Virtual Machine Agent (User)	VMAgentUsr	Shares the Clipboard with the computer a virtual machine runs on.
+tumblerd	Thumbnail Images	Thumb	Creates the small pictures in Explorer.
+update-notifier-crash	Dr. Watson Notice	DrWatsonMsg	Tells you about recorded program errors.
+update-notifier-release	New Version Notice	VerNotice	Tells you about a new version.
+user-session-migration	User Settings Upgrade	UserUpg	Upgrades your settings after an update.
+launchpadlib-cache-clean	Temporary Internet Files Cleanup	TifClean	Removes old downloaded files.
+xdg-desktop-portal	Common Dialogs	ComDlg	Opens dialog boxes for installed programs.
+xdg-desktop-portal-gtk	Common Dialogs (Windows)	ComDlgWin	Shows dialog boxes for installed programs.
+xdg-desktop-portal-rewrite-launchers	Shortcut Repair	LnkFix	Repairs shortcuts of installed programs.
+xdg-document-portal	Program File Access	FileAcc	Gives installed programs access to the files you open.
+xdg-permission-store	Program Permissions	PrgPerm	Remembers what installed programs may do.
+xdg-user-dirs	User Folders	UserFold	Creates My Documents and the other folders of a user.
+systemd-battery-check	Battery Check	BattCheck	Checks the battery before Windows starts.
+systemd-binfmt	Program Types	ProgTypes	Registers the kinds of programs that can be started.
+systemd-fsck-root	Disk Check at Startup	Autochk	Checks the system disk when Windows starts.
+systemd-hostnamed	Computer Name	CompName	Provides the name of this computer.
+systemd-hwdb-update	Hardware List	HwList	Updates the list of known hardware.
+systemd-journal-catalog-update	Event Log Descriptions	EvtDesc	Updates the descriptions of events.
+systemd-journal-flush	Event Log Storage	EvtStore	Saves the events of the startup to disk.
+systemd-journald	Event Log	Eventlog	Logs event messages issued by programs and Windows. Event Log reports contain information that can be useful in diagnosing problems.	list
+systemd-localed	Regional Options	Regional	Provides the language and keyboard settings.
+systemd-logind	System Event Notification	SENS	Tracks system events such as Windows logon and power events.  Notifies COM+ Event System subscribers of these events.	list
+systemd-machine-id-commit	Computer ID	CompID	Saves the ID of this computer.
+systemd-modules-load	Device Drivers	Drivers	Loads device drivers at startup.
+systemd-networkd	Network Setup Service	NetSetSvc	Manages simple network connections.
+systemd-pstore	System Failure Records	FailRec	Saves the records of a system failure.
+systemd-random-seed	Encryption Random Data	RandSeed	Keeps the random data that encryption needs.
+systemd-remount-fs	Disk Settings	DiskSet	Applies the settings of the disks at startup.
+systemd-resolved	DNS Client	Dnscache	Resolves and caches Domain Name System (DNS) names.	list
+systemd-rfkill	Wireless Switch	WifiSwitch	Remembers whether wireless devices are on or off.
+systemd-sysctl	System Settings	SysSet	Applies system settings at startup.
+systemd-sysusers	System Accounts	SysAcc	Creates the accounts that services use.
+systemd-timedated	Date and Time	DateTime	Provides the date, time and time zone settings.
+systemd-timesyncd	Windows Time	W32Time	Sets the computer clock.	list
+systemd-tmpfiles-clean	Disk Cleanup	Cleanmgr	Removes old temporary files.
+systemd-tmpfiles-setup	Temporary Files	TempFiles	Prepares temporary files and folders at startup.
+systemd-tmpfiles-setup-dev	Device Files	DevFiles	Prepares device files at startup.
+systemd-tmpfiles-setup-dev-early	Device Files (Early)	DevFilesE	Prepares device files at startup.
+systemd-udevd	Plug and Play	PlugPlay	Manages device installation and configuration and notifies programs of device changes.	list
+systemd-udev-load-credentials	Plug and Play Rules	PnPRules	Loads the rules of Plug and Play.
+systemd-udev-settle	Plug and Play Wait	PnPWait	Waits until all devices have been found.
+systemd-udev-trigger	Plug and Play Detection	PnPDetect	Finds the devices in this computer at startup.
+systemd-update-done	Windows Update Completion	WUDone	Finishes an update.
+systemd-user-sessions	Logon Permission	LogonPerm	Allows users to log on after startup.
+systemd-suspend	Standby	Standby	Puts the computer on standby.
+systemd-hibernate	Hibernation	Hibernate	Puts the computer into hibernation.
+systemd-hybrid-sleep	Standby and Hibernation	StandHib	Puts the computer on standby and saves its memory to disk.
+systemd-suspend-then-hibernate	Standby, then Hibernation	StandThenHib	Puts the computer on standby and later into hibernation.
+systemd-poweroff	Shut Down	ShutDown	Turns off the computer.
+systemd-reboot	Restart	Restart	Restarts the computer.
+systemd-halt	Stop System	Halt	Stops the computer without turning it off.
+systemd-kexec	Quick Restart	QuickRst	Restarts Windows without restarting the computer.
+systemd-soft-reboot	Restart Services	SoftRst	Restarts all services.
+systemd-bsod	Stop Error Screen	StopErr	Shows a system failure on the screen.
+systemd-backlight@	Screen Brightness	Brightness	Remembers the brightness of the screen and the keyboard.
+systemd-coredump	Dr. Watson Memory Dump	DrWtsnDump	Takes the memory dump of a program that failed, for Dr. Watson's log.
+systemd-coredump@	Dr. Watson Memory Dump	DrWtsnDump	Takes the memory dump of a program that failed, for Dr. Watson's log.
+systemd-cryptsetup@	Encrypted Disk	EFSDisk	Opens an encrypted disk.
+systemd-fsck@	Disk Check at Startup	AutochkVol	Checks a disk when it is connected.
+systemd-growfs@	Extend Volume	ExtVol	Makes a volume as large as its partition.
+systemd-zram-setup@	Virtual Memory	VirtMem	Creates the compressed paging file.
+systemd-journald@	Event Log (Separate)	EventlogSep	Logs event messages of one group of services.
+alsa-card-wait@	Sound Card Startup	SndStart	Waits for a sound card.
+configure-printer@	Printer Setup	PrnSetup	Sets up a printer that has just been connected.
+getty@	Text Logon	TextLogonN	Provides a logon prompt on a text screen.
+serial-getty@	Serial Logon	SerLogon	Provides a logon prompt on a serial port.
+container-getty@	Container Logon	ContLogon	Provides a logon prompt for a container.
+modprobe@	Device Driver	Driver	Loads a device driver.
+openvpn@	Virtual Private Network Connection	VPNConn	Keeps a virtual private network connected.	list
+openvpn-client@	Virtual Private Network Client	VPNClient	Keeps a virtual private network connected.	list
+openvpn-server@	Virtual Private Network Server	VPNServer	Accepts virtual private network connections.	list
+polkit-agent-helper@	RunAs Password Check	RunAsPwd	Checks the password when a program asks for administrator rights.
+ppp@	Remote Access Connection Manager	RasMan	Creates a network connection.	list
+saned@	Still Image Service	StiSvc	Shares a scanner on the network.
+usb_modeswitch@	USB Modem Setup	UsbModem	Switches a USB modem to its modem mode.
+user@	User Session	UserSess	Runs the programs that belong to a logged-on user.
+user-runtime-dir@	User Temporary Folder	UserTemp	Creates the temporary folder of a logged-on user.
+wacom-inputattach@	Pen Support	PenSup	Connects a serial pen tablet.
+wpa_supplicant@	Wireless Configuration (Adapter)	WZCAd	Provides authenticated access to wireless networks.
+wpa_supplicant-nl80211@	Wireless Configuration (Modern Adapter)	WZCNew	Provides authenticated access to wireless networks.
+wpa_supplicant-wired@	Wired Network Authentication	WiredAuth	Provides authenticated access to a wired network.
+chrony-dnssrv@	Windows Time Server Search	W32TimeSrv	Finds time servers.
+capsule@	Service Group	SvcGroup	Runs a group of services.
+e2scrub@	Disk Error Checking (Volume)	DiskCheckV	Checks one volume for errors.
+e2scrub_fail@	Disk Error Report	DiskErr	Reports errors found on a disk.
+quotaon@	Disk Quota (Volume)	DiskQuotaV	Turns on the quotas of one volume.
+apport-coredump-hook@	Dr. Watson Memory Dump	DrWatsonDmp	Records the memory of a program that stopped.
+apport-forward@	Dr. Watson Forwarding	DrWatsonFwd	Passes on program errors.
+paneless-update	Windows Update Setup	UpdateSetup	Installs an update of Windows 2000 while its wizard is open.
+paneless-update-resume	Windows Update Setup (Restart)	UpdateResume	Finishes or takes back an update that was interrupted.
+paneless-efs	Encrypting File System	EFS	Opens the encrypted files of the user who is logged on automatically, and keeps the disk ready for encrypted files.
+paneless-fat-time	Removable Disk File Times	FatTime	Keeps the dates and times of files on removable disks the same as on other computers with Windows.
+paneless-quota	Disk Quota	DiskQuota	Keeps count of the disk space that each user takes, and limits it. Runs only while a drive has disk quotas.
+quota	Disk Quota Check	QuotaCheck	Turns on disk quotas that another program has entered in the list of drives.
+quotarpc	Network Disk Quota	QuotaRpc	Tells other computers how much space a user has left on a shared drive.
+paneless-audit	Auditing of Files and Folders	AuditFiles	Records who opens files and folders that have auditing entries in the Security Log. Runs only while there are such entries.
+paneless-messenger	Messenger	Messenger	Sends and receives messages transmitted by administrators or by the Alerter service.	list
+paneless-tcpfilter	TCP/IP Filtering	TcpipFilter	Puts the TCP/IP filtering of the network connections into effect at every start. Runs only while there is something to filter.
+paneless-printhours	Printer Hours	PrintHours	Starts and stops printers at the hours set on their Advanced page, and prints documents that wait for their time.
+paneless-wsdd	Network Announcement	NetAnnounce	Shows this computer in the network folder of other computers. Runs only while folders are shared.
+# services that a program brings and that Windows 2000 had, too
+pcscd	Smart Card	SCardSvr	Manages and controls access to a smart card inserted into a smart card reader attached to the computer.	list
+rpcbind	Remote Procedure Call (RPC)	RpcSs	Provides the endpoint mapper and other miscellaneous RPC services.	list

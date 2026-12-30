@@ -1,3 +1,3 @@
 [D-BUS Service]
 Name=org.freedesktop.Notifications
-Exec=/usr/local/lib/ment2k/filedlg/ment2k-balloon
+Exec=/usr/local/lib/paneless/filedlg/paneless-balloon

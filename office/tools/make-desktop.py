@@ -23,7 +23,7 @@ APPS = [
 ]
 os.makedirs(f"{R}/usr/share/applications", exist_ok=True)
 os.makedirs(f"{R}/usr/local/share/applications", exist_ok=True)
-os.makedirs(f"{R}/usr/share/ment2k/office", exist_ok=True)
+os.makedirs(f"{R}/usr/share/paneless/office", exist_ok=True)
 defaults = []
 for did, name, arg, lo, wmclass, comment, skip in APPS:
     ms = [m for m in mimes(lo) if m not in skip]
@@ -34,14 +34,14 @@ Name={name}
 GenericName={name}
 Comment={comment}
 Icon={did}
-Exec=/usr/local/bin/ment2k-office {arg} %U
+Exec=/usr/local/bin/paneless-office {arg} %U
 TryExec=/usr/bin/soffice
 Terminal=false
 StartupNotify=false
 StartupWMClass={wmclass}
 Categories=Office;
 MimeType={';'.join(ms)};
-X-MENT2K-Owner=office
+X-PANELESS-Owner=office
 """)
     defaults += [f"{m}={did}.desktop" for m in ms]
 # LibreOffice's own launchers: hidden (Start menu, Open With); Writer/Calc/Impress lose their
@@ -55,8 +55,8 @@ for f in sorted(os.listdir(SRC)):
     if f in ("libreoffice-writer.desktop", "libreoffice-calc.desktop", "libreoffice-impress.desktop",
              "libreoffice-startcenter.desktop"):
         s = re.sub(r"(?m)^MimeType=.*\n", "", s)
-    open(f"{R}/usr/local/share/applications/{f}", "w").write("# MENT2K office/: hidden, see msoffice-*.desktop\n" + s)
-open(f"{R}/usr/share/ment2k/office/mimeapps-office.list", "w").write(
-    "# MENT2K office/: appended to /etc/xdg/mimeapps.list (see office/INTEGRATION.md)\n[Default Applications]\n"
+    open(f"{R}/usr/local/share/applications/{f}", "w").write("# PANELESS office/: hidden, see msoffice-*.desktop\n" + s)
+open(f"{R}/usr/share/paneless/office/mimeapps-office.list", "w").write(
+    "# PANELESS office/: appended to /etc/xdg/mimeapps.list (see office/INTEGRATION.md)\n[Default Applications]\n"
     + "\n".join(defaults) + "\n")
 print(len(defaults), "mime defaults")

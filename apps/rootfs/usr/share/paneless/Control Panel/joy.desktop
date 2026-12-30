@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Game Controllers
+Comment=Adds, removes, and configures game controller hardware such as joysticks and gamepads
+Icon=input-gaming
+Exec=paneless-cpl joy
+Terminal=false
+StartupNotify=true

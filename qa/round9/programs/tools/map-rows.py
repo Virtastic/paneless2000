@@ -1,5 +1,5 @@
 area('programs', '''
-Start menu: names, order and folders of a fresh Windows 2000 Professional | Start > Programs | syssetup.inf ProfileItems | ment2k-startmenu | works | H: --dump against the INF; screen in round 7 | r9: "Freecell" as on the CD, original info tips, Imaging and Internet Connection Wizard added; extra on purpose: Document Viewer, Word, Excel, PowerPoint, Discord
+Start menu: names, order and folders of a fresh Windows 2000 Professional | Start > Programs | syssetup.inf ProfileItems | paneless-startmenu | works | H: --dump against the INF; screen in round 7 | r9: "Freecell" as on the CD, original info tips, Imaging and Internet Connection Wizard added; extra on purpose: Document Viewer, Word, Excel, PowerPoint, Discord
 Start menu: Set Program Access and Defaults | Start (top) | SP3 and later | none | missing | H: --dump | needs a page in Add/Remove Programs; belongs to controlpanel
 Start menu: Accessibility Wizard | Accessories > Accessibility | accwiz.exe | none | missing | H: --dump | controlpanel area builds it
 Start menu: Fax, NetMeeting, Phone Dialer | Accessories > Communications | fxsocm.inf, conf, dialer.exe | none | missing | H: --dump | see their own rows
@@ -112,8 +112,8 @@ V = 'r9 own machine at 2x (trial15 plus these files)'
 T = 'r9 default program asked for the type'
 D = 'proven by double click: ' + V
 area('xubuntu', f'''
-Text: txt log md json | double click | Notepad | ment2k-notepad (was Mousepad) | works | {D} | 
-Text: ini inf | double click | Notepad | ment2k-notepad | works | {D} | 
+Text: txt log md json | double click | Notepad | paneless-notepad (was Mousepad) | works | {D} | 
+Text: ini inf | double click | Notepad | paneless-notepad | works | {D} | 
 Scripts: vbs js cmd bat | double click | wscript, cmd | Notepad for vbs and js, Wine for bat and cmd | works | {D} for vbs and js | vbs and js open for reading on purpose
 Tables: csv xls xlsx ods | double click | Excel | LibreOffice Calc | works | {D} | 
 Documents: rtf doc docx dot odt | double click | Word | LibreOffice Writer | works | {D}; dot: {T} | 
@@ -133,13 +133,13 @@ Video: avi mpg mov wmv webm | double click | Media Player | GStreamer | works | 
 Archives: zip tgz | double click | (later: Compressed Folders) | Engrampa | works | {D} | its window says "Archive Manager"
 Archives: rar 7z tar gz cab iso | double click | - | Engrampa | works | {D} for 7z tar gz; rar cab iso: {T}, proven in qa/round7/apps | 
 Programs: exe msi lnk | double click | Windows | Wine | works | proven in wine/ and pkginstall/ | the first start takes about a minute and shows the "Please wait" box
-Packages: deb appimage | double click | setup | ment2k-pkgsetup | works | proven in pkginstall/ | 
-Fonts: ttf | double click | Windows Font Viewer | ment2k-fontview | works | {D} | 
-Fonts: otf | double click | Windows Font Viewer | ment2k-fontview | works | {D} | 
+Packages: deb appimage | double click | setup | paneless-pkgsetup | works | proven in pkginstall/ | 
+Fonts: ttf | double click | Windows Font Viewer | paneless-fontview | works | {D} | 
+Fonts: otf | double click | Windows Font Viewer | paneless-fontview | works | {D} | 
 Mail: eml | double click | Outlook Express | Thunderbird | works | {D} | 
 Business cards: vcf | double click | Address Book, Properties | Address Book | partial | {D}: the book opens without the card | Windows shows the card and offers Add to Address Book
 Calendars: ics | double click | - | Outlook Express, import page | partial | {D} | opens Thunderbird's own import page and the account wizard
-Certificates: cer crt p7b pfx | double click | Crypto Shell Extensions | ment2k-cpl2 certificate | works | {D} for cer and crt; p7b pfx: {T}, proven in shellfolders | 
+Certificates: cer crt p7b pfx | double click | Crypto Shell Extensions | paneless-cpl2 certificate | works | {D} for cer and crt; p7b pfx: {T}, proven in shellfolders | 
 Certificate revocation lists: crl | double click | Crypto Shell Extensions | gcr-viewer | partial | {T} | GNOME window
 Help files: chm hlp | double click | hh, winhlp32 | Wine | works | {D} for chm | r9
 Registry files: reg | double click | Registry Editor | Wine's registry | partial | {D} | see programs: Registry files
@@ -161,7 +161,7 @@ Mousepad, Ristretto, Parole, Atril's look | their Windows counterparts | Notepad
 mate-calc, gucharmap, onboard | Calculator, Character Map, On-Screen Keyboard | the same | own programs, Onboard | works | H: --dump | 
 Thunar, bulk rename, Catfish, Appfinder | Explorer, Search, Run | the same | own programs | works | proven in explorer/ and toolsreal | bulk rename has no Windows counterpart
 Xfce settings (display, keyboard, mouse, appearance, power, session, accessibility) | Control Panel | the same | own pages | works | proven in cplreal/REALITY.md | 
-Xfce Terminal, xterm | Command Prompt | cmd | ment2k-cmd | works | A | 
+Xfce Terminal, xterm | Command Prompt | cmd | paneless-cmd | works | A | 
 Task manager, disks, baobab, users-admin, time-admin, printers | Task Manager, Disk Management, Control Panel | the same | own programs | works | proven in toolsreal/REALITY.md | 
 GNOME Mines, Sudoku, puzzles | Minesweeper | - | Mines replaced, the others hidden | n/a | H: --dump | 
 Gigolo (network places) | My Network Places | the same | own | works | proven in qa/round7/printnet | 

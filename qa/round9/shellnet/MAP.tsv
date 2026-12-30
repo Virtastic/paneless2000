@@ -1,4 +1,4 @@
-shellnet	Share a folder: Share this folder, name, comment, Apply	folder > Properties > Sharing	ntshrui.dll 1000; file_srv, ntshrui help	Samba, own smb.conf + ment2k-share-helper	works	r9: pointer, then smbclient reads the folder from a second network (netns client over veth)	needs package samba; before: page was missing
+shellnet	Share a folder: Share this folder, name, comment, Apply	folder > Properties > Sharing	ntshrui.dll 1000; file_srv, ntshrui help	Samba, own smb.conf + paneless-share-helper	works	r9: pointer, then smbclient reads the folder from a second network (netns client over veth)	needs package samba; before: page was missing
 shellnet	Do not share this folder	folder > Properties > Sharing	ntshrui.dll 1000	helper share-delete	works	r9: share gone, last one stops and disables smbd, port 445 closed	
 shellnet	User limit: Maximum allowed / Allow N users	Sharing page	ntshrui.dll 1000	max connections	works	r9: limit 1, second client refused (INSUFFICIENT_RESOURCES), free again after the first left	
 shellnet	Share permissions (Full Control, Change, Read, Allow/Deny)	Sharing > Permissions	aclui.dll 103	Samba share ACL (sharesec)	works	r9: Read = write denied, Change for one user ok, Deny wins, empty list = nobody	
@@ -38,13 +38,13 @@ shellnet	Entire Network	My Network Places	shell32.dll	GVfs network:// (DNS-SD)	w
 shellnet	Computers Near Me	My Network Places	shell32.dll string 10113	same, only computers with shares	works	r9: listed, opened with password	new; older NetBIOS-only computers do not appear
 shellnet	Workgroup change	System > Network Identification > Properties	netid.dll 103	Samba workgroup	works	r9: "Welcome to the OFFICE workgroup.", smb.conf changed	before: greyed
 shellnet	Join a domain, Network ID wizard	same	netid.dll	-	greyed	r9 seen	Active Directory would need sssd/winbind/realmd
-shellnet	Desktop folder: Sharing...	right click on a desktop folder	ntshrui.dll	ment2k-deskmenu, opens Properties on Sharing	works	r9: opened the page	new
+shellnet	Desktop folder: Sharing...	right click on a desktop folder	ntshrui.dll	paneless-deskmenu, opens Properties on Sharing	works	r9: opened the page	new
 shellnet	Drive: Rename (menu, File menu, F2)	My Computer	shell32.dll	UDisks SetLabel	works	r9: typed HOLIDAY, lsblk shows it	not for the system disk without administrator rights
 shellnet	Drive menus: Open, Explore, Search, Sharing, Format, Eject, Disconnect, Create Shortcut, Properties	My Computer	shell32.dll	UDisks, GVfs	works	r9: looked at for C, CD, removable, network drive	Sharing greyed on CD
 shellnet	Drive dragged to the desktop makes a shortcut	My Computer	where_98 help	.desktop link	works	r9: dragged with the pointer	before: did nothing
 shellnet	Create Shortcut, Rename, Delete, Cut, Copy, Paste, Send To, Undo	Explorer	folderop, common help	GIO	works	round 8 explorer	
 shellnet	Drag and drop between folders and drives (copy, move, menu)	Explorer	where_98 help	GIO	works	round 8 explorer	
-shellnet	Context menus of My Network Places, Recycle Bin, My Computer, shortcut, desktop	desktop	shell32.dll	ment2k-deskmenu, Explorer	works	r9: opened and read	
+shellnet	Context menus of My Network Places, Recycle Bin, My Computer, shortcut, desktop	desktop	shell32.dll	paneless-deskmenu, Explorer	works	r9: opened and read	
 shellnet	Context menu key and Shift+F10 at the selected item	Explorer	-	Explorer	works	r9	before: at the pointer
 shellnet	Customize This Folder: background picture and colours of the names	View menu, menu of the background	ieshwiz.exe 302, 304, 311; ieshwiz strings	desktop.ini and Folder Settings of the folder itself	works	r9: picture, white text, file read back, removed again without a trace	before: greyed
 shellnet	Customize This Folder: folder comment	same	ieshwiz.exe 310	InfoTip in desktop.ini	works	r9: shown in the left pane	also in the pop-up description (code, not tried)
@@ -76,7 +76,7 @@ shellnet	Recycle Bin: empty	desktop	recycle help	GVfs trash	untested	r9: menu en
 shellnet	Recycle Bin: do not move files, remove at once	Recycle Bin > Properties	recycle help	Explorer	untested	page seen	
 shellnet	Recycle Bin: no delete confirmation	Recycle Bin > Properties	recycle help	Explorer	untested	page seen	
 shellnet	Recycle Bin: maximum size	Recycle Bin > Properties	recycle help	setting only	partial	value stored, nothing enforces it	Windows deletes the oldest files silently: owner decision
-shellnet	Search: files and folders (name, text, date, type, size), Stop	Search	find help	ment2k-search	works	r9: name search, Stop after 7250 files, icons	before: window froze, results without icons
+shellnet	Search: files and folders (name, text, date, type, size), Stop	Search	find help	paneless-search	works	r9: name search, Stop after 7250 files, icons	before: window froze, results without icons
 shellnet	Search: computers	Search > Computers; My Network Places > Search for Computers	shell32.dll; find help	GVfs network, avahi, port 445 of the typed name	works	r9: WIN2K-PRO found and opened, unknown name: none	new
 shellnet	Search: people	Search > People	find help	Address Book	untested	link seen	
 shellnet	Search: Internet	Search > Internet	find help	browser	untested	link seen	

@@ -1,0 +1,32 @@
+#!/bin/sh
+# PANELESS (installer3/): supervisor of the Setup background (setup-backdrop.py). Started detached by
+# paneless-setup with its own PID, which stays the installer's PID because paneless-setup execs it.
+# Guarantees that the background never outlives the installer and that the taskbar comes back, even
+# if the background program hangs, crashes or is killed. Never touches the installer.
+#   PANELESS_SETUP_NO_CAPTION=1   leave the installer window without the Win2K caption
+WATCH=$1
+PY=/usr/local/lib/paneless/installer/setup-backdrop.py
+[ -n "$WATCH" ] && [ -r "$PY" ] && [ -d "${XDG_RUNTIME_DIR:-}" ] && kill -0 "$WATCH" 2>/dev/null || exit 0
+
+# one at a time (the lock is inherited by the background, so it is held as long as either runs)
+exec 9>"$XDG_RUNTIME_DIR/paneless-setup-backdrop.lock" || exit 0
+flock -n 9 || exit 0
+
+opt=; [ "${PANELESS_SETUP_NO_CAPTION:-0}" = 1 ] && opt=--no-caption
+python3 "$PY" --watch "$WATCH" $opt &
+BG=$!
+
+finish() {
+  trap - TERM INT HUP
+  kill "$BG" 2>/dev/null
+  i=0
+  while [ $i -lt 20 ] && kill -0 "$BG" 2>/dev/null; do sleep 0.1; i=$((i + 1)); done
+  kill -9 "$BG" 2>/dev/null                    # hung (even SIGSTOPped): its windows go with it
+  wait "$BG" 2>/dev/null
+  timeout 10 python3 "$PY" --restore           # no-op when it already cleaned up itself
+  exit 0
+}
+trap finish TERM INT HUP
+# leaves when the installer is gone or the background has left
+while kill -0 "$WATCH" 2>/dev/null && kill -0 "$BG" 2>/dev/null; do sleep 0.5; done
+finish

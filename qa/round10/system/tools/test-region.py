@@ -1,8 +1,8 @@
 """python3 test-region.py ROOTFS-OF-CPL2: the regional formats without a desktop"""
 import sys, os, tempfile, time, json
 root = sys.argv[1]; sys.path.insert(0, root + '/usr/lib/python3/dist-packages'); sys.dont_write_bytecode = True
-import ment2k_region as r
-r.DATA = root + '/usr/share/ment2k/regional.json'; d = tempfile.mkdtemp(); r.OWN = d + '/own.json'; r.ENV = d + '/env'
+import paneless_region as r
+r.DATA = root + '/usr/share/paneless/regional.json'; d = tempfile.mkdtemp(); r.OWN = d + '/own.json'; r.ENV = d + '/env'
 T = time.struct_time((2026, 12, 4, 16, 5, 7, 4, 338, 0)); bad = 0
 def env(l): open(r.ENV, 'w').write('LC_TIME=%s.UTF-8\n' % l); r._now = None
 def eq(a, b):

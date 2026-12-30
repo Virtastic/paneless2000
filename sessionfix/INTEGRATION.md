@@ -36,8 +36,8 @@ booted with the exact grub cmdline, plus or minus `noprompt`:
 ## 2. ~/.xsession-errors noise
 
 **Cause of the warnings:** every GTK3 process (marco, xfce4-session, panel, xfsettingsd, Thunar, Mousepad, ...)
-re-parses the MENT2K gtk-3.0 theme and printed the same 23 `Theme parsing error` warnings. They come from upstream
-Chicago95/MENT2K CSS that GTK 3 does not support:
+re-parses the PANELESS gtk-3.0 theme and printed the same 23 `Theme parsing error` warnings. They come from upstream
+Chicago95/PANELESS CSS that GTK 3 does not support:
 
 | file | what GTK rejected |
 |---|---|
@@ -53,7 +53,7 @@ WARNING/CRITICAL message when the output is not a terminal. So each warning wrot
 removes their blank lines too. The few remaining blank lines belong to the few remaining non-CSS GLib warnings.
 
 **Fix:** `theme-fixes/gtk3-css-clean.py` deletes exactly those declarations and rules from
-`/usr/share/themes/MENT2K/gtk-3.0`. `gtk-3.22`/`gtk-3.24` are symlinks to it. GTK already discarded each of
+`/usr/share/themes/PANELESS/gtk-3.0`. `gtk-3.22`/`gtk-3.24` are symlinks to it. GTK already discarded each of
 them (a bad declaration is dropped, a bad selector drops its rule), so the rendering is unchanged. It runs at the
 end of chroot-setup.sh, after every other step that edits the theme CSS (combos, filedlg tooltips, alttab, ...).
 It prints `!! gtk3-css-clean: no match ...` if upstream CSS changes, and never fails the build.
@@ -71,7 +71,7 @@ It prints `!! gtk3-css-clean: no match ...` if upstream CSS changes, and never f
   - a GTK4 zenity text cursor blinking (GTK4 does not use these files)
 
   Tables: `evidence/pixdiff-1x.txt`, `evidence/pixdiff-2x.txt`.
-- Live VM (current ISO): the 6 cleaned files were copied over `/usr/share/themes/MENT2K/gtk-3.0`, then the
+- Live VM (current ISO): the 6 cleaned files were copied over `/usr/share/themes/PANELESS/gtk-3.0`, then the
   session was logged off and on. Counts are ~/.xsession-errors after one log off/on:
 
   | | lines | blank | theme warnings |
@@ -79,7 +79,7 @@ It prints `!! gtk3-css-clean: no match ...` if upstream CSS changes, and never f
   | original theme | 1337 | 632 | 622 |
   | cleaned theme | 96 | 12 | 1 |
 
-  The one left is `<data>:61:30 GtkMenuItem:arrow-spacing is deprecated`, from ment2k-startmenu's own inline
+  The one left is `<data>:61:30 GtkMenuItem:arrow-spacing is deprecated`, from paneless-startmenu's own inline
   CSS, not the theme. Screenshots were taken in both sessions, at 1280x800:
   - the "Log On to Windows" greeter
   - the desktop
@@ -94,7 +94,7 @@ It prints `!! gtk3-css-clean: no match ...` if upstream CSS changes, and never f
 ## What remains (not changed here)
 - Other lines in ~/.xsession-errors are stock or app noise, a few each per login:
   - `has_option: command not found` from /etc/X11/Xsession.d (x11-common scripts sourced by lightdm-session)
-  - PyGObject DeprecationWarnings from ment2k-tray (Gtk.StatusIcon) and ment2k-welcome (set_wmclass)
+  - PyGObject DeprecationWarnings from paneless-tray (Gtk.StatusIcon) and paneless-welcome (set_wmclass)
   - blueman, thunar-volman and `_NET_*` startup messages
   - one `<data>` deprecation (`GtkMenuItem:arrow-spacing`) from an app's own inline CSS, not the theme
 
@@ -108,5 +108,5 @@ It prints `!! gtk3-css-clean: no match ...` if upstream CSS changes, and never f
   - pixel-diff tables
   - ~/.xsession-errors counts before/after
   - the VM states montage
-- The VM files are in /var/tmp/ment2k-sessionfix (launch.sh boots the ISO's kernel with `APPEND=...`, VNC :12).
+- The VM files are in /var/tmp/paneless-sessionfix (launch.sh boots the ISO's kernel with `APPEND=...`, VNC :12).
   The VM is shut down.

@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Windows Update
-Comment=Get the latest updates for your computer
-Exec=ment2k-windowsupdate
-Icon=system-software-update
-Categories=System;PackageManager;
-Terminal=false

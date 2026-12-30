@@ -1,11 +1,11 @@
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu
 @@ -360,7 +360,7 @@
      "magnifier": (["org.kde.kmag.desktop", "kmag.desktop", "magnus.desktop"], ["xzoom"]),
      "narrator": (["orca.desktop"], ["orca"]),
      "osk": (["onboard.desktop", "org.gnome.Caribou.desktop"], ["onboard"]),
 -    "utilman": (["xfce4-accessibility-settings.desktop"], None),
-+    "utilman": (["ment2k-utilman.desktop", "xfce4-accessibility-settings.desktop"], None),
++    "utilman": (["paneless-utilman.desktop", "xfce4-accessibility-settings.desktop"], None),
      # Accessories > Communications
      "hyperterm": (["gtkterm.desktop", "cutecom.desktop", "putty.desktop"], None),
      # Accessories > Entertainment

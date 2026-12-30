@@ -1,10 +1,10 @@
---- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
-+++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/paneless-startmenu
++++ b/startmenu/rootfs/usr/local/bin/paneless-startmenu
 @@ -127,7 +127,13 @@
      return GLib.find_program_in_path(prog) is not None
  
  
-+WINE_RUN = "/usr/lib/ment2k/wine/ment2k-wine"     # wine/: Windows programs, installers, batch files
++WINE_RUN = "/usr/lib/paneless/wine/paneless-wine"     # wine/: Windows programs, installers, batch files
 +WINE_EXT = re.compile(r"\.(exe|com|pif|scr|msi|bat|cmd|lnk)$", re.I)
 +
 +

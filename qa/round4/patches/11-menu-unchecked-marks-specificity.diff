@@ -1,9 +1,9 @@
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 09:47:23.902509714 -0500
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 09:47:23.918489697 -0500
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css	2026-12-22 09:47:23.902509714 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css	2026-12-22 09:47:23.918489697 -0500
 @@ -33,6 +33,15 @@
-   -gtk-icon-source: url("assets/ment2k-menu-check-disabled.svg"); }
+   -gtk-icon-source: url("assets/paneless-menu-check-disabled.svg"); }
  menu menuitem radio:checked:disabled, .menu menuitem radio:checked:disabled {
-   -gtk-icon-source: url("assets/ment2k-menu-bullet-disabled.svg"); }
+   -gtk-icon-source: url("assets/paneless-menu-bullet-disabled.svg"); }
 +/* ...and the unchecked states must outrank gtk-checks_radio.css (check:not(:checked), radio:disabled:not(checked),
 +   :indeterminate are 0,1,1 / 0,1,2 / 0,2,1, more specific than "menu menuitem radio"), or the circle/box stays */
 +menu menuitem check:not(:checked), menu menuitem radio:not(:checked),

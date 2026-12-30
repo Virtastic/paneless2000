@@ -1,5 +1,5 @@
-# MENT2K explorer/ override (replaces branding's): Thunar stays installed as the hidden fallback;
-# the visible "Windows Explorer" is ment2k-explorer.desktop. Presentation only.
+# PANELESS explorer/ override (replaces branding's): Thunar stays installed as the hidden fallback;
+# the visible "Windows Explorer" is paneless-explorer.desktop. Presentation only.
 [Desktop Entry]
 Name=Windows Explorer
 Comment=Displays the files and folders on your computer

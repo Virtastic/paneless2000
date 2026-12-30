@@ -7,13 +7,13 @@
   engine status                 what is installed, as text
 Log: /var/log/svcpack.log"""
 import fcntl, glob, grp, hashlib, json, os, pwd, re, shutil, signal, socket, stat, struct, subprocess, sys, tarfile, threading, time
-sys.path.insert(0, '/usr/lib/ment2k/update')
+sys.path.insert(0, '/usr/lib/paneless/update')
 sys.dont_write_bytecode = True
 import debfile                                                                          # noqa: E402
 
-SHARE, V, RUN = '/usr/share/ment2k/update', '/var/lib/ment2k/update', '/run/ment2k-update'
+SHARE, V, RUN = '/usr/share/paneless/update', '/var/lib/paneless/update', '/run/paneless-update'
 STAGE, PLAN, PENDING, CLEANUP = V + '/stage', V + '/plan.json', V + '/pending', V + '/cleanup'
-RELFILE, LOG, DPKG = '/usr/share/ment2k/release', '/var/log/svcpack.log', '/var/lib/dpkg'
+RELFILE, LOG, DPKG = '/usr/share/paneless/release', '/var/log/svcpack.log', '/var/lib/dpkg'
 ENV = dict(PATH='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', LC_ALL='C.UTF-8', HOME='/root', DEBIAN_FRONTEND='noninteractive', NEEDRESTART_MODE='l',
            DPKG_FRONTEND_LOCKED='1', W2K_ENGINE='1', APT_LISTCHANGES_FRONTEND='none')
 QUIET = dict(ENV, SYSTEMD_OFFLINE='1')      # for dpkg: a new package must not start its service with its own settings; the restart afterwards does what is right
@@ -27,7 +27,7 @@ class Cancelled(Exception): pass
 
 # ------------------------------------------------------------------ helpers
 def log(*a):
-    line = time.strftime('%Y-%m-%d %H:%M:%S ') + re.sub(r'(?i)ment2k', 'windows', ' '.join(map(str, a))) + '\n'      # people may open it: no internal names
+    line = time.strftime('%Y-%m-%d %H:%M:%S ') + re.sub(r'(?i)paneless', 'windows', ' '.join(map(str, a))) + '\n'      # people may open it: no internal names
     try:
         with open(LOG, 'a') as f: f.write(line); f.flush(); os.fsync(f.fileno())
     except OSError: pass
@@ -111,7 +111,7 @@ def put(p, e, src):
 
 def pretty(p, package=False):
     """File name as the wizard shows it: EXPLORER.DLL. Names of packages are shown as cabinet files."""
-    n = re.sub(r'(?i)lib(?=ment2k|marco|x)|(ment2k|paneless|xubuntu|ubuntu|linux|gnome|xfce4?|xf(?=desktop))[-_.]?|\.cpython-\d+|(\.(pyc|py|so[.\d]*))$', lambda m: '.dll' if m[2] else '', os.path.basename(p)).strip('-_.') or 'setup'
+    n = re.sub(r'(?i)lib(?=paneless|marco|x)|(paneless|paneless|xubuntu|ubuntu|linux|gnome|xfce4?|xf(?=desktop))[-_.]?|\.cpython-\d+|(\.(pyc|py|so[.\d]*))$', lambda m: '.dll' if m[2] else '', os.path.basename(p)).strip('-_.') or 'setup'
     n = re.sub(r'-[\d.]+(-\d+)?$', '', n) + '.CAB' if package else n if '.' in n else n + '.INF'
     return n.upper()[:40]
 
@@ -178,7 +178,7 @@ def unsent():
     out = []
     for u in pwd.getpwall():
         if 1000 <= u.pw_uid < 60000:
-            for d, _dirs, files in os.walk(os.path.join(u.pw_dir, '.local/share/ment2k/offline/files')):
+            for d, _dirs, files in os.walk(os.path.join(u.pw_dir, '.local/share/paneless/offline/files')):
                 for n in files:
                     try: mark = os.getxattr(os.path.join(d, n), 'user.offline.dirty', follow_symlinks=False)
                     except OSError: continue
@@ -310,8 +310,8 @@ class Engine:
                     continue
                 if c == 'program': notes.append(['replaced', p, 'had been changed on this computer; the old one is in the archive'])
             ops.append(op)
-        # owner took files out of ment2k-reapply's care: they stay out
-        man = '/usr/share/ment2k/reapply/manifest.json'
+        # owner took files out of paneless-reapply's care: they stay out
+        man = '/usr/share/paneless/reapply/manifest.json'
         for op in ops:
             if op['p'] == man and op['after']['t'] == 'f' and op['before']['s'] not in ix['files'][man]['old'].values() and op['before']['t'] == 'f':
                 mine = {e['path'] for e in (load(man) or {'files': []})['files']}; gone = set(ix['reapply']) - mine
@@ -441,7 +441,7 @@ class Engine:
         if plan['remove']: run('dpkg', '--remove', *[p for p in plan['remove'] if version(p)] or ['--help'])
 
     def dpkg(self, files, a, b, *extra):
-        r, w = os.pipe(); lf = subprocess.Popen(['sed', '-u', 's/ment2k/windows/gI'], stdin=subprocess.PIPE, stdout=open(LOG, 'a'), stderr=subprocess.DEVNULL, start_new_session=True).stdin; i = 0; own = {os.path.basename(f).split('_')[0] for f in files}; log('dpkg -i', *map(os.path.basename, files))
+        r, w = os.pipe(); lf = subprocess.Popen(['sed', '-u', 's/paneless/windows/gI'], stdin=subprocess.PIPE, stdout=open(LOG, 'a'), stderr=subprocess.DEVNULL, start_new_session=True).stdin; i = 0; own = {os.path.basename(f).split('_')[0] for f in files}; log('dpkg -i', *map(os.path.basename, files))
         p = subprocess.Popen(['dpkg', '--force-confdef', '--force-confold', *extra, '--status-fd', str(w), '-i', *files], stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, env=QUIET, pass_fds=(w,)); os.close(w)
         for line in open(r, errors='replace'):
             m = re.match(r'status: (\S+): (unpacked|installed|half-installed)', line)
@@ -468,20 +468,20 @@ class Engine:
         if hit(r'udev/rules\.d/'): run('udevadm', 'control', '--reload')
         if hit(r'^/etc/dconf/'): run('dconf', 'update')
         if hit(r'systemd/', r'^/etc/systemd'): run('systemctl', 'daemon-reload')
-        if hit('^/usr/share/themes/MENT2K/', '^/etc/fonts/', '^/usr/share/wine/fonts/', '/ment2k-win2k/tahomabd'): S(78); run('/usr/local/lib/ment2k/futureapps/flatpak-share')
-        if hit('^/usr/share/ment2k-games/'):      # install-games works with copies of these two; without the games there are none
-            for n in ('ment2k-game', 'ment2k-games-folders'):
-                if os.path.isfile('/usr/local/bin/' + n): run('install', '-m755', '/usr/share/ment2k-games/' + n, '/usr/local/bin/' + n)
-        if hit('/applications/', '/startmenu/', '/panelmenus/', 'stock-apps'): S(79); run('/usr/local/lib/ment2k/panelmenus/allusers')
+        if hit('^/usr/share/themes/PANELESS/', '^/etc/fonts/', '^/usr/share/wine/fonts/', '/paneless-win2k/tahomabd'): S(78); run('/usr/local/lib/paneless/futureapps/flatpak-share')
+        if hit('^/usr/share/paneless-games/'):      # install-games works with copies of these two; without the games there are none
+            for n in ('paneless-game', 'paneless-games-folders'):
+                if os.path.isfile('/usr/local/bin/' + n): run('install', '-m755', '/usr/share/paneless-games/' + n, '/usr/local/bin/' + n)
+        if hit('/applications/', '/startmenu/', '/panelmenus/', 'stock-apps'): S(79); run('/usr/local/lib/paneless/panelmenus/allusers')
         if plan['eve_rerun']: run('/usr/local/sbin/pixelbook-setup')
         elif plan['eve_ucm']: run('/usr/local/sbin/pixelbook-setup', '--ucm-only')
         if eve() and run('/usr/local/sbin/pixelbook-setup', '--ucm-check')[0]: log('!! speaker profile is not the reviewed one; pinning it again'); run('/usr/local/sbin/pixelbook-setup', '--ucm-only')
-        if hit('^/usr/share/wine/fonts/', '/wine/real-tahoma-bold', '/ment2k-win2k/tahomabd'): run('/usr/lib/ment2k/wine/real-tahoma-bold.sh')
-        S(80); run('/usr/local/sbin/ment2k-reapply')
+        if hit('^/usr/share/wine/fonts/', '/wine/real-tahoma-bold', '/paneless-win2k/tahomabd'): run('/usr/lib/paneless/wine/real-tahoma-bold.sh')
+        S(80); run('/usr/local/sbin/paneless-reapply')
         for o in plan['ops']: self.one(o['p'], o['before'], o['after'], src)      # nothing of the above may have taken one back
         os.sync()
         if hit(r'^/usr/share/plymouth/', r'^/etc/plymouth/', r'^/(etc|usr/lib)/(modprobe|modules-load|dracut|initramfs-tools|plymouth)', r'udev/(rules|hwdb)\.d/', '^/usr/lib/firmware/', '^/usr/sbin/plymouthd'): self.initrds()
-        if hit(r'^/etc/grub\.d/', r'^/etc/default/grub', '^/usr/share/ment2k/grub/'): self.bootmenu()
+        if hit(r'^/etc/grub\.d/', r'^/etc/default/grub', '^/usr/share/paneless/grub/'): self.bootmenu()
 
     def swap(self, new, live):
         """Boot files: the old one stays under a second name until the next good start, because GRUB does not read ext4's journal."""
@@ -495,7 +495,7 @@ class Engine:
         for i, k in enumerate(ks):
             self.step(82 + 14 * i / len(ks), 'Finishing installation', 'Running processes after install'); live = '/boot/initrd.img-' + k; new = live + '.w2k-new'
             rc, out = run('dracut', '--force', new, k); lst = run('lsinitrd', new, quiet=True) if not rc else (1, '')
-            if rc or lst[0] or 'ment2k.plymouth' not in lst[1] or (os.path.exists(live) and os.path.getsize(new) < os.path.getsize(live) * .6): log('!! new', live, 'is not usable, the old one stays'); drop(new); continue
+            if rc or lst[0] or 'paneless.plymouth' not in lst[1] or (os.path.exists(live) and os.path.getsize(new) < os.path.getsize(live) * .6): log('!! new', live, 'is not usable, the old one stays'); drop(new); continue
             os.chmod(new, stat.S_IMODE(os.stat(live).st_mode) if os.path.exists(live) else 0o600); self.swap(new, live)
 
     def bootmenu(self):
@@ -554,10 +554,10 @@ class Engine:
     def uninstall(self, release):
         inst = load(V + '/installed.json', [])
         if not inst or inst[-1]['release'] != release or not inst[-1]['archive']: raise Stop('The files that are needed to remove this update were not archived.')
-        efs = '/usr/local/libexec/ment2k-efs-helper'                              # without it and its packages nobody could open an encrypted file any more
+        efs = '/usr/local/libexec/paneless-efs-helper'                              # without it and its packages nobody could open an encrypted file any more
         if os.path.exists(efs) and any(o['p'] == efs and o['before']['t'] == '-' for o in (load(self.archive(release) + '/undo.json') or {}).get('ops', [])) and run('env', '-u', 'PKEXEC_UID', efs, 'left')[0]:
             raise Stop('This computer has encrypted files, which could not be opened any more without this update. Clear "Encrypt contents to secure data" in the Properties of every encrypted file and folder, also of other users, and then remove the update.')
-        off = '/usr/lib/ment2k/offline/offlined.py'                               # without it nothing brings files changed offline to their server
+        off = '/usr/lib/paneless/offline/offlined.py'                               # without it nothing brings files changed offline to their server
         if os.path.exists(off) and any(o['p'] == off and o['before']['t'] == '-' for o in (load(self.archive(release) + '/undo.json') or {}).get('ops', [])) and (who := unsent()):
             raise Stop('Files that were changed while working offline are not on the network yet (%s). Click Synchronize on the Tools menu of a folder window, also as the other users, and then remove the update.' % ', '.join(who))
         self.take_lock(); inh = inhibit()
@@ -570,12 +570,12 @@ class Engine:
         pend['tries'] = pend.get('tries', 0) + 1; save(PENDING, pend); A = self.archive(pend['release']); plan = load(A + '/undo.json'); src = A + '/b'
         if not plan or pend['tries'] > TRIES: log('!! undo given up'); save(V + '/failed', {'name': plan['name'] if plan else 'Update', 'undo': False}, 0o644); drop(PENDING); raise Stop('Setup could not restore all files. See C:\\WINNT\\svcpack.log.')
         log('undo of release', pend['release'], 'try', pend['tries']); self.undoing = True; n = max(len(plan['ops']), 1)
-        acct = '/usr/local/lib/ment2k/security/acctpolicy.py'                      # its rules for logons and passwords must not outlive it
+        acct = '/usr/local/lib/paneless/security/acctpolicy.py'                      # its rules for logons and passwords must not outlive it
         if os.path.exists(acct) and any(o['p'] == acct and o['before']['t'] == '-' for o in plan['ops']): run('/usr/bin/python3', '-I', acct, 'off')
         for h in ('efs', 'quota'):                                                # what they switched on goes with them: PAM profile, units, quotas of the drives
-            h = '/usr/local/libexec/ment2k-%s-helper' % h
+            h = '/usr/local/libexec/paneless-%s-helper' % h
             if os.path.exists(h) and any(o['p'] == h and o['before']['t'] == '-' for o in plan['ops']): run('env', '-u', 'PKEXEC_UID', h, 'off')
-        for h, cmd in (('/usr/local/libexec/ment2k-hibernate', None), ('/usr/local/libexec/ment2k-ups', ('systemctl', 'disable', '--now', 'ment2k-ups.service'))):     # C:\hiberfil.sys is as large as the memory
+        for h, cmd in (('/usr/local/libexec/paneless-hibernate', None), ('/usr/local/libexec/paneless-ups', ('systemctl', 'disable', '--now', 'paneless-ups.service'))):     # C:\hiberfil.sys is as large as the memory
             if os.path.exists(h) and any(o['p'] == h and o['before']['t'] == '-' for o in plan['ops']): run(*(cmd or (h, 'off')))
         for p, t in plan['divert']['drop']: self.divert(p, t)
         new = [o for o in plan['ops'] if o['before']['t'] == '-']                 # put back first, then take away what was new, deepest first
@@ -595,9 +595,9 @@ class Engine:
             if st[:3] != 'ii ': return v in (x['version'], x['before'])
             return v == x['version'] and debfile.pkgsum([''], x['package']) != x['before_sum']
         old = [x['undo'] for x in plan['packages'] if x.get('undo') and ours(x)]; new = [x['package'] for x in plan['packages'] if not x['before'] and ours(x)]
-        look2 = [x['undo'] for x in plan['packages'] if x['package'] == 'wine-ment2k-look' and x.get('undo') in old]
-        if look2 and run('dpkg', '--compare-versions', version('wine-ment2k-look') or '0', 'ge', '10.0~repack-12ubuntu1+ment2k2', quiet=True)[0] == 0:
-            pend['readd'] = look2; save(PENDING, pend); run('dpkg', '--remove', 'wine-ment2k-look')        # it puts Wine's stock files back itself; dpkg would delete them on the way down to +ment2k1
+        look2 = [x['undo'] for x in plan['packages'] if x['package'] == 'wine-paneless-look' and x.get('undo') in old]
+        if look2 and run('dpkg', '--compare-versions', version('wine-paneless-look') or '0', 'ge', '10.0~repack-12ubuntu1+paneless2', quiet=True)[0] == 0:
+            pend['readd'] = look2; save(PENDING, pend); run('dpkg', '--remove', 'wine-paneless-look')        # it puts Wine's stock files back itself; dpkg would delete them on the way down to +paneless1
         old += [f for f in pend.get('readd', []) if f not in old]                                          # taken off before a power cut
         if old and self.dpkg(old, 50, 68, '--force-downgrade') and self.dpkg(old, 50, 68, '--force-downgrade'): log('!! some packages could not be put back')
         if new and not set(m.split(':')[0] for m in re.findall(r'^Remv (\S+)', run('apt-get', '-s', '-y', '-o', 'Debug::NoLocking=1', 'remove', *new)[1], re.M)) - set(new): run('dpkg', '--remove', *new)
@@ -641,7 +641,7 @@ class Engine:
     def cleanup(self):
         """After a good start with the new boot files."""
         for f in glob.glob('/boot/*.w2k-old') + glob.glob('/boot/*.w2k-new') + glob.glob('/boot/grub/*.w2k-old') + glob.glob('/boot/grub/*.w2k-new*') + glob.glob('/usr/share/glib-2.0/schemas/gschemas.compiled.??????'): drop(f)      # the last: glib's own temp file after a cut
-        have, src = '/boot/grub/themes/ntldr/', '/usr/share/ment2k/grub/themes/ntldr/'
+        have, src = '/boot/grub/themes/ntldr/', '/usr/share/paneless/grub/themes/ntldr/'
         for d in glob.glob(have + '*x*') if os.path.isdir(src) else []:                  # copies of theme sizes that this release does not have
             if re.fullmatch(r'\d+x\d+', os.path.basename(d)) and not os.path.exists(src + os.path.basename(d)) and os.path.isdir(d) and not os.path.islink(d): shutil.rmtree(d, ignore_errors=True)
         gone = (load(CLEANUP) or {}).get('remove') and not load(V + '/installed.json', []); drop(CLEANUP); log('cleaned up after a good start')
@@ -783,11 +783,11 @@ def launch(window=True):
         if uid is not None and own == uid and e.get('DISPLAY'): env = e; env['W2K_FROM'] = str(pid); break
     if uid is None: print('Windows 2000 update files are ready. Open the update file from the desktop to run Setup.'); return
     os.makedirs(RUN, exist_ok=True); save(RUN + '/owner.json', {'uid': uid}); subprocess.run(['systemctl', 'daemon-reload'], stderr=subprocess.DEVNULL)
-    subprocess.run(['systemctl', 'reset-failed', 'ment2k-update.service'], stderr=subprocess.DEVNULL); subprocess.run(['systemctl', 'restart' if not os.path.exists(PENDING) else 'start', '--no-block', 'ment2k-update.service'])
+    subprocess.run(['systemctl', 'reset-failed', 'paneless-update.service'], stderr=subprocess.DEVNULL); subprocess.run(['systemctl', 'restart' if not os.path.exists(PENDING) else 'start', '--no-block', 'paneless-update.service'])
     if not window or not env: return
-    p = pwd.getpwuid(uid); ok = re.compile(r'(DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|LANG|LANGUAGE|LC_\w+|XDG_\w+|GTK\w*|GDK_\w+|NO_AT_BRIDGE|DESKTOP_SESSION|SESSION_MANAGER|W2K_FROM|MENT2K_\w+)$')
+    p = pwd.getpwuid(uid); ok = re.compile(r'(DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|LANG|LANGUAGE|LC_\w+|XDG_\w+|GTK\w*|GDK_\w+|NO_AT_BRIDGE|DESKTOP_SESSION|SESSION_MANAGER|W2K_FROM|PANELESS_\w+)$')
     env = {k: v for k, v in env.items() if ok.match(k)}; env.update(HOME=p.pw_dir, USER=p.pw_name, LOGNAME=p.pw_name, SHELL=p.pw_shell, PATH='/usr/local/bin:/usr/bin:/bin')
-    subprocess.Popen(['/usr/lib/ment2k/update/setup'], env=env, user=uid, group=p.pw_gid, extra_groups=os.getgrouplist(p.pw_name, p.pw_gid), cwd='/', start_new_session=True,
+    subprocess.Popen(['/usr/lib/paneless/update/setup'], env=env, user=uid, group=p.pw_gid, extra_groups=os.getgrouplist(p.pw_name, p.pw_gid), cwd='/', start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 

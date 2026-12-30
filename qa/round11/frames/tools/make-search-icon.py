@@ -11,4 +11,4 @@ for sz, n in ((32, 256), (16, 257)):
     im = Image.open(io.BytesIO(struct.pack('<HHHBBBBHHII', 0, 1, 1, sz, sz, 0, 0, 1, bpp, len(d), 22) + d)).convert('RGBA')
     for suf, k in (('', 1), ('@2', 2)):
         o = '%s/%dx%d%s/places' % (sys.argv[2], sz, sz, suf); os.makedirs(o, exist_ok=True)
-        im.resize((sz * k, sz * k), Image.NEAREST).save(o + '/ment2k-search-results.png', optimize=True)
+        im.resize((sz * k, sz * k), Image.NEAREST).save(o + '/paneless-search-results.png', optimize=True)

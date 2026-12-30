@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Icons of the shell folders (hicolor, 16/32/48 px and @2 = nearest-neighbour doubled).
 
-usage: python3 -I make_icons.py <ment2k-pixelbook dir>     (needs ImageMagick; no Pillow)
+usage: python3 -I make_icons.py <paneless-pixelbook dir>     (needs ImageMagick; no Pillow)
 
 Only artwork that is already in the build tree is used:
-  icons/sources/.../shell32.dll_14_17.ico   printer          -> ment2k-printer[-default|-paused]
-  icons/sources/.../shell32.dll_14_139.ico  Add Printer      -> ment2k-printer-add
+  icons/sources/.../shell32.dll_14_17.ico   printer          -> paneless-printer[-default|-paused]
+  icons/sources/.../shell32.dll_14_139.ico  Add Printer      -> paneless-printer-add
   apps/icon-sources/.../mstask.dll_14_100.ico (folder)       -> clock window / clock for the task icons
-  icons/sources/.../shell32.dll_14_3.ico    generic program  -> ment2k-task
-  cpl2/.../ico/fontext-*.png                font documents   -> ment2k-font-*
+  icons/sources/.../shell32.dll_14_3.ico    generic program  -> paneless-task
+  cpl2/.../ico/fontext-*.png                font documents   -> paneless-font-*
 The default-printer tick is drawn here (black disc, white tick), as is the 16 px clock.
 """
 import os, struct, subprocess, sys, zlib
@@ -16,7 +16,7 @@ import os, struct, subprocess, sys, zlib
 P = os.path.abspath(sys.argv[1])
 SYS = P + '/icons/sources/icons_win2k_sp4_en/WINNT/system32/'
 APP = P + '/apps/icon-sources/WINNT/system32/'
-ICO = P + '/cpl2/rootfs/usr/share/ment2k/cpl2/ico/'
+ICO = P + '/cpl2/rootfs/usr/share/paneless/cpl2/ico/'
 OUT = P + '/shellfolders/rootfs/usr/share/icons/hicolor'
 
 
@@ -110,10 +110,10 @@ def write(name, frames, ctx='apps'):
 
 def main():
     pr = ico(SYS + 'shell32.dll_14_17.ico')
-    write('ment2k-printer', pr)
-    write('ment2k-printer-default', {s: stamp(im, TICK[s], 0, 0) for s, im in pr.items()})
+    write('paneless-printer', pr)
+    write('paneless-printer-default', {s: stamp(im, TICK[s], 0, 0) for s, im in pr.items()})
     pad = ico(SYS + 'shell32.dll_14_139.ico')
-    write('ment2k-printer-add', pad)
+    write('paneless-printer-add', pad)
     # Add Scheduled Task: the same note pad with the Scheduled Tasks clock window on it
     fol = ico(APP + 'mstask.dll_14_100.ico')
     out = {}
@@ -126,7 +126,7 @@ def main():
         clip = fol[s].crop(*WIN[s])
         im.paste(clip, *AT[s])
         out[s] = im
-    write('ment2k-task-add', out)
+    write('paneless-task-add', out)
     # a task: the generic program window with the clock at the bottom left
     prog = ico(SYS + 'shell32.dll_14_3.ico')
     task = {}
@@ -146,9 +146,9 @@ def main():
                     if (xx - (n - 1) / 2) ** 2 + (yy - (n - 1) / 2) ** 2 <= (n / 2) ** 2:
                         im.put(xx, s - n + yy, c.get(xx, yy))
         task[s] = im
-    write('ment2k-task', task)
+    write('paneless-task', task)
     for name, src in (('truetype', 2), ('bitmap', 3), ('type1', 5), ('opentype', 6)):
-        write('ment2k-font-' + name, {s: load(ICO + 'fontext-%d-%d.png' % (src, s)) for s in (16, 32)
+        write('paneless-font-' + name, {s: load(ICO + 'fontext-%d-%d.png' % (src, s)) for s in (16, 32)
                                       if os.path.exists(ICO + 'fontext-%d-%d.png' % (src, s))})
 
 
@@ -157,7 +157,7 @@ def dial():
     monitors of the LAN icon (32), the screens coloured (16)"""
     NS = P + '/network/sources/icons_win2k_sp4_en/WINNT/system32/netshell.dll_14_%d.ico'
     off = {16: load(NS % 100), 32: load(NS % 101)}
-    write('ment2k-conn-dial-off', off)
+    write('paneless-conn-dial-off', off)
     on = {s: im.copy() for s, im in off.items()}
     on[32].paste(load(NS % 122).crop(0, 0, 22, 18), 0, 0)
     for x0, y0, x1, y1 in ((2, 3, 6, 6), (9, 2, 12, 5)):
@@ -165,7 +165,7 @@ def dial():
             for x in range(x0, x1 + 1):
                 if on[16].get(x, y)[3] and (x0 > 2 or on[16].get(x, y)[:3] != (128, 128, 128)):
                     on[16].put(x, y, (255, 255, 255, 255) if (x, y) in ((2, 3), (9, 2)) else (0, 255, 255, 255))
-    write('ment2k-conn-dial', on)
+    write('paneless-conn-dial', on)
 
 
 # measured on the icons: clock window / clock of the Scheduled Tasks folder; the printer on the pad

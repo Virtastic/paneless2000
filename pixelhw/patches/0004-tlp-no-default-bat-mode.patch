@@ -1,7 +1,7 @@
---- a/rootfs/etc/tlp.d/90-ment2k-pixelbook.conf
-+++ b/rootfs/etc/tlp.d/90-ment2k-pixelbook.conf
+--- a/rootfs/etc/tlp.d/90-paneless-pixelbook.conf
++++ b/rootfs/etc/tlp.d/90-paneless-pixelbook.conf
 @@ -1,5 +1,7 @@
- # MENT2K battery tuning (TLP). Conservative: nothing here breaks input devices.
+ # PANELESS battery tuning (TLP). Conservative: nothing here breaks input devices.
 -TLP_DEFAULT_MODE=BAT
 +# No TLP_DEFAULT_MODE=BAT: TLP uses that mode on machines where it detects no power supply
 +# at all (most desktops, many VMs), which would turn turbo off there (CPU_BOOST_ON_BAT=0).

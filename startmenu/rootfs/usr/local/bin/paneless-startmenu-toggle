@@ -1,0 +1,17 @@
+#!/bin/sh
+# PANELESS Start button / Windows key / Ctrl+Esc: toggle the classic Start menu.
+# Pokes the resident paneless-startmenu over D-Bus (fast, no Python start-up);
+# starts it if it is not running.  --keyboard shows mnemonic underlines (Win2K
+# behaviour when the menu is opened from the keyboard).  --run opens Run...
+action=toggle
+case "$1" in
+  --keyboard) action=toggle-keyboard ;;
+  --run)      action=run ;;
+esac
+gdbus call --session --dest org.paneless.StartMenu --object-path /org/paneless/StartMenu \
+  --method org.gtk.Actions.Activate "$action" '[]' '{}' >/dev/null 2>&1 && exit 0
+case "$action" in
+  toggle)          exec paneless-startmenu --toggle ;;
+  toggle-keyboard) exec paneless-startmenu --keyboard ;;
+  run)             exec paneless-startmenu --run ;;
+esac

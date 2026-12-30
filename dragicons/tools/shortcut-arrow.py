@@ -1,7 +1,7 @@
 import struct,sys,os
 sys.argv=['x']; src=open('dragicons/tools/make-drag-cursors.py').read().split("raw = {")[0]; exec(src)
 from PIL import Image
-R=res('/var/tmp/ment2k-anim/cd/shell32.dll')
+R=res('/var/tmp/paneless-anim/cd/shell32.dll')
 g={k[1]:v for k,v in R.items() if k[0]==14}; ic={k[1]:v for k,v in R.items() if k[0]==3}
 def dib(d):
     hs,w,h,pl,bpp=struct.unpack_from('<IiiHH',d); h//=2; n=struct.unpack_from('<I',d,32)[0] or (1<<bpp if bpp<=8 else 0)

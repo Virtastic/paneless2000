@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Builds the Win2K UI templates in rootfs/usr/share/ment2k/linuxapps/overlays from the programs' own templates
+"""Builds the Win2K UI templates in rootfs/usr/share/paneless/linuxapps/overlays from the programs' own templates
 (tools/src-ui/*.orig.*, extracted from the 26.04 packages with `gresource extract`)."""
 import os, sys, copy
 import xml.etree.ElementTree as ET
-H = os.path.dirname(os.path.abspath(__file__)); SRC = H + '/src-ui/'; OUT = H + '/../rootfs/usr/share/ment2k/linuxapps/overlays/'
+H = os.path.dirname(os.path.abspath(__file__)); SRC = H + '/src-ui/'; OUT = H + '/../rootfs/usr/share/paneless/linuxapps/overlays/'
 
 def X(s): return ET.fromstring(s)
 def by_id(root, i): return next(e for e in root.iter() if e.get('id') == i)
@@ -61,18 +61,18 @@ def simple_scan():
     prop(bar, 'visible', '0')
     # toolbar
     prop(save, 'icon_name', 'document-save'); prop(opts, 'icon_name', 'pan-down'); prop(opts, 'always-show-arrow', '0')
-    st = opts.find('style');  opts.append(X('<style><class name="ment2k-split"/></style>'))
+    st = opts.find('style');  opts.append(X('<style><class name="paneless-split"/></style>'))
     s = stop.find('style'); stop.remove(s)
     prop(crop_b, 'icon-name', 'edit-cut'); prop(dele, 'icon-name', 'edit-delete')
-    tb = X('<object class="GtkBox" id="ment2k_toolbar"><property name="orientation">horizontal</property><style><class name="toolbar"/></style></object>')
+    tb = X('<object class="GtkBox" id="paneless_toolbar"><property name="orientation">horizontal</property><style><class name="toolbar"/></style></object>')
     new = X('<object class="GtkButton"><property name="icon-name">document-new</property><property name="tooltip-text" translatable="yes">New Document</property><property name="action-name">app.new_document</property></object>')
     for o in (new, save, btn('document-print', 'Print', 'app.print'), sep(), scan, opts, stop, sep(),
               btn('object-rotate-left', 'Rotate Left', 'app.rotate_left'), btn('object-rotate-right', 'Rotate Right', 'app.rotate_right'), crop_b, dele): child(tb, o)
-    mb = X('<object class="GtkPopoverMenuBar" id="ment2k_menubar"><property name="menu-model">menubar</property></object>')
+    mb = X('<object class="GtkPopoverMenuBar" id="paneless_menubar"><property name="menu-model">menubar</property></object>')
     kids = list(box); at = kids.index(next(c for c in kids if c.find('object') is head))
     for o in (tb, mb):
         c = ET.Element('child'); c.append(o); box.insert(at, c)
-    status = X('<object class="GtkBox"><child><object class="GtkLabel"><property name="label" translatable="yes">For Help, press F1</property><property name="xalign">0</property><property name="hexpand">1</property><style><class name="ment2k-pane"/></style></object></child><style><class name="ment2k-statusbar"/></style></object>')
+    status = X('<object class="GtkBox"><child><object class="GtkLabel"><property name="label" translatable="yes">For Help, press F1</property><property name="xalign">0</property><property name="hexpand">1</property><style><class name="paneless-pane"/></style></object></child><style><class name="paneless-statusbar"/></style></object>')
     child(box, status)
     prop(by_id(r, 'status_page'), 'icon_name', 'scanner')
     write(r, 'simple-scan/app-window.ui')
@@ -93,11 +93,11 @@ def transmission():
     prop(by_id(r, 'gear_button_image'), 'icon-name', 'document-properties')
     prop(by_id(r, 'ratio_button_image'), 'icon-name', 'utilities-system-monitor')
     s = st.find('style'); st.remove(s)
-    st.append(X('<style><class name="ment2k-statusbar"/></style>'))
+    st.append(X('<style><class name="paneless-statusbar"/></style>'))
     fixed = next(o for o in st.iter('object') if o.get('class') == 'GtkFixed'); prop(fixed, None, None)
-    fixed.append(X('<style><class name="ment2k-pane"/></style>'))
+    fixed.append(X('<style><class name="paneless-pane"/></style>'))
     for i in ('download_speed_label', 'upload_speed_label', 'statistics_label'):
-        l = by_id(r, i); prop(l, 'margin-start', None); prop(l, 'margin-end', None); l.append(X('<style><class name="ment2k-pane"/></style>'))
+        l = by_id(r, i); prop(l, 'margin-start', None); prop(l, 'margin-end', None); l.append(X('<style><class name="paneless-pane"/></style>'))
     write(r, 'transmission-gtk/MainWindow.ui')
     open(OUT + 'transmission-gtk/map', 'w').write('/com/transmissionbt/transmission/MainWindow.ui MainWindow.ui\n')
 

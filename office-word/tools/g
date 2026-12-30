@@ -1,5 +1,5 @@
 #!/bin/bash
 # g CMD... : run shell command in guest as xubuntu with the XFCE session env (DISPLAY :0) via the 9p agent
-S=/var/tmp/ment2k-office-word/share; n=c$(date +%s%N); T=${T:-120}
-printf 'export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority\np=$(pgrep -u xubuntu -x xfce4-session | head -1); [ -n "$p" ] && while IFS= read -r -d "" kv; do case "$kv" in GTK*|GDK*|QT_*|XCURSOR*|SAL_*|MENT2K*|DBUS_SESSION*|XDG_*) export "$kv";; esac; done < /proc/$p/environ\n%s\n' "$*" > $S/cmd/.$n; mv $S/cmd/.$n $S/cmd/$n.sh
+S=/var/tmp/paneless-office-word/share; n=c$(date +%s%N); T=${T:-120}
+printf 'export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority\np=$(pgrep -u xubuntu -x xfce4-session | head -1); [ -n "$p" ] && while IFS= read -r -d "" kv; do case "$kv" in GTK*|GDK*|QT_*|XCURSOR*|SAL_*|PANELESS*|DBUS_SESSION*|XDG_*) export "$kv";; esac; done < /proc/$p/environ\n%s\n' "$*" > $S/cmd/.$n; mv $S/cmd/.$n $S/cmd/$n.sh
 for ((i=0;i<T*5;i++)); do [ -e $S/out/$n.out ] && { cat $S/out/$n.out; rm -f $S/out/$n.out; exit 0; }; sleep 0.2; done; echo "[timeout]"

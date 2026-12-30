@@ -1,10 +1,10 @@
 #!/bin/bash
-# run a command inside the extracted MENT2K root (bwrap), on X display $DISP
-R=/var/tmp/ment2k-hidpi2/root
+# run a command inside the extracted PANELESS root (bwrap), on X display $DISP
+R=/var/tmp/paneless-hidpi2/root
 exec bwrap --clearenv --bind $R / --dev /dev --proc /proc --tmpfs /run --bind /tmp/.X11-unix /tmp/.X11-unix \
-  --bind /var/tmp/ment2k-hidpi2/home /home/xubuntu --bind /var/tmp/ment2k-hidpi2 /w \
+  --bind /var/tmp/paneless-hidpi2/home /home/xubuntu --bind /var/tmp/paneless-hidpi2 /w \
   --ro-bind /path/to/paneless2000 /p \
   --setenv HOME /home/xubuntu --setenv USER xubuntu --setenv DISPLAY ${DISP:-:61} --setenv XDG_RUNTIME_DIR /run \
-  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv GTK_THEME MENT2K --setenv DBUS_SESSION_BUS_ADDRESS unix:path=/w/bus --setenv LANG C.UTF-8 --setenv FAKENM "$FAKENM" --setenv MENT2K_SCALE "${MENT2K_SCALE:-2}" --setenv PANEL_DEBUG "$PANEL_DEBUG" --setenv XDG_CURRENT_DESKTOP XFCE --setenv XDG_SESSION_TYPE x11 --setenv SHELL /bin/bash --unsetenv WAYLAND_DISPLAY \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv GTK_THEME PANELESS --setenv DBUS_SESSION_BUS_ADDRESS unix:path=/w/bus --setenv LANG C.UTF-8 --setenv FAKENM "$FAKENM" --setenv PANELESS_SCALE "${PANELESS_SCALE:-2}" --setenv PANEL_DEBUG "$PANEL_DEBUG" --setenv XDG_CURRENT_DESKTOP XFCE --setenv XDG_SESSION_TYPE x11 --setenv SHELL /bin/bash --unsetenv WAYLAND_DISPLAY \
   --setenv XDG_CONFIG_DIRS /etc/xdg/xdg-xubuntu:/etc/xdg --setenv XDG_DATA_DIRS /usr/share/xubuntu:/usr/local/share:/usr/share \
   "$@"

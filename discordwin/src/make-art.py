@@ -74,7 +74,7 @@ if __name__ == '__main__':
         pics[n] = read(hit[0]) if hit else double(pics[n[:-2]]); print('' if hit else 'doubled ' + n, end=' ')
     pics['server-add32'] = over(pics['server32'], pics['plus'], 17, 17)
     for n, p in pics.items(): png(os.path.join(OUT, n + '.png'), p)
-    for n in ('lock', 'mic'): png(os.path.join(ROOT, 'ment2k/discord/art', n + '-16.png'), pics[n]); png(os.path.join(ROOT, 'ment2k/discord/art', n + '-32.png'), double(pics[n]))
+    for n in ('lock', 'mic'): png(os.path.join(ROOT, 'paneless/discord/art', n + '-16.png'), pics[n]); png(os.path.join(ROOT, 'paneless/discord/art', n + '-32.png'), double(pics[n]))
     # the program icon: Discord's mark drawn the Windows 2000 way (black outline, light from the top left)
     MARK = ('M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 '
             '19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057'
@@ -106,7 +106,7 @@ if __name__ == '__main__':
         return rows
     for n in (16, 32, 48):
         i = icon(n); d = os.path.join(ROOT, 'icons/hicolor', f'{n}x{n}')
-        png(d + '/apps/ment2k-discord.png', i); png(d + '@2/apps/ment2k-discord.png', double(i))
+        png(d + '/apps/paneless-discord.png', i); png(d + '@2/apps/paneless-discord.png', double(i))
     png(os.path.join(OUT, 'discord32.png'), icon(32)); png(os.path.join(OUT, 'discord48.png'), icon(48))
     names = sorted(os.path.join(OUT, f) for f in os.listdir(OUT) if f.endswith('.png'))
     subprocess.run(['magick', 'montage', '-label', '%t', '-pointsize', '9', '-font', 'DejaVu-Sans', '-tile', '14x', '-geometry', '48x48+14+2', '-filter', 'point', '-resize', '300%', '-background', '#d4d0c8', *names, os.path.join(HERE, 'art-sheet.png')])

@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=FreeCell
-Comment=Plays FreeCell.
-Exec=ment2k-freecell
-Icon=aisleriot
-Categories=Game;CardGame;
-X-MENT2K-StartMenu=Programs/Accessories/Games

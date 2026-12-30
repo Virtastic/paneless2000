@@ -2,10 +2,10 @@
 +++ b/rootfs/usr/local/sbin/pixelbook-setup
 @@ -120,6 +120,8 @@
  # --- Power: EVE-specific TLP overrides (turbo kept on battery with balance_power EPP,
- #     USB autosuspend for webcam/Bluetooth). Read after 90-ment2k-pixelbook.conf.
- install -Dm644 "$KIT/ment2k/tlp-91-pixelbook-eve.conf" /etc/tlp.d/91-pixelbook-eve.conf
+ #     USB autosuspend for webcam/Bluetooth). Read after 90-paneless-pixelbook.conf.
+ install -Dm644 "$KIT/paneless/tlp-91-pixelbook-eve.conf" /etc/tlp.d/91-pixelbook-eve.conf
 +#     Lid, idle and dim defaults, Firefox without AV1. Undo: pixelbook-power-defaults --revert
 +[ -x /usr/local/sbin/pixelbook-power-defaults ] && /usr/local/sbin/pixelbook-power-defaults
  
  # --- Tablet: "Screen Rotation Lock" launcher (Start menu > Settings)
- install -Dm644 "$KIT/ment2k/pixelbook-rotation-lock.desktop" /usr/local/share/applications/pixelbook-rotation-lock.desktop
+ install -Dm644 "$KIT/paneless/pixelbook-rotation-lock.desktop" /usr/local/share/applications/pixelbook-rotation-lock.desktop

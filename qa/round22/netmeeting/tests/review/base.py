@@ -1,7 +1,7 @@
 """The other side of a call, as somebody hostile would write it (from the independent review of w2k/nm). NM: folder of the code (default: the installed one).
 Everything stays on 127.0.0.0/8 and in folders of its own; needs no window and no real device."""
 import sys, os, tempfile, queue, time, socket, re, threading, json, struct, secrets, asyncio, subprocess, shutil, atexit
-S = os.environ.get("NM", "/usr/lib/ment2k-accessories/w2k/nm")
+S = os.environ.get("NM", "/usr/lib/paneless-accessories/w2k/nm")
 sys.dont_write_bytecode = True
 W = tempfile.mkdtemp(prefix="nmreview"); atexit.register(shutil.rmtree, W, True)
 os.environ["XDG_CONFIG_HOME"] = W + "/cfg"

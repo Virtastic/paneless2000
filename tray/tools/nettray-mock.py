@@ -1,11 +1,11 @@
 #!/usr/bin/python3
-"""ment2k-nettray with fake adapters read from /w/hw.json, re-read when it changes:
+"""paneless-nettray with fake adapters read from /w/hw.json, re-read when it changes:
 {"lan": "connected"|"unplugged"|"disabled"|"connecting"|null, "lan2": same, "wifi": 0-100 | "off" | "disabled" | null,
  "bt": "paired"|"on"|"off"|null, "traffic": true, "nm": false (NetworkManager not there yet)}"""
 import json, os, sys, time
-sys.path.insert(0, '/usr/lib/ment2k/network')
+sys.path.insert(0, '/usr/lib/paneless/network')
 from gi.repository import Gio, GLib
-from ment2knet import app, bt_backend, nm_backend
+from panelessnet import app, bt_backend, nm_backend
 HW = '/w/hw.json'
 def hw():
     try: return json.load(open(HW))
@@ -39,5 +39,5 @@ class BT(bt_backend.MockBT):
         return dict(a, powered=b != 'off') if a and b else None
     def devices(self, p=None): return super().devices(p) if hw().get('bt') == 'paired' else []
 nm_backend.backend, bt_backend.backend = Net, BT
-sys.argv = ['ment2k-nettray'] + sys.argv[1:]; GLib.set_prgname('ment2k-nettray')
+sys.argv = ['paneless-nettray'] + sys.argv[1:]; GLib.set_prgname('paneless-nettray')
 sys.exit(app.main_tray())

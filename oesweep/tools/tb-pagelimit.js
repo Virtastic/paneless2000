@@ -1,7 +1,7 @@
 // openTab("contentTab") may show only the listed settings pages in our window; every other address stays with Thunderbird
 // usage: tb-pagelimit.js address...
 const tm = win.document.getElementById("tabmail"), out = [];
-const pages = () => [...Services.wm.getEnumerator("ment2k-oe:page")];
+const pages = () => [...Services.wm.getEnumerator("paneless-oe:page")];
 for (const u of args) {
   const n = tm.tabInfo.length; let e = ""; try { tm.openTab("contentTab", { url: u }); } catch (x) { e = " " + x; } await sleep(900);
   const w = pages(); out.push(u + " -> " + (w.length ? "our window: " + w.map(x => x.document.title + " " + x.document.getElementById("page").currentURI.spec) : tm.tabInfo.length > n ? "Thunderbird tab" : "nothing") + e);

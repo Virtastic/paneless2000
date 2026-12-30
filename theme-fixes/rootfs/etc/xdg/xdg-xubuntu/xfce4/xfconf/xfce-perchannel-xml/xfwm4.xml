@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- MENT2K (theme-fixes): only used if xfwm4 ever runs instead of marco (fallback) -->
+<!-- PANELESS (theme-fixes): only used if xfwm4 ever runs instead of marco (fallback) -->
 <channel name="xfwm4" version="1.0">
   <property name="general" type="empty">
-    <property name="theme" type="string" value="MENT2K"/>
+    <property name="theme" type="string" value="PANELESS"/>
     <property name="title_font" type="string" value="Tahoma Bold 8"/>
     <property name="title_alignment" type="string" value="left"/>
     <property name="button_layout" type="string" value="O|HMC"/>

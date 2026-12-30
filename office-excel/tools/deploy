@@ -1,7 +1,7 @@
 #!/bin/bash
 # deploy rootfs (+ test-only core stand-in) into guest, reset LO profile, (re)start Calc. Usage: deploy [nolaunch]
 E=$(dirname $(readlink -f $0))/..
-D=/var/tmp/ment2k-office-excel/share
+D=/var/tmp/paneless-office-excel/share
 rm -rf $D/rootfs $D/testcore; cp -r $E/rootfs $D/rootfs; cp -r $E/testcore $D/testcore
 $E/tools/g 'pkill -f soffice.bin; sleep 2; sudo cp -r /mnt/s/rootfs/. /; sudo cp -r /mnt/s/testcore/. /; rm -rf ~/.config/libreoffice; echo deployed'
 [ "$1" = nolaunch ] || $E/tools/g 'cd ~; SAL_USE_VCLPLUGIN=gtk3 setsid libreoffice --calc >/tmp/lo.log 2>&1 & echo started'

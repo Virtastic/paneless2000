@@ -1,0 +1,2 @@
+#!/bin/sh
+exec paneless-cpl2 faxcover "$@"

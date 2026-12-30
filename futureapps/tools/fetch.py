@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 """fetch.py GROUP pkg... : resolve against the image's dpkg status, download from archive.ubuntu.com, check SHA256, extract to fa/pk/GROUP"""
 import re, sys, os, subprocess, hashlib, urllib.request
-S='/tmp/ment2k-scratch'; FA=S+'/fa'
+S='/tmp/paneless-scratch'; FA=S+'/fa'
 def load(f):
     d={}
     for p in open(f,errors='replace').read().split('\n\n'):

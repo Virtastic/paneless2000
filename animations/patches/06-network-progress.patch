@@ -1,5 +1,5 @@
---- a/network/rootfs/usr/lib/ment2k/network/ment2knet/common.py
-+++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/common.py
+--- a/network/rootfs/usr/lib/paneless/network/panelessnet/common.py
++++ b/network/rootfs/usr/lib/paneless/network/panelessnet/common.py
 @@ -488,3 +488,11 @@
          m.append(mi)
      m.show_all()
@@ -12,8 +12,8 @@
 +    f = bar.get_fraction()
 +    bar.set_fraction(0.0 if f >= 0.999 else min(1.0, f + 0.05))
 +    return True
---- a/network/rootfs/usr/lib/ment2k/network/ment2knet/wireless.py
-+++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/wireless.py
+--- a/network/rootfs/usr/lib/paneless/network/panelessnet/wireless.py
++++ b/network/rootfs/usr/lib/paneless/network/panelessnet/wireless.py
 @@ -33,7 +33,7 @@
          v.pack_start(self.bar, False, False, 0)
          box.pack_start(v, True, True, 0)
@@ -23,8 +23,8 @@
          self.connect('destroy', lambda *_: GLib.source_remove(self.t))
          self.show_all()
  
---- a/network/rootfs/usr/lib/ment2k/network/ment2knet/bluetooth.py
-+++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/bluetooth.py
+--- a/network/rootfs/usr/lib/paneless/network/panelessnet/bluetooth.py
++++ b/network/rootfs/usr/lib/paneless/network/panelessnet/bluetooth.py
 @@ -695,7 +695,7 @@
          self.prog_lbl.set_text('Connecting to "%s"...' % d.name)
          self.prog_detail.set_text('If the device shows a passkey, compare it with the one shown '

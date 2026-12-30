@@ -4,7 +4,7 @@
  
      aNormFont = GetFont();
      aNormFont.SetTransparent( true );       //! hard-set WEIGHT_NORMAL ???
-+    // MENT2K: Excel 2000 headers use the workbook's Normal font, Arial 10 (UI font is 8 pt Tahoma)
++    // PANELESS: Excel 2000 headers use the workbook's Normal font, Arial 10 (UI font is 8 pt Tahoma)
 +    aNormFont.SetFamilyName(u"Arial"_ustr);
 +    aNormFont.SetFontHeight(aNormFont.GetFontHeight() * 10 / 8);
  
@@ -18,7 +18,7 @@
 -        aBoldFont.SetColor( aTextColor );
 -    else
 -        aBoldFont.SetColor( aSelTextColor );
-+    // MENT2K: Excel 2000 marks the active row/column header with bold text only
++    // PANELESS: Excel 2000 marks the active row/column header with bold text only
 +    (void)aSelTextColor;
 +    aBoldFont.SetColor( aTextColor );
  
@@ -31,7 +31,7 @@
      ScModule* mod = ScModule::get();
 -    Color aSelLineColor = mod->GetColorConfig().GetColorValue(svtools::CALCCELLFOCUS).nColor;
 -    aSelLineColor.Merge( COL_BLACK, 0xe0 );        // darken just a little bit
-+    // MENT2K: no accent-coloured separator next to the selection (Excel 2000 look)
++    // PANELESS: no accent-coloured separator next to the selection (Excel 2000 look)
 +    Color aSelLineColor = rStyleSettings.GetShadowColor();
  
      bool bLayoutRTL = IsLayoutRTL();
@@ -44,7 +44,7 @@
 -            aFaceColor.IncreaseLuminance(20);
 -        else
 -            aFaceColor.DecreaseLuminance(20);
-+        // MENT2K: Excel 2000 headers are plain 3D-face buttons (no darkening)
++        // PANELESS: Excel 2000 headers are plain 3D-face buttons (no darkening)
          GetOutDev()->SetFillColor(aFaceColor);
          if ( bVertical )
              aFillRect = tools::Rectangle( 0, nInitScrPos, nBarSize-1, nLineEnd );
@@ -53,7 +53,7 @@
                  }
              }
 -            else
-+            else if (false) // MENT2K: Excel 2000 draws no selection fill in the headers
++            else if (false) // PANELESS: Excel 2000 draws no selection fill in the headers
              {
                  // background for selection
                  GetOutDev()->SetLineColor();
@@ -61,7 +61,7 @@
              }
          }
  
-+        // MENT2K: Excel 2000 raised header buttons: light top/left, shadow bottom/right
++        // PANELESS: Excel 2000 raised header buttons: light top/left, shadow bottom/right
          GetOutDev()->SetLineColor( rStyleSettings.GetShadowColor() );
          if (bVertical)
 -        {
@@ -84,7 +84,7 @@
                              break;
  
                          case HeaderPaintPass::Text:
-+                            if ( nSizePix > 2 )     // MENT2K: light edge at the start of each button
++                            if ( nSizePix > 2 )     // PANELESS: light edge at the start of each button
 +                            {
 +                                GetOutDev()->SetLineColor( rStyleSettings.GetLightColor() );
 +                                if (bVertical)

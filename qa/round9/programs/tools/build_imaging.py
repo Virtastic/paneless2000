@@ -9,13 +9,13 @@ sys.path.insert(0, os.path.join(ROOT, 'accessories2/tools'))
 from pe import PE
 src = open(os.path.join(ROOT, 'accessories2/tools/build_assets.py'), encoding='utf-8').read()
 a = src.index('CLS = {0x80'); b = src.index('MODULES = {')
-exec(src[a:b].replace("DLG = os.path.join(ROOT, 'usr/share/ment2k/cpl2/dlg')", ''))
+exec(src[a:b].replace("DLG = os.path.join(ROOT, 'usr/share/paneless/cpl2/dlg')", ''))
 c = src.index('def dib(d)'); d_ = src.index('def bmp(')
 import io
 from PIL import Image
 exec(src[c:d_])
 OUT = os.path.join(HERE, '../rootfs')
-DLG = os.path.join(OUT, 'usr/share/ment2k/cpl2/dlg')
+DLG = os.path.join(OUT, 'usr/share/paneless/cpl2/dlg')
 
 
 def layout(d):
@@ -62,7 +62,7 @@ def strip(f, rid, name):
         for x in range(w):
             if dark(q[x, y]):
                 o[x, y] = (128, 128, 128, 255)
-    out = os.path.join(OUT, 'usr/share/ment2k-accessories', name)
+    out = os.path.join(OUT, 'usr/share/paneless-accessories', name)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     on.save(out + '.png', optimize=True); off.save(out + '-off.png', optimize=True)
 

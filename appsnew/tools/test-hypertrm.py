@@ -3,7 +3,7 @@
 Telnet server, both inside the sandbox). Everything is done with real key presses; what arrived is asked at the other end (peer.log, files)."""
 import hashlib, os, subprocess, sys, time
 A = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); R = A + '/tools/run.sh'; OUT = sys.argv[1]
-T = '/tmp/ment2k-scratch/appsnew/run-an'; HOME = T + '/home'
+T = '/tmp/paneless-scratch/appsnew/run-an'; HOME = T + '/home'
 run = lambda *a: subprocess.run([R, *a], capture_output=True, text=True).stdout
 inn = lambda c: run('in', c)
 log = lambda: open(T + '/peer.log', 'rb').read().decode('latin1')
@@ -78,10 +78,10 @@ check('new speed reaches the port at once', last.startswith('speed 19200 bits 8'
 
 # -- save, and use the saved file
 key('alt+f', 's', t=.6)
-f = HOME + '/.config/ment2k/hypertrm/Router.ht'
+f = HOME + '/.config/paneless/hypertrm/Router.ht'
 check('Save writes Router.ht', os.path.exists(f))
-check('no project name in the file', os.path.exists(f) and 'MENT2K' not in open(f).read())
-start('"/home/User/.config/ment2k/hypertrm/Router.ht"')
+check('no project name in the file', os.path.exists(f) and 'PANELESS' not in open(f).read())
+start('"/home/User/.config/paneless/hypertrm/Router.ht"')
 check('opening the file connects at once', 'Router - HyperTerminal' in titles() and 'Connection Description' not in titles(), titles())
 n = len(log()); typ('hello'); key('Return', t=.6); check('and typing arrives', "key b'h'" in log()[n:])
 

@@ -1,4 +1,4 @@
-# MENT2K games manifest. Tab-separated. Lines starting with # are ignored.
+# PANELESS games manifest. Tab-separated. Lines starting with # are ignored.
 # id	name	genre	route	package	run	data_files	icon_exe	opts
 #  genre:   rts | city | strategy | rpg | shooter | accessory (Windows 2000's own games: Programs > Accessories > Games)
 #  route + package:
@@ -10,7 +10,7 @@
 #           web     <index-url>|<file-regex>          newest matching file in an HTTP directory listing
 #           source  <owner/repo@tag>          git clone of that tag from github.com, built with CMake at install time
 #                                             (build deps from opts builddeps=, program name from opts bin=)
-#           github/web/source results land in /opt/ment2k-games/<id>/; AppImages are unpacked with unsquashfs
+#           github/web/source results land in /opt/paneless-games/<id>/; AppImages are unpacked with unsquashfs
 #           (no FUSE needed) and {BIN}/run points at the entry program.
 #  run:     command, run from inside the game's data folder. Placeholders: {DATA} data folder, {BIN} engine dir,
 #           {DATA_LINK} space-free symlink to {DATA} (for DOSBox), {SCREEN_W}/{SCREEN_H} panel size, {FILE:a|b} case-insensitive path of a file under {DATA}.

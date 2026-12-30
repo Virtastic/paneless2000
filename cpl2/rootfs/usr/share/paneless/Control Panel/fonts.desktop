@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Fonts
+Comment=Displays and manages fonts on your computer
+Icon=preferences-desktop-font
+Exec=paneless-cpl2 fonts
+Terminal=false
+StartupNotify=true

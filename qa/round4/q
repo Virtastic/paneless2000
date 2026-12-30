@@ -1,2 +1,2 @@
 #!/bin/sh
-exec /tmp/ment2k-scratch/venv/bin/python -I /path/to/paneless2000/qa/round4/qmp.py "$@"
+exec /tmp/paneless-scratch/venv/bin/python -I /path/to/paneless2000/qa/round4/qmp.py "$@"

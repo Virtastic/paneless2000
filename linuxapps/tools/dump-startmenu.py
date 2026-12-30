@@ -3,7 +3,7 @@
 import importlib.machinery, importlib.util, sys
 import gi
 gi.require_version("Gtk", "3.0")
-l = importlib.machinery.SourceFileLoader("sm", "/usr/local/bin/ment2k-startmenu")
+l = importlib.machinery.SourceFileLoader("sm", "/usr/local/bin/paneless-startmenu")
 s = importlib.util.spec_from_loader("sm", l); m = importlib.util.module_from_spec(s); sys.modules["sm"] = m; l.exec_module(m)
 def show(n, d=0):
     kids = getattr(n, "children", None)

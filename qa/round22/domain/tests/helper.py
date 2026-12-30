@@ -1,20 +1,20 @@
 #!/usr/bin/python3 -I
-"""helper.py [FOLDER]: ment2k-domain-helper of FOLDER (default: this part's own files) in a folder of its own, every command faked. The power is cut at every
+"""helper.py [FOLDER]: paneless-domain-helper of FOLDER (default: this part's own files) in a folder of its own, every command faked. The power is cut at every
 single write of joining and leaving; then come the cases of the review of 2026-12-27 (numbers 1 to 8). Changes nothing on this computer, needs no rights.
 0 = everything passed."""
 import contextlib, json, os, re, shutil, sys, tempfile, time, types
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else HERE + '/..') + '/rootfs/domain/rootfs/usr/local/'
-BASE = tempfile.mkdtemp(prefix='ment2k-domain-test-'); R = BASE + '/root'; failed = []
+BASE = tempfile.mkdtemp(prefix='paneless-domain-test-'); R = BASE + '/root'; failed = []
 
 
 def load(name, path):
     s = re.sub(r"'(/(?:etc|var|run|home|usr/share/pam-configs|usr/lib/\*/security)\b)", lambda m: "'" + R + m.group(1), open(path).read())
     m = types.ModuleType(name); m.__file__ = path; sys.modules[name] = m
-    exec(compile(s.replace("sys.path.insert(0, '/usr/local/lib/ment2k/domain')", ''), path, 'exec'), m.__dict__); return m
+    exec(compile(s.replace("sys.path.insert(0, '/usr/local/lib/paneless/domain')", ''), path, 'exec'), m.__dict__); return m
 
 
-W = load('w2kdomain', TOP + 'lib/ment2k/domain/w2kdomain.py'); H = load('helper', TOP + 'libexec/ment2k-domain-helper')
+W = load('w2kdomain', TOP + 'lib/paneless/domain/w2kdomain.py'); H = load('helper', TOP + 'libexec/paneless-domain-helper')
 STEP, MODE, calls = [0, None], {}, []
 
 
@@ -88,8 +88,8 @@ def fresh():
     w('/etc/nsswitch.conf', 'passwd:         files systemd\ngroup:          files systemd\nhosts: files dns\n')
     w('/etc/hostname', 'PC\n'); w('/etc/hosts', '127.0.0.1 localhost\n127.0.1.1 PC\n'); w('/var/lib/samba/private/secrets.tdb', 'LOCAL SECRET')
     for p in ('/var/lib/samba/x', '/etc/chrony/sources.d/x', '/etc/systemd/system/multi-user.target.wants/x', '/etc/systemd/resolved.conf.d/x', '/etc/polkit-1/rules.d/x', '/run/x',
-              '/etc/systemd/system/sysinit.target.wants/ment2k-domain-boot.service', '/usr/lib/x86_64-linux-gnu/security/pam_winbind.so',
-              '/usr/share/pam-configs/winbind', '/usr/share/pam-configs/ment2k-domain'): w(p, '')
+              '/etc/systemd/system/sysinit.target.wants/paneless-domain-boot.service', '/usr/lib/x86_64-linux-gnu/security/pam_winbind.so',
+              '/usr/share/pam-configs/winbind', '/usr/share/pam-configs/paneless-domain'): w(p, '')
     fake(['pam-auth-update']); os.makedirs(H.DIR)
 
 
@@ -162,7 +162,7 @@ check('2', 'second join (refused) after a helper killed at each of its writes: a
 for i in range(n, 0, -1):                                                                # the last write before it counted as joined
     fresh(); child(JOIN, i)
     if os.path.exists(H.JOURNAL) and not os.path.exists(H.STATE): break
-copies = lambda: {k: v for k, v in tree().items() if k.startswith('/var/lib/ment2k/domain/undo/')}
+copies = lambda: {k: v for k, v in tree().items() if k.startswith('/var/lib/paneless/domain/undo/')}
 keep, undo = copies(), H.undo_join
 H.undo_join = lambda: (_ for _ in ()).throw(OSError(28, 'full')); r = child(JOIN); H.undo_join = undo
 check('2', 'the first change cannot be undone now: the second is refused, its copies stay', r == 3 and keep and copies() == keep and not os.path.exists(H.STATE), (r, len(keep), differ(copies(), keep)[:3]))
@@ -208,7 +208,7 @@ def many():
     H.os.geteuid = lambda: 0; H.fcntl = types.SimpleNamespace(flock=lambda *a: None, LOCK_EX=2); admin_groups(); main('--policy'); a = len(names())
     for n in list(ids)[:12]: main('--token', n)
     b, last = len(names()), list(ids)[11] in names(); main('--policy'); c = len(names())
-    w('/etc/samba/smb.conf', '[global]\n   winbind offline logon = yes\n'); w('/var/lib/ment2k/domain/state.json', json.dumps(dict(KD, before={})))
+    w('/etc/samba/smb.conf', '[global]\n   winbind offline logon = yes\n'); w('/var/lib/paneless/domain/state.json', json.dumps(dict(KD, before={})))
     main('--boot'); e = len(names()); w('/etc/samba/smb.conf', '[global]\n   winbind offline logon = no\n'); main('--boot')
     open(BASE + '/said', 'w').write(json.dumps([a, b, last, c, e, len(names()), 'test' in groups['sudo'][1]]))
 
@@ -216,7 +216,7 @@ def many():
 NS = types.SimpleNamespace; fresh(); r = child(many); got = json.loads(open(BASE + '/said').read()) if r == 0 else [open(BASE + '/said').read()]
 check('4', '200 administrators in the domain, 12 logged on here: at most 10 in sudo, the last one among them, none at start without cached logons', got == [0, 10, True, 10, 10, 0, True], got)
 
-script = TOP + 'libexec/ment2k-domain-admins'; got = None
+script = TOP + 'libexec/paneless-domain-admins'; got = None
 if os.path.exists(script):                                                              # the controller has just gone: winbind keeps everybody waiting who asks for a name of the domain
     w('/etc/group', 'root:x:0:\nsudo:x:27:test,KESTREL\\ann,KESTREL\\bob\nusers:x:100:eve\n'); w('/etc/passwd', 'root:x:0:0::/:/x\ntest:x:1000:1000::/:/x\neve:x:1001:1001::/:/x\nann:x:1002:1002::/:/x\n')
     t = open(script).read().replace("'/etc/", "'" + R + '/etc/'); slow = 'import pwd, time\npwd.getpwnam = lambda n: time.sleep(40)\n'
@@ -242,7 +242,7 @@ def window(answer):
     """netid.py's join() with a domain that a stranger's DHCP server led to -> what the user sees, in that order"""
     events = []
     for n in ('gi', 'gi.repository', 'cplbase', 'w2kdlg'): sys.modules[n] = Any(n)
-    N = types.ModuleType('netid'); path = TOP.replace('/domain/rootfs/usr/local/', '/cplreal/rootfs/usr/lib/ment2k/cpl2/netid.py'); exec(compile(open(path).read(), path, 'exec'), N.__dict__)
+    N = types.ModuleType('netid'); path = TOP.replace('/domain/rootfs/usr/local/', '/cplreal/rootfs/usr/lib/paneless/cpl2/netid.py'); exec(compile(open(path).read(), path, 'exec'), N.__dict__)
     N.Gtk = Any('Gtk'); N.Gtk.ResponseType = NS(YES=1, NO=2); N.Gtk.MessageDialog = lambda **k: (events.append(k['text']), NS(set_default_response=lambda r: None, run=lambda: answer, destroy=lambda: None))[1]
     W.state = lambda: {}; W.look_up = lambda n: {'domain': 'KESTREL', 'realm': 'kestrel.evil.test', 'dc': 'trap.kestrel.evil.test'}; N.w2kdomain = W
     N.busy = lambda d, fn, *a: fn(*a); N.names = lambda: ('PC', ''); N.message = lambda *a, **k: None; N.fill = N.S = lambda *a: ''

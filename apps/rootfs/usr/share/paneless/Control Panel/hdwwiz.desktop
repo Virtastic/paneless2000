@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Add/Remove Hardware
+Comment=Installs, removes, and troubleshoots hardware
+Icon=paneless-hdwwiz
+Exec=paneless-cpl hdwwiz
+Terminal=false
+StartupNotify=true

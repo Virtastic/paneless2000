@@ -4,7 +4,7 @@ import http.server, os, re
 class H(http.server.BaseHTTPRequestHandler):
     def do_PUT(self):
         n = re.sub(r'[^A-Za-z0-9._+~-]', '_', os.path.basename(self.path)); left = int(self.headers['Content-Length'])
-        with open('/var/tmp/ment2k-winapps/traces-in/' + n, 'wb') as f:
+        with open('/var/tmp/paneless-winapps/traces-in/' + n, 'wb') as f:
             while left > 0: b = self.rfile.read(min(left, 1 << 20)); f.write(b); left -= len(b)
         self.send_response(201); self.end_headers()
     def log_message(self, *a): pass

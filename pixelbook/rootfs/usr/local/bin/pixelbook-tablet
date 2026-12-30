@@ -17,7 +17,7 @@
 * Optional (off by default): automatic backlight from the ambient light sensor via logind.
 
 Usage: pixelbook-tablet [--debug] | --status | --toggle-lock
-Config: ~/.config/pixelbook-tablet.conf (see /usr/share/pixelbook-kit/ment2k/pixelbook-tablet.conf.example)
+Config: ~/.config/pixelbook-tablet.conf (see /usr/share/pixelbook-kit/paneless/pixelbook-tablet.conf.example)
 Does nothing (exits 0) unless DMI product_name is EVE.
 """
 import configparser

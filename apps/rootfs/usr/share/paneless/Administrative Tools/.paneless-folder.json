@@ -1,0 +1,62 @@
+{
+  "schema": "paneless-folder/1",
+  "path": "/usr/share/paneless/Administrative Tools",
+  "title": "Administrative Tools",
+  "address": "Administrative Tools",
+  "icon": "applications-administration",
+  "view": "large-icons",
+  "sort": "name",
+  "webview": {
+    "title": "Administrative Tools",
+    "description": "",
+    "hint": "Select an item to view its description.",
+    "links": []
+  },
+  "statusbar": "{count} object(s)",
+  "statusbar_selected": "{comment}",
+  "items": [
+    {
+      "file": "compmgmt.desktop",
+      "name": "Computer Management",
+      "description": "Manages disks and provides access to other tools to manage local and remote computers.",
+      "icon": "org.gnome.DiskUtility",
+      "exec": "paneless-cpl compmgmt"
+    },
+    {
+      "file": "odbcad.desktop",
+      "name": "Data Sources (ODBC)",
+      "description": "Adds, removes, and configures Open Database Connectivity (ODBC) data sources and drivers.",
+      "icon": "paneless-odbc",
+      "exec": "paneless-cpl2 odbcad"
+    },
+    {
+      "file": "eventvwr.desktop",
+      "name": "Event Viewer",
+      "description": "Displays monitoring and troubleshooting messages from Windows and other programs.",
+      "icon": "paneless-eventvwr",
+      "exec": "paneless-cpl eventvwr"
+    },
+    {
+      "file": "secpol.desktop",
+      "name": "Local Security Policy",
+      "description": "View and modify local security policy, such as user rights and audit policies.",
+      "icon": "paneless-admin-secpol",
+      "exec": "/usr/local/lib/paneless/admintools/console.py secpol"
+    },
+    {
+      "file": "perfmon.desktop",
+      "name": "Performance",
+      "description": "Displays graphs of system performance and configures data logs and alerts.",
+      "icon": "paneless-perfmon",
+      "exec": "paneless-cpl perfmon"
+    },
+    {
+      "file": "services.desktop",
+      "name": "Services",
+      "description": "Starts and stops services.",
+      "icon": "paneless-services",
+      "exec": "paneless-cpl services"
+    }
+  ],
+  "hidden_items": []
+}

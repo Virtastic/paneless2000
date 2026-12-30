@@ -5,10 +5,10 @@ drag pointers from the CD's ole32.dll, shortcut arrow = icon 30 of the CD's shel
 
 | Part | What it does |
 |---|---|
-| `rootfs/usr/local/lib/ment2k/dragicons/` | GTK3 module for every program (`Xsession.d/69ment2k-dragicons`): half see-through picture that follows the pointer, and the four pointers (crossed circle, dotted box, plus, shortcut arrow). `MENT2K_NO_DRAG=1` = off |
+| `rootfs/usr/local/lib/paneless/dragicons/` | GTK3 module for every program (`Xsession.d/69paneless-dragicons`): half see-through picture that follows the pointer, and the four pointers (crossed circle, dotted box, plus, shortcut arrow). `PANELESS_NO_DRAG=1` = off |
 | `rootfs/usr/share/icons/Chicago95_Standard_Cursors/cursors/` | the pointers in all sizes (`tools/make-drag-cursors.py`); copy after `fonts/`, whose `xcursor-add-2x.py` must not touch them |
-| `rootfs/usr/share/ment2k/overlays/` | the shortcut arrow (`tools/shortcut-arrow.py`), drawn by xfdesktop and Explorer |
-| `xfdesktop/` | Ubuntu's xfdesktop4 with patch 3001, version `4.20.1-1ubuntu2+ment2k2`; build with `build-xfdesktop.sh`. The patch is written by `edit.py` |
+| `rootfs/usr/share/paneless/overlays/` | the shortcut arrow (`tools/shortcut-arrow.py`), drawn by xfdesktop and Explorer |
+| `xfdesktop/` | Ubuntu's xfdesktop4 with patch 3001, version `4.20.1-1ubuntu2+paneless2`; build with `build-xfdesktop.sh`. The patch is written by `edit.py` |
 
 What patch 3001 changes: an icon stays exactly where it is dropped (the distance from its grid slot is in
 `~/.config/xfce4/desktop/free-positions`); several icons keep their distance to each other; Ctrl copies, Ctrl+Shift makes a shortcut, the
@@ -22,6 +22,6 @@ Rules found the hard way
 - GDK says nothing while the answer stays "no" from the start: the module sets the crossed circle itself after 60 ms.
 - Explorer answers xfdesktop's D-Bus call first and works afterwards (`answered` in `explorer.py`), or "Timeout was reached" appears
   while the user still reads "Confirm File Delete".
-- Quick Launch is patch 2009 of xfce4-panel (`animations/xfce4-panel`); its flat buttons are in `theme-fixes` `ment2k-fixes.css`.
+- Quick Launch is patch 2009 of xfce4-panel (`animations/xfce4-panel`); its flat buttons are in `theme-fixes` `paneless-fixes.css`.
 
 Tested 2026-12-23 in the 2x test machine (desktop, Explorer in all five views, Quick Launch). Not planned: free positions inside Explorer windows.

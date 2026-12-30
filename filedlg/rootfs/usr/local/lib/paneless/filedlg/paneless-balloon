@@ -1,0 +1,636 @@
+#!/usr/bin/python3
+"""paneless-balloon - desktop notifications drawn as Windows 2000 tray balloon tips.
+
+A small org.freedesktop.Notifications (spec 1.2) server.  Each notification is shown as the
+comctl32 5.8x balloon tooltip that Windows 2000's notification area uses (Shell_NotifyIcon
+NIF_INFO): COLOR_INFOBK (#FFFFE1) fill, 1 px black frame (FrameRgn of a CreateRoundRectRgn
+plus the stem polygon), a stem pointing down at the tray, a bold Tahoma 8 title with the
+16x16 info/warning/error icon, the text below.  Like Win2K:
+  * one balloon at a time; later ones wait in a queue (balloons never stack);
+  * the time-out is clamped to 10..30 s (Shell_NotifyIcon uTimeout limits) and does not run
+    while the pointer is over the balloon;
+  * clicking anywhere on the balloon dismisses it (= NIN_BALLOONUSERCLICK, which apps used
+    to open their window): we emit ActionInvoked("default") if the app offered one.
+  * no close (X) button: TTS_CLOSE only exists from comctl32 6 (Windows XP).  Set
+    PANELESS_BALLOON_CLOSE=1 to draw the XP-classic flat X anyway.
+Extra (non-default) actions are drawn as small Win2K push buttons under the text, since
+there is no Win2K equivalent and dropping them would break apps.
+
+The window is an override-redirect popup with an X shape (no compositor runs on PANELESS), so
+the rounded corners and the stem are real window shape, pixel for pixel like GDI's regions.
+At GDK scale 2 the frame/shape are the 1x pixels doubled and the text is native 2x.
+
+Anchor: the notification area = right end of the taskbar.  The tip points at
+(screen right - PANELESS_BALLOON_TRAY_OFFSET (default 70 logical px, the tray icons left of
+the clock), top of the taskbar + 3) where the taskbar top is the bottom of _NET_WORKAREA.
+With the taskbar at the top the balloon hangs below it with its stem upwards; at the left or
+right edge the tip points at the tray icons over the clock (taskbar_edge()).
+Hints "x"/"y" from the sender override the anchor.
+
+Fallback: PANELESS_BALLOON=0 in the (activation) environment, or the file
+~/.config/paneless/balloon-off, makes this exec the stock xfce4-notifyd instead.
+
+Started by D-Bus with the first notification (org.freedesktop.Notifications.service), not at
+login, and gone again after IDLE_EXIT seconds without one: ~20 MB that are rarely in use.
+"""
+import os
+import subprocess
+import sys
+import time
+
+NOTIFYD = '/usr/lib/x86_64-linux-gnu/xfce4/notifyd/xfce4-notifyd'
+if (os.environ.get('PANELESS_BALLOON', '1') == '0' or
+        os.path.exists(os.path.expanduser('~/.config/paneless/balloon-off'))):
+    if os.access(NOTIFYD, os.X_OK):
+        os.execv(NOTIFYD, [NOTIFYD])
+    sys.exit(0)
+
+import gi  # noqa: E402
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+gi.require_version('PangoCairo', '1.0')
+from gi.repository import Gtk, Gdk, GLib, Pango, PangoCairo, GdkPixbuf  # noqa: E402
+import cairo  # noqa: E402
+import dbus  # noqa: E402
+import dbus.service  # noqa: E402
+from dbus.mainloop.glib import DBusGMainLoop  # noqa: E402
+
+sys.path.insert(0, '/usr/local/lib/paneless/popups')
+try:
+    import balloon_rules               # popups/: Win2K wording for the system's own notices
+except ImportError:
+    balloon_rules = None
+
+BUS_NAME = 'org.freedesktop.Notifications'
+IDLE_EXIT = int(os.environ.get('PANELESS_BALLOON_IDLE', '300'))     # seconds
+OBJ_PATH = '/org/freedesktop/Notifications'
+IFACE = 'org.freedesktop.Notifications'
+
+INFOBK = (0xff / 255, 0xff / 255, 0xe1 / 255)
+BLACK = (0, 0, 0)
+FACE = (0xd4 / 255, 0xd0 / 255, 0xc8 / 255)
+SHADOW = (0x80 / 255, 0x80 / 255, 0x80 / 255)
+DKSHADOW = (0x40 / 255, 0x40 / 255, 0x40 / 255)
+
+# geometry, logical (1x) pixels
+RADIUS = 8            # CreateRoundRectRgn(..., 17, 17)-like corners
+STEM_H = 16           # stem height below the body
+STEM_W = 16           # stem base width; its vertical edge is on the anchor side
+STEM_INSET = 16       # distance of the stem's vertical edge from the body's right edge
+PAD_L, PAD_T, PAD_R, PAD_B = 9, 7, 9, 9
+ICON = 16
+ICON_GAP = 6          # icon -> title
+TITLE_GAP = 5         # title row -> text
+MAX_TEXT_W = 250      # TTM_SETMAXTIPWIDTH-like wrap width
+TIMEOUT_MIN, TIMEOUT_MAX, TIMEOUT_DEFAULT = 10000, 30000, 10000
+
+CLOSE_X = os.environ.get('PANELESS_BALLOON_CLOSE', '0') == '1'
+TRAY_OFFSET = int(os.environ.get('PANELESS_BALLOON_TRAY_OFFSET', '70'))
+SIDE_X, SIDE_Y = 14, 56    # taskbar at a side: the first tray icon, from the bar's left edge and the screen's bottom
+
+
+def strip_markup(text):
+    """The body may carry the spec's tiny markup subset; Win2K balloons are plain text.
+    Keep <b>/<i>/<u> via Pango, drop anything Pango can't parse."""
+    try:
+        Pango.parse_markup(text, -1, '\0')
+        return text, True
+    except GLib.Error:
+        return GLib.markup_escape_text(text), True
+
+
+def icon_for(n):
+    """Pick the title icon like NIIF_INFO / NIIF_WARNING / NIIF_ERROR."""
+    hints = n['hints']
+    urg = int(hints.get('urgency', 1))
+    name = n['app_icon'] or ''
+    for key in ('image-path', 'image_path'):
+        if hints.get(key):
+            name = str(hints[key])
+    if urg >= 2:
+        return 'dialog-error'
+    low = name.lower()
+    if 'warn' in low:
+        return 'dialog-warning'
+    if 'error' in low:
+        return 'dialog-error'
+    return name or 'dialog-information'
+
+
+def taskbar_edge(geo, work):
+    """(edge, thickness) of the taskbar: 'bottom', 'top', 'left' or 'right'"""
+    for edge, size in (('bottom', geo.y + geo.height - work.y - work.height), ('top', work.y - geo.y),
+                       ('left', work.x - geo.x), ('right', geo.x + geo.width - work.x - work.width)):
+        if size > 8:
+            return edge, size
+    try:                                  # Auto hide keeps no room free: ask the taskbar's settings
+        out = subprocess.run(['xfconf-query', '-c', 'xfce4-panel', '-p', '/panels/panel-1/position'],
+                             capture_output=True, text=True, timeout=3).stdout
+        snap = int(out.split(';')[0].split('=')[1])
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        snap = 0
+    # xfce4-panel's SnapPosition: 1-3 right edge, 5-7 left edge, 9 and 11-12 top
+    edge = 'right' if snap in (1, 2, 3) else 'left' if snap in (5, 6, 7) else 'top' if snap in (9, 11, 12) else 'bottom'
+    return edge, 2
+
+
+class Balloon(Gtk.Window):
+    def __init__(self, daemon, n):
+        super().__init__(type=Gtk.WindowType.POPUP)
+        self.daemon, self.n = daemon, n
+        self.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION)
+        self.set_app_paintable(True)
+        self.set_keep_above(True)
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
+                        Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK |
+                        Gdk.EventMask.POINTER_MOTION_MASK)
+        self.connect('draw', self.on_draw)
+        self.connect('button-release-event', self.on_click)
+        self.connect('enter-notify-event', lambda *a: self.daemon.pause(True))
+        self.connect('leave-notify-event', lambda *a: self.daemon.pause(False))
+        self.buttons = []      # (rect, action_key)
+        self.close_rect = None
+        self.layout()
+
+    # ---- layout -------------------------------------------------------------------------
+    def _layout(self, markup, bold=False, width=None):
+        lay = self.create_pango_layout(None)
+        fd = Pango.FontDescription.from_string('Tahoma 8')
+        if bold:
+            fd.set_weight(Pango.Weight.BOLD)
+        lay.set_font_description(fd)
+        lay.set_markup(markup, -1)
+        if width:
+            lay.set_width(width * Pango.SCALE)
+            lay.set_wrap(Pango.WrapMode.WORD_CHAR)
+        return lay
+
+    def layout(self):
+        n = self.n
+        scale = self.get_scale_factor()
+        title = n['summary'] or ''
+        body, _ = strip_markup(n['body'] or '')
+        self.title_lay = self._layout(GLib.markup_escape_text(title), bold=True) if title else None
+        self.body_lay = self._layout(body, width=MAX_TEXT_W) if body else None
+        self.icon = None
+        iname = icon_for(n)
+        try:
+            if os.path.isabs(iname) or iname.startswith('file://'):
+                path = iname[7:] if iname.startswith('file://') else iname
+                self.icon = GdkPixbuf.Pixbuf.new_from_file_at_size(path, ICON * scale, ICON * scale)
+            else:
+                self.icon = Gtk.IconTheme.get_default().load_icon_for_scale(
+                    iname, ICON, scale, Gtk.IconLookupFlags.FORCE_SIZE)
+        except Exception:
+            try:
+                self.icon = Gtk.IconTheme.get_default().load_icon_for_scale(
+                    'dialog-information', ICON, scale, Gtk.IconLookupFlags.FORCE_SIZE)
+            except Exception:
+                self.icon = None
+        # image-data hint (iiibiiay)
+        idata = n['hints'].get('image-data') or n['hints'].get('image_data') or n['hints'].get('icon_data')
+        if idata is not None:
+            try:
+                w, h, rs, alpha, bps, ch, data = idata
+                pb = GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(bytes(data)), GdkPixbuf.Colorspace.RGB,
+                                                     bool(alpha), int(bps), int(w), int(h), int(rs))
+                self.icon = pb.scale_simple(ICON * scale, ICON * scale, GdkPixbuf.InterpType.BILINEAR)
+            except Exception:
+                pass
+
+        tw = th = bw = bh = 0
+        if self.title_lay:
+            tw, th = self.title_lay.get_pixel_size()
+        if self.body_lay:
+            bw, bh = self.body_lay.get_pixel_size()
+        head_w = (ICON + ICON_GAP if self.icon else 0) + tw
+        head_h = max(ICON if self.icon else 0, th) if (self.icon or self.title_lay) else 0
+        if CLOSE_X:
+            head_w += 6 + 14
+        self.head_h = head_h
+        actions = n['actions']
+        self.action_list = [(actions[i], actions[i + 1]) for i in range(0, len(actions) - 1, 2)
+                            if actions[i] != 'default']
+        btn_h = 0
+        self.btn_lays = []
+        if self.action_list:
+            for key, label in self.action_list:
+                lay = self._layout(GLib.markup_escape_text(label))
+                lw, lh = lay.get_pixel_size()
+                self.btn_lays.append((key, lay, max(75, lw + 16), 23))
+            btn_h = 8 + 23
+        btns_w = sum(b[2] for b in self.btn_lays) + 6 * max(0, len(self.btn_lays) - 1)
+        inner_w = max(head_w, bw, btns_w, 60)
+        inner_h = head_h + (TITLE_GAP if head_h and bh else 0) + bh + btn_h
+        self.body_w = PAD_L + inner_w + PAD_R
+        self.body_h = PAD_T + inner_h + PAD_B
+        self.text_y = PAD_T + head_h + (TITLE_GAP if head_h and bh else 0)
+        self.win_w = self.body_w
+        self.win_h = self.body_h + STEM_H
+        self.set_size_request(self.win_w, self.win_h)
+        self.resize(self.win_w, self.win_h)
+
+    # ---- placement + shape ------------------------------------------------------------
+    def anchor(self):
+        hints = self.n['hints']
+        self.stem_up = False
+        if 'x' in hints and 'y' in hints:
+            return int(hints['x']), int(hints['y'])
+        display = Gdk.Display.get_default()
+        mon = display.get_primary_monitor() or display.get_monitor(0)
+        geo = mon.get_geometry()
+        work = mon.get_workarea()
+        edge, size = taskbar_edge(geo, work)
+        if edge == 'top':
+            self.stem_up = True
+            return geo.x + geo.width - TRAY_OFFSET, geo.y + size - 3
+        if edge == 'left':
+            return geo.x + STEM_INSET + 2, geo.y + geo.height - SIDE_Y
+        if edge == 'right':
+            return geo.x + geo.width - max(size, SIDE_X) + SIDE_X, geo.y + geo.height - SIDE_Y
+        return geo.x + geo.width - TRAY_OFFSET, geo.y + geo.height - size + 3
+
+    def place(self):
+        ax, ay = self.anchor()
+        display = Gdk.Display.get_default()
+        mon = display.get_primary_monitor() or display.get_monitor(0)
+        geo = mon.get_geometry()
+        # tip = bottom of the stem's vertical edge, STEM_INSET from the body's right edge
+        x = ax - (self.body_w - STEM_INSET)
+        self.stem_x = self.body_w - STEM_INSET           # vertical edge (anchor side)
+        self.stem_left = True                              # stem slants in from the left
+        if x < geo.x + 2:                                  # anchor near the left: mirror
+            x = ax - STEM_INSET
+            self.stem_x = STEM_INSET
+            self.stem_left = False
+        y = ay if self.stem_up else ay - self.win_h
+        self.top = STEM_H if self.stem_up else 0           # where the body begins
+        self.move(x, y)
+        self.build_mask()
+
+    def build_mask(self):
+        """1x pixel mask of body (round rect) + stem, and its 1-px inner frame (FrameRgn)."""
+        W, H, bh = self.win_w, self.win_h, self.body_h
+        inside = bytearray(W * H)
+        r = RADIUS
+
+        def in_round(x, y):
+            if x < 0 or y < 0 or x >= W or y >= bh:
+                return False
+            cx = cy = None
+            if x < r:
+                cx = r
+            elif x >= W - r:
+                cx = W - r - 1
+            if y < r:
+                cy = r
+            elif y >= bh - r:
+                cy = bh - r - 1
+            if cx is None or cy is None:
+                return True
+            dx, dy = x - cx, y - cy
+            return dx * dx + dy * dy <= r * r + r * 0.6
+
+        sx = self.stem_x
+        for y in range(H):
+            for x in range(W):
+                if in_round(x, y):
+                    inside[y * W + x] = 1
+                elif y >= bh - 1:
+                    t = y - (bh - 1)               # 0 .. STEM_H
+                    if t <= STEM_H:
+                        span = STEM_W * (1 - t / STEM_H)
+                        if self.stem_left:
+                            if sx - span <= x < sx + 1 and x <= sx:
+                                inside[y * W + x] = 1
+                        else:
+                            if sx <= x <= sx + span:
+                                inside[y * W + x] = 1
+        if self.stem_up:
+            inside = bytearray(b''.join(inside[y * W:(y + 1) * W] for y in reversed(range(H))))
+        frame = bytearray(W * H)
+        for y in range(H):
+            for x in range(W):
+                if not inside[y * W + x]:
+                    continue
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):   # 4-neighbours = GDI FrameRgn 1x1
+                    xx, yy = x + dx, y + dy
+                    if xx < 0 or yy < 0 or xx >= W or yy >= H or not inside[yy * W + xx]:
+                        frame[y * W + x] = 1
+                        break
+        self.inside, self.frame = inside, frame
+        # shape region from the mask (row runs)
+        reg = cairo.Region()
+        for y in range(H):
+            x = 0
+            while x < W:
+                if inside[y * W + x]:
+                    x0 = x
+                    while x < W and inside[y * W + x]:
+                        x += 1
+                    reg.union(cairo.RectangleInt(x0, y, x - x0, 1))
+                else:
+                    x += 1
+        self.region = reg
+        self.shape_combine_region(reg)
+        self.input_shape_combine_region(reg)
+
+    # ---- drawing -----------------------------------------------------------------------
+    def _runs(self, mask, cr):
+        W, H = self.win_w, self.win_h
+        for y in range(H):
+            x = 0
+            while x < W:
+                if mask[y * W + x]:
+                    x0 = x
+                    while x < W and mask[y * W + x]:
+                        x += 1
+                    cr.rectangle(x0, y, x - x0, 1)
+                else:
+                    x += 1
+
+    def on_draw(self, w, cr):
+        cr.set_antialias(cairo.ANTIALIAS_NONE)
+        cr.set_source_rgb(*INFOBK)
+        self._runs(self.inside, cr)
+        cr.fill()
+        cr.set_source_rgb(*BLACK)
+        self._runs(self.frame, cr)
+        cr.fill()
+        cr.translate(0, self.top)
+        x = PAD_L
+        if self.icon:
+            cr.save()
+            s = self.get_scale_factor()
+            cr.translate(x, PAD_T + (self.head_h - ICON) // 2)
+            cr.scale(1 / s, 1 / s)
+            Gdk.cairo_set_source_pixbuf(cr, self.icon, 0, 0)
+            cr.paint()
+            cr.restore()
+            x += ICON + ICON_GAP
+        cr.set_source_rgb(*BLACK)
+        if self.title_lay:
+            th = self.title_lay.get_pixel_size()[1]
+            cr.move_to(x, PAD_T + (self.head_h - th) // 2)
+            PangoCairo.show_layout(cr, self.title_lay)
+        if self.body_lay:
+            cr.move_to(PAD_L, self.text_y)
+            PangoCairo.show_layout(cr, self.body_lay)
+        if CLOSE_X:
+            cx, cy = self.body_w - PAD_R - 14, PAD_T + (self.head_h - 14) // 2
+            self.close_rect = (cx, cy, 14, 14)
+            cr.set_source_rgb(*BLACK)
+            for i in range(7):                   # Marlett-style 8x7 X with 2 px strokes, centred
+                cr.rectangle(cx + 3 + i, cy + 3 + i, 2, 1)
+                cr.rectangle(cx + 9 - i, cy + 3 + i, 2, 1)
+            cr.fill()
+        if self.btn_lays:
+            bx = self.body_w - PAD_R - (sum(b[2] for b in self.btn_lays) + 6 * (len(self.btn_lays) - 1))
+            by = self.body_h - PAD_B - 23
+            self.buttons = []
+            for key, lay, bw, bh in self.btn_lays:
+                self._button(cr, bx, by, bw, bh, lay)
+                self.buttons.append(((bx, by, bw, bh), key))
+                bx += bw + 6
+        return True
+
+    def _button(self, cr, x, y, w, h, lay):
+        """Win2K push button: face, white/light top-left, #808080/#404040 bottom-right."""
+        cr.set_source_rgb(*FACE)
+        cr.rectangle(x, y, w, h)
+        cr.fill()
+        for col, rects in ((DKSHADOW, [(x, y + h - 1, w, 1), (x + w - 1, y, 1, h)]),
+                           ((1, 1, 1), [(x, y, w - 1, 1), (x, y, 1, h - 1)]),
+                           (SHADOW, [(x + 1, y + h - 2, w - 2, 1), (x + w - 2, y + 1, 1, h - 2)])):
+            cr.set_source_rgb(*col)
+            for r in rects:
+                cr.rectangle(*r)
+            cr.fill()
+        lw, lh = lay.get_pixel_size()
+        cr.set_source_rgb(*BLACK)
+        cr.move_to(x + (w - lw) // 2, y + (h - lh) // 2)
+        PangoCairo.show_layout(cr, lay)
+
+    # ---- input -------------------------------------------------------------------------
+    def on_click(self, w, ev):
+        x, y = ev.x, ev.y - self.top
+        for (bx, by, bw, bh), key in self.buttons:
+            if bx <= x < bx + bw and by <= y < by + bh:
+                self.daemon.action(self.n['id'], key)
+                self.daemon.close(self.n['id'], 2)
+                return True
+        if self.close_rect:
+            cx, cy, cw, ch = self.close_rect
+            if cx <= x < cx + cw and cy <= y < cy + ch:
+                self.daemon.close(self.n['id'], 2)
+                return True
+        if ev.button == 1 and 'default' in self.n['actions'][0::2]:
+            self.daemon.action(self.n['id'], 'default')
+        self.daemon.close(self.n['id'], 2)
+        return True
+
+
+def full_screen():
+    """a game, a film or a slide show has the whole screen: nothing may be drawn over it"""
+    screen, disp = Gdk.Screen.get_default(), Gdk.Display.get_default()
+    Gdk.error_trap_push()
+    try:
+        w = screen.get_active_window()
+        if w is None or w.get_type_hint() == Gdk.WindowTypeHint.DESKTOP:
+            return False
+        _ok, x, y = w.get_origin()
+        g = disp.get_monitor_at_window(w).get_geometry()
+        return x <= g.x and y <= g.y and x + w.get_width() >= g.x + g.width and y + w.get_height() >= g.y + g.height
+    except Exception:                                # the window went away while we looked
+        return False
+    finally:
+        Gdk.error_trap_pop_ignored()
+
+
+class Daemon(dbus.service.Object):
+    def __init__(self, bus):
+        self.bus = bus
+        name = dbus.service.BusName(BUS_NAME, bus, do_not_queue=True)
+        super().__init__(name, OBJ_PATH)
+        self.next_id = int(time.time()) & 0x7fffffff or 1     # not 1: programs may hold ids of an earlier run
+        self.queue = []        # pending notifications (dicts)
+        self.waiting = 0       # a full-screen program is in front: look again later
+        self.current = None    # (n, Balloon)
+        self.timer = None
+        self.remaining = 0
+        self.started = 0
+        self.paused = False
+        self.idle = None
+        self.rest()
+
+    def rest(self):
+        """(re)start the count-down to leaving; the next notification starts us again"""
+        if self.idle:
+            GLib.source_remove(self.idle)
+        self.idle = GLib.timeout_add_seconds(IDLE_EXIT, self._leave)
+
+    def _leave(self):
+        if self.current or self.queue or (balloon_rules and balloon_rules.open_boxes()):
+            return True                 # a balloon waits for the user: look again later
+        Gtk.main_quit()
+        return False
+
+    # ---- spec methods ------------------------------------------------------------------
+    @dbus.service.method(IFACE, in_signature='', out_signature='as')
+    def GetCapabilities(self):
+        return ['body', 'body-markup', 'actions', 'icon-static']
+
+    @dbus.service.method(IFACE, in_signature='', out_signature='ssss')
+    def GetServerInformation(self):
+        return ('Windows 2000 Notification Area', 'PANELESS', '1.0', '1.2')
+
+    @dbus.service.method(IFACE, in_signature='susssasa{sv}i', out_signature='u')
+    def Notify(self, app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout):
+        self.rest()
+        rid = int(replaces_id)
+        n = {'app_name': str(app_name), 'app_icon': str(app_icon), 'summary': str(summary),
+             'body': str(body), 'actions': [str(a) for a in actions],
+             'hints': {str(k): v for k, v in hints.items()}, 'timeout': int(expire_timeout)}
+        if balloon_rules:
+            try:
+                r = balloon_rules.rewrite(n)
+            except Exception as e:                             # never lose a notice over its wording
+                print('paneless-balloon: rules:', e, file=sys.stderr)
+                r = n
+            if r is None or 'box' in r:                        # noise, or a message box instead of a balloon
+                nid = rid or self.next_id
+                self.next_id += 0 if rid else 1
+                if rid:
+                    self.close(rid, 3)
+
+                def closed():
+                    self.NotificationClosed(dbus.UInt32(nid), dbus.UInt32(2))
+                    return False
+                if r is None:
+                    GLib.idle_add(closed)
+                else:
+                    balloon_rules.show_box(r, nid, closed)
+                return dbus.UInt32(nid)
+            n = r
+        if rid and self.current and self.current[0]['id'] == rid:
+            n['id'] = rid
+            self._show(n, replace=True)
+            return dbus.UInt32(rid)
+        for i, q in enumerate(self.queue):
+            if rid and q['id'] == rid:
+                n['id'] = rid
+                self.queue[i] = n
+                return dbus.UInt32(rid)
+        n['id'] = self.next_id
+        self.next_id += 1
+        self.queue.append(n)
+        if not self.current:
+            GLib.idle_add(self._next)
+        return dbus.UInt32(n['id'])
+
+    @dbus.service.method(IFACE, in_signature='u', out_signature='')
+    def CloseNotification(self, nid):
+        self.close(int(nid), 3)
+
+    @dbus.service.signal(IFACE, signature='uu')
+    def NotificationClosed(self, nid, reason):
+        pass
+
+    @dbus.service.signal(IFACE, signature='us')
+    def ActionInvoked(self, nid, key):
+        pass
+
+    # ---- queue -------------------------------------------------------------------------
+    def _next(self):
+        if self.current or not self.queue:
+            return False
+        if int(self.queue[0]['hints'].get('urgency', 1)) < 2 and full_screen():
+            if not self.waiting:
+                self.waiting = GLib.timeout_add_seconds(5, self._again)
+            return False
+        self._show(self.queue.pop(0))
+        return False
+
+    def _again(self):
+        self.waiting = 0
+        self._next()
+        return False
+
+    def _show(self, n, replace=False):
+        if replace and self.current:
+            self.current[1].destroy()
+        b = Balloon(self, n)
+        b.place()
+        b.show_all()
+        self.current = (n, b)
+        t = n['timeout']
+        if t == 0 or n['hints'].get('resident'):
+            self.remaining = None                              # until clicked
+        else:
+            t = TIMEOUT_DEFAULT if t < 0 else max(TIMEOUT_MIN, min(TIMEOUT_MAX, t))
+            self.remaining = t
+        self._arm()
+
+    def _arm(self):
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = None
+        if self.remaining is None or self.paused:
+            return
+        self.started = GLib.get_monotonic_time()
+        self.timer = GLib.timeout_add(self.remaining, self._expire)
+
+    def pause(self, on):
+        self.paused = on
+        if on and self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = None
+            if self.remaining is not None:
+                el = (GLib.get_monotonic_time() - self.started) // 1000
+                self.remaining = max(1000, self.remaining - el)
+        elif not on:
+            self._arm()
+
+    def _expire(self):
+        self.timer = None
+        if self.current:
+            self.close(self.current[0]['id'], 1)
+        return False
+
+    def close(self, nid, reason):
+        if balloon_rules and balloon_rules.close_box(nid):     # its sender withdrew it (charger plugged in)
+            self.NotificationClosed(dbus.UInt32(nid), dbus.UInt32(reason))
+            return
+        if self.current and self.current[0]['id'] == nid:
+            if self.timer:
+                GLib.source_remove(self.timer)
+                self.timer = None
+            self.current[1].destroy()
+            self.current = None
+            self.paused = False
+            self.NotificationClosed(dbus.UInt32(nid), dbus.UInt32(reason))
+            GLib.timeout_add(300, self._next)       # short gap between queued balloons
+            return
+        for q in self.queue:
+            if q['id'] == nid:
+                self.queue.remove(q)
+                self.NotificationClosed(dbus.UInt32(nid), dbus.UInt32(reason))
+                return
+
+    def action(self, nid, key):
+        self.ActionInvoked(dbus.UInt32(nid), key)
+
+
+def main():
+    DBusGMainLoop(set_as_default=True)
+    bus = dbus.SessionBus()
+    try:
+        Daemon(bus)
+    except dbus.exceptions.NameExistsException:
+        print('paneless-balloon: another notification daemon owns', BUS_NAME, file=sys.stderr)
+        sys.exit(1)
+    Gtk.main()
+
+
+if __name__ == '__main__':
+    main()

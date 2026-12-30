@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """popups/l10n/*.po -> rootfs/usr/share/locale/en_US/LC_MESSAGES/*.mo (same mechanism as branding/tools/build_l10n.py: an
 en_US catalog holding only the changed texts). The keyring and SSH prompts are not here: gnome-keyring-daemon and gcr-ssh-agent
-never set a gettext domain, so no catalog can reach them; libment2k-prompt.so rewords those. The .po files are written from the table below."""
+never set a gettext domain, so no catalog can reach them; libpaneless-prompt.so rewords those. The .po files are written from the table below."""
 import os, subprocess
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRINTER = {                                                 # the window that opens by itself when a print job fails
@@ -62,7 +62,7 @@ def q(s):
 for dom, t in {**T, **JOIN}.items():
     po = os.path.join(HERE, 'l10n', dom + '.po')
     with open(po, 'w') as f:
-        f.write('# MENT2K: Windows 2000 wording (popups/tools/build_l10n.py)\nmsgid ""\nmsgstr "Content-Type: text/plain; charset=UTF-8\\n"\n')
+        f.write('# PANELESS: Windows 2000 wording (popups/tools/build_l10n.py)\nmsgid ""\nmsgstr "Content-Type: text/plain; charset=UTF-8\\n"\n')
         for k, v in t.items():
             f.write('\n%smsgid %s\nmsgstr %s\n' % ('#, c-format\n' if '%' in k else '', q(k), q(v)))
     mo = os.path.join(HERE, 'rootfs/usr/share/locale/en_US/LC_MESSAGES', dom + '.mo')

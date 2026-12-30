@@ -1,17 +1,17 @@
 #!/bin/sh
-# MENT2K office/: LibreOffice started without ment2k-office (a plain `soffice`/`libreoffice`
+# PANELESS office/: LibreOffice started without paneless-office (a plain `soffice`/`libreoffice`
 # command, another program's "Open with") still gets the Office 2000 GTK theme, so its
-# combo boxes and menus match. ment2k-office itself calls /usr/bin/soffice directly.
-# The session exports GTK_THEME=MENT2K (Xsession.d/90ment2k-gtk-theme); another theme the
+# combo boxes and menus match. paneless-office itself calls /usr/bin/soffice directly.
+# The session exports GTK_THEME=PANELESS (Xsession.d/90paneless-gtk-theme); another theme the
 # user picked is left alone.
-case "${GTK_THEME:-MENT2K}" in
-  MENT2K) [ -d /usr/share/themes/MENT2K-Office/gtk-3.0 ] && export GTK_THEME=MENT2K-Office ;;
+case "${GTK_THEME:-PANELESS}" in
+  PANELESS) [ -d /usr/share/themes/PANELESS-Office/gtk-3.0 ] && export GTK_THEME=PANELESS-Office ;;
 esac
 export SAL_USE_VCLPLUGIN="${SAL_USE_VCLPLUGIN:-gtk3}"
 # officedlg/: save question, font sizes and Find box as in Office 2000 (GTK module; its own code stays off elsewhere)
-dlg=/usr/local/lib/ment2k/officedlg/libment2k-officedlg.so
+dlg=/usr/local/lib/paneless/officedlg/libpaneless-officedlg.so
 case ":${GTK3_MODULES:-}:" in *":$dlg:"*) ;; *) [ -e "$dlg" ] && export GTK3_MODULES="${GTK3_MODULES:+$GTK3_MODULES:}$dlg" ;; esac
 # LibreOffice takes XDG_CONFIG_HOME for an address, not a path, and then does not find user-dirs.dirs: new documents went to C:\home\user instead of My Documents
 [ "${XDG_CONFIG_HOME:-}" = "$HOME/.config" ] && unset XDG_CONFIG_HOME
-[ -r /usr/local/lib/ment2k/schemes/office-env ] && . /usr/local/lib/ment2k/schemes/office-env          # High Contrast Black: dark pages
+[ -r /usr/local/lib/paneless/schemes/office-env ] && . /usr/local/lib/paneless/schemes/office-env          # High Contrast Black: dark pages
 exec /usr/bin/soffice "$@"

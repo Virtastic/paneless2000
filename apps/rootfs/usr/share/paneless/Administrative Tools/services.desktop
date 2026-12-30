@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Services
+Comment=Starts and stop services.
+Icon=paneless-admin-services
+Exec=paneless-cpl services
+Terminal=false
+StartupNotify=true

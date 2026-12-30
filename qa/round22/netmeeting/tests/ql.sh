@@ -9,5 +9,5 @@ bad=[i for i in ids if "ql-conf" in q("-p","/plugins/plugin-%s/items"%i) or not 
 for i in bad: q("-p","/plugins/plugin-"+i,"-r","-R"); subprocess.run("rm -rf ~/.config/xfce4/panel/launcher-"+i,shell=True)
 q("-p","/panels/panel-1/plugin-ids","-n","-a",*sum((["-t","int","-s",i] for i in ids if i not in bad),[]))
 P
-[ -n "$1" ] || (sys=/usr/lib/ment2k-accessories; for i in 1 2; do python3 -c "import sys; sys.path.insert(0,'$sys'); from w2k.nm import wizard; wizard.quick_launch()"; done)
+[ -n "$1" ] || (sys=/usr/lib/paneless-accessories; for i in 1 2; do python3 -c "import sys; sys.path.insert(0,'$sys'); from w2k.nm import wizard; wizard.quick_launch()"; done)
 q -p /panels/panel-1/plugin-ids | tail -n +3 | tr '\n' ' '; q -lv | grep ql

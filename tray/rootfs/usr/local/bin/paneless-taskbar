@@ -1,0 +1,16 @@
+#!/bin/sh
+# PANELESS: actions of the Windows 2000 taskbar menu (xfce4-panel patch 2004) and of a double click on the clock.
+#   paneless-taskbar datetime|cascade|tileh|tilev|minimize|undo|taskmgr|properties|quicklaunch
+#   paneless-taskbar cascade|tileh|tilev|restore|minimizethese|closethese WINDOW-ID...   (several taskbar buttons)
+#   paneless-taskbar toolbar add|remove address|links|desktop|N | toolbar new
+L=${PANELESS_TRAY_LIB:-/usr/local/lib/paneless/tray}
+case "$1" in
+datetime)    exec paneless-cpl2 timedate;;
+taskmgr)     exec paneless-taskmgr;;
+properties)  exec paneless-taskbar-props;;
+minimize)    exec wmctrl -k on;;
+cascade|tileh|tilev|undo|quicklaunch|restore|minimizethese|closethese)
+    exec python3 "$L/arrange.py" "$@";;
+toolbar)     shift; exec python3 /usr/local/lib/paneless/taskbar/toolbars.py "$@";;
+*) sed -n '2,5s/^# //p' "$0"; exit 2;;
+esac

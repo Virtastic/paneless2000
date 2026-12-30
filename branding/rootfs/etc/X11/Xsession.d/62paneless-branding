@@ -1,0 +1,17 @@
+# PANELESS branding (sourced by Xsession after 60x11-common_xdg_path).
+# 1) /usr/local/share first in XDG_DATA_DIRS, so the Win2K-named .desktop overrides in
+#    /usr/local/share/applications also shadow /usr/share/xubuntu/applications and
+#    /usr/share/xfce4 (which Xubuntu puts in front). Nothing else lives in /usr/local/share
+#    on this image except PANELESS files, so this only changes names/icons we ship.
+case ":${XDG_DATA_DIRS:-}:" in
+  *:/usr/local/share:*|*:/usr/local/share/:*)
+    XDG_DATA_DIRS=$(printf '%s' "$XDG_DATA_DIRS" | tr ':' '\n' | grep -v -x -E '/usr/local/share/?' | paste -sd: -) ;;
+esac
+XDG_DATA_DIRS=/usr/local/share/:${XDG_DATA_DIRS:-/usr/share/}
+export XDG_DATA_DIRS
+# 2) Help > About in every GTK3 app shows the Windows 2000 About box (winver) instead of
+#    a GtkAboutDialog with Xfce/GNOME credits. PANELESS_REAL_ABOUT=1 disables it.
+if [ -r /usr/local/lib/paneless/branding/libpaneless-about.so ]; then
+  GTK3_MODULES=${GTK3_MODULES:+$GTK3_MODULES:}/usr/local/lib/paneless/branding/libpaneless-about.so
+  export GTK3_MODULES
+fi

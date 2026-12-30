@@ -1,5 +1,5 @@
---- a/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/wordpad.py
-+++ b/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/wordpad.py
+--- a/apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/wordpad.py
++++ b/apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/wordpad.py
 @@ -6,8 +6,9 @@
    | Ruler (25 px; white 1/8-inch scale, first-line/left-indent hourglass + box)
    | text (client edge, 14 px inset) | status bar "For Help, press F1" + 2 indicator panes.
@@ -24,7 +24,7 @@
  APP = "WordPad"
 @@ -34,6 +36,13 @@
  WIN_ICON = "wordpad-document"  # wordpad.exe icon 154: the title-bar icon
- SHARE = os.environ.get("MENT2K_WORDPAD_SHARE", "/usr/share/ment2k-wordpad")
+ SHARE = os.environ.get("PANELESS_WORDPAD_SHARE", "/usr/share/paneless-wordpad")
  DPI = 96.0
 +TWPX = DPI / 1440
 +BULLET = 720             # MFC's bullet indent, 1/2 inch
@@ -1438,12 +1438,12 @@
 +        self.paint(img, self.buf.create_mark(None, sel[0], True))
 +
 +    def paint(self, img, mark):
-+        folder = tempfile.mkdtemp(prefix="ment2k-wordpad-")
++        folder = tempfile.mkdtemp(prefix="paneless-wordpad-")
 +        path = os.path.join(folder, "Bitmap Image in WordPad.bmp")
 +        img.savev(path, "bmp", [], [])
 +        stamp = [os.stat(path).st_mtime_ns]
 +        try:
-+            proc = subprocess.Popen(["ment2k-mspaint", path])
++            proc = subprocess.Popen(["paneless-mspaint", path])
 +        except OSError:
 +            shutil.rmtree(folder, ignore_errors=True)
 +            message(self.win, APP, "Failed to launch server application.", "warning")
@@ -1917,8 +1917,8 @@
  
      def quit(self):
          if not self.on_close():
---- a/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/dlu.py
-+++ b/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/dlu.py
+--- a/apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/dlu.py
++++ b/apps2/rootfs/usr/lib/paneless-wordpad/w2kwordpad/dlu.py
 @@ -80,6 +80,7 @@
  
      def button(self, text, x, y, w, h, response=None, default=False, cb=None):

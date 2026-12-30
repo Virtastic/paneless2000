@@ -1,7 +1,0 @@
-#!/bin/sh
-# Add Printer in the Print dialog (filedlg/ looks for this name first): the Add Printer Wizard; ment2k-cpl2 starts
-# system-config-printer itself when the wizard cannot be loaded.
-if command -v ment2k-cpl2 >/dev/null 2>&1 && [ -e /usr/lib/ment2k/cpl2/addprinter.py ]; then
-  exec ment2k-cpl2 addprinter "$@"
-fi
-exec system-config-printer

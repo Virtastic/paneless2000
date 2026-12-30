@@ -1,0 +1,135 @@
+#!/usr/bin/python3
+"""Image build (chroot-setup.sh), after the last change to the PANELESS theme: writes a copy of its GTK3 half in the 16 colours in which
+Windows 2000's own GUI-mode Setup runs. Only setup-wizard.py reads it (theme16/gtk-3.0/gtk.css beside it); it is not in
+/usr/share/themes, so nothing else can pick it. Without it the wizard has the normal look.
+
+usage: make-theme16 [THEME [OUT]]     exit status 0 = written; on any error OUT is removed again"""
+import os
+import re
+import shutil
+import sys
+
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = sys.argv[1] if len(sys.argv) > 1 else "/usr/share/themes/PANELESS"
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "theme16")
+
+VGA = [(0, 0, 0), (128, 0, 0), (0, 128, 0), (128, 128, 0), (0, 0, 128), (128, 0, 128), (0, 128, 128), (192, 192, 192),
+       (128, 128, 128), (255, 0, 0), (0, 255, 0), (255, 255, 0), (0, 0, 255), (255, 0, 255), (0, 255, 255), (255, 255, 255)]
+# Windows' own colours in this mode (a nearest match would do for all but the dark edge, which is half-way between grey and black)
+KNOWN = {(0xd4, 0xd0, 0xc8): (192, 192, 192), (0x40, 0x40, 0x40): (0, 0, 0), (0x0a, 0x24, 0x6a): (0, 0, 128),
+         (0xff, 0xff, 0xe1): (255, 255, 255), (0xa6, 0xca, 0xf0): (0, 0, 128)}
+cache = dict(KNOWN)
+
+# what is different in Setup itself (installer/refs/gbg-installation-copying-win2000pro.png, installer3/refs/ms-fig4.9-copying.gif):
+# the progress bar is one solid block, not a row of pieces. Edges as shadows, because GTK mixes the two colours where borders meet.
+EXTRA = """
+@define-color bg_dark #000000;
+progressbar progress, progressbar.vertical progress { background-image: none; background-color: #000080; }
+scrollbar trough { background-image: -gtk-scaled(url("dither.png"), url("dither@2.png")); background-size: 2px 2px; background-position: 0 0; }
+progressbar trough { border-width: 0; padding: 2px; box-shadow: inset 1px 1px #808080, inset -1px -1px #ffffff; }
+button.text-button:not(.default):not(:active):not(:checked) { border-width: 0;
+  box-shadow: inset 2px 2px #c0c0c0, inset -2px -2px #808080, inset 1px 1px #ffffff, inset -1px -1px #000000; }
+window:not(.dialog) button.text-button { margin-bottom: 0; padding-top: 1.6px; padding-bottom: 3.6px; }
+window:not(.dialog) button.text-button:not(.default):not(:active):not(:checked) { padding-top: 2.6px; padding-bottom: 4.6px; }
+window:not(.dialog) button.text-button:not(.default):not(:active):not(:checked):not(.paneless-wizard-button) { padding-left: 22.7px; padding-right: 22.7px; }
+"""
+# above the modules' own style sheets (keys/: the menu of a text box)
+OVER = """menu.paneless-edit-menu, combobox window menu.paneless-edit-menu {
+  box-shadow: inset 2px 2px #ffffff, inset -2px -2px #808080, inset 1px 1px #c0c0c0, inset -1px -1px #000000; }
+"""
+
+
+def vga(c):
+    if c not in cache:
+        cache[c] = min(VGA, key=lambda v: sum((a - b) ** 2 for a, b in zip(c, v)))
+    return cache[c]
+
+
+def css(text):
+    def tok(m):
+        h = m.group(1)
+        if len(h) == 3:
+            h = "".join(x * 2 for x in h)
+        return "#%02x%02x%02x" % vga(tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)))
+    return re.sub(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b", tok, text)
+
+
+def png(src, dst):
+    im = Image.open(src).convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            px[x, y] = vga((r, g, b)) + (255,) if a > 127 else (0, 0, 0, 0)
+    im.save(dst)                        # no colour profile: gdk-pixbuf would run a colour conversion for it (perf/)
+
+
+def main():
+    src, new = os.path.join(SRC, "gtk-3.0"), OUT + ".new"
+    shutil.rmtree(new, ignore_errors=True)
+    n = 0
+    for base, _sub, files in os.walk(src):
+        to = os.path.join(new, "gtk-3.0", os.path.relpath(base, src))
+        for f in files:
+            p, q = os.path.join(base, f), os.path.normpath(os.path.join(to, f))
+            kind = os.path.splitext(f)[1]
+            if kind not in (".css", ".svg", ".png") or f == "thumbnail.png":
+                continue
+            os.makedirs(os.path.dirname(q), exist_ok=True)
+            if kind == ".png":
+                png(p, q)
+            else:
+                with open(p, encoding="utf-8") as i, open(q, "w", encoding="utf-8") as o:
+                    o.write(css(i.read()))
+            n += 1
+    with open(os.path.join(new, "gtk-3.0", "gtk.css"), "a", encoding="utf-8") as o:
+        o.write(EXTRA)
+    with open(os.path.join(new, "gtk-3.0", "over.css"), "w", encoding="utf-8") as o:
+        o.write(OVER)
+    box = Image.new("RGB", (16, 16), (192, 192, 192))       # round a list: sunken like a text box (the theme's picture is an etched line)
+    for a, b, tl, br in ((0, 15, (128, 128, 128), (255, 255, 255)), (1, 14, (0, 0, 0), (192, 192, 192))):
+        for i in range(a, b + 1):
+            box.putpixel((i, a), tl)
+            box.putpixel((a, i), tl)
+        for i in range(a, b + 1):
+            box.putpixel((i, b), br)
+            box.putpixel((b, i), br)
+    box.save(os.path.join(new, "gtk-3.0", "assets", "frame_inset.png"))
+    big = Image.open(os.path.join(new, "gtk-3.0", "assets", "frame_inset@2.png")).size
+    box.resize((32, 32), Image.NEAREST).save(os.path.join(new, "gtk-3.0", "assets", "frame_inset@2.png"))
+    if big != (32, 32):
+        raise ValueError("frame_inset@2.png has another size now")
+    dots = Image.new("RGB", (2, 2), (255, 255, 255))        # behind the scroll box: the theme's own pattern has a stray dark pixel at 2x
+    dots.putpixel((0, 0), (192, 192, 192))
+    dots.putpixel((1, 1), (192, 192, 192))
+    dots.save(os.path.join(new, "gtk-3.0", "dither.png"))
+    dots.resize((4, 4), Image.NEAREST).save(os.path.join(new, "gtk-3.0", "dither@2.png"))
+    os.environ["NO_AT_BRIDGE"] = "1"
+    import gi                           # the wizard takes a sheet only if GTK finds no fault in it: better found now
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk
+    err, null = os.dup(2), os.open(os.devnull, os.O_WRONLY)
+    os.dup2(null, 2)                    # without a screen GTK complains that it has no icons
+    try:
+        for f in ("gtk.css", "over.css"):
+            Gtk.CssProvider().load_from_path(os.path.join(new, "gtk-3.0", f))
+    finally:
+        os.dup2(err, 2)
+    for base, sub, files in os.walk(new):
+        os.chmod(base, 0o755)
+        for f in files:
+            os.chmod(os.path.join(base, f), 0o644)
+    shutil.rmtree(OUT, ignore_errors=True)
+    os.rename(new, OUT)
+    print("make-theme16: %d files" % n)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        shutil.rmtree(OUT + ".new", ignore_errors=True)
+        shutil.rmtree(OUT, ignore_errors=True)
+        sys.exit("make-theme16: %s: %s" % (type(e).__name__, e))

@@ -1,4 +1,4 @@
-# MENT2K branding override of /usr/share/applications/org.xfce.PanelProfiles.desktop (owner: branding). Presentation only.
+# PANELESS branding override of /usr/share/applications/org.xfce.PanelProfiles.desktop (owner: branding). Presentation only.
 [Desktop Entry]
 Name=Panel Profiles
 Comment=Backup and restore your panel configuration

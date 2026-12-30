@@ -1,0 +1,1102 @@
+# PANELESS shell2 - Windows 2000 Search Assistant: the "Search Results" Explorer window
+# (Start > Search > For Files or Folders..., Win+F, F3, Explorer's Search button).
+#
+#   paneless-search [FOLDER] [--named PATTERN] [--containing TEXT] [--now]
+#
+# The window is drawn with explorer/'s chrome (rebar, Standard Buttons, Address bar, status bar)
+# when /usr/lib/paneless-explorer is installed, so it is the same window as Explorer's; the left
+# "Search" explorer bar and the results list are ours.  explorer/ exposes no embeddable pane API
+# yet, so this runs as its own process (single instance per FOLDER is not enforced, like Win2K).
+import os
+import time
+import calendar
+from gi.repository import GObject
+
+from w2kui import (Gtk, Gdk, GLib, Gio, Pango, button, label, sunken, message, Bitmap, FolderOptions,
+                   explorer_modules, have, spawn, fmt_kb, fmt_date, win_path, type_name, link_label,
+                   bitmap_surface)
+import searchengine as se
+
+EXM = explorer_modules()
+if EXM:
+    chrome, D, ns = EXM
+else:
+    chrome = D = ns = None
+
+FACE = (0xd4 / 255., 0xd0 / 255., 0xc8 / 255.)
+CSS = b"""
+.paneless-search-pane, .paneless-search-pane viewport { background-color: #d4d0c8; }
+.paneless-search-pane entry { min-height: 17px; padding-top: 1px; padding-bottom: 1px; }
+.paneless-search-title { font-weight: bold; }
+.paneless-banner-title { font-family: Verdana, Tahoma, sans-serif; font-weight: bold; font-size: 12pt; }
+.paneless-optbox-head { padding: 1px 3px 2px 3px; }
+.paneless-optbox-head label { color: #ffffff; }
+treeview.paneless-results { background-color: #ffffff; }
+treeview.paneless-results:selected { background-color: #0a246a; color: #ffffff; }
+.paneless-results-msg { background-color: #ffffff; }
+"""
+
+LOOK_IN = [('mydocs', 'My Documents', 'folder-documents'), ('desktop', 'Desktop', 'user-desktop'),
+           ('mycomputer', 'My Computer', 'computer'), ('c', 'Local Harddrives (C:)', 'drive-harddisk'),
+           ('browse', 'Browse...', None)]
+TYPES = [('', 'All Files and Folders'), ('folder', 'File Folder'), ('text/plain', 'Text Document'),
+         ('image/', 'Images'), ('audio/', 'Sound files'), ('video/', 'Video files'),
+         ('application/pdf', 'PDF Document'), ('application/x-executable', 'Application'),
+         ('application/vnd.oasis.opendocument.text', 'OpenDocument Text'),
+         ('application/msword', 'Microsoft Word Document'), ('text/html', 'HTML Document'),
+         ('application/zip', 'Compressed (zipped) Folder')]
+
+
+def docs_dir():
+    return GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or os.path.expanduser('~')
+
+
+def desktop_dir():
+    return GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or os.path.expanduser('~/Desktop')
+
+
+def local_roots():
+    """'My Computer' = C: plus mounted local disks (removable drives included)."""
+    roots = ['/']
+    for m in Gio.VolumeMonitor.get().get_mounts():
+        r = m.get_root().get_path()
+        if r and r != '/' and not r.startswith(('/proc', '/sys', '/run/user')):
+            roots.append(r)
+    return roots
+
+
+class PaneHeader(Gtk.DrawingArea):
+    """'Search' explorer-bar caption with the flat X close button (same as Explorer's)."""
+
+    def __init__(self, title, on_close):
+        super().__init__()
+        self.title, self.on_close = title, on_close
+        self.set_size_request(-1, 22)
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
+                        Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+        self.hot = self.down = False
+        self.connect('draw', self._draw)
+        self.connect('button-press-event', lambda w, e: self._set(down=self.hot) or True)
+        self.connect('button-release-event', self._release)
+        self.connect('motion-notify-event', lambda w, e: self._set(hot=self._in(e)))
+        self.connect('leave-notify-event', lambda *a: self._set(hot=False))
+
+    def _x(self):
+        return self.get_allocated_width() - 20, 3, 16, 14
+
+    def _in(self, e):
+        x, y, w, h = self._x()
+        return x <= e.x < x + w and y <= e.y < y + h
+
+    def _set(self, hot=None, down=None):
+        if hot is not None:
+            self.hot = hot
+        if down is not None:
+            self.down = down
+        self.queue_draw()
+
+    def _release(self, w, e):
+        if self.down:
+            self.down = False
+            self.queue_draw()
+            if self.hot:
+                self.on_close()
+        return True
+
+    def _draw(self, w, cr):
+        W, H = self.get_allocated_width(), self.get_allocated_height()
+        cr.set_source_rgb(*FACE)
+        cr.paint()
+        lo = self.create_pango_layout(self.title)
+        cr.set_source_rgb(0, 0, 0)
+        cr.move_to(5, 4)
+        from gi.repository import PangoCairo
+        PangoCairo.show_layout(cr, lo)
+        x, y, ww, hh = self._x()
+        if D is not None:
+            if self.down:
+                D.sunken_thin(cr, x, y, ww, hh)
+            elif self.hot:
+                D.raised_thin(cr, x, y, ww, hh)
+        o = 1 if self.down else 0
+        cr.set_source_rgb(0, 0, 0)
+        for i in range(7):
+            for dx in (0, 1):
+                cr.rectangle(x + 4 + i + dx + o, y + 3 + i + o, 1, 1)
+                cr.rectangle(x + 10 - i + dx + o, y + 3 + i + o, 1, 1)
+        cr.fill()
+        return False
+
+
+class Etch(Gtk.DrawingArea):
+    def __init__(self):
+        super().__init__()
+        self.set_size_request(-1, 2)
+        self.connect('draw', self._d)
+
+    def _d(self, w, cr):
+        W = w.get_allocated_width()
+        cr.set_source_rgb(0.5, 0.5, 0.5)
+        cr.rectangle(0, 0, W, 1)
+        cr.fill()
+        cr.set_source_rgb(1, 1, 1)
+        cr.rectangle(0, 1, W, 1)
+        cr.fill()
+
+
+class Banner(Gtk.DrawingArea):
+    """Right pane web-view header: search art, 'Search Results' (bold), blue rule, hint text."""
+    H = 123
+
+    def __init__(self):
+        super().__init__()
+        self.set_size_request(-1, self.H)
+        self.hint = ''
+        self.connect('draw', self._draw)
+
+    def _draw(self, w, cr):
+        from gi.repository import PangoCairo
+        W = w.get_allocated_width()
+        cr.set_source_rgb(1, 1, 1)
+        cr.paint()
+        s = bitmap_surface('search-banner', w.get_scale_factor())
+        if s:
+            cr.set_source_surface(s, 0, 0)
+            cr.paint()
+        lo = w.create_pango_layout('Search Results')
+        fd = Pango.FontDescription('Verdana Bold 12px')
+        fd.set_absolute_size(16 * Pango.SCALE)
+        lo.set_font_description(fd)
+        cr.set_source_rgb(0, 0, 0)
+        cr.move_to(13, 51)
+        PangoCairo.show_layout(cr, lo)
+        cr.set_source_rgb(0x66 / 255., 0x99 / 255., 0xcc / 255.)
+        cr.rectangle(0, 71, 160, 2)
+        cr.fill()
+        if self.hint:
+            lo = w.create_pango_layout(self.hint)
+            lo.set_width(min(110, max(40, W - 175)) * Pango.SCALE)
+            lo.set_wrap(Pango.WrapMode.WORD)
+            cr.set_source_rgb(0, 0, 0)
+            cr.move_to(175, 14)
+            PangoCairo.show_layout(cr, lo)
+        return False
+
+
+# =============================================================================================
+class SearchWindow(Gtk.Window):
+    def __init__(self, start_dir=None, named='', containing='', now=False):
+        super().__init__(title='Search Results')
+        self.set_icon_name('system-search')
+        self.set_default_size(766, 519)
+        self.fo = FolderOptions()
+        self.searcher = None
+        self.timer = 0
+        self.custom_dirs = []
+        self.accel = Gtk.AccelGroup()
+        self.add_accel_group(self.accel)
+        prov = Gtk.CssProvider()
+        prov.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add(root)
+        self.status = None
+        root.pack_start(self.build_rebar(), False, False, 0)
+
+        self.paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        self.paned.set_wide_handle(False)
+        root.pack_start(self.paned, True, True, 0)
+        self.pane = self.build_pane()
+        self.paned.pack1(self.pane, False, False)
+        self.paned.pack2(self.build_results(), True, False)
+        self.paned.set_position(250)
+
+        if chrome:
+            self.status = chrome.StatusBar()
+            self.status.set('0 object(s)', '', '')
+        else:
+            self.status = Gtk.Statusbar()
+        root.pack_start(self.status, False, False, 0)
+        self.connect('key-press-event', self.on_key)
+        self.connect('destroy', lambda *a: self.stop())
+        self.show_all()
+        self.opt_body.hide()
+        for k in self.sub:
+            self.sub[k].hide()
+        self.set_look_in(start_dir)
+        if os.environ.get('PANELESS_SEARCH_OPTIONS'):
+            self.toggle_options()
+        if named:
+            self.e_named.set_text(named)
+        if containing:
+            self.e_text.set_text(containing)
+        self.b_now.grab_default()
+        self.e_named.grab_focus()
+        if chrome:
+            self.address.entry.select_region(0, 0)
+        self.set_status('0 object(s)')
+        if now:
+            GLib.idle_add(self.search_now)
+
+    # ------------------------------------------------------------------ chrome
+    def build_rebar(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        mb = self.build_menubar()
+        if not chrome:
+            box.pack_start(mb, False, False, 0)
+            tb = Gtk.Toolbar()
+            for icon, text, cb in (('go-previous', 'Back', None), ('go-next', None, None), ('go-up', None, None),
+                                   ('system-search', 'Search', self.toggle_pane), ('folder', 'Folders', None),
+                                   ('document-open-recent', 'History', None)):
+                b = Gtk.ToolButton(icon_name=icon, label=text)
+                b.set_sensitive(cb is not None)
+                if cb:
+                    b.connect('clicked', lambda *a, c=cb: c())
+                tb.insert(b, -1)
+            box.pack_start(tb, False, False, 0)
+            return box
+
+        def face(**kw):
+            b = Gtk.Box(**kw)
+            b.connect('draw', lambda w, cr: (cr.set_source_rgb(*FACE), cr.paint()) and False)
+            return b
+        rebar = face(orientation=Gtk.Orientation.VERTICAL)
+        rebar.pack_start(chrome.Etched(), False, False, 0)
+        band = face()
+        band.pack_start(chrome.Grip(), False, False, 0)
+        band.pack_start(mb, True, True, 0)
+        band.pack_start(chrome.Etched(vertical=True), False, False, 0)
+        self.throbber = chrome.Throbber()
+        band.pack_start(self.throbber, False, False, 0)
+        rebar.pack_start(band, False, False, 0)
+        rebar.pack_start(chrome.Etched(), False, False, 0)
+        tb = face()
+        tb.pack_start(chrome.Grip(), False, False, 0)
+        tb.pack_start(chrome.Spacer(2), False, False, 0)
+        self.tb = {}
+
+        def add(key, *a, **kw):
+            b = chrome.TbButton(*a, **kw)
+            b.connect('status-text', lambda b, t: self.status and self.status.set_simple(t or None))
+            tb.pack_start(b, False, False, 0)
+            self.tb[key] = b
+            return b
+        add('back', 'back', 'Back', tip='Back', split=True).set_sensitive_(False)
+        add('fwd', 'forward', None, tip='Forward', split=True).set_sensitive_(False)
+        add('up', 'up', None, tip='Up').set_sensitive_(False)
+        tb.pack_start(chrome.TbSeparator(), False, False, 0)
+        s = add('search', 'search', 'Search', tip='Search', toggle=True)
+        s.set_checked(True)
+        s.connect('clicked', lambda b: self.toggle_pane())
+        add('folders', 'folders', 'Folders', tip='Folders').connect('clicked', lambda b: self.open_explorer(True))
+        add('history', 'history', 'History', tip='History').set_sensitive_(False)
+        tb.pack_start(chrome.TbSeparator(), False, False, 0)
+        add('moveto', 'moveto', None, tip='Move To').set_sensitive_(False)
+        add('copyto', 'copyto', None, tip='Copy To').set_sensitive_(False)
+        add('delete', 'delete', None, tip='Delete').connect('clicked', lambda b: self.delete_selected())
+        add('undo', 'undo', None, tip='Undo').set_sensitive_(False)
+        tb.pack_start(chrome.TbSeparator(), False, False, 0)
+        add('views', 'views', None, tip='Views', arrow=True).set_sensitive_(False)
+        rebar.pack_start(tb, False, False, 0)
+        rebar.pack_start(chrome.Etched(), False, False, 0)
+        ab = face()
+        ab.pack_start(chrome.Grip(), False, False, 0)
+        self.address = chrome.AddressBar()
+        self.address.entry.set_text('Search Results')
+        self.address.iconw.connect_after('draw', self._addr_icon)
+        self.address.connect('go-text', lambda a, t: t.strip() and t.strip() != 'Search Results'
+                             and spawn(['paneless-explorer', t.strip()]))
+        self.address.connect('navigate', lambda a, u: spawn(['paneless-explorer', u]))
+        ab.pack_start(self.address, True, True, 0)
+        rebar.pack_start(ab, False, False, 0)
+        rebar.pack_start(chrome.Etched(), False, False, 0)
+        for b in (band, tb, ab):
+            b.set_margin_end(2)
+        rebar.connect_after('draw', lambda w, cr: D.etched_v(cr, w.get_allocated_width() - 2, 0,
+                                                              w.get_allocated_height()) and False)
+        box.pack_start(rebar, False, False, 0)
+        gap = face()
+        gap.set_size_request(-1, 3)
+        box.pack_start(gap, False, False, 0)
+        self.selfreplace_tb = tb
+        self.update_tb()
+        return box
+
+    def _addr_icon(self, w, cr):
+        s = bitmap_surface('search-files-16', w.get_scale_factor())
+        if s:
+            cr.set_source_surface(s, 2, 1)
+            cr.paint()
+        return False
+
+    def _mi(self, menu, text, cb=None, accel=None, sensitive=True, check=None, help=''):
+        mi = Gtk.CheckMenuItem.new_with_mnemonic(text) if check is not None else Gtk.MenuItem.new_with_mnemonic(text)
+        if check is not None:
+            mi.set_active(check)
+        if cb:
+            mi.connect('activate', lambda m: cb())
+        if accel:
+            k, m = Gtk.accelerator_parse(accel)
+            mi.add_accelerator('activate', self.accel, k, m, Gtk.AccelFlags.VISIBLE)
+        if help:
+            mi.connect('select', lambda m: self.status and hasattr(self.status, 'set_simple')
+                       and self.status.set_simple(help))
+            mi.connect('deselect', lambda m: self.status and hasattr(self.status, 'set_simple')
+                       and self.status.set_simple(None))
+        mi.set_sensitive(sensitive)
+        menu.append(mi)
+        return mi
+
+    def build_menubar(self):
+        mb = Gtk.MenuBar()
+        for title, fill in (('_File', self.fill_file), ('_Edit', self.fill_edit), ('_View', self.fill_view),
+                            ('F_avorites', self.fill_fav), ('_Tools', self.fill_tools), ('_Help', self.fill_help)):
+            mi = Gtk.MenuItem.new_with_mnemonic(title)
+            m = Gtk.Menu()
+            m.set_accel_group(self.accel)
+            mi.set_submenu(m)
+            fill(m)
+            m.show_all()
+            mb.append(mi)
+        return mb
+
+    def fill_file(self, m):
+        self._mi(m, '_Open', self.open_selected, help='Opens the selected items.')
+        self._mi(m, 'Open Containing _Folder', self.open_folder, help='Opens the folder that contains the item.')
+        m.append(Gtk.SeparatorMenuItem())
+        self._mi(m, '_Save Search...', None, sensitive=False)
+        m.append(Gtk.SeparatorMenuItem())
+        self._mi(m, '_Delete', self.delete_selected, help='Deletes the selected items.')
+        self._mi(m, 'P_roperties', self.properties, help='Displays the properties of the selected items.')
+        m.append(Gtk.SeparatorMenuItem())
+        self._mi(m, '_Close', self.destroy, help='Closes the window.')
+
+    def fill_edit(self, m):
+        self._mi(m, '_Copy', self.copy_selected, '<Control>c', help='Copies the selected items to the Clipboard.')
+        m.append(Gtk.SeparatorMenuItem())
+        self._mi(m, 'Select _All', lambda: self.tv.get_selection().select_all(), '<Control>a',
+                 help='Selects all items in the window.')
+        self._mi(m, '_Invert Selection', self.invert_selection, help='Reverses which items are selected.')
+
+    def fill_view(self, m):
+        eb = Gtk.MenuItem.new_with_mnemonic('_Explorer Bar')
+        sub = Gtk.Menu()
+        eb.set_submenu(sub)
+        self._mi(sub, '_Search', self.toggle_pane, '<Control>e', help='Shows the Search bar.')
+        m.append(eb)
+        m.append(Gtk.SeparatorMenuItem())
+        self._mi(m, '_Refresh', self.search_now, 'F5', help='Refreshes the contents of the current page.')
+
+    def fill_fav(self, m):
+        self._mi(m, '_Add to Favorites...', None, sensitive=False)
+        self._mi(m, '_Organize Favorites...', None, sensitive=False)
+
+    def fill_tools(self, m):
+        self._mi(m, 'Map _Network Drive...', lambda: spawn(['gigolo']) if have('gigolo') else None,
+                 sensitive=have('gigolo'))
+        self._mi(m, '_Disconnect Network Drive...', None, sensitive=False)
+        self._mi(m, '_Synchronize...', None, sensitive=False)
+        m.append(Gtk.SeparatorMenuItem())
+        self._mi(m, 'Folder _Options...', lambda: spawn(['paneless-folderoptions']),
+                 help='Enables you to change settings.')
+
+    def fill_help(self, m):
+        self._mi(m, '_Help Topics', lambda: spawn(['paneless-help']) if have('paneless-help') else None)
+        m.append(Gtk.SeparatorMenuItem())
+        self._mi(m, '_About Windows', lambda: spawn(['winver']),
+                 help='Displays program information, version number and copyright.')
+
+    def update_tb(self):
+        if getattr(self, 'tb', None):
+            self.tb['delete'].set_sensitive_(bool(getattr(self, 'tv', None) and
+                                                  self.tv.get_selection().count_selected_rows()))
+
+    # ------------------------------------------------------------------ Search pane
+    def build_pane(self):
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        outer.get_style_context().add_class('paneless-search-pane')
+        outer.connect('draw', lambda w, cr: (cr.set_source_rgb(*FACE), cr.paint()) and False)
+        outer.pack_start(PaneHeader('Search', self.toggle_pane), False, False, 0)
+        sw = Gtk.ScrolledWindow()
+        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        sw.get_style_context().add_class('paneless-search-pane')
+        outer.pack_start(sw, True, True, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        v.set_margin_start(12)
+        v.set_margin_end(12)
+        sw.add(v)
+        # toolbar: New | (customize)
+        tr = Gtk.Box(spacing=0)
+        tr.set_margin_start(-8)
+        tr.set_margin_top(2)
+        if chrome:
+            nb = chrome.TbButton('search', 'New', tip='Start a new search')
+            nb.connect('clicked', lambda b: self.new_search())
+            tr.pack_start(nb, False, False, 0)
+            tr.pack_start(chrome.TbSeparator(), False, False, 0)
+        else:
+            tr.pack_start(button('_New', self.new_search), False, False, 0)
+        v.pack_start(tr, False, False, 0)
+        e1 = Etch()
+        e1.set_margin_start(-12)
+        e1.set_margin_end(-12)
+        e1.set_margin_top(2)
+        v.pack_start(e1, False, False, 0)
+        # title
+        th = Gtk.Box(spacing=8)
+        th.set_margin_top(4)
+        th.pack_start(Bitmap('search-files-16', 16, 'system-search'), False, False, 0)
+        tl = label('Search for Files and Folders', bold=True)
+        th.pack_start(tl, False, False, 0)
+        v.pack_start(th, False, False, 0)
+        e2 = Etch()
+        e2.set_margin_top(6)
+        v.pack_start(e2, False, False, 0)
+
+        def field(text, widget, top=8):
+            l = Gtk.Label(xalign=0)
+            l.set_text_with_mnemonic(text)
+            l.set_mnemonic_widget(widget)
+            l.set_margin_top(top)
+            v.pack_start(l, False, False, 0)
+            widget.set_margin_top(3)
+            v.pack_start(widget, False, False, 0)
+        self.e_named = Gtk.Entry()
+        self.e_named.connect('activate', lambda e: self.search_now())
+        field('Search for files or folders _named:', self.e_named, 14)
+        self.e_text = Gtk.Entry()
+        self.e_text.connect('activate', lambda e: self.search_now())
+        field('Containing te_xt:', self.e_text)
+        self.look = Gtk.ComboBox()
+        self.look_store = Gtk.ListStore(str, str, str)     # icon, label, key/path
+        self.look.set_model(self.look_store)
+        pr = Gtk.CellRendererPixbuf()
+        tr2 = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
+        self.look.pack_start(pr, False)
+        self.look.pack_start(tr2, True)
+        self.look.add_attribute(pr, 'icon-name', 0)
+        self.look.add_attribute(tr2, 'text', 1)
+        for key, text, ic in LOOK_IN:
+            self.look_store.append([ic or '', text, key])
+        self.look.connect('changed', self.on_look)
+        field('_Look in:', self.look)
+        br = Gtk.Box(spacing=19)
+        br.set_margin_top(10)
+        self.b_now = button('Search _Now', self.search_now)
+        self.b_stop = button('Sto_p Search', self.stop)
+        self.b_now.set_size_request(75, 25)
+        self.b_stop.set_size_request(75, 25)
+        self.b_stop.set_sensitive(False)
+        self.b_now.set_can_default(True)
+        br.pack_start(self.b_now, False, False, 0)
+        br.pack_start(self.b_stop, False, False, 0)
+        v.pack_start(br, False, False, 0)
+        # Search Options >> / box
+        self.opt_link = link_label('Search Options >>', self.toggle_options)
+        self.opt_link.set_margin_top(10)
+        v.pack_start(self.opt_link, False, False, 0)
+        self.opt_body = self.build_options()
+        self.opt_body.set_margin_top(13)
+        v.pack_start(self.opt_body, False, False, 0)
+        e3 = Etch()
+        e3.set_margin_top(14)
+        v.pack_start(e3, False, False, 0)
+        l = label('Search for other items:')
+        l.set_margin_top(9)
+        v.pack_start(l, False, False, 0)
+        for text, cb, en in (('Files or Folders', None, False), ('Computers', self.search_computers, True),
+                             ('People', self.search_people, True)):
+            ll = link_label(text, cb, en)
+            ll.set_margin_top(5)
+            v.pack_start(ll, False, False, 0)
+        e4 = Etch()
+        e4.set_margin_top(9)
+        v.pack_start(e4, False, False, 0)
+        il = link_label('Internet', self.search_internet)
+        il.set_margin_top(8)
+        il.set_margin_bottom(4)
+        v.pack_start(il, False, False, 0)
+        outer.set_size_request(200, -1)
+        return outer
+
+    def build_options(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.get_style_context().add_class('paneless-optbox')
+        head = Gtk.EventBox()
+        head.get_style_context().add_class('paneless-optbox-head')
+        hl = Gtk.Label(xalign=0)
+        hl.set_markup('<span foreground="white">Search Options &lt;&lt;</span>')
+        head.add(hl)
+        head.connect('button-release-event', lambda *a: self.toggle_options() or True)
+        head.set_visible_window(False)
+
+        def draw_box(w, cr):
+            a = w.get_allocation()
+            hh = head.get_allocated_height()
+            cr.set_source_rgb(0x0a / 255., 0x24 / 255., 0x6a / 255.)
+            cr.rectangle(0, 0, a.width, a.height)
+            cr.fill()
+            cr.set_source_rgb(1, 1, 1)
+            cr.rectangle(1, hh, a.width - 2, a.height - hh - 1)
+            cr.fill()
+            return False
+        box.connect('draw', draw_box)
+        box.pack_start(head, False, False, 0)
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+        body.set_margin_start(14)
+        body.set_margin_end(6)
+        body.set_margin_top(9)
+        body.set_margin_bottom(8)
+        box.pack_start(body, False, False, 0)
+        self.sub = {}
+        self.opt = {}
+        for key, text in (('date', '_Date'), ('type', '_Type'), ('size', 'Si_ze'), ('adv', 'Advanced Options')):
+            cb = Gtk.CheckButton.new_with_mnemonic(text)
+            body.pack_start(cb, False, False, 0)
+            sb = getattr(self, 'build_' + key)()
+            sb.set_margin_start(4)
+            sb.set_margin_bottom(4)
+            body.pack_start(sb, False, False, 0)
+            cb.connect('toggled', lambda c, s=sb: s.set_visible(c.get_active()))
+            self.sub[key] = sb
+            self.opt[key] = cb
+        idx = Gtk.Box()
+        idx.set_margin_top(2)
+        idx.set_margin_start(-2)
+        txt = 'is currently enabled.' if se._which('plocate') or se._which('locate') else 'is currently disabled.'
+        idx.pack_start(link_label('Indexing Service', self.indexing_info), False, False, 0)
+        idx.pack_start(label(' ' + txt), False, False, 0)
+        body.pack_start(idx, False, False, 0)
+        return box
+
+    def build_date(self):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.date_field = Gtk.ComboBoxText()
+        for k, t in (('mtime', 'files Modified'), ('ctime', 'files Created'), ('atime', 'files Last Accessed')):
+            self.date_field.append(k, t)
+        self.date_field.set_active(0)
+        v.pack_start(self.date_field, False, False, 0)
+        self.r_months = Gtk.RadioButton.new_with_mnemonic(None, 'in the last')
+        self.r_days = Gtk.RadioButton.new_with_mnemonic_from_widget(self.r_months, 'in the last')
+        self.r_between = Gtk.RadioButton.new_with_mnemonic_from_widget(self.r_months, 'between')
+        self.s_months = Gtk.SpinButton.new_with_range(1, 999, 1)
+        self.s_days = Gtk.SpinButton.new_with_range(1, 999, 1)
+        self.s_months.set_value(3)
+        for r, s, u in ((self.r_months, self.s_months, 'months'), (self.r_days, self.s_days, 'days')):
+            h = Gtk.Box(spacing=4)
+            h.pack_start(r, False, False, 0)
+            s.set_width_chars(3)
+            h.pack_start(s, False, False, 0)
+            h.pack_start(label(u), False, False, 0)
+            v.pack_start(h, False, False, 0)
+        t = time.localtime()
+        today = '%d/%d/%d' % (t.tm_mon, t.tm_mday, t.tm_year)
+        t0 = time.localtime(time.time() - 30 * 86400)
+        before = '%d/%d/%d' % (t0.tm_mon, t0.tm_mday, t0.tm_year)
+        self.d_from, self.d_to = Gtk.Entry(), Gtk.Entry()
+        self.d_from.set_text(before)
+        self.d_to.set_text(today)
+        for e in (self.d_from, self.d_to):
+            e.set_width_chars(10)
+        h = Gtk.Box(spacing=4)
+        h.pack_start(self.r_between, False, False, 0)
+        h.pack_start(self.d_from, False, False, 0)
+        v.pack_start(h, False, False, 0)
+        h = Gtk.Box(spacing=4)
+        l = label('and')
+        l.set_margin_start(22)
+        h.pack_start(l, False, False, 0)
+        h.pack_start(self.d_to, False, False, 8)
+        v.pack_start(h, False, False, 0)
+        return v
+
+    def build_type(self):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.type_combo = Gtk.ComboBoxText()
+        for k, t in TYPES:
+            self.type_combo.append(k or '*', t)
+        self.type_combo.set_active(0)
+        v.pack_start(self.type_combo, False, False, 0)
+        return v
+
+    def build_size(self):
+        h = Gtk.Box(spacing=4)
+        self.size_op = Gtk.ComboBoxText()
+        self.size_op.append('min', 'at least')
+        self.size_op.append('max', 'at most')
+        self.size_op.set_active(0)
+        self.size_val = Gtk.SpinButton.new_with_range(0, 99999999, 1)
+        self.size_val.set_width_chars(6)
+        h.pack_start(self.size_op, False, False, 0)
+        h.pack_start(self.size_val, False, False, 0)
+        h.pack_start(label('KB'), False, False, 0)
+        return h
+
+    def build_adv(self):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.c_sub = Gtk.CheckButton.new_with_mnemonic('Search _subfolders')
+        self.c_sub.set_active(True)
+        self.c_case = Gtk.CheckButton.new_with_mnemonic('_Case sensitive')
+        self.c_slow = Gtk.CheckButton.new_with_mnemonic('Search s_low files')
+        for c in (self.c_sub, self.c_case, self.c_slow):
+            v.pack_start(c, False, False, 0)
+        return v
+
+    def toggle_options(self):
+        show = not self.opt_body.get_visible()
+        self.opt_body.set_visible(show)
+        self.opt_link.set_visible(not show)
+
+    def indexing_info(self):
+        message(self, 'PANELESS uses the system file index (plocate, refreshed daily) to speed up searches of '
+                      'whole drives by name. Your own folders are always searched directly.',
+                title='Indexing Service')
+
+    # ------------------------------------------------------------------ results
+    def build_results(self):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.banner = Banner()
+        v.pack_start(self.banner, False, False, 0)
+        # icon, name, folder, relevance, size, type, modified, path, size#, mtime#
+        self.store = Gtk.ListStore(object, str, str, str, str, str, str, str, GObject.TYPE_INT64, float)
+        self.tv = Gtk.TreeView(model=self.store)
+        self.tv.get_style_context().add_class('paneless-results')
+        self.tv.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
+        self.tv.set_rubber_banding(True)
+        for i, (title, w, col, sort) in enumerate((('Name', 120, 1, 1), ('In Folder', 118, 2, 2),
+                                                   ('Relevance', 60, 3, 3), ('Size', 60, 4, 8),
+                                                   ('Type', 120, 5, 5), ('Modified', 120, 6, 9))):
+            c = Gtk.TreeViewColumn(title)
+            if i == 0:
+                pr = Gtk.CellRendererPixbuf()
+                pr.set_property('stock-size', Gtk.IconSize.MENU)
+                c.pack_start(pr, False)
+                c.add_attribute(pr, 'gicon', 0)
+            tr = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
+            if title == 'Size':
+                tr.set_property('xalign', 1.0)
+            c.pack_start(tr, True)
+            c.add_attribute(tr, 'text', col)
+            c.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+            c.set_fixed_width(w)
+            c.set_resizable(True)
+            c.set_sort_column_id(sort)
+            if title == 'Size':
+                c.set_alignment(1.0)
+            self.tv.append_column(c)
+        self.tv.connect('row-activated', lambda *a: self.open_selected())
+        self.tv.connect('button-press-event', self.on_button)
+        self.tv.get_selection().connect('changed', self.on_selection)
+        self.list_sw = Gtk.ScrolledWindow()
+        self.list_sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        self.list_sw.add(self.tv)
+        ov = Gtk.Overlay()
+        ov.add(self.list_sw)
+        self.msg = Gtk.Label(xalign=0, yalign=0)
+        self.msg.set_margin_start(2)
+        self.msg.set_margin_top(22)
+        self.msg.set_text('Enter your search criteria to begin.')
+        self.msg.set_halign(Gtk.Align.START)
+        self.msg.set_valign(Gtk.Align.START)
+        ov.add_overlay(self.msg)
+        ov.set_overlay_pass_through(self.msg, True)
+        v.pack_start(ov, True, True, 0)
+        v.connect('draw', lambda w, cr: (cr.set_source_rgb(1, 1, 1), cr.paint()) and False)
+        if chrome:
+            # Explorer's client edge around the right side
+            frame = Gtk.Box()
+            v.set_margin_start(2); v.set_margin_end(2); v.set_margin_top(2); v.set_margin_bottom(2)
+            frame.pack_start(v, True, True, 0)
+            frame.connect('draw', lambda w, cr: (D.fill(cr, 0, 0, w.get_allocated_width(),
+                                                        w.get_allocated_height(), D.WINDOW),
+                                                 D.sunken_field(cr, 0, 0, w.get_allocated_width(),
+                                                                w.get_allocated_height())) and False)
+            return frame
+        return sunken(v, white=True)
+
+    # ------------------------------------------------------------------ look in
+    def on_look(self, combo):
+        it = combo.get_active_iter()
+        if it is None:
+            return
+        if self.look_store[it][2] == 'browse':
+            fc = Gtk.FileChooserDialog(title='Browse For Folder', transient_for=self,
+                                       action=Gtk.FileChooserAction.SELECT_FOLDER)
+            fc.add_buttons('OK', Gtk.ResponseType.ACCEPT, 'Cancel', Gtk.ResponseType.CANCEL)
+            path = fc.get_filename() if fc.run() == Gtk.ResponseType.ACCEPT else None
+            fc.destroy()
+            self.set_look_in(path, keep=True)
+
+    def set_look_in(self, path, keep=False):
+        if not path:
+            if not keep:
+                self.look.set_active(3)
+            else:
+                self.look.set_active(getattr(self, '_last_look', 3))
+            self._last_look = self.look.get_active()
+            return
+        path = os.path.realpath(os.path.expanduser(path))
+        known = {docs_dir(): 0, desktop_dir(): 1, '/': 3}
+        if path in known:
+            self.look.set_active(known[path])
+        else:
+            name = win_path(path, ns) if path.startswith(os.path.expanduser('~')) or path == '/' else \
+                (os.path.basename(path) or path)
+            name = os.path.basename(path) or name
+            pos = len(self.look_store) - 1
+            self.look_store.insert(pos, ['folder', name, path])
+            self.look.set_active(pos)
+        self._last_look = self.look.get_active()
+
+    def roots(self):
+        it = self.look.get_active_iter()
+        key = self.look_store[it][2] if it else 'c'
+        return {'mydocs': [docs_dir()], 'desktop': [desktop_dir()], 'mycomputer': local_roots(),
+                'c': ['/'], 'browse': ['/']}.get(key, [key])
+
+    # ------------------------------------------------------------------ searching
+    def build_query(self):
+        date = size = ctype = None
+        if self.opt['date'].get_active():
+            field = self.date_field.get_active_id() or 'mtime'
+            now = time.time()
+            if self.r_months.get_active():
+                date = (field, now - self.s_months.get_value() * 30.44 * 86400, now + 86400)
+            elif self.r_days.get_active():
+                date = (field, now - self.s_days.get_value() * 86400, now + 86400)
+            else:
+                def parse(t, end=False):
+                    try:
+                        m, d, y = (int(x) for x in t.strip().split('/'))
+                        return time.mktime((y, m, d, 23 if end else 0, 59 if end else 0, 59 if end else 0, 0, 0, -1))
+                    except (ValueError, OverflowError):
+                        return 0 if not end else now + 86400
+                date = (field, parse(self.d_from.get_text()), parse(self.d_to.get_text(), True))
+        if self.opt['size'].get_active():
+            size = (self.size_op.get_active_id() or 'min', int(self.size_val.get_value()) * 1024)
+        if self.opt['type'].get_active():
+            want = self.type_combo.get_active_id()
+            if want and want != '*':
+                def ctype(path, isdir, want=want):
+                    if want == 'folder':
+                        return isdir
+                    if isdir:
+                        return False
+                    ct = Gio.content_type_guess(path, None)[0] or ''
+                    return ct.startswith(want) if want.endswith('/') else Gio.content_type_is_a(ct, want)
+        subfolders = self.c_sub.get_active() if self.opt['adv'].get_active() else True
+        case = self.c_case.get_active() if self.opt['adv'].get_active() else False
+        return se.Query(self.roots(), named=self.e_named.get_text(), containing=self.e_text.get_text(),
+                        case=case, subfolders=subfolders, show_hidden=self.fo.get('view', 'show_hidden'),
+                        date=date, size=size, ctype=ctype)
+
+    def search_now(self):
+        self.stop()
+        self.store.clear()
+        q = self.build_query()
+        if not q.named and not q.containing and not q.date and not q.size and not q.ctype:
+            # Win2K lists everything below "Look in" when no criteria are given
+            q.named = '*'
+        self.fo = FolderOptions()
+        self.searcher = se.Searcher(q)
+        self.searcher.start()
+        self.b_now.set_sensitive(False)
+        self.b_stop.set_sensitive(True)
+        self.msg.set_text('')
+        self.banner.hint = ''
+        self.banner.queue_draw()
+        if chrome:
+            self.throbber.start()
+        self.t0 = time.monotonic()
+        self.timer = GLib.timeout_add(150, self.poll)
+        return False
+
+    def poll(self):
+        s = self.searcher
+        if s is None:
+            return False
+        rows = 0
+        while rows < 1500:
+            try:
+                batch = s.results.get_nowait()
+            except Exception:  # noqa: BLE001 - queue.Empty
+                break
+            for path, st in batch:
+                self.add_row(path, st)
+            rows += len(batch)
+        if s.done and s.results.empty():
+            self.finish()
+            return False
+        cur = s.current
+        self.set_status('Searching %s...' % win_path(cur, ns) if cur else 'Searching...')
+        return True
+
+    def add_row(self, path, st):
+        import stat as S
+        name = os.path.basename(path) or path
+        isdir = S.ISDIR(st.st_mode) if hasattr(S, 'ISDIR') else S.S_ISDIR(st.st_mode)
+        ct = 'inode/directory' if isdir else (Gio.content_type_guess(name, None)[0] or 'application/octet-stream')
+        disp = name
+        if not isdir and self.fo.get('view', 'hide_extensions'):
+            stem, ext = os.path.splitext(name)
+            if ext and stem and not Gio.content_type_is_unknown(ct):
+                disp = stem
+        icon = Gio.ThemedIcon.new('folder') if isdir else Gio.content_type_get_icon(ct)
+        self.store.append([icon, disp, win_path(os.path.dirname(path), ns), '',
+                           '' if isdir else fmt_kb(st.st_size), type_name(ct, name, isdir, ns),
+                           fmt_date(st.st_mtime), path, -1 if isdir else st.st_size, st.st_mtime])
+
+    def finish(self):
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = 0
+        self.b_now.set_sensitive(True)
+        self.b_stop.set_sensitive(False)
+        if chrome:
+            self.throbber.stop()
+        n = len(self.store)
+        if n == 0:
+            self.msg.set_text('Search is complete. There are no results to display.')
+        else:
+            self.banner.hint = 'Select an item to view its description.'
+            self.banner.queue_draw()
+        self.set_status('%d file(s) found' % n)
+        self.searcher = None
+
+    def stop(self):
+        if self.searcher is not None:
+            self.searcher.cancel()
+            p = getattr(self.searcher, 'proc', None)
+            if p is not None:
+                try:
+                    p.kill()
+                except OSError:
+                    pass
+            # drain what is already there, then finish
+            self.searcher.join(0.5)
+            if self.timer:
+                GLib.source_remove(self.timer)
+                self.timer = 0
+            while not self.searcher.results.empty():
+                for path, st in self.searcher.results.get_nowait():
+                    self.add_row(path, st)
+            self.finish()
+
+    def new_search(self):
+        self.stop()
+        self.store.clear()
+        self.e_named.set_text('')
+        self.e_text.set_text('')
+        for c in self.opt.values():
+            c.set_active(False)
+        self.msg.set_text('Enter your search criteria to begin.')
+        self.banner.hint = ''
+        self.banner.queue_draw()
+        self.set_status('0 object(s)')
+        self.e_named.grab_focus()
+
+    def set_status(self, text, size=''):
+        if chrome and isinstance(self.status, chrome.StatusBar):
+            self.status.set(text, size, 'My Computer' if size else '')
+        elif self.status is not None:
+            self.status.remove_all(0)
+            self.status.push(0, text)
+
+    # ------------------------------------------------------------------ selection actions
+    def selected_paths(self):
+        m, paths = self.tv.get_selection().get_selected_rows()
+        return [m[p][7] for p in paths]
+
+    def on_selection(self, sel):
+        n = sel.count_selected_rows()
+        self.update_tb()
+        if self.searcher is not None:
+            return
+        if n == 0:
+            self.set_status('%d file(s) found' % len(self.store) if len(self.store) else '0 object(s)')
+        else:
+            total = 0
+            for p in self.selected_paths():
+                try:
+                    st = os.lstat(p)
+                    total += 0 if os.path.isdir(p) else st.st_size
+                except OSError:
+                    pass
+            from w2kui import fmt_kb as _k
+            sz = (ns.fmt_bytes(total) if ns and hasattr(ns, 'fmt_bytes') else _k(total))
+            self.set_status('%d object(s) selected' % n, sz)
+
+    def on_button(self, tv, ev):
+        if ev.type == Gdk.EventType.BUTTON_PRESS and ev.button == 3:
+            hit = tv.get_path_at_pos(int(ev.x), int(ev.y))
+            if hit:
+                if not tv.get_selection().path_is_selected(hit[0]):
+                    tv.get_selection().unselect_all()
+                    tv.get_selection().select_path(hit[0])
+                self.popup(ev)
+            return True
+        return False
+
+    def popup(self, ev):
+        m = Gtk.Menu()
+        it = Gtk.MenuItem.new_with_mnemonic('_Open')
+        it.get_child().set_markup('<b>Open</b>')
+        it.connect('activate', lambda *a: self.open_selected())
+        m.append(it)
+        self._mi(m, 'Open Containing _Folder', self.open_folder)
+        self._mi(m, 'Open Wit_h...', self.open_with)
+        m.append(Gtk.SeparatorMenuItem())
+        self._mi(m, '_Copy', self.copy_selected)
+        m.append(Gtk.SeparatorMenuItem())
+        self._mi(m, '_Delete', self.delete_selected)
+        m.append(Gtk.SeparatorMenuItem())
+        self._mi(m, 'P_roperties', self.properties)
+        m.show_all()
+        m.attach_to_widget(self.tv, None)
+        m.popup_at_pointer(ev)
+
+    def open_selected(self):
+        ctx = Gdk.Display.get_default().get_app_launch_context()
+        ctx.set_timestamp(Gtk.get_current_event_time())      # else the window opens unfocused
+        for p in self.selected_paths():
+            if os.path.isdir(p) and have('paneless-explorer'):
+                spawn(['paneless-explorer', p])
+                continue
+            try:
+                Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(p).get_uri(), ctx)
+            except GLib.Error:
+                spawn(['paneless-openwith', p])
+
+    def _fm1(self, method, paths):
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            bus.call_sync('org.freedesktop.FileManager1', '/org/freedesktop/FileManager1',
+                          'org.freedesktop.FileManager1', method,
+                          GLib.Variant('(ass)', ([Gio.File.new_for_path(p).get_uri() for p in paths], '')),
+                          None, Gio.DBusCallFlags.NONE, 2000, None)
+            return True
+        except GLib.Error:
+            return False
+
+    def open_folder(self):
+        ps = self.selected_paths()
+        if ps and not self._fm1('ShowItems', ps[:1]):
+            spawn(['paneless-explorer' if have('paneless-explorer') else 'thunar', os.path.dirname(ps[0])])
+
+    def open_with(self):
+        ps = self.selected_paths()
+        if ps:
+            spawn(['paneless-openwith'] + ps[:1])
+
+    def properties(self):
+        ps = self.selected_paths()
+        if ps and not self._fm1('ShowItemProperties', ps):
+            spawn(['thunar', '--quit'])  # no-op safety; Thunar has no CLI properties
+
+    def copy_selected(self):
+        ps = self.selected_paths()
+        if not ps:
+            return
+        uris = '\n'.join(Gio.File.new_for_path(p).get_uri() for p in ps)
+        cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        cb.set_text(uris, -1)
+
+    def delete_selected(self):
+        ps = self.selected_paths()
+        if not ps:
+            return
+        q = ("Are you sure you want to send '%s' to the Recycle Bin?" % os.path.basename(ps[0]) if len(ps) == 1
+             else 'Are you sure you want to send these %d items to the Recycle Bin?' % len(ps))
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+                              buttons=Gtk.ButtonsType.YES_NO, text=q)
+        d.set_title('Confirm File Delete' if len(ps) == 1 else 'Confirm Multiple File Delete')
+        r = d.run()
+        d.destroy()
+        if r != Gtk.ResponseType.YES:
+            return
+        for p in ps:
+            try:
+                Gio.File.new_for_path(p).trash(None)
+            except GLib.Error as e:
+                message(self, e.message, Gtk.MessageType.ERROR, 'Error Deleting File')
+                continue
+            for row in self.store:
+                if row[7] == p:
+                    self.store.remove(row.iter)
+                    break
+
+    def invert_selection(self):
+        sel = self.tv.get_selection()
+        for row in self.store:
+            if sel.iter_is_selected(row.iter):
+                sel.unselect_iter(row.iter)
+            else:
+                sel.select_iter(row.iter)
+
+    # ------------------------------------------------------------------ other
+    def toggle_pane(self):
+        vis = not self.pane.get_visible()
+        self.pane.set_visible(vis)
+        if getattr(self, 'tb', None):
+            self.tb['search'].set_checked(vis)
+
+    def open_explorer(self, folders=False):
+        spawn(['paneless-explorer', '/e,', os.path.expanduser('~')] if have('paneless-explorer') else ['thunar'])
+
+    def search_computers(self):
+        spawn(['paneless-explorer', 'network:///'] if have('paneless-explorer') else ['thunar', 'network:///'])
+
+    def search_people(self):
+        if have('thunderbird'):
+            spawn(['thunderbird', '-addressbook'])
+        else:
+            message(self, 'No address book program is installed.', title='Find People')
+
+    def search_internet(self):
+        url = 'https://duckduckgo.com/'
+        try:
+            import configparser
+            cp = configparser.ConfigParser(interpolation=None)
+            cp.read(['/etc/paneless/startmenu.conf', os.path.join(GLib.get_user_config_dir(), 'paneless', 'startmenu.conf')])
+            url = cp.get('menu', 'search_url', fallback=url) or url
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            Gio.AppInfo.launch_default_for_uri(url, None)
+        except GLib.Error:
+            spawn(['xdg-open', url])
+
+    def on_key(self, w, ev):
+        if ev.keyval == Gdk.KEY_Escape and self.searcher is not None:
+            self.stop()
+            return True
+        if ev.keyval == Gdk.KEY_F3:
+            self.e_named.grab_focus()
+            return True
+        return False
+
+
+def main(argv):
+    start, named, containing, now = None, '', '', False
+    args = list(argv)
+    while args:
+        a = args.pop(0)
+        if a in ('--named', '-n') and args:
+            named = args.pop(0)
+        elif a in ('--containing', '-c') and args:
+            containing = args.pop(0)
+        elif a == '--now':
+            now = True
+        elif a == '--options':
+            os.environ['PANELESS_SEARCH_OPTIONS'] = '1'
+        elif a.startswith('--path='):
+            start = a[7:]
+        elif a.startswith('file://'):
+            start = Gio.File.new_for_uri(a).get_path()
+        elif not a.startswith('-'):
+            start = a
+    w = SearchWindow(start, named, containing, now)
+    w.connect('destroy', Gtk.main_quit)
+    Gtk.main()
+    return 0

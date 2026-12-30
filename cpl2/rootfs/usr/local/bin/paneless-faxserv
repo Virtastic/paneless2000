@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fax Service Management (faxserv.msc)
+exec /usr/local/lib/paneless/admintools/console.py faxserv

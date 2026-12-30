@@ -1,8 +1,8 @@
-# MENT2K branding override of /usr/share/xubuntu/applications/xfhelp4.desktop (owner: everyday). Presentation only.
+# PANELESS branding override of /usr/share/xubuntu/applications/xfhelp4.desktop (owner: everyday). Presentation only.
 [Desktop Entry]
 Version=1.0
 Type=Application
-Exec=ment2k-help
+Exec=paneless-help
 Icon=help-browser
 StartupNotify=false
 Terminal=false

@@ -1,5 +1,5 @@
 import json, socket, sys, time
-s = socket.socket(socket.AF_UNIX); s.connect("/var/tmp/ment2k-winupdate/qmp.sock")
+s = socket.socket(socket.AF_UNIX); s.connect("/var/tmp/paneless-winupdate/qmp.sock")
 f = s.makefile("rw")
 def rd():
     while True:
@@ -8,7 +8,7 @@ def rd():
 def send(ex, args=None):
     f.write(json.dumps({"execute": ex, **({"arguments": args} if args else {})}) + "\n"); f.flush(); return rd()
 rd(); send("qmp_capabilities")
-SW, SH = [int(v) for v in open('/var/tmp/ment2k-winupdate/res').read().split()]
+SW, SH = [int(v) for v in open('/var/tmp/paneless-winupdate/res').read().split()]
 def move(x, y):
     return send("input-send-event", {"events": [
         {"type": "abs", "data": {"axis": "x", "value": int(x * 32767 / SW)}},

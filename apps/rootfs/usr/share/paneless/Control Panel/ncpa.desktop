@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Network and Dial-up Connections
+Comment=Connects to other computers, networks, and the Internet
+Icon=paneless-ncpa-folder
+Exec=paneless-ncpa
+Terminal=false
+StartupNotify=true

@@ -1,7 +1,0 @@
-#!/bin/sh
-# Internet Connection Sharing > Settings: the services and applications that were ticked, while the sharing is on (ment2k-ics-helper)
-case "$CONNECTION_ID" in ment2k-ics-*) ;; *) exit 0 ;; esac
-case "$2" in
-  up|reapply) exec /usr/local/libexec/ment2k-ics-helper up "$1" "${CONNECTION_ID#ment2k-ics-}" ;;
-  down) exec /usr/local/libexec/ment2k-ics-helper down ;;
-esac

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Run As Other User
+Comment=Windows 2000 administrator prompt (polkit authentication agent)
+Exec=/usr/local/bin/paneless-polkit-agent
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-Phase=Initialization
+X-XFCE-Autostart-Override=true

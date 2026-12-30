@@ -1,0 +1,13 @@
+[Unit]
+Description=Complete an interrupted change of the security settings
+ConditionPathExists=/etc/paneless/security-set.pending
+After=local-fs.target paneless-account-policy.service
+Before=display-manager.service smbd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/paneless-admintools-helper security-finish
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

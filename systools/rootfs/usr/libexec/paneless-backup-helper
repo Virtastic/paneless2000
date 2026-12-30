@@ -1,0 +1,69 @@
+#!/usr/bin/python3 -I
+"""Root helper of Backup, started through pkexec (polkit action org.paneless.backup.systemstate: an administrator's password every time).
+
+  system-state     writes a tar file to standard output with the parts of the System State that not everybody may read: the passwords of the
+                   accounts, the keys of this computer, the settings of the start. It takes no name from outside, changes nothing and leaves nothing
+                   on the disk. Backup puts them into a backup file that only its owner may read (mode 600).
+"""
+import io
+import os
+import stat
+import sys
+import tarfile
+
+PATHS = ('/etc', '/boot/grub', '/var/lib/dpkg/status', '/var/lib/dpkg/diversions', '/var/lib/apt/extended_states')       # STATE_PATHS of ntbackup_engine.py
+MOST = 64 << 20             # bytes in all: settings are small; whatever is larger is no setting
+
+
+def closed(root):
+    """(path, lstat) of everything at or below root that somebody else than its owner and group cannot read, or cannot get to; folders first"""
+    def look(path, shut):
+        try:
+            ls = os.lstat(path)
+        except OSError:
+            return
+        if stat.S_ISDIR(ls.st_mode):
+            here = shut or ls.st_mode & 0o005 != 0o005
+            if here:
+                yield path, ls
+            try:
+                names = sorted(os.listdir(path))
+            except OSError:
+                return
+            for n in names:
+                yield from look(os.path.join(path, n), here)
+        elif stat.S_ISREG(ls.st_mode) and (shut or not ls.st_mode & 0o004) or stat.S_ISLNK(ls.st_mode) and shut:
+            yield path, ls
+    return look(root, False)
+
+
+def main():
+    if os.geteuid() != 0 or sys.argv[1:] != ['system-state']:
+        sys.exit('usage: pkexec paneless-backup-helper system-state')
+    if sys.stdout.isatty():
+        sys.exit('The output is a file.')
+    size = 0
+    with tarfile.open(fileobj=sys.stdout.buffer, mode='w|', format=tarfile.PAX_FORMAT) as tf:
+        for root in PATHS:
+            for path, _ls in closed(root):
+                try:
+                    if os.path.islink(path) or os.path.isdir(path):
+                        tf.addfile(tf.gettarinfo(path, path.lstrip('/')))
+                        continue
+                    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as f:
+                        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                            continue
+                        data = f.read(MOST - size + 1)
+                        if size + len(data) > MOST:
+                            sys.stderr.write('%s\tthe file is too large\n' % path)
+                            continue
+                        ti = tf.gettarinfo(arcname=path.lstrip('/'), fileobj=f)
+                    size += len(data)
+                    ti.type, ti.linkname, ti.size = tarfile.REGTYPE, '', len(data)      # a second name of a file is a file of its own here
+                    tf.addfile(ti, io.BytesIO(data))
+                except OSError as e:
+                    sys.stderr.write('%s\t%s\n' % (path, e.strerror))
+
+
+if __name__ == '__main__':
+    main()

@@ -3,13 +3,13 @@
 # ImageMagick 7 "magick", rsvg-convert, python3-gi + cairo + Pango; no Pillow).
 #   - watermark flag-grid masks (1x..4x) from the real Win2K Setup capture in refs/
 #   - flag + wordmark SVGs (copies of ../assets/reference)
-#   - "ment2k-setup" icon (syssetup.dll icon 81, the GUI-mode Setup icon) in hicolor
+#   - "paneless-setup" icon (syssetup.dll icon 81, the GUI-mode Setup icon) in hicolor
 #   - installer whitelabel images + slides (render_provision.py)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 R="$HERE/rootfs"
-SH="$R/usr/share/ment2k/installer"
+SH="$R/usr/share/paneless/installer"
 REF="$HERE/refs/gbg-installation-complete-win2000pro.png"
 mkdir -p "$SH"
 
@@ -41,12 +41,12 @@ for k in 1 2 3 4; do
 done
 rm -f "$FLAGSVG" "$WORDSVG" "$SH/windows-flag.svg" "$SH/windows2000-wordmark.svg"
 
-echo "== ment2k-setup icon (syssetup.dll #81: 16/32/48, 4 bpp)"
+echo "== paneless-setup icon (syssetup.dll #81: 16/32/48, 4 bpp)"
 ICO="$HERE/sources/syssetup.dll_14_81.ico"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 magick "$ICO" "$T/f-%d.png"
 for f in "$T"/f-*.png; do s=$(magick identify -format %w "$f"); cp "$f" "$T/n$s.png"; done
-put() { install -d "$R/usr/share/icons/hicolor/$1/apps"; magick "$2" -filter point -resize "$3" "$R/usr/share/icons/hicolor/$1/apps/ment2k-setup.png"; }
+put() { install -d "$R/usr/share/icons/hicolor/$1/apps"; magick "$2" -filter point -resize "$3" "$R/usr/share/icons/hicolor/$1/apps/paneless-setup.png"; }
 put 16x16 "$T/n16.png" 16x16;   put 16x16@2 "$T/n16.png" 32x32
 put 22x22 "$T/n16.png" 22x22;   put 24x24 "$T/n16.png" 24x24      # small sizes: from the 16 px frame, padded below
 put 32x32 "$T/n32.png" 32x32;   put 32x32@2 "$T/n32.png" 64x64
@@ -54,9 +54,9 @@ put 48x48 "$T/n48.png" 48x48;   put 48x48@2 "$T/n48.png" 96x96
 put 64x64 "$T/n32.png" 64x64;   put 96x96 "$T/n48.png" 96x96;  put 128x128 "$T/n32.png" 128x128
 put 256x256 "$T/n32.png" 256x256
 # 22/24: centre the native 16 px frame instead of resampling it
-for s in 22 24; do magick "$T/n16.png" -background none -gravity center -extent ${s}x${s} "$R/usr/share/icons/hicolor/${s}x${s}/apps/ment2k-setup.png"; done
+for s in 22 24; do magick "$T/n16.png" -background none -gravity center -extent ${s}x${s} "$R/usr/share/icons/hicolor/${s}x${s}/apps/paneless-setup.png"; done
 # the pixel-doubled @2 sizes stay sharp because they are exact 2x/3x/4x/8x point scales
 
 echo "== installer whitelabel (images + slides)"
-python3 -I "$HERE/tools/render_provision.py" "$ROOT" "$R/usr/share/ment2k/desktop-provision"
+python3 -I "$HERE/tools/render_provision.py" "$ROOT" "$R/usr/share/paneless/desktop-provision"
 echo "done"

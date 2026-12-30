@@ -1,0 +1,12 @@
+The other Windows 2000 TrueType faces that web pages of the IE5 era ask for, as shipped on the
+owner's Windows 2000 Professional SP4 CD (I386/*.TT_, extracted with 7z + cabextract by iefonts/;
+only the extracted fonts are here, never CD files). Personal build only: do not redistribute.
+
+  Verdana (4)  Georgia (4)  Trebuchet MS (4)  Palatino Linotype (4)  Comic Sans MS (2)
+  Arial Black  Impact  Lucida Console  Lucida Sans Unicode  Symbol  Webdings  Wingdings
+
+They sit beside office/'s Arial, Times New Roman and Courier New (README in this folder) and
+render unsmoothed with Win2K hinting under fonts/ 54-paneless-win2k-rendering.conf (grey
+smoothing only from 17 px). fonts/ 29-paneless-win2k-aliases.conf lists these names with
+<accept>, so the real face wins and the metric look-alikes are only used if a file is missing.
+Tahoma and MS Sans Serif are deliberately not here: the pixel-exact PANELESS Tahoma stays.

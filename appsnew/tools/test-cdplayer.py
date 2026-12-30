@@ -3,7 +3,7 @@
 is asked for at the sound server (wpctl), clicks are real X clicks. Needs run.sh started."""
 import json, os, subprocess, sys, time
 A = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); R = A + '/tools/run.sh'; OUT = sys.argv[1]
-T = '/tmp/ment2k-scratch/appsnew/run-an'
+T = '/tmp/paneless-scratch/appsnew/run-an'
 run = lambda *a: subprocess.run([R, *a], capture_output=True, text=True).stdout
 inn = lambda c: run('in', c)
 st = lambda: json.load(open(T + '/state.json'))
@@ -47,7 +47,7 @@ def vol():
 
 
 PLAY, STOP, EJECT, REW, FWD, PREV, NEXT, MODE = (135, 111), (206, 111), (270, 111), (118, 134), (150, 134), (190, 134), (222, 134), (258, 134)
-inn('rm -f /tmp/t/track*.wav; rm -rf ~/.config/ment2k/cdplayer'); disc(); start()
+inn('rm -f /tmp/t/track*.wav; rm -rf ~/.config/paneless/cdplayer'); disc(); start()
 s = st(); check('disc read, stopped at track 1', s['disc'] and s['state'] == 'stop' and s['track'] == 1, s['id'])
 check('no sound stream while stopped', not vol()[1])
 click(*PLAY); time.sleep(1); s = st(); v = vol()

@@ -1,8 +1,8 @@
---- a/screensavers/rootfs/usr/local/bin/ment2k-screensaver-lockd	2026-12-22 01:46:48.837891167 -0500
-+++ b/screensavers/rootfs/usr/local/bin/ment2k-screensaver-lockd	2026-12-22 09:59:47.745116115 -0500
+--- a/screensavers/rootfs/usr/local/bin/paneless-screensaver-lockd	2026-12-22 01:46:48.837891167 -0500
++++ b/screensavers/rootfs/usr/local/bin/paneless-screensaver-lockd	2026-12-22 09:59:47.745116115 -0500
 @@ -8,7 +8,8 @@
  so the next thing the user sees is "Computer Locked" / "Unlock Computer", as in Windows 2000.
- Option (~/.config/ment2k/screensaver.conf): LockWhen=dismiss (default) | activate
+ Option (~/.config/paneless/screensaver.conf): LockWhen=dismiss (default) | activate
    activate = lock as soon as the saver starts (no unlocked gap, but the saver is not seen).
 -It also keeps xfce4-screensaver's own /lock/enabled off if something turns it on."""
 +It also keeps xfce4-screensaver's own /lock/enabled off if something turns it on: xfconf reports
@@ -11,7 +11,7 @@
  import gi
  from gi.repository import Gio, GLib
 @@ -16,7 +17,19 @@
- LOCK = os.environ.get("MENT2K_LOCK_CMD", "ment2k-lock")
+ LOCK = os.environ.get("PANELESS_LOCK_CMD", "paneless-lock")
  
  
 +CHANNEL = "xfce4-screensaver"

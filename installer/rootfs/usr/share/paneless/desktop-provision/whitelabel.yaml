@@ -1,0 +1,78 @@
+# PANELESS: installer whitelabel (ubuntu-desktop-bootstrap / desktop-provision).
+# Keys from canonical/ubuntu-desktop-provision README "Configuration".
+# flavor only accepts Canonical's flavour enum (ubuntu, xubuntu, ...): the product name
+# shown in the installer ("Install Xubuntu") can't be customised without rebuilding the snap.
+flavor: xubuntu
+app-name: Windows 2000 Professional Setup
+theme:
+  light:
+    accent-color: "#0A246A"
+    elevated-button-color: "#D4D0C8"
+    elevated-button-text-color: "#000000"
+  dark:
+    accent-color: "#0A246A"
+    elevated-button-color: "#D4D0C8"
+    elevated-button-text-color: "#000000"
+pages:
+  # Win2K's Setup wizard picture instead of Canonical's drawings, on every page that has one
+  locale:
+    image: "paneless-wizard.png"
+  try-or-install:
+    image: "paneless-wizard.png"
+  rst:
+    image: "paneless-wizard.png"
+  keyboard:
+    image: "paneless-wizard.png"
+  network:
+    image: "paneless-wizard.png"
+  autoinstall:
+    image: "paneless-wizard.png"
+  autoinstall-direct:
+    image: "paneless-wizard.png"
+  autoinstall-landscape-domain:
+    image: "paneless-wizard.png"
+  autoinstall-landscape-error:
+    image: "paneless-wizard.png"
+  source-selection:
+    image: "paneless-wizard.png"
+  codecs-and-drivers:
+    image: "paneless-wizard.png"
+  not-enough-disk-space:
+    image: "paneless-wizard.png"
+  secure-boot:
+    image: "paneless-wizard.png"
+  bitlocker:
+    image: "paneless-wizard.png"
+  storage:
+    image: "paneless-wizard.png"
+  guided-capabilities:
+    image: "paneless-wizard.png"
+  tpm-action:
+    image: "paneless-wizard.png"
+  guided-resize:
+    image: "paneless-wizard.png"
+  guided-reformat:
+    image: "paneless-wizard.png"
+  passphrase-type:
+    image: "paneless-wizard.png"
+  passphrase:
+    image: "paneless-wizard.png"
+  recovery-key:
+    image: "paneless-wizard.png"
+  confirm:
+    image: "paneless-wizard.png"
+  identity:
+    image: "paneless-wizard.png"
+  active-directory:
+    image: "paneless-wizard.png"
+  telemetry:
+    image: "paneless-wizard.png"
+  done:
+    image: "paneless-wizard.png"
+  error:
+    image: "paneless-wizard.png"
+  accessibility:
+    visible: false
+  # hide "An update is available for the installer" (Ubuntu raccoon mascot page)
+  refresh:
+    visible: false

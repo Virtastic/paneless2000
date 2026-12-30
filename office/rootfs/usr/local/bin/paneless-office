@@ -1,0 +1,92 @@
+#!/bin/sh
+# PANELESS office/: start a LibreOffice module as its Office 2000 counterpart.
+#   paneless-office word|excel|powerpoint [FILE|URL]...
+# Shows the per-app Office 2000 splash while LibreOffice starts, then opens a blank
+# Document1/Book1/Presentation1 (no Start Center) or the given files.
+app=${1:-word}; [ $# -gt 0 ] && shift
+case "$app" in
+  word|winword|writer)       mod=--writer;  app=word ;;
+  excel|calc)                mod=--calc;    app=excel ;;
+  powerpoint|powerpnt|impress) mod=--impress; app=powerpoint ;;
+  *) echo "usage: paneless-office word|excel|powerpoint [FILE]..." >&2; exit 2 ;;
+esac
+# PowerPoint without a file: its empty window with the start-up window over it (extensions/paneless-office, paneless_options.powerpoint)
+if [ "$app" = powerpoint ] && [ $# -eq 0 ] && [ -z "${PANELESS_PPT_STARTUP:-}" ] && [ -x /usr/local/bin/paneless-powerpoint-startup ]; then
+  set -- vnd.sun.star.script.paneless:PowerPoint
+fi
+export SAL_USE_VCLPLUGIN=gtk3
+[ -r /usr/local/lib/paneless/schemes/office-env ] && . /usr/local/lib/paneless/schemes/office-env          # High Contrast Black: dark pages
+export PANELESS_OFFICE_APP=$app            # what the window without a document is called (officedlg/, extensions/paneless-office)
+[ -x /usr/lib/paneless/office-help/bin/xdg-open ] && export PATH=/usr/lib/paneless/office-help/bin:$PATH          # F1 and Help buttons: Office's Help window
+# officedlg/: save question, font sizes and Find box as in Office 2000 (GTK module; its own code stays off elsewhere)
+dlg=/usr/local/lib/paneless/officedlg/libpaneless-officedlg.so
+case ":${GTK3_MODULES:-}:" in *":$dlg:"*) ;; *) [ -e "$dlg" ] && export GTK3_MODULES="${GTK3_MODULES:+$GTK3_MODULES:}$dlg" ;; esac
+[ -d /usr/share/themes/PANELESS-Office/gtk-3.0 ] && export GTK_THEME=PANELESS-Office
+# Icon theme by scale: office2000_svg (system default, pixel-exact at 2x) / office2000 (PNG,
+# pixel-exact at 1x; LibreOffice blurs the SVG at 1x). Only while LibreOffice is not running,
+# and only if the user has not picked an icon style himself. Xubuntu's /etc/skel ships a profile
+# with SymbolStyle=elementary: that one is replaced on the first start (marker file); a style
+# the user picks later is kept.
+scale=${GDK_SCALE:-}
+[ -z "$scale" ] && command -v paneless-hidpi >/dev/null 2>&1 && scale=$(paneless-hidpi --scale 2>/dev/null)
+want=office2000_svg; [ "${scale:-1}" = 1 ] && want=office2000
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+reg="$cfg/libreoffice/4/user/registrymodifications.xcu"
+mark="$cfg/paneless/office-icons-v1"
+running=; pgrep -u "$(id -u)" -x soffice.bin >/dev/null 2>&1 && running=1
+if [ -z "$running" ]; then
+  # a colour scheme with dark buttons (High Contrast Black): black strokes in the colour of the buttons' letters (tools/icons/scheme.py)
+  scheme=$(sed 's/"[A-Z]/\n&/g' "$cfg/paneless/color-scheme.json" 2>/dev/null)
+  case $(printf '%s\n' "$scheme" | sed -n 's/^"ButtonFace": *"\(#[0-9a-f]*\)".*/\1/p') in
+    '#'[0-5]?[0-5]?[0-5]?)
+      case $(printf '%s\n' "$scheme" | sed -n 's/^"ButtonText": *"\(#[0-9a-f]*\)".*/\1/p') in
+        '#00ff00') want=office2000green${want#office2000} ;;
+        '#'[89a-f]*) want=office2000white${want#office2000} ;;
+      esac ;;
+  esac
+  ours='office2000[a-z]*\|office2000[a-z]*_svg'
+  [ -e "$mark" ] || ours="$ours\\|elementary"
+  if [ ! -e "$reg" ]; then
+    mkdir -p "$(dirname "$reg")"
+    printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+      '<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' \
+      "<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"SymbolStyle\" oor:op=\"fuse\"><value>$want</value></prop></item>" \
+      '</oor:items>' > "$reg"
+  elif grep -q "\"SymbolStyle\".*<value>\\($ours\\)</value>" "$reg"; then
+    sed -i "s#\\(\"SymbolStyle\" oor:op=\"fuse\"><value>\\)\\($ours\\)<#\\1$want<#" "$reg"
+  elif ! grep -q '"SymbolStyle"' "$reg"; then
+    sed -i "s|</oor:items>|<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"SymbolStyle\" oor:op=\"fuse\"><value>$want</value></prop></item>\n</oor:items>|" "$reg"
+  fi
+  # Word's blue header tag: every profile up to release 20 has the old value stored; paneless-word.xcd says no
+  grep -q 'UseHeaderFooterMenu.*<value>true<' "$reg" 2>/dev/null && sed -i '/"UseHeaderFooterMenu".*<value>true<\/value>/d' "$reg"
+  [ -e "$mark" ] || { mkdir -p "${mark%/*}" && : > "$mark"; } 2>/dev/null
+  # every start begins in My Documents, as in Office 2000; LibreOffice goes on in the folder of the last time (up to release 21 that was C:\home\user)
+  grep -q FilePickerLastDirectory "$reg" 2>/dev/null && sed -i '/FilePickerLastDirectory/d' "$reg"
+  # Regional Options: locale, typed dates, unit of measurement (writes only after a change)
+  { [ -e "$cfg/environment.d/90-paneless-formats.conf" ] || [ -e "$cfg/paneless/regional.json" ] || [ -e "$cfg/paneless/office-formats" ]; } && \
+    [ -r /usr/lib/paneless/cpl2/formats.py ] && python3 -I /usr/lib/paneless/cpl2/formats.py office
+  # LibreOffice keeps the pictures it has drawn once and never looks whether ours have changed (an update)
+  cache="$cfg/libreoffice/4/cache"
+  now=$(stat -Lc %s-%Y /usr/share/libreoffice/share/config/images_office2000*.zip 2>/dev/null)
+  if [ "$now" != "$(cat "$cache/paneless-pictures" 2>/dev/null)" ]; then
+    rm -rf "$cache"/office2000*
+    mkdir -p "$cache" && printf '%s\n' "$now" > "$cache/paneless-pictures"
+  fi
+fi
+# not when Office runs already: the window is there before the splash could see it open, and it would stay for 30 s
+if [ -z "$running" ] && [ -z "${PANELESS_OFFICE_NOSPLASH:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && \
+   [ -x /usr/local/lib/paneless/office-splash ]; then
+  /usr/local/lib/paneless/office-splash "$app" >/dev/null 2>&1 &
+fi
+# LibreOffice takes XDG_CONFIG_HOME for an address, not a path, and then does not find user-dirs.dirs: new documents went to C:\home\user instead of My Documents
+[ "${XDG_CONFIG_HOME:-}" = "$HOME/.config" ] && unset XDG_CONFIG_HOME
+if [ $# -gt 0 ]; then
+  # Excel opens a .csv at once (comma, UTF-8, first row 1); LibreOffice would ask with its Text Import box
+  csv=$app
+  for f in "$@"; do case "$f" in *.[cC][sS][vV]) ;; *) csv= ;; esac; done
+  [ "$csv" = excel ] && set -- "--infilter=Text - txt - csv (StarCalc):44,34,76,1" "$@"
+  # files open in the module that matches their type; --<module> only picks the empty
+  # document when a file cannot be opened
+  exec /usr/bin/soffice --nologo "$@"
+fi
+exec /usr/bin/soffice --nologo "$mod"

@@ -305,7 +305,7 @@ def driver_rows():
 def show_drivers():
     hdr("Drivers")
     todo = {
-        "Wi-Fi": "see 'Wi-Fi card missing' in /usr/share/pixelbook-kit/ment2k/README-power",
+        "Wi-Fi": "see 'Wi-Fi card missing' in /usr/share/pixelbook-kit/paneless/README-power",
         "Sound": "run pixelbook-check, it explains the audio setup",
     }
     for name, state, text in driver_rows():

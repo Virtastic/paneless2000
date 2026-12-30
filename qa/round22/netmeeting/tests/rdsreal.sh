@@ -1,7 +1,7 @@
 #!/bin/bash
 # rdsreal.sh (root, test machine, after one.sh): NetMeeting is closed, Remote Desktop Sharing goes on in the real session (password "goose-42-test", of this test only)
 cat > /tmp/rdsset.py <<'X'
-import sys; sys.path.insert(0, "/usr/lib/ment2k-accessories")
+import sys; sys.path.insert(0, "/usr/lib/paneless-accessories")
 from w2k.nm import store
 store.save_rds(dict(store.make_verifier("goose-42-test"), on=True, lock=True))
 X

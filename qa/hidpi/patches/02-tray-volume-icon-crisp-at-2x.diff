@@ -1,5 +1,5 @@
---- a/everyday/rootfs/usr/local/bin/ment2k-tray	2026-12-22 05:31:27.328518676 -0500
-+++ b/everyday/rootfs/usr/local/bin/ment2k-tray	2026-12-22 05:31:27.338962343 -0500
+--- a/everyday/rootfs/usr/local/bin/paneless-tray	2026-12-22 05:31:27.328518676 -0500
++++ b/everyday/rootfs/usr/local/bin/paneless-tray	2026-12-22 05:31:27.338962343 -0500
 @@ -688,9 +688,19 @@
          if not pb:
              icon.set_from_icon_name(fallback)
@@ -14,7 +14,7 @@
 +        if scale == 1:
 +            icon.set_from_pixbuf(pb)
 +            return
-+        d = os.path.join(GLib.get_user_cache_dir(), "ment2k-tray")
++        d = os.path.join(GLib.get_user_cache_dir(), "paneless-tray")
 +        f = os.path.join(d, "%s@%d.png" % (name[:-4], scale))
 +        if not os.path.exists(f):
 +            os.makedirs(d, exist_ok=True)

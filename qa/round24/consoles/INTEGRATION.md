@@ -6,18 +6,18 @@ Everything is off in a fresh system. Nothing listens and nothing is recorded unt
 1. `qa/tools/merge-part.py qa/round24/consoles`: no conflict against today's tree (part `shell` included). `patches/*.patch` = the same for the changed files, against the tree.
 2. `patches/chroot-setup.sh.patch` (packages in `PKG22`, recipe `38-odbc` after `37-vpn-services`, two units in the "would start by itself" check), `patches/update-engine.py.patch` (removing the update).
 3. Icons: `gtk-update-icon-cache -f -t -q /usr/share/icons/Win2K` after the copy (the build does it; an update must too).
-4. Keep the execute bits: `ment2k-{sfc,odbc,audit}-helper`, `ment2k-messenger`, `ment2k-remote-shutdown`, `admintools/secedit.py`, `38-odbc`.
+4. Keep the execute bits: `paneless-{sfc,odbc,audit}-helper`, `paneless-messenger`, `paneless-remote-shutdown`, `admintools/secedit.py`, `38-odbc`.
 5. `qa/map/recount.py`: add `24/consoles` to `MERGED`.
 
 ## Parts
 | Where | What |
 |---|---|
-| `cpl2/` `odbcad.py`, `odbcini.py`, `odbcrun.py`, `w2kwait.py`; `ment2k-odbc-helper` (`org.ment2k.odbc`) | Data Sources; user sources without, system sources with password; passwords of a source are never stored |
+| `cpl2/` `odbcad.py`, `odbcini.py`, `odbcrun.py`, `w2kwait.py`; `paneless-odbc-helper` (`org.paneless.odbc`) | Data Sources; user sources without, system sources with password; passwords of a source are never stored |
 | `cpl2/` `dcomcnfg.py`, `syskey.py` | look only |
-| `shellnet/` `auditing.py`, `auditpage.py`, `ment2k-audit-helper` (`org.ment2k.audit`), `ment2k-audit.service` | Auditing page, kernel audit rules, events for the Security Log |
-| `shellnet/` `ment2k-share-helper`, `ment2k-remote-shutdown`; `popups/` `remoteshut.py` | right "Force shutdown from a remote system"; box System Shutdown |
-| `popups/` `ment2k-messenger` (own user, one capability), `msgwatch.py`, `w2kmsg.py`; `admintools/` `sendmsg.py` | Messenger, `net send`, Send Console Message |
-| `admintools/` `snap_removable.py`, `snap_wmi.py`, `secedit.py`, `farpc.py`; `cmd/` `ment2k-sfc-helper` (`org.ment2k.sfc`, takes no names) | consoles and commands |
+| `shellnet/` `auditing.py`, `auditpage.py`, `paneless-audit-helper` (`org.paneless.audit`), `paneless-audit.service` | Auditing page, kernel audit rules, events for the Security Log |
+| `shellnet/` `paneless-share-helper`, `paneless-remote-shutdown`; `popups/` `remoteshut.py` | right "Force shutdown from a remote system"; box System Shutdown |
+| `popups/` `paneless-messenger` (own user, one capability), `msgwatch.py`, `w2kmsg.py`; `admintools/` `sendmsg.py` | Messenger, `net send`, Send Console Message |
+| `admintools/` `snap_removable.py`, `snap_wmi.py`, `secedit.py`, `farpc.py`; `cmd/` `paneless-sfc-helper` (`org.paneless.sfc`, takes no names) | consoles and commands |
 
 ## Turning on
 1. Data sources: Administrative Tools > Data Sources (ODBC) > Add.

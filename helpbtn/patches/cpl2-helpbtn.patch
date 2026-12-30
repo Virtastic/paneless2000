@@ -1,14 +1,14 @@
-diff -ruN a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py	2026-12-22 02:06:22.796987551 -0500
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py	2026-12-22 04:10:38.958879062 -0500
+diff -ruN a/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py b/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py	2026-12-22 02:06:22.796987551 -0500
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py	2026-12-22 04:10:38.958879062 -0500
 @@ -193,6 +193,23 @@
  
  
  from gi.repository import GObject  # noqa: E402
 +try:
-+    import ment2k_helpbtn   # Win2K "?" caption button + What's This? (helpbtn/)
++    import paneless_helpbtn   # Win2K "?" caption button + What's This? (helpbtn/)
 +except ImportError:
-+    ment2k_helpbtn = None
++    paneless_helpbtn = None
 +
 +
 +def has_context_help(module, dlg_id):
@@ -29,8 +29,8 @@ diff -ruN a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py b/cpl2/rootfs/usr/lib/ment
          if cid in page.w and isinstance(page.w[cid], Gtk.Button):
              page.on(cid, 'clicked', lambda b, r=resp: d.response(r))
      d.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
-+    if ment2k_helpbtn and has_context_help(module, dlg_id):
-+        ment2k_helpbtn.enable(d)   # Win2K: "? X"
++    if paneless_helpbtn and has_context_help(module, dlg_id):
++        paneless_helpbtn.enable(d)   # Win2K: "? X"
      d.page = page
      return d
  

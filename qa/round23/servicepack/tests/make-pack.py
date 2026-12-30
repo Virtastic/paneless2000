@@ -4,11 +4,11 @@ It adds one file and changes one. --says M: the setup program's own note names r
 import hashlib, io, json, sys, tarfile
 here, n, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]; says = int(sys.argv[sys.argv.index('--says') + 1]) if '--says' in sys.argv else n
 sys.path[:0] = [here + '/target', here + '/../cpl2/rootfs/usr/lib/python3/dist-packages']; sys.dont_write_bytecode = True
-import debfile, ment2k_release                                                          # noqa: E402
+import debfile, paneless_release                                                          # noqa: E402
 h = lambda b: hashlib.sha256(b).hexdigest()
 old, new, more = b'as before\n', b'release %d\n' % n, b'new in release %d\n' % n
 f = lambda b, was: {'t': 'f', 's': h(b), 'n': len(b), 'mt': 1766800000, 'm': 0o644, 'u': 'root', 'g': 'root', 'c': 'program', 'old': {str(r): was for r in range(18, n)}}
-index = {'format': 1, 'release': n, 'name': ment2k_release.name(n), 'built': '2026-12-27', 'os': '26.04', 'from': list(range(18, n)), 'files': {'/usr/share/ment2k/sp-test-changed.txt': f(new, h(old)), '/usr/share/ment2k/sp-test-new.txt': f(more, '-')},
+index = {'format': 1, 'release': n, 'name': paneless_release.name(n), 'built': '2026-12-27', 'os': '26.04', 'from': list(range(18, n)), 'files': {'/usr/share/paneless/sp-test-changed.txt': f(new, h(old)), '/usr/share/paneless/sp-test-new.txt': f(more, '-')},
          'debs': [], 'drop': [], 'divert': {'add': [], 'drop': []}, 'alts': {}, 'users': [], 'groups': [], 'reapply': [], 'steps': [], 'eve': json.load(open(here + '/eve-copies.json')), 'bytes': len(new + more)}
 buf, idx = io.BytesIO(), json.dumps(index, sort_keys=True).encode()
 with tarfile.open(fileobj=buf, mode='w:xz') as t:

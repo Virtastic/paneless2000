@@ -1,6 +1,6 @@
 #!/bin/bash
 # builds marco from this area's build-marco.sh and patches in the private build root (/w = scratch); result in bw/debs-marco and rootfs/animations/marco/debs
-A="$(cd "$(dirname "$0")/.." && pwd)"; P="$(cd "$A/../../.." && pwd)"; export W=/tmp/ment2k-scratch/r11-frames/bw; T=$W/tree
+A="$(cd "$(dirname "$0")/.." && pwd)"; P="$(cd "$A/../../.." && pwd)"; export W=/tmp/paneless-scratch/r11-frames/bw; T=$W/tree
 rm -rf "$T"; mkdir -p "$T/animations/marco"; for d in helpbtn wmpolish games2 hidpi2 taskbar2 keys; do ln -s /p/$d "$T/$d"; done
 cp "$P"/animations/marco/10*.patch "$T/animations/marco/"; cp "$A"/rootfs/animations/marco/* "$T/animations/marco/" 2>/dev/null
 "$P/animations/tools/broot" env SKIP_APT=1 FAKEROOT=1 WORK=/w/mbuild bash /w/tree/animations/marco/build-marco.sh /w/debs-marco > $W/build-marco.out 2>&1

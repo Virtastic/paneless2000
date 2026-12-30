@@ -1,7 +1,7 @@
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/common.py	2026-12-22 01:48:01.035201769 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/common.py	2026-12-22 10:08:33.359732230 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/common.py	2026-12-22 01:48:01.035201769 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/common.py	2026-12-22 10:08:33.359732230 -0500
 @@ -28,6 +28,11 @@
-     return os.path.join(base, "ment2k", "screensavers", sid + ".ini")
+     return os.path.join(base, "paneless", "screensavers", sid + ".ini")
  
  
 +def step10(v, hi=100):
@@ -22,8 +22,8 @@
                  saver.dirty = True
              now = time.monotonic()
              if a["snapshot"]:
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/gfx2d.py	2026-12-22 01:25:43.180386737 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/gfx2d.py	2026-12-22 10:04:36.895481968 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/gfx2d.py	2026-12-22 01:25:43.180386737 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/gfx2d.py	2026-12-22 10:04:36.895481968 -0500
 @@ -25,8 +25,11 @@
  class ColorWalk:
      """Smoothly drifting random colour (Mystify/Beziers "random colours")."""
@@ -37,8 +37,8 @@
          self.a = self.rand()
          self.b = self.rand()
          self.t = 0.0
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/gl3d.py	2026-12-22 01:29:56.647469154 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/gl3d.py	2026-12-22 09:51:43.344963886 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/gl3d.py	2026-12-22 01:29:56.647469154 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/gl3d.py	2026-12-22 09:51:43.344963886 -0500
 @@ -1,8 +1,33 @@
  """Shared 3-D helpers (fixed-function OpenGL 1.x): projection, lighting, primitive display lists."""
  import math
@@ -218,10 +218,10 @@
              gl.glVertex3f(*v0)
          gl.glEnd()
      gl.glEndList()
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/settings.py	2026-12-22 01:55:49.152260603 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/settings.py	2026-12-22 10:12:35.053440672 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/settings.py	2026-12-22 01:55:49.152260603 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/settings.py	2026-12-22 10:12:35.053440672 -0500
 @@ -1,386 +1,448 @@
--"""Win2K-style "<Name> Setup" dialogs (GTK3; the system MENT2K theme gives the Win2K look).
+-"""Win2K-style "<Name> Setup" dialogs (GTK3; the system PANELESS theme gives the Win2K look).
 -Laid out after the Windows 2000 originals: Marquee Setup, 3D Pipes Setup, 3D Text Setup, and
 -smaller Setup dialogs for the other savers. Savers without options show the Win2K message
 -"This screen saver has no options that you can set."."""
@@ -309,7 +309,7 @@
 -class SetupDialog(Gtk.Dialog):
 -    def __init__(self, cls):
 -        super().__init__(title=f"{cls.NAME} Setup")
-+sys.path.insert(0, os.environ.get("MENT2K_ACC_LIB", "/usr/lib/ment2k-accessories"))
++sys.path.insert(0, os.environ.get("PANELESS_ACC_LIB", "/usr/lib/paneless-accessories"))
 +from w2k import res                                                                    # noqa: E402
 +from w2k.common import Gtk, Gdk, GLib, message                                         # noqa: E402
 +from w2k.fontdlg import COLOURS, choose as choose_font                                 # noqa: E402
@@ -1034,8 +1034,8 @@
 +        return 0
 +    setup, module = SETUPS[cls.ID]
 +    return setup(cls, module).run()
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_beziers.py	2026-12-22 01:52:27.614292473 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_beziers.py	2026-12-22 10:06:09.178962135 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/ss_beziers.py	2026-12-22 01:52:27.614292473 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/ss_beziers.py	2026-12-22 10:06:09.178962135 -0500
 @@ -17,8 +17,8 @@
  
  class Beziers(Saver):
@@ -1120,8 +1120,8 @@
          return True
  
  
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_blank.py	2026-12-22 01:25:43.183386798 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_blank.py	2026-12-22 09:54:21.770409339 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/ss_blank.py	2026-12-22 01:25:43.183386798 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/ss_blank.py	2026-12-22 09:54:21.770409339 -0500
 @@ -1,10 +1,10 @@
 -"""Blank Screen (scrnsave.scr): plain black. Draws once, then only on expose (no CPU/GPU load)."""
 +"""Default Screen Saver (scrnsave.scr): plain black. Draws once, then only on expose (no CPU/GPU load)."""
@@ -1135,8 +1135,8 @@
      FPS = 2
  
      def setup(self):
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_flowerbox.py	2026-12-22 01:52:58.148743262 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_flowerbox.py	2026-12-22 10:09:54.781615610 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/ss_flowerbox.py	2026-12-22 01:52:58.148743262 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/ss_flowerbox.py	2026-12-22 10:09:54.781615610 -0500
 @@ -1,56 +1,146 @@
 -"""3D FlowerBox (ssflwbox.scr): a spinning cube, one colour per face, whose faces morph between
 -concave cushions and a spiky star. Gouraud-shaded, centred, on black."""
@@ -1361,8 +1361,8 @@
          return True
  
  
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_flyingobjects.py	2026-12-22 01:34:54.975501922 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_flyingobjects.py	2026-12-22 10:08:33.366119087 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/ss_flyingobjects.py	2026-12-22 01:34:54.975501922 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/ss_flyingobjects.py	2026-12-22 10:08:33.366119087 -0500
 @@ -1,56 +1,250 @@
 -"""3D Flying Objects (ss3dfo.scr), default "Windows logo" style: the four-pane Windows flag with its
 -trail of little coloured squares, waving like cloth while it floats and tumbles; the colour of the
@@ -1684,8 +1684,8 @@
          return True
  
  
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_marquee.py	2026-12-22 01:26:24.544857204 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_marquee.py	2026-12-22 10:28:01.295777260 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/ss_marquee.py	2026-12-22 01:26:24.544857204 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/ss_marquee.py	2026-12-22 10:28:01.295777260 -0500
 @@ -1,6 +1,7 @@
  """Marquee (ssmarque.scr): a line of text scrolling right to left across a solid background.
 -Defaults from the Win2K registry (Control Panel\\Screen Saver.Marquee): BackgroundColor=0 0 128,
@@ -1714,8 +1714,8 @@
          # speed 1..20 -> crossing a 640-px-wide screen in ~25 s .. ~2.5 s (scaled to this width)
          self.x -= dt * self.w / (25.0 / (1 + (sp - 1) * 0.47))
          if self.x < -self.tw:
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_maze.py	2026-12-22 01:52:58.148441033 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_maze.py	2026-12-22 10:13:19.392328387 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/ss_maze.py	2026-12-22 01:52:58.148441033 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/ss_maze.py	2026-12-22 10:13:19.392328387 -0500
 @@ -1,14 +1,12 @@
 -"""3D Maze (ssmaze.scr): first-person walk through a random maze with red brick walls, a white
 -stippled tile ceiling and a wooden floor, starting behind the translucent "Start" sign; the walker
@@ -2158,8 +2158,8 @@
  
  
  SAVER = Maze
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_mystify.py	2026-12-22 01:25:43.181386758 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_mystify.py	2026-12-22 10:06:09.179456040 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/ss_mystify.py	2026-12-22 01:25:43.181386758 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/ss_mystify.py	2026-12-22 10:06:09.179456040 -0500
 @@ -8,13 +8,13 @@
  
  
@@ -2200,8 +2200,8 @@
          self.acc = 0.0
  
      def frame(self, t, dt):
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_pipes.py	2026-12-22 02:04:18.179708875 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_pipes.py	2026-12-22 10:09:54.779859117 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/ss_pipes.py	2026-12-22 02:04:18.179708875 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/ss_pipes.py	2026-12-22 10:09:54.779859117 -0500
 @@ -1,59 +1,89 @@
 -"""3D Pipes (sspipes.scr): shiny pipes growing through a 3-D grid with right-angle turns, ball or
 -elbow joints, a new colour per pipe; when the space fills up the screen dissolves to black and a new
@@ -2581,8 +2581,8 @@
          return True
  
  
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_starfield.py	2026-12-22 01:52:27.614543802 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_starfield.py	2026-12-22 10:06:09.179231338 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/ss_starfield.py	2026-12-22 01:52:27.614543802 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/ss_starfield.py	2026-12-22 10:06:09.179231338 -0500
 @@ -1,5 +1,5 @@
  """Starfield (ssstars.scr): white/grey square stars flying out of the centre of a black screen.
 -Settings (Win2K "Starfield Setup"): Warp speed 0..20 (default 10), Starfield density 10..200 (default 50)."""
@@ -2599,8 +2599,8 @@
          cx, cy = self.w / 2.0, self.h / 2.0
          sc = max(self.w, self.h) * 0.5
          verts, cols = [], []
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_text3d.py	2026-12-22 01:54:09.470630041 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_text3d.py	2026-12-22 10:21:19.415996494 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/ss_text3d.py	2026-12-22 01:54:09.470630041 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/ss_text3d.py	2026-12-22 10:21:19.415996494 -0500
 @@ -1,27 +1,27 @@
 -"""3D Text (sstext3d.scr): extruded, lit text drifting around a black screen while it spins,
 -see-saws or wobbles. Win2K "3D Text Setup": Display (Text / Time), Rotation Style (None, Spin,
@@ -2710,8 +2710,8 @@
          gl.glLoadIdentity()
          gl.glTranslatef(self.pos[0], self.pos[1], -dist)
          gl.glRotatef(rz, 0, 0, 1)
---- a/screensavers/rootfs/usr/lib/ment2k/screensavers/xgl.py	2026-12-22 01:22:24.350334245 -0500
-+++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/xgl.py	2026-12-22 09:51:43.344140369 -0500
+--- a/screensavers/rootfs/usr/lib/paneless/screensavers/xgl.py	2026-12-22 01:22:24.350334245 -0500
++++ b/screensavers/rootfs/usr/lib/paneless/screensavers/xgl.py	2026-12-22 09:51:43.344140369 -0500
 @@ -146,16 +146,27 @@
      "glDrawArrays": (None, u, i, i), "glReadPixels": (None, i, i, i, i, u, u, vp),
      "glMultMatrixf": (None, vp), "glFogi": (None, u, i), "glFogf": (None, u, f), "glFogfv": (None, u, vp),
@@ -2755,23 +2755,23 @@
  
  
  def fv(*vals):
---- a/screensavers/rootfs/usr/share/applications/screensavers/ment2k-blank.desktop	2026-12-22 01:45:33.645211572 -0500
-+++ b/screensavers/rootfs/usr/share/applications/screensavers/ment2k-blank.desktop	2026-12-22 09:54:21.773915299 -0500
+--- a/screensavers/rootfs/usr/share/applications/screensavers/paneless-blank.desktop	2026-12-22 01:45:33.645211572 -0500
++++ b/screensavers/rootfs/usr/share/applications/screensavers/paneless-blank.desktop	2026-12-22 09:54:21.773915299 -0500
 @@ -1,5 +1,5 @@
  [Desktop Entry]
 -Name=Blank Screen
 +Name=Default Screen Saver
  Comment=A blank screen
- Exec=/usr/libexec/xfce4-screensaver/ment2k-ssaver blank
- TryExec=/usr/libexec/xfce4-screensaver/ment2k-ssaver
---- a/screensavers/rootfs/usr/share/ment2k/screensavers/blank.desktop	2026-12-22 01:43:37.176792251 -0500
-+++ b/screensavers/rootfs/usr/share/ment2k/screensavers/blank.desktop	2026-12-22 09:54:21.774304412 -0500
+ Exec=/usr/libexec/xfce4-screensaver/paneless-ssaver blank
+ TryExec=/usr/libexec/xfce4-screensaver/paneless-ssaver
+--- a/screensavers/rootfs/usr/share/paneless/screensavers/blank.desktop	2026-12-22 01:43:37.176792251 -0500
++++ b/screensavers/rootfs/usr/share/paneless/screensavers/blank.desktop	2026-12-22 09:54:21.774304412 -0500
 @@ -1,7 +1,7 @@
  [Desktop Entry]
- # MENT2K screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+ # PANELESS screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
  Type=Application
 -Name=Blank Screen
 +Name=Default Screen Saver
  Comment=A blank screen
  # xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
- Exec=/usr/local/bin/ment2k-ssaver blank
+ Exec=/usr/local/bin/paneless-ssaver blank

@@ -1,6 +1,6 @@
-diff -ruN a/games/ment2k-games-install b/games/ment2k-games-install
---- a/games/ment2k-games-install	2026-12-22 03:30:41.805137229 -0500
-+++ b/games/ment2k-games-install	2026-12-22 03:30:41.822413850 -0500
+diff -ruN a/games/paneless-games-install b/games/paneless-games-install
+--- a/games/paneless-games-install	2026-12-22 03:30:41.805137229 -0500
++++ b/games/paneless-games-install	2026-12-22 03:30:41.822413850 -0500
 @@ -33,6 +33,9 @@
  done
  [ -f "$MANIFEST" ] || { echo "games.tsv not found (looked in $SRC)" >&2; exit 1; }

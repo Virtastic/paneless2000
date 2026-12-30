@@ -1,4 +1,4 @@
 #!/bin/bash
-# all processes inside our bwrap sandboxes (descendants of bwrap .../ment2k-hidpi2/root)
+# all processes inside our bwrap sandboxes (descendants of bwrap .../paneless-hidpi2/root)
 desc() { local c; for c in $(pgrep -P $1); do echo $c; desc $c; done; }
-for b in $(pgrep -x bwrap); do tr '\0' ' ' < /proc/$b/cmdline 2>/dev/null | grep -q "ment2k-hidpi2/root " || continue; echo $b; desc $b; done
+for b in $(pgrep -x bwrap); do tr '\0' ' ' < /proc/$b/cmdline 2>/dev/null | grep -q "paneless-hidpi2/root " || continue; echo $b; desc $b; done

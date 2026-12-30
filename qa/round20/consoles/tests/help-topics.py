@@ -1,10 +1,10 @@
 """In the machine, in the user's session: every item of every console leads to a topic of Windows Help that exists and is in its contents."""
 import os, re, sys
-sys.path.insert(0, '/usr/local/lib/ment2k/admintools')
+sys.path.insert(0, '/usr/local/lib/paneless/admintools')
 import gi
 for x in ('Gtk', 'Gdk'): gi.require_version(x, '3.0')
 import mmc, snap_certs, snap_compmgmt, snap_events, snap_gpedit, snap_perf, snap_secpol, snap_services, snap_sysinfo
-H = '/usr/share/ment2k/help/'
+H = '/usr/share/paneless/help/'
 listed = set(re.findall(r'(?m)^[^#|]*\|(\S+\.htm)', open(H + 'contents.txt').read()))
 bad = n = 0
 def topic(x):

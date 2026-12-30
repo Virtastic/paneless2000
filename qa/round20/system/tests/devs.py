@@ -1,5 +1,5 @@
 # devs.py: every device that is not "working properly", as an ordinary user sees it
-import sys; sys.path.insert(0, '/usr/local/lib/ment2k/admintools')
+import sys; sys.path.insert(0, '/usr/local/lib/paneless/admintools')
 import devices
 n = 0
 for d in devices.scan():

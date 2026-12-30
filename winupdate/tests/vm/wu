@@ -1,4 +1,4 @@
 #!/bin/bash
 # wu 'ENV=..' [args]: restart Windows Update in the guest (only if it is not installing)
 H=$(cd "$(dirname "$0")" && pwd); e="$1"; shift
-"$H/g" "p=\$(pgrep -u xubuntu -f winupdate/app.py) && kill \$p; sleep 0.5; (env $e setsid ment2k-windowsupdate $* >/tmp/wu.log 2>&1 &) ; sleep 1"
+"$H/g" "p=\$(pgrep -u xubuntu -f winupdate/app.py) && kill \$p; sleep 0.5; (env $e setsid paneless-windowsupdate $* >/tmp/wu.log 2>&1 &) ; sleep 1"

@@ -173,21 +173,21 @@ def press_all(pid, title, trail, log, level, start):
 
 
 def commands():
-    for prog in ('/usr/local/bin/ment2k-cpl', '/usr/local/bin/ment2k-cpl2'):
+    for prog in ('/usr/local/bin/paneless-cpl', '/usr/local/bin/paneless-cpl2'):
         for node in ast.walk(ast.parse(open(prog, encoding='utf-8').read())):
             if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') == 'APPLETS' and isinstance(node.value, ast.Dict):
                 for k in node.value.keys:
                     yield [prog, k.value]
-    c = '/usr/local/bin/ment2k-cpl2'
+    c = '/usr/local/bin/paneless-cpl2'
     vpn, ovpn, pppoe = ('11111111-0000-4000-8000-00000000000%d' % i for i in (1, 2, 3))
     dev = [x.split(':')[0] for x in subprocess.run(['nmcli', '-t', '-f', 'DEVICE,TYPE', 'dev'], capture_output=True, text=True).stdout.splitlines() if x.endswith(':ethernet')][0]
     uuid = subprocess.run(['nmcli', '-g', 'GENERAL.CON-UUID', 'dev', 'show', dev], capture_output=True, text=True).stdout.strip()
     for a in (['connection', dev, 'Local Area Connection', 'Card', 'ethernet', uuid], ['tcpip', uuid], ['certificate', D + '/a.crt'], ['printerprops', 'ArgPrinter'], ['printerprefs', 'ArgPrinter'],
               ['printserver'], ['netconnect', vpn], ['netprops', vpn], ['netprops', ovpn], ['netprops', pppoe], ['sysdlg', 'startup'], ['sysdlg', 'performance'], ['driveprops', '/'], ['sharing', D + '/folder']):
         yield [c] + a
-    yield ['ment2k-netstatus', dev]
-    yield ['ment2k-folderoptions']
-    yield ['ment2k-taskbar-props']
+    yield ['paneless-netstatus', dev]
+    yield ['paneless-folderoptions']
+    yield ['paneless-taskbar-props']
 
 
 seen = set()

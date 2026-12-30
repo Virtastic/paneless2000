@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MENT2K smoke test, part 2: boots the ISO in its own QEMU/KVM machine and uses it like a person would.
+"""PANELESS smoke test, part 2: boots the ISO in its own QEMU/KVM machine and uses it like a person would.
 
     qa/smoke/boot.py ISO [--hidpi] [--vnc N] [--memory MB] [--res 1280x800]
     qa/smoke/boot.py ISO --dry-run          show what would run; starts nothing
@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 try:
     import PIL                                                          # noqa: F401
 except ImportError:
-    for py in [os.environ.get("SMOKE_PYTHON", ""), os.path.expanduser("~/.cache/ment2k-smoke/bin/python")]:
+    for py in [os.environ.get("SMOKE_PYTHON", ""), os.path.expanduser("~/.cache/paneless-smoke/bin/python")]:
         if py and os.access(py, os.X_OK) and not os.environ.get("SMOKE_REEXEC"):
             os.environ["SMOKE_REEXEC"] = "1"
             os.execv(py, [py, os.path.abspath(__file__)] + sys.argv[1:])
@@ -23,15 +23,15 @@ import guest, screen, vm                                                # noqa: 
 
 LIVE_USER = "xubuntu"
 SHUTDOWN_LIMIT = 40                 # seconds from Enter to power off
-DESKMENU = "/usr/local/lib/ment2k/deskmenu/libment2k-deskmenu.so"
+DESKMENU = "/usr/local/lib/paneless/deskmenu/libpaneless-deskmenu.so"
 # desktop icon, title of the window it opens, seconds it may take
 ICONS = [("My Documents", r"My Documents", 30), ("My Computer", r"My Computer", 30),
          ("My Network Places", r"My Network Places", 30), ("Recycle Bin", r"Recycle Bin", 30),
          ("Internet Explorer", r".*Internet Explorer", 120), ("Windows 2000 Setup", r"Windows 2000.*Setup", 40)]
 # name typed, window title, how, and (where Ubuntu has a program with the same title) what its command line must name
-RUN = [("notepad", r".*Notepad", "startmenu", None), ("calc", r"Calculator", "keys", "ment2k-calc"),
-       ("mspaint", r".*Paint", "keys", "ment2k-mspaint"), ("wordpad", r".*WordPad", "keys", "ment2k-wordpad"),
-       ("charmap", r"Character Map", "keys", "ment2k-charmap"), ("inetcpl.cpl", r"Internet Properties", "keys", "ment2k-inetcpl"),
+RUN = [("notepad", r".*Notepad", "startmenu", None), ("calc", r"Calculator", "keys", "paneless-calc"),
+       ("mspaint", r".*Paint", "keys", "paneless-mspaint"), ("wordpad", r".*WordPad", "keys", "paneless-wordpad"),
+       ("charmap", r"Character Map", "keys", "paneless-charmap"), ("inetcpl.cpl", r"Internet Properties", "keys", "paneless-inetcpl"),
        ("cmd", r"Command Prompt|.*cmd\.exe.*", "keys", None), ("control", r"Control Panel", "keys", None)]
 # log lines that mean something is broken / worth a look
 BAD = [(r"\[Desktop: not found", "a desktop icon was run as a shell script (icons do nothing)"),
@@ -400,7 +400,7 @@ def contact(t):
     if not t.wait(lambda: t.g.run("true", user=True)[0] == 0, 20):
         t.stop("no desktop session is running (xfce4-session)")
     rc, out = t.g.run("for p in xfdesktop xfce4-panel marco; do pgrep -u $UID -x $p >/dev/null || echo $p; done; "
-                      "pgrep -u $UID -f '[m]ent2k-startmenu' >/dev/null || echo ment2k-startmenu", user=True)
+                      "pgrep -u $UID -f '[p]aneless-startmenu' >/dev/null || echo paneless-startmenu", user=True)
     if out.split():
         t.fail("not running in the session: " + ", ".join(out.split()))
     rc, out = t.g.run("wmctrl -m | sed -n 's/^Name: //p'; xfconf-query -c xsettings -p /Gdk/WindowScalingFactor", user=True)
@@ -409,9 +409,9 @@ def contact(t):
     if got and int(got[-1]) != t.scale:
         t.fail("the desktop is scaled %sx, expected %dx" % (got[-1], t.scale))
         t.scale = int(got[-1]) or 1
-    rc, out = t.g.run("grep -inE 'fail|error|not found' ~/.config/ment2k/setup.log; [ -e ~/.config/ment2k/applied-v1 ] || echo NOT-DONE", user=True)
+    rc, out = t.g.run("grep -inE 'fail|error|not found' ~/.config/paneless/setup.log; [ -e ~/.config/paneless/applied-v1 ] || echo NOT-DONE", user=True)
     if "NOT-DONE" in out:
-        t.fail("the first-login set-up (ment2k-session-setup) has not finished")
+        t.fail("the first-login set-up (paneless-session-setup) has not finished")
     for l in out.splitlines()[:5]:
         if "NOT-DONE" not in l:
             t.warn("setup.log: " + l[:200])
@@ -531,7 +531,7 @@ def right_click(t, x, y, name, expect):
     if not got:
         t.stop("no menu appeared")
     t.info("menu %dx%d at %d,%d" % (got[0][2], got[0][3], got[0][0], got[0][1]))
-    rc, out = t.g.run("[ -e %s ] && ! grep -q libment2k-deskmenu /proc/$(pgrep -u $UID -x xfdesktop | head -1)/maps && echo missing"
+    rc, out = t.g.run("[ -e %s ] && ! grep -q libpaneless-deskmenu /proc/$(pgrep -u $UID -x xfdesktop | head -1)/maps && echo missing"
                       % DESKMENU, user=True)
     if "missing" in out:
         t.fail("the Windows 2000 menu module is installed but not loaded in xfdesktop: this is the stock Xfce menu")
@@ -602,7 +602,7 @@ def startmenu(t):
         if not t.wait(lambda: not [i for i in t.g.menus(t.scale) if i not in pop], 5, 0.4):
             t.shot("menu-stays")
             t.fail("Esc does not close the Start menu")
-        rc, out = t.g.run("ment2k-startmenu --dump", user=True, timeout=20)
+        rc, out = t.g.run("paneless-startmenu --dump", user=True, timeout=20)
         if rc != 0 or len(out.splitlines()) < 20:
             t.fail("the menu list is short or broken: %d lines, exit code %s" % (len(out.splitlines()), rc))
     else:
@@ -664,7 +664,7 @@ def props(t):
         t.warn("not checked: no contact with the guest")
         return
     t.g.run("mkdir -p ~/smoke-folder; wc -c < ~/.xsession-errors > /tmp/smoke-xse", user=True)
-    for cmd, title in (("ment2k-explorer --properties ~/smoke-folder", r"smoke-folder Properties"), ("ment2k-drive-properties /", r".*Properties")):
+    for cmd, title in (("paneless-explorer --properties ~/smoke-folder", r"smoke-folder Properties"), ("paneless-drive-properties /", r".*Properties")):
         before = t.look()
         t.g.run("setsid %s >/tmp/smoke-props.txt 2>&1 </dev/null &" % cmd, user=True)
         wid, got = t.opened(before, title, 30, "props-" + cmd.split()[0])
@@ -765,7 +765,7 @@ def health(t):
             t.fail("crash file: " + l)
     logs = {"journal": t.g.run("journalctl -b -o short --no-pager", timeout=60)[1],
             "xsession-errors": t.g.run("cat ~/.xsession-errors 2>/dev/null", user=True)[1],
-            "ment2k-setup": t.g.run("cat ~/.config/ment2k/setup.log ~/.cache/ment2k-hidpi.log 2>/dev/null", user=True)[1]}
+            "paneless-setup": t.g.run("cat ~/.config/paneless/setup.log ~/.cache/paneless-hidpi.log 2>/dev/null", user=True)[1]}
     os.makedirs(t.dir + "/logs", exist_ok=True)
     for n, x in logs.items():
         with open("%s/logs/%s.txt" % (t.dir, n), "w") as f:
@@ -776,7 +776,7 @@ def health(t):
             for n, x in logs.items():
                 lines = x.splitlines()
                 for i, l in enumerate(lines):
-                    if re.search(pat, l) and "ment2k-smoke" not in l:
+                    if re.search(pat, l) and "paneless-smoke" not in l:
                         tail = ""
                         if "Traceback" in l:         # the last line of a traceback says what went wrong
                             tail = next((y for y in lines[i + 1:i + 60] if re.search(r"(Error|Exception|Interrupt)\b[^/]*:|(Error|Exception)\s*$", y)), "")
@@ -870,7 +870,7 @@ def main():
     ap.add_argument("--only", default="", help="comma-separated step names (the start steps always run)")
     ap.add_argument("--skip", default="", help="comma-separated step names")
     ap.add_argument("--force", action="store_true", help="start even if the host has too little free memory")
-    ap.add_argument("--out", default=None, help="result folder, default a new one in /var/tmp/ment2k-smoke")
+    ap.add_argument("--out", default=None, help="result folder, default a new one in /var/tmp/paneless-smoke")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     a.iso = os.path.abspath(a.iso)
@@ -896,7 +896,7 @@ def main():
     free = available_mb()
     if free < a.memory + 1024 and not a.force:
         problems.append("only %d MB of host memory available, %d MB needed (--force starts anyway)" % (free, a.memory + 1024))
-    base = os.environ.get("SMOKE_WORK", "/var/tmp/ment2k-smoke")
+    base = os.environ.get("SMOKE_WORK", "/var/tmp/paneless-smoke")
     folder = os.path.abspath(a.out) if a.out else "%s/boot-%s%s" % (base, time.strftime("%m%d-%H%M%S"), "-2x" if a.scale == 2 else "")
     if os.path.exists(folder):
         problems.append("the result folder exists already: " + folder)

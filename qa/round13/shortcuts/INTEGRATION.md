@@ -9,11 +9,11 @@ No new package, sudoers line, polkit rule or service. The update takes the files
 
 | Module | File | What |
 |---|---|---|
-| cpl2 | `usr/lib/ment2k/cpl2/w2ktree.py` (new) | the tree of comctl32: 16 px rows, 19 px per level, dotted lines, name-only selection, naming in place; for any window built with `w2kdlg` |
-| cpl2 | `usr/share/ment2k/cpl2/dlg/appwiz/`, `dlg/cleanmgr/`, `dlg/shell32/DIALOG_1079.txt`, `ico/cleanmgr-*` (new) | templates and texts of the CD, two icons |
-| explorer | `usr/lib/ment2k-explorer/newlink.py` | Create Shortcut (appwiz 200, 202) and its Browse window (shell32 1079) |
-| shell2 | `usr/lib/ment2k-shell2/smtree.py` | folder page of the wizard (appwiz 201) and Remove Shortcuts/Folders (appwiz 400) |
-| systools | `usr/lib/ment2k-systools/cleanmgr.py` | Disk Cleanup: drive choice (cleanmgr 116), progress (102, 106), main window with both pages (101, 110) |
+| cpl2 | `usr/lib/paneless/cpl2/w2ktree.py` (new) | the tree of comctl32: 16 px rows, 19 px per level, dotted lines, name-only selection, naming in place; for any window built with `w2kdlg` |
+| cpl2 | `usr/share/paneless/cpl2/dlg/appwiz/`, `dlg/cleanmgr/`, `dlg/shell32/DIALOG_1079.txt`, `ico/cleanmgr-*` (new) | templates and texts of the CD, two icons |
+| explorer | `usr/lib/paneless-explorer/newlink.py` | Create Shortcut (appwiz 200, 202) and its Browse window (shell32 1079) |
+| shell2 | `usr/lib/paneless-shell2/smtree.py` | folder page of the wizard (appwiz 201) and Remove Shortcuts/Folders (appwiz 400) |
+| systools | `usr/lib/paneless-systools/cleanmgr.py` | Disk Cleanup: drive choice (cleanmgr 116), progress (102, 106), main window with both pages (101, 110) |
 
 Order: cpl2 first, the other three need `w2ktree.py` and the templates. `taskbar.py` stays as it is.
 

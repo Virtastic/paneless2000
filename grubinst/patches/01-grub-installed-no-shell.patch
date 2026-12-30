@@ -1,28 +1,28 @@
-diff --color -ruN a/grub/rootfs/etc/default/grub.d/90-ment2k.cfg b/grub/rootfs/etc/default/grub.d/90-ment2k.cfg
---- a/grub/rootfs/etc/default/grub.d/90-ment2k.cfg	2026-12-21 23:54:30.856891188 -0500
-+++ b/grub/rootfs/etc/default/grub.d/90-ment2k.cfg	2026-12-22 09:19:59.077499712 -0500
+diff --color -ruN a/grub/rootfs/etc/default/grub.d/90-paneless.cfg b/grub/rootfs/etc/default/grub.d/90-paneless.cfg
+--- a/grub/rootfs/etc/default/grub.d/90-paneless.cfg	2026-12-21 23:54:30.856891188 -0500
++++ b/grub/rootfs/etc/default/grub.d/90-paneless.cfg	2026-12-22 09:19:59.077499712 -0500
 @@ -31,3 +31,14 @@
  # Force a theme resolution (a directory in /boot/grub/themes/ntldr), e.g.
  # 1920x1080.  Empty = auto: 2400x1600 on a Pixelbook ("Eve"), else 640x480.
- MENT2K_NTLDR_RES=""
+ PANELESS_NTLDR_RES=""
 +
 +# Like NTLDR, never offer a GRUB command line or entry editor: Esc at the menu
 +# is ignored, and `c`/`e` only get "Enter username:" -> Access denied.  The menu
-+# runs at GRUB's top level (00_0ment2k_toplevel) and a password-less superuser
-+# locks the shell (09_ment2k); all entries stay bootable (--unrestricted).
++# runs at GRUB's top level (00_0paneless_toplevel) and a password-less superuser
++# locks the shell (09_paneless); all entries stay bootable (--unrestricted).
 +# Esc is ignored in the F8 menu too ("Return to OS Choices Menu" goes back).
 +# Set to false + `sudo update-grub` to get GRUB's shell and editor back.
-+MENT2K_LOCK=true
++PANELESS_LOCK=true
 +# No submenus (os-prober's "Advanced options for <other Linux>"): with the lock,
 +# Esc in a submenu would ask "Enter username:" instead of going back.
 +GRUB_DISABLE_SUBMENU=y
-diff --color -ruN a/grub/rootfs/etc/grub.d/00_0ment2k_toplevel b/grub/rootfs/etc/grub.d/00_0ment2k_toplevel
---- a/grub/rootfs/etc/grub.d/00_0ment2k_toplevel	1969-12-31 19:00:00.000000000 -0500
-+++ b/grub/rootfs/etc/grub.d/00_0ment2k_toplevel	2026-12-22 09:19:43.031512395 -0500
+diff --color -ruN a/grub/rootfs/etc/grub.d/00_0paneless_toplevel b/grub/rootfs/etc/grub.d/00_0paneless_toplevel
+--- a/grub/rootfs/etc/grub.d/00_0paneless_toplevel	1969-12-31 19:00:00.000000000 -0500
++++ b/grub/rootfs/etc/grub.d/00_0paneless_toplevel	2026-12-22 09:19:43.031512395 -0500
 @@ -0,0 +1,43 @@
 +#! /bin/sh
 +set -e
-+# MENT2K: no grub> shell behind Esc on the installed system.
++# PANELESS: no grub> shell behind Esc on the installed system.
 +#
 +# Ubuntu's signed EFI GRUB reads the ESP stub EFI/ubuntu/grub.cfg, which loads
 +# this file with `configfile`.  That makes our menu a *nested* menu: Esc leaves
@@ -41,21 +41,21 @@ diff --color -ruN a/grub/rootfs/etc/grub.d/00_0ment2k_toplevel b/grub/rootfs/etc
 +# of the file simply runs as before.
 +#
 +# The lock that keeps `c`/`e` away from the shell and the editor is set by
-+# 09_ment2k; 42_ment2k_f8 shows the F8 menu at top level the same way.
-+# Switch: MENT2K_LOCK in /etc/default/grub.d/90-ment2k.cfg.
++# 09_paneless; 42_paneless_f8 shows the F8 menu at top level the same way.
++# Switch: PANELESS_LOCK in /etc/default/grub.d/90-paneless.cfg.
 +
-+MENT2K_NTLDR=true
-+MENT2K_LOCK=true
-+R="${MENT2K_TEST_ROOT:-}"   # test harness only
-+for f in "$R/etc/default/grub.d/90-ment2k.cfg"; do
++PANELESS_NTLDR=true
++PANELESS_LOCK=true
++R="${PANELESS_TEST_ROOT:-}"   # test harness only
++for f in "$R/etc/default/grub.d/90-paneless.cfg"; do
 +  [ -r "$f" ] && . "$f"
 +done
-+[ "$MENT2K_NTLDR" = true ] && [ "$MENT2K_LOCK" = true ] && [ -x "$R/etc/grub.d/09_ment2k" ] || exit 0
++[ "$PANELESS_NTLDR" = true ] && [ "$PANELESS_LOCK" = true ] && [ -x "$R/etc/grub.d/09_paneless" ] || exit 0
 +
 +cat <<'EOF'
-+### MENT2K: show the menu at GRUB's top level (Esc never reaches grub>) ###
-+if [ -z "${ment2k_toplevel}" ]; then
-+	set ment2k_toplevel=1
++### PANELESS: show the menu at GRUB's top level (Esc never reaches grub>) ###
++if [ -z "${paneless_toplevel}" ]; then
++	set paneless_toplevel=1
 +	if [ -n "${config_file}" ]; then
 +		normal "${config_file}"
 +	else
@@ -63,31 +63,31 @@ diff --color -ruN a/grub/rootfs/etc/grub.d/00_0ment2k_toplevel b/grub/rootfs/etc
 +	fi
 +fi
 +EOF
-diff --color -ruN a/grub/rootfs/etc/grub.d/09_ment2k b/grub/rootfs/etc/grub.d/09_ment2k
---- a/grub/rootfs/etc/grub.d/09_ment2k	2026-12-21 23:56:22.654230418 -0500
-+++ b/grub/rootfs/etc/grub.d/09_ment2k	2026-12-22 09:19:59.077089695 -0500
+diff --color -ruN a/grub/rootfs/etc/grub.d/09_paneless b/grub/rootfs/etc/grub.d/09_paneless
+--- a/grub/rootfs/etc/grub.d/09_paneless	2026-12-21 23:56:22.654230418 -0500
++++ b/grub/rootfs/etc/grub.d/09_paneless	2026-12-22 09:19:59.077089695 -0500
 @@ -23,6 +23,7 @@
- MENT2K_TITLE="Microsoft Windows 2000 Professional"
- MENT2K_HIDE_STOCK_LINUX=true
- MENT2K_NTLDR_RES=""
-+MENT2K_LOCK=true
- for f in "$R/etc/default/grub.d/90-ment2k.cfg"; do
+ PANELESS_TITLE="Microsoft Windows 2000 Professional"
+ PANELESS_HIDE_STOCK_LINUX=true
+ PANELESS_NTLDR_RES=""
++PANELESS_LOCK=true
+ for f in "$R/etc/default/grub.d/90-paneless.cfg"; do
    [ -r "$f" ] && . "$f"
  done
 @@ -47,6 +48,11 @@
    mkdir -p "$THEME_DST"
    cp -a "$THEME_SRC/." "$THEME_DST/"
  fi
-+# Comment-only file for 42_ment2k_f8: `normal` on it shows the F8 entries that
++# Comment-only file for 42_paneless_f8: `normal` on it shows the F8 entries that
 +# are already defined at GRUB's top nesting level (Esc can't leave the menu).
-+if [ "$MENT2K_LOCK" = true ] && [ -d "$THEME_DST" ]; then
-+  printf '# MENT2K: intentionally empty, see /etc/grub.d/42_ment2k_f8\n' > "$THEME_DST/menu0.cfg"
++if [ "$PANELESS_LOCK" = true ] && [ -d "$THEME_DST" ]; then
++  printf '# PANELESS: intentionally empty, see /etc/grub.d/42_paneless_f8\n' > "$THEME_DST/menu0.cfg"
 +fi
  
  # ---- kernels: newest = normal boot, second newest = Last Known Good Configuration
  kernels=$(for i in "$R"/boot/vmlinuz-* "$R"/vmlinuz-*; do
 @@ -107,6 +113,23 @@
- [ -n "$MENT2K_NTLDR_RES" ] && echo "set ntldr_res=$(sq "$MENT2K_NTLDR_RES")"
+ [ -n "$PANELESS_NTLDR_RES" ] && echo "set ntldr_res=$(sq "$PANELESS_NTLDR_RES")"
  cat <<EOF
  if [ -f "\${ntldr_dir}/ntldr.cfg" ]; then source "\${ntldr_dir}/ntldr.cfg"; fi
 +EOF
@@ -97,80 +97,80 @@ diff --color -ruN a/grub/rootfs/etc/grub.d/09_ment2k b/grub/rootfs/etc/grub.d/09
 +# bootable: Ubuntu's scripts (10_linux, 30_os-prober, 30_uefi-firmware,
 +# memtest, fwupd) all write `$menuentry_id_option`, and our own entries carry
 +# --unrestricted explicitly.  Exported so the F8 menu and its `configfile`
-+# re-entries keep it.  The top-level re-entry is 00_0ment2k_toplevel.
-+if [ "$MENT2K_LOCK" = true ]; then
++# re-entries keep it.  The top-level re-entry is 00_0paneless_toplevel.
++if [ "$PANELESS_LOCK" = true ]; then
 +  cat <<'EOF'
-+set superusers="ment2k-locked"
++set superusers="paneless-locked"
 +export superusers
 +set menuentry_id_option="--unrestricted --id"
 +export menuentry_id_option
 +EOF
 +fi
 +cat <<EOF
- if [ -n "\${ment2k_back}" ]; then
+ if [ -n "\${paneless_back}" ]; then
  	set timeout_style=menu
  	set timeout=-1
 @@ -150,7 +173,7 @@
  }
- set ment2k_ready=1
+ set paneless_ready=1
  
--menuentry $(sq "$MENT2K_TITLE") --class windows --class os --id ment2k-default {
-+menuentry $(sq "$MENT2K_TITLE") --class windows --class os --unrestricted --id ment2k-default {
- 	ment2k_boot
+-menuentry $(sq "$PANELESS_TITLE") --class windows --class os --id paneless-default {
++menuentry $(sq "$PANELESS_TITLE") --class windows --class os --unrestricted --id paneless-default {
+ 	paneless_boot
  }
  EOF
-diff --color -ruN a/grub/rootfs/etc/grub.d/42_ment2k_f8 b/grub/rootfs/etc/grub.d/42_ment2k_f8
---- a/grub/rootfs/etc/grub.d/42_ment2k_f8	2026-12-21 23:56:00.711509283 -0500
-+++ b/grub/rootfs/etc/grub.d/42_ment2k_f8	2026-12-22 09:19:59.077386125 -0500
+diff --color -ruN a/grub/rootfs/etc/grub.d/42_paneless_f8 b/grub/rootfs/etc/grub.d/42_paneless_f8
+--- a/grub/rootfs/etc/grub.d/42_paneless_f8	2026-12-21 23:56:00.711509283 -0500
++++ b/grub/rootfs/etc/grub.d/42_paneless_f8	2026-12-22 09:19:59.077386125 -0500
 @@ -9,6 +9,7 @@
  
- MENT2K_NTLDR=true
- MENT2K_F8_TITLE=" "
-+MENT2K_LOCK=true
- R="${MENT2K_TEST_ROOT:-}"   # test harness only
- for f in "$R/etc/default/grub.d/90-ment2k.cfg"; do
+ PANELESS_NTLDR=true
+ PANELESS_F8_TITLE=" "
++PANELESS_LOCK=true
+ R="${PANELESS_TEST_ROOT:-}"   # test harness only
+ for f in "$R/etc/default/grub.d/90-paneless.cfg"; do
    [ -r "$f" ] && . "$f"
 @@ -24,25 +25,35 @@
- if [ "\${timeout_style}" = menu -a "\${timeout}" = 10 -a -z "\${ment2k_back}" ]; then
+ if [ "\${timeout_style}" = menu -a "\${timeout}" = 10 -a -z "\${paneless_back}" ]; then
  	set timeout=30
  fi
--submenu $(sq "$MENT2K_F8_TITLE") --hotkey=f8 --id ment2k-f8 {
-+submenu $(sq "$MENT2K_F8_TITLE") --hotkey=f8 --unrestricted --id ment2k-f8 {
+-submenu $(sq "$PANELESS_F8_TITLE") --hotkey=f8 --id paneless-f8 {
++submenu $(sq "$PANELESS_F8_TITLE") --hotkey=f8 --unrestricted --id paneless-f8 {
  	if [ -n "\${ntldr_ok}" ]; then set theme="\${ntldr_dir}/\${ntldr_res}/advanced.txt"; fi
--	menuentry 'Safe Mode' --id ment2k-safe { ment2k_select safe 'recovery nomodeset dis_ucode_ldr' 1 }
--	menuentry 'Safe Mode with Networking' --id ment2k-safenet { ment2k_select safenet 'systemd.unit=multi-user.target nomodeset' 1 }
--	menuentry 'Safe Mode with Command Prompt' --id ment2k-safecmd { ment2k_select safecmd 'systemd.unit=rescue.target nomodeset systemd.setenv=SYSTEMD_SULOGIN_FORCE=1' 1 }
--	menuentry ' ' --id ment2k-sep1 { true }
--	menuentry 'Enable Boot Logging' --id ment2k-bootlog { ment2k_select bootlog 'systemd.log_target=kmsg systemd.show_status=true printk.devkmsg=on' 1 }
--	menuentry 'Enable VGA Mode' --id ment2k-vga { ment2k_select vga 'nomodeset' '' }
--	menuentry 'Last Known Good Configuration' --id ment2k-lkg { ment2k_select lkg '' '' }
--	menuentry 'Directory Services Restore Mode (Windows 2000 domain controllers only)' --id ment2k-dsrm { ment2k_select dsrm '' '' }
--	menuentry 'Debugging Mode' --id ment2k-debug { ment2k_select debug 'debug systemd.log_level=debug' 1 }
--	menuentry ' ' --id ment2k-sep2 { true }
--	menuentry 'Boot Normally' --id ment2k-normal {
-+	menuentry 'Safe Mode' --unrestricted --id ment2k-safe { ment2k_select safe 'recovery nomodeset dis_ucode_ldr' 1 }
-+	menuentry 'Safe Mode with Networking' --unrestricted --id ment2k-safenet { ment2k_select safenet 'systemd.unit=multi-user.target nomodeset' 1 }
-+	menuentry 'Safe Mode with Command Prompt' --unrestricted --id ment2k-safecmd { ment2k_select safecmd 'systemd.unit=rescue.target nomodeset systemd.setenv=SYSTEMD_SULOGIN_FORCE=1' 1 }
-+	menuentry ' ' --unrestricted --id ment2k-sep1 { true }
-+	menuentry 'Enable Boot Logging' --unrestricted --id ment2k-bootlog { ment2k_select bootlog 'systemd.log_target=kmsg systemd.show_status=true printk.devkmsg=on' 1 }
-+	menuentry 'Enable VGA Mode' --unrestricted --id ment2k-vga { ment2k_select vga 'nomodeset' '' }
-+	menuentry 'Last Known Good Configuration' --unrestricted --id ment2k-lkg { ment2k_select lkg '' '' }
-+	menuentry 'Directory Services Restore Mode (Windows 2000 domain controllers only)' --unrestricted --id ment2k-dsrm { ment2k_select dsrm '' '' }
-+	menuentry 'Debugging Mode' --unrestricted --id ment2k-debug { ment2k_select debug 'debug systemd.log_level=debug' 1 }
-+	menuentry ' ' --unrestricted --id ment2k-sep2 { true }
-+	menuentry 'Boot Normally' --unrestricted --id ment2k-normal {
- 		set ment2k_mode=
- 		set ment2k_args=
- 		set ment2k_verbose=
- 		ment2k_boot
+-	menuentry 'Safe Mode' --id paneless-safe { paneless_select safe 'recovery nomodeset dis_ucode_ldr' 1 }
+-	menuentry 'Safe Mode with Networking' --id paneless-safenet { paneless_select safenet 'systemd.unit=multi-user.target nomodeset' 1 }
+-	menuentry 'Safe Mode with Command Prompt' --id paneless-safecmd { paneless_select safecmd 'systemd.unit=rescue.target nomodeset systemd.setenv=SYSTEMD_SULOGIN_FORCE=1' 1 }
+-	menuentry ' ' --id paneless-sep1 { true }
+-	menuentry 'Enable Boot Logging' --id paneless-bootlog { paneless_select bootlog 'systemd.log_target=kmsg systemd.show_status=true printk.devkmsg=on' 1 }
+-	menuentry 'Enable VGA Mode' --id paneless-vga { paneless_select vga 'nomodeset' '' }
+-	menuentry 'Last Known Good Configuration' --id paneless-lkg { paneless_select lkg '' '' }
+-	menuentry 'Directory Services Restore Mode (Windows 2000 domain controllers only)' --id paneless-dsrm { paneless_select dsrm '' '' }
+-	menuentry 'Debugging Mode' --id paneless-debug { paneless_select debug 'debug systemd.log_level=debug' 1 }
+-	menuentry ' ' --id paneless-sep2 { true }
+-	menuentry 'Boot Normally' --id paneless-normal {
++	menuentry 'Safe Mode' --unrestricted --id paneless-safe { paneless_select safe 'recovery nomodeset dis_ucode_ldr' 1 }
++	menuentry 'Safe Mode with Networking' --unrestricted --id paneless-safenet { paneless_select safenet 'systemd.unit=multi-user.target nomodeset' 1 }
++	menuentry 'Safe Mode with Command Prompt' --unrestricted --id paneless-safecmd { paneless_select safecmd 'systemd.unit=rescue.target nomodeset systemd.setenv=SYSTEMD_SULOGIN_FORCE=1' 1 }
++	menuentry ' ' --unrestricted --id paneless-sep1 { true }
++	menuentry 'Enable Boot Logging' --unrestricted --id paneless-bootlog { paneless_select bootlog 'systemd.log_target=kmsg systemd.show_status=true printk.devkmsg=on' 1 }
++	menuentry 'Enable VGA Mode' --unrestricted --id paneless-vga { paneless_select vga 'nomodeset' '' }
++	menuentry 'Last Known Good Configuration' --unrestricted --id paneless-lkg { paneless_select lkg '' '' }
++	menuentry 'Directory Services Restore Mode (Windows 2000 domain controllers only)' --unrestricted --id paneless-dsrm { paneless_select dsrm '' '' }
++	menuentry 'Debugging Mode' --unrestricted --id paneless-debug { paneless_select debug 'debug systemd.log_level=debug' 1 }
++	menuentry ' ' --unrestricted --id paneless-sep2 { true }
++	menuentry 'Boot Normally' --unrestricted --id paneless-normal {
+ 		set paneless_mode=
+ 		set paneless_args=
+ 		set paneless_verbose=
+ 		paneless_boot
  	}
--	menuentry 'Return to OS Choices Menu' --id ment2k-return { ment2k_select '' '' '' }
-+	menuentry 'Return to OS Choices Menu' --unrestricted --id ment2k-return { ment2k_select '' '' '' }
+-	menuentry 'Return to OS Choices Menu' --id paneless-return { paneless_select '' '' '' }
++	menuentry 'Return to OS Choices Menu' --unrestricted --id paneless-return { paneless_select '' '' '' }
 +EOT
-+# With the lock (09_ment2k), leaving a nested menu asks "Enter username:".  So
++# With the lock (09_paneless), leaving a nested menu asks "Enter username:".  So
 +# show the entries just defined at GRUB's top level instead (Esc is then
 +# ignored here, as in the OS list; "Return to OS Choices Menu" goes back).
-+if [ "$MENT2K_LOCK" = true ]; then
++if [ "$PANELESS_LOCK" = true ]; then
 +  cat <<'EOT'
 +	if [ -f "${ntldr_dir}/menu0.cfg" ]; then normal "${ntldr_dir}/menu0.cfg"; fi
 +EOT
@@ -185,25 +185,25 @@ diff --color -ruN a/grub/rootfs/etc/grub.d/42_ment2k_f8 b/grub/rootfs/etc/grub.d
  ```bash
  log "GRUB: Windows 2000 NTLDR boot menu"
  cp -a "$S/grub/rootfs/." /
--chmod 755 /etc/grub.d/09_ment2k /etc/grub.d/25_ment2k_end /etc/grub.d/42_ment2k_f8
-+chmod 755 /etc/grub.d/00_0ment2k_toplevel /etc/grub.d/09_ment2k /etc/grub.d/25_ment2k_end /etc/grub.d/42_ment2k_f8
- chmod 644 /etc/default/grub.d/90-ment2k.cfg
- install -d /usr/share/ment2k/grub/themes
- rm -rf /usr/share/ment2k/grub/themes/ntldr
+-chmod 755 /etc/grub.d/09_paneless /etc/grub.d/25_paneless_end /etc/grub.d/42_paneless_f8
++chmod 755 /etc/grub.d/00_0paneless_toplevel /etc/grub.d/09_paneless /etc/grub.d/25_paneless_end /etc/grub.d/42_paneless_f8
+ chmod 644 /etc/default/grub.d/90-paneless.cfg
+ install -d /usr/share/paneless/grub/themes
+ rm -rf /usr/share/paneless/grub/themes/ntldr
 @@ -95,6 +95,7 @@
- | `/etc/default/grub.d/90-ment2k.cfg` | `GRUB_TIMEOUT_STYLE=hidden`, `GRUB_TIMEOUT=0` (one OS: no menu, like Win2K; Esc/Shift shows it), `GRUB_RECORDFAIL_TIMEOUT=30`, `GRUB_GFXMODE=640x480`, `GRUB_GFXPAYLOAD_LINUX=keep`, plus the `MENT2K_*` switches (title, hide stock entries, F8 row title, forced resolution). |
- | `/etc/grub.d/09_ment2k` | Theme setup, "Microsoft Windows 2000 Professional" (newest kernel), the helpers `ment2k_linux`/`ment2k_boot`/`ment2k_select`, and an `if` that hides Ubuntu's entries. Uses Ubuntu's own `grub-mkconfig_lib` with the same root/UUID/btrfs-subvol rules as `10_linux`. |
- | `/etc/grub.d/25_ment2k_end` | Closes that `if`. This hides `10_linux` ("Ubuntu", "Advanced options for Ubuntu"), `10_linux_zfs`, `20_linux_xen` and memtest. The entries are still generated, so `MENT2K_HIDE_STOCK_LINUX=false` plus `update-grub` brings them back. |
-+| `/etc/grub.d/00_0ment2k_toplevel` | First in grub.cfg (sorts before 00_header). Re-reads grub.cfg with `normal`, so the menu runs at GRUB's top nesting level where Esc is ignored (Ubuntu's ESP stub loads grub.cfg with `configfile`, and Esc used to fall through to `grub>`). Guard not exported, so every F8 `configfile` re-entry is re-entered too. See grubinst/INTEGRATION.md. |
- | `/etc/grub.d/42_ment2k_f8` | The F8 submenu. It is the last row, after os-prober, "UEFI Firmware Settings" and fwupd. When os-prober finds another OS, it raises Ubuntu's 10 s dual-boot timeout to NTLDR's 30 s. |
- | `/usr/share/ment2k/grub/themes/ntldr/` | Pristine theme copy, synced to `/boot/grub/themes/ntldr`. |
+ | `/etc/default/grub.d/90-paneless.cfg` | `GRUB_TIMEOUT_STYLE=hidden`, `GRUB_TIMEOUT=0` (one OS: no menu, like Win2K; Esc/Shift shows it), `GRUB_RECORDFAIL_TIMEOUT=30`, `GRUB_GFXMODE=640x480`, `GRUB_GFXPAYLOAD_LINUX=keep`, plus the `PANELESS_*` switches (title, hide stock entries, F8 row title, forced resolution). |
+ | `/etc/grub.d/09_paneless` | Theme setup, "Microsoft Windows 2000 Professional" (newest kernel), the helpers `paneless_linux`/`paneless_boot`/`paneless_select`, and an `if` that hides Ubuntu's entries. Uses Ubuntu's own `grub-mkconfig_lib` with the same root/UUID/btrfs-subvol rules as `10_linux`. |
+ | `/etc/grub.d/25_paneless_end` | Closes that `if`. This hides `10_linux` ("Ubuntu", "Advanced options for Ubuntu"), `10_linux_zfs`, `20_linux_xen` and memtest. The entries are still generated, so `PANELESS_HIDE_STOCK_LINUX=false` plus `update-grub` brings them back. |
++| `/etc/grub.d/00_0paneless_toplevel` | First in grub.cfg (sorts before 00_header). Re-reads grub.cfg with `normal`, so the menu runs at GRUB's top nesting level where Esc is ignored (Ubuntu's ESP stub loads grub.cfg with `configfile`, and Esc used to fall through to `grub>`). Guard not exported, so every F8 `configfile` re-entry is re-entered too. See grubinst/INTEGRATION.md. |
+ | `/etc/grub.d/42_paneless_f8` | The F8 submenu. It is the last row, after os-prober, "UEFI Firmware Settings" and fwupd. When os-prober finds another OS, it raises Ubuntu's 10 s dual-boot timeout to NTLDR's 30 s. |
+ | `/usr/share/paneless/grub/themes/ntldr/` | Pristine theme copy, synced to `/boot/grub/themes/ntldr`. |
  
 @@ -132,7 +133,7 @@
  | Debugging Mode | `debug systemd.log_level=debug`, verbose | same |
- | Boot Normally | clears the mode and boots the default entry **immediately** | same (`ment2k_boot`) |
+ | Boot Normally | clears the mode and boots the default entry **immediately** | same (`paneless_boot`) |
  | Return to OS Choices Menu | clears the mode and returns to the list without a footer or countdown | same |
 -| (Esc) | back to the list, mode unchanged | same |
-+| (Esc) | back to the list, mode unchanged | ignored (`MENT2K_LOCK=true`: the F8 menu runs at top level, like the OS list; use Return to OS Choices Menu) |
++| (Esc) | back to the list, mode unchanged | ignored (`PANELESS_LOCK=true`: the F8 menu runs at top level, like the OS list; use Return to OS Choices Menu) |
  
  Verified in QEMU: picking Safe Mode with Networking on the ISO, then Enter, gives the
  kernel command line
@@ -214,7 +214,7 @@ diff --color -ruN a/grub/rootfs/etc/grub.d/42_ment2k_f8 b/grub/rootfs/etc/grub.d
 -5. Each footer round-trip nests one more `configfile` level, so Esc walks back
 -   through the earlier lists. This is harmless.
 +5. Each footer round-trip nests one more `configfile` level. On the ISO, Esc walks
-+   back through the earlier lists; on the installed system (`MENT2K_LOCK=true`)
++   back through the earlier lists; on the installed system (`PANELESS_LOCK=true`)
 +   every level runs at GRUB's top nesting level, so Esc is ignored. Harmless.
  6. Not tested: legacy BIOS boot (the `i386-pc` modules gfxterm, gfxmenu, jpeg,
     smbios and vbe all exist on the ISO), and Secure Boot enabled. All modules the
@@ -225,8 +225,8 @@ diff --color -ruN a/grub/rootfs/etc/grub.d/42_ment2k_f8 b/grub/rootfs/etc/grub.d
  
  log "GRUB: Windows 2000 NTLDR boot menu"
  cp -a "$S/grub/rootfs/." /
--chmod 755 /etc/grub.d/09_ment2k /etc/grub.d/25_ment2k_end /etc/grub.d/42_ment2k_f8
-+chmod 755 /etc/grub.d/00_0ment2k_toplevel /etc/grub.d/09_ment2k /etc/grub.d/25_ment2k_end /etc/grub.d/42_ment2k_f8
- chmod 644 /etc/default/grub.d/90-ment2k.cfg
- install -d /usr/share/ment2k/grub/themes /usr/share/doc/ment2k
- rm -rf /usr/share/ment2k/grub/themes/ntldr
+-chmod 755 /etc/grub.d/09_paneless /etc/grub.d/25_paneless_end /etc/grub.d/42_paneless_f8
++chmod 755 /etc/grub.d/00_0paneless_toplevel /etc/grub.d/09_paneless /etc/grub.d/25_paneless_end /etc/grub.d/42_paneless_f8
+ chmod 644 /etc/default/grub.d/90-paneless.cfg
+ install -d /usr/share/paneless/grub/themes /usr/share/doc/paneless
+ rm -rf /usr/share/paneless/grub/themes/ntldr

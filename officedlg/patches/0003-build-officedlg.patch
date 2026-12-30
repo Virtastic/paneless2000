@@ -6,7 +6,7 @@
  mkdir -p "$STAGE/inetcpl" && cp -a "$HERE/inetcpl/rootfs" "$STAGE/inetcpl/"   # rootfs only
 -for d in iefonts winelook office office-excel office-ppt office-word wine; do mkdir -p "$STAGE/$d" && cp -a "$HERE/$d/rootfs" "$STAGE/$d/"; done   # rootfs only
 +for d in iefonts winelook office office-excel office-ppt office-word officedlg wine; do mkdir -p "$STAGE/$d" && cp -a "$HERE/$d/rootfs" "$STAGE/$d/"; done   # rootfs only
- cp -a "$HERE/winelook/debs" "$STAGE/winelook/" 2>/dev/null || true   # wine-ment2k-look (6 rebuilt Wine DLLs)
+ cp -a "$HERE/winelook/debs" "$STAGE/winelook/" 2>/dev/null || true   # wine-paneless-look (6 rebuilt Wine DLLs)
  rsync -a --exclude screenshots --exclude tools "$HERE/grub/" "$STAGE/grub/"
  rsync -a --exclude README.md "$HERE/games/" "$STAGE/games/"
 --- a/chroot-setup.sh	2026-12-22 14:28:27.035128245 -0500
@@ -16,7 +16,7 @@
  done
  cp -a "$S/office-word/rootfs/." /        # Writer menus, toolbars, status bar, defaults, Normal.ott
 +cp -a "$S/officedlg/rootfs/." /          # save question, wording, file types; after office/ and office-ppt/ (its sd.mo contains theirs)
-+[ -s /usr/local/lib/ment2k/officedlg/libment2k-officedlg.so ] || log "!! officedlg: module missing"
- chmod 755 /usr/local/bin/ment2k-powerpoint-startup
- chmod 755 /usr/local/bin/ment2k-office /usr/local/lib/ment2k/office-splash
++[ -s /usr/local/lib/paneless/officedlg/libpaneless-officedlg.so ] || log "!! officedlg: module missing"
+ chmod 755 /usr/local/bin/paneless-powerpoint-startup
+ chmod 755 /usr/local/bin/paneless-office /usr/local/lib/paneless/office-splash
  sed -i '/^application\/rtf=/d' /etc/xdg/mimeapps.list      # .rtf opens in Word, as with Office installed

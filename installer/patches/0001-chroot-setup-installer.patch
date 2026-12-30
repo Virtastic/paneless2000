@@ -7,12 +7,12 @@
 +log "Windows 2000 Setup: installer launcher, Win2K welcome page, installer whitelabel (installer/)"
 +# Runs BEFORE branding: branding's ubuntu-desktop-bootstrap .desktop is copied with cp -n, so ours wins.
 +cp -a "$S/installer/rootfs/." /
-+chmod 755 /usr/local/bin/ment2k-setup /usr/local/lib/ment2k/installer/setup-welcome.py \
-+          /usr/local/lib/ment2k/installer/setup-launcher-user
-+chmod 644 /etc/systemd/system/ment2k-installer-branding.service
-+systemctl enable ment2k-installer-branding.service >/dev/null   # live-only (ConditionPath*), inert when installed
++chmod 755 /usr/local/bin/paneless-setup /usr/local/lib/paneless/installer/setup-welcome.py \
++          /usr/local/lib/paneless/installer/setup-launcher-user
++chmod 644 /etc/systemd/system/paneless-installer-branding.service
++systemctl enable paneless-installer-branding.service >/dev/null   # live-only (ConditionPath*), inert when installed
 +gtk-update-icon-cache -f -t -q /usr/share/icons/hicolor
-+python3 -m py_compile /usr/local/lib/ment2k/installer/setup-welcome.py || true
++python3 -m py_compile /usr/local/lib/paneless/installer/setup-welcome.py || true
 +
  # Branding runs LAST: its .desktop fallbacks use cp -n so every other workstream's files win.
  log "Branding: Windows 2000 names, folders, drive letters, winver (presentation only)"

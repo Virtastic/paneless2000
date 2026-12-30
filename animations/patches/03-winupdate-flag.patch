@@ -1,14 +1,14 @@
---- a/winupdate/rootfs/usr/lib/ment2k/winupdate/ieframe.py
-+++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/ieframe.py
+--- a/winupdate/rootfs/usr/lib/paneless/winupdate/ieframe.py
++++ b/winupdate/rootfs/usr/lib/paneless/winupdate/ieframe.py
 @@ -1,9 +1,11 @@
- # MENT2K Windows Update - the Internet Explorer 5 window drawn around the page (GTK3, no web engine).
+ # PANELESS Windows Update - the Internet Explorer 5 window drawn around the page (GTK3, no web engine).
  # Geometry measured on refs/gbg-ie5-win2000pro.png (1x pixels, client area starts at 0,0).
 -import os, shutil, subprocess
 +import os, shutil, subprocess, sys
  import gi
  gi.require_version('Gtk', '3.0')
  from gi.repository import Gtk, Gdk, GdkPixbuf, GLib
-+sys.path.append('/usr/lib/ment2k')          # w2kthrobber, shared with Explorer
++sys.path.append('/usr/lib/paneless')          # w2kthrobber, shared with Explorer
 +import w2kthrobber
  from page import SHARE, FACE, WHITE, BLACK, fill, rgb, image, paint, themed, Text
  

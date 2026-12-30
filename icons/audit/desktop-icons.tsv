@@ -182,7 +182,7 @@ xfce-mail	usr/share/xfce4/panel/plugins/mailwatch.desktop
 xfsm-logout	usr/share/applications/xfce4-session-logout.desktop
 picom	upper:usr/share/applications/picom.desktop
 picom	upper:etc/xdg/autostart/picom.desktop
-computer	upper:usr/share/ment2k/desktop/My Computer.desktop
-folder-documents	upper:usr/share/ment2k/desktop/My Documents.desktop
-network-workgroup	upper:usr/share/ment2k/desktop/My Network Places.desktop
-user-trash-full	upper:usr/share/ment2k/desktop/Recycle Bin.desktop
+computer	upper:usr/share/paneless/desktop/My Computer.desktop
+folder-documents	upper:usr/share/paneless/desktop/My Documents.desktop
+network-workgroup	upper:usr/share/paneless/desktop/My Network Places.desktop
+user-trash-full	upper:usr/share/paneless/desktop/Recycle Bin.desktop

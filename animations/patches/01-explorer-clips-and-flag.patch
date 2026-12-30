@@ -1,7 +1,7 @@
---- a/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/chrome.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/chrome.py
 @@ -1,12 +1,14 @@
- # MENT2K Explorer - window chrome: rebar bands, Standard Buttons, Address bar, throbber, status bar,
+ # PANELESS Explorer - window chrome: rebar bands, Standard Buttons, Address bar, throbber, status bar,
  # web view pane. Geometry measured on real Windows 2000 screenshots (refs/, 1x pixels).
 -import math, re
 +import math, re, sys
@@ -11,7 +11,7 @@
  import cairo
  import w2kdraw as D
  import shellns as ns
-+sys.path.append('/usr/lib/ment2k')          # w2kthrobber, shared with Windows Update
++sys.path.append('/usr/lib/paneless')          # w2kthrobber, shared with Windows Update
 +import w2kthrobber
  
  
@@ -92,10 +92,10 @@
          return False
  
  
---- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
-+++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
+--- a/explorer/rootfs/usr/lib/paneless-explorer/fileops.py
++++ b/explorer/rootfs/usr/lib/paneless-explorer/fileops.py
 @@ -1,12 +1,14 @@
- # MENT2K Explorer - file operations with the Windows 2000 dialogs:
+ # PANELESS Explorer - file operations with the Windows 2000 dialogs:
  # Confirm File/Folder/Multiple File Delete, Confirm File Replace, the "Copying..." progress dialog with
  # the flying-paper animation, error boxes, Recycle Bin restore/empty, Undo.
 -import json, os, threading, time, math
@@ -105,7 +105,7 @@
  from gi.repository import Gtk, Gdk, Gio, GLib, GObject, Pango
  import w2kdraw as D
  import shellns as ns
-+sys.path.append('/usr/lib/ment2k')
++sys.path.append('/usr/lib/paneless')
 +import w2kclip                              # the real clips of shell32.dll
  
  YES, NO, YESALL, CANCEL, OK = 1, 2, 3, 4, 5

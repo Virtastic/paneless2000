@@ -1,4 +1,4 @@
-# MENT2K branding override of /usr/share/applications/onboard.desktop: our On-Screen Keyboard (appsnew/ osk.py).
+# PANELESS branding override of /usr/share/applications/onboard.desktop: our On-Screen Keyboard (appsnew/ osk.py).
 [Desktop Entry]
 Name=On-Screen Keyboard
 Comment=Displays a keyboard that is controlled by a mouse or switch input device
@@ -6,5 +6,5 @@ Exec=osk
 Terminal=false
 Type=Application
 Categories=Utility;Accessibility;
-Icon=ment2k-osk
-StartupWMClass=ment2k-osk
+Icon=paneless-osk
+StartupWMClass=paneless-osk

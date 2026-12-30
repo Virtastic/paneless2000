@@ -13,13 +13,13 @@ All five dry-run cleanly against the current tree (2026-12-22).
 
 | Patch | File | Change |
 |---|---|---|
-| 0001 | rootfs/usr/local/sbin/pixelbook-setup | Installs the MENT2K keyd layout, the WirePlumber speaker cap, TLP EVE overrides and the rotation-lock launcher. **Speaker safety:** points the generic UCM fallback for avs_max98927/rt5514/rt5663 at Intel's Google-Eve-1.0 profiles, because the cros overlay is +6 dB hotter with a 3 A current limit. Also re-applied by `--ucm-only` after alsa-ucm-conf upgrades. Disables ModemManager, gpu-manager and fwupd-refresh.timer, and snapd units if no snaps are present (socket kept). |
+| 0001 | rootfs/usr/local/sbin/pixelbook-setup | Installs the PANELESS keyd layout, the WirePlumber speaker cap, TLP EVE overrides and the rotation-lock launcher. **Speaker safety:** points the generic UCM fallback for avs_max98927/rt5514/rt5663 at Intel's Google-Eve-1.0 profiles, because the cros overlay is +6 dB hotter with a 3 A current limit. Also re-applied by `--ucm-only` after alsa-ucm-conf upgrades. Disables ModemManager, gpu-manager and fwupd-refresh.timer, and snapd units if no snaps are present (socket kept). |
 | 0002 | chroot-setup.sh | Adds packages `iio-sensor-proxy onboard`. Copies `$S/pixelbook-rootfs`, chmods the scripts, enables `pixelbook-amp-guard.service` and `pixelbook-tune.service` (both `ConditionFirmware=` EVE). |
 | 0003 | build.sh | Stages `pixelbook/rootfs` as `$STAGE/pixelbook-rootfs`. |
 | 0004 | rootfs/etc/systemd/zram-generator.conf | zram size `min(ram/2, 8192)` -> `min(ram, 8192)` (Fedora default), still zstd. Global, safe on any PC. |
-| 0005 | rootfs/etc/sysctl.d/90-ment2k.conf | `vm.watermark_boost_factor=0`, `vm.watermark_scale_factor=125`. Global, zram-friendly. Drop it if you want zero global changes. |
+| 0005 | rootfs/etc/sysctl.d/90-paneless.conf | `vm.watermark_boost_factor=0`, `vm.watermark_scale_factor=125`. Global, zram-friendly. Drop it if you want zero global changes. |
 
-The existing generic `rootfs/etc/tlp.d/90-ment2k-pixelbook.conf` is left untouched. EVE
+The existing generic `rootfs/etc/tlp.d/90-paneless-pixelbook.conf` is left untouched. EVE
 gets `/etc/tlp.d/91-pixelbook-eve.conf`, which overrides it (turbo kept on battery with
 `balance_power`, USB autosuspend on).
 
@@ -37,7 +37,7 @@ gets `/etc/tlp.d/91-pixelbook-eve.conf`, which overrides it (turbo kept on batte
 | /usr/local/sbin/pixelbook-tune + pixelbook-tune.service | ConditionFirmware | MGLRU `min_ttl_ms=1000`, NVMe scheduler `none`. |
 | /usr/local/sbin/pixelbook-charge-limit + pixelbook-charge-limit.service | ConditionFirmware; **not enabled** (opt-in) | 80/75 % limiter through EC `charge_behaviour` (inhibit-charge/auto). Uses native thresholds if the EC has them. |
 | /etc/X11/xorg.conf.d/40-pixelbook-touchpad.conf | `MatchProduct "18D1:5028"` (EVE pad only) | Tap-to-click, two-finger right click, natural scrolling off, disable-while-typing. |
-| /usr/share/pixelbook-kit/ment2k/* | installed by pixelbook-setup on EVE | `keyd-eve.conf`, `tlp-91-pixelbook-eve.conf`, `52-pixelbook-speaker-cap.conf`, `pixelbook-rotation-lock.desktop`, `pixelbook-tablet.conf.example`, `README-charge-limit`. |
+| /usr/share/pixelbook-kit/paneless/* | installed by pixelbook-setup on EVE | `keyd-eve.conf`, `tlp-91-pixelbook-eve.conf`, `52-pixelbook-speaker-cap.conf`, `pixelbook-rotation-lock.desktop`, `pixelbook-tablet.conf.example`, `README-charge-limit`. |
 
 `systemd-analyze condition` confirmed the `ConditionFirmware` expression: it fails on a
 non-EVE machine and works with a matching pattern.

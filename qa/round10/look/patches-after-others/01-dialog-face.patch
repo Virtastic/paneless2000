@@ -13,8 +13,8 @@
      return adv, px
  
  
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/display.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/display.py
 @@ -11,13 +11,13 @@
  
  from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, SHARE, DRY, act, run_live, xset, xbool, xint, xfq, xfq_list,
@@ -30,7 +30,7 @@
 +from gi.repository import GObject, PangoCairo
  
  DESK_BLUE = (58, 110, 165)
- SCHEMER = os.environ.get('MENT2K_SCHEMER', '/usr/local/lib/ment2k/schemes/apply')
+ SCHEMER = os.environ.get('PANELESS_SCHEMER', '/usr/local/lib/paneless/schemes/apply')
 @@ -166,6 +166,41 @@
      return '#%02x%02x%02x' % tuple(int(v + (255 - v) * .5) if light else int(v * 2 / 3) for v in hexrgb(h))
  
@@ -38,7 +38,7 @@
 +class DesktopIconCell(Gtk.CellRenderer):
 +    """One icon of the Effects page as the real list draws it: 75 px wide, the name in up to two lines,
 +    chosen = navy dots over the icon and a navy bar as wide as the name."""
-+    __gtype_name__ = 'Ment2kDesktopIconCell'
++    __gtype_name__ = 'PanelessDesktopIconCell'
 +    pixbuf = GObject.Property(type=GdkPixbuf.Pixbuf)
 +    label = GObject.Property(type=str, default='')
 +
@@ -242,7 +242,7 @@
  
      def make_saver_preview(self):
 @@ -793,12 +837,17 @@
-         import ment2k_scheme
+         import paneless_scheme
          self.schemes = load_schemes()
          p = self.ap = DlgPage('desk', '152', custom={
 -            1470: lambda c: LookPreview(),
@@ -257,7 +257,7 @@
 +        for cid in (1412, 1600, 1413):
 +            x, y, pw, ph = p.outer[cid]._w2k_rect
 +            p.move_ctrl(cid, x=x + 1, y=y + 1, w=pw - 1, h=ph - 1)
-         now = ment2k_scheme.load()
+         now = paneless_scheme.load()
          # "scheme" is what the tab shows; its name is empty once something in it was changed, as in Windows
          self.look = json.loads(json.dumps(now or next((s for s in self.schemes if s['name'] == 'Windows Standard'), {'name': '', 'colors': {}})))
 @@ -1036,10 +1085,11 @@
@@ -293,8 +293,8 @@
          self.outs = cpl.xrandr_outputs()
          out = self.outs[0] if self.outs else None
          mon = (cpl.edid_name_for(out['name']) if out else '') or S('desk', 105, '(Default Monitor)')
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/intl.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/intl.py
 @@ -329,6 +329,8 @@
                  col.pack_start(box, False)
                  col.set_cell_data_func(box, lambda c, r, m, it, d: setattr(r, 'code', lang_code(m[it][2][0])))
@@ -304,15 +304,15 @@
              col.pack_start(text, True); col.pack_end(right, False)
              col.add_attribute(text, 'text', 1)
              col.set_cell_data_func(right, self.right_text)
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/mouse.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/mouse.py
 @@ -115,10 +115,44 @@
          sheet.notebook.remove_page(-1)
  
  
 +class BareCell(Gtk.CellRendererPixbuf):
 +    """A cell that the blue bar leaves out, as in a real list view: the icon (only tinted) and the room behind the last column."""
-+    __gtype_name__ = 'Ment2kBareCell'
++    __gtype_name__ = 'PanelessBareCell'
 +
 +    def do_render(self, cr, widget, bg, cell, flags):
 +        cr.set_source_rgb(1, 1, 1)
@@ -354,8 +354,8 @@
          sheet.dev_view = tv
 @@ -129,6 +163,11 @@
          p.text(cid, p.ctrl[cid].text + ' ' + t)
-     p.click(1418, lambda: spawn(['ment2k-help', '--index', icon_name.split('-')[1]]))
-     p.click(1419, lambda: spawn(['ment2k-cpl', 'devmgr']))
+     p.click(1418, lambda: spawn(['paneless-help', '--index', icon_name.split('-')[1]]))
+     p.click(1419, lambda: spawn(['paneless-cpl', 'devmgr']))
 +    for cid, dy, dh in ((1413, -1, 1), (1414, 1, 0), (1415, 1, 0), (1416, 1, 0), (1417, 1, 0)):      # measured: frame from 1 px higher, texts 1 px lower
 +        if cid in p.outer:
 +            r = p.outer[cid]._w2k_rect
@@ -375,7 +375,7 @@
  CURSORS = {'Normal Select': 'left_ptr', 'Help Select': 'question_arrow', 'Working In Background': 'left_ptr_watch',
 @@ -246,6 +285,9 @@
              113: lambda c: radio(c, self.sc1), 112: lambda c: radio(c, self.dc1),
-             111: picture('ment2k-mouse-click'), 106: lambda c: JackInTheBox()}))
+             111: picture('paneless-mouse-click'), 106: lambda c: JackInTheBox()}))
          p.move_ctrl(111, w=32, h=32)
 +        for r in (self.rh, self.lh):                       # measured: 3 px between the circle and the text more than elsewhere
 +            r.get_child().set_margin_start(r.get_child().get_margin_start() + 3)
@@ -392,8 +392,8 @@
          col.pack_start(text, True); col.pack_end(pix, False)
          col.add_attribute(text, 'text', 0)
          col.set_cell_data_func(pix, lambda c, r, m, it, d: setattr(r, 'cursor', cursors[m[it][1]]))
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/power.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/power.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/power.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/power.py
 @@ -6,7 +6,7 @@
  import sys
  
@@ -402,7 +402,7 @@
 +from cplbase import Gtk, GLib, Sheet, DRY, xset, xint, xbool, xfq, message, log, pick_tab, dry_spawn, surface, edge
  import w2kdlg
  from w2kdlg import DlgPage, add_page, fit_sheet, S
- sys.path.append('/usr/local/lib/ment2k/tray')
+ sys.path.append('/usr/local/lib/paneless/tray')
 @@ -68,6 +68,22 @@
      return min(MINUTES, key=lambda v: (abs(v - m), v)) if m else 0
  
@@ -440,8 +440,8 @@
          for cid in (1902, 1904, 1906, 1908):
              p.sensitive(cid, False)
          p.text(1922, S('powercfg', 151, '(None)') if False else '(None)')
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/timedate.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/timedate.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/timedate.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/timedate.py
 @@ -7,6 +7,8 @@
  import time
  import zoneinfo
@@ -615,11 +615,11 @@
          add_page(self, self.p2)
          q = self.p2
          cur = None
---- a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
-+++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
+--- a/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py
++++ b/cpl2/rootfs/usr/lib/paneless/cpl2/w2kdlg.py
 @@ -3,7 +3,7 @@
  The original Windows 2000 DIALOG resources (desk.cpl, powercfg.cpl, timedate.cpl, ...) are shipped
- as text (one control per line, geometry in dialog units) in /usr/share/ment2k/cpl2/dlg/<module>/.
+ as text (one control per line, geometry in dialog units) in /usr/share/paneless/cpl2/dlg/<module>/.
  DlgPage lays every control out on a Gtk.Fixed exactly where Windows puts it: MS Shell Dlg 8 has
 -dialog base units 6 x 13 px, so x px = MulDiv(x, 6, 4) and y px = MulDiv(y, 13, 8)
 +dialog base units 6 x 13 px, so x px = MulDiv(x, 6, 4) and y px = MulDiv(y, 13, 8), each number for itself
@@ -638,25 +638,25 @@
 +# "MS Shell Dlg" is Microsoft Sans Serif in Windows 2000 (its buttons, tabs and texts have other letters than Tahoma); only templates
 +# with DS_SHELLFONT (0x48) get Tahoma. The page decides for itself, the first page also for the sheet's tabs and buttons.
 +FONT_CSS = b"""
-+.w2k-mssans, .w2k-mssans * { font-family: "MENT2K MS Shell Dlg", "Tahoma"; font-size: 8pt; }
++.w2k-mssans, .w2k-mssans * { font-family: "PANELESS MS Shell Dlg", "Tahoma"; font-size: 8pt; }
 +.w2k-mssans .w2k-tahoma, .w2k-mssans .w2k-tahoma * { font-family: "Tahoma"; font-size: 8pt; }
 +/* the 13 x 13 box lies at the control's left edge, centred; the theme's 16 px picture was squeezed into low controls */
-+.ment2k-dlgpage checkbutton > check, .ment2k-dlgpage radiobutton > radio { min-width: 13px; min-height: 13px; margin: 0; padding: 0; }
++.paneless-dlgpage checkbutton > check, .paneless-dlgpage radiobutton > radio { min-width: 13px; min-height: 13px; margin: 0; padding: 0; }
 +/* the text of a combo box one can type in stands 1 px higher and further left than that of a drop-down list */
-+.ment2k-dlgpage combobox entry.combo:not(.w2k-droplist) { min-height: 15px; padding: 2px 2px 4px 3px; }
-+.ment2k-dlgpage entry:disabled { text-shadow: none; }
++.paneless-dlgpage combobox entry.combo:not(.w2k-droplist) { min-height: 15px; padding: 2px 2px 4px 3px; }
++.paneless-dlgpage entry:disabled { text-shadow: none; }
 +/* a list whose headings cannot be clicked: flat, 17 px, a grey and a white line below and between them; 2 px white above the first row */
-+.ment2k-dlgpage treeview.w2k-flathead header button { min-height: 12px; padding: 0 6px 2px 1px; margin: -1px 0 2px 0; border: none; border-image: none; background-image: none;
++.paneless-dlgpage treeview.w2k-flathead header button { min-height: 12px; padding: 0 6px 2px 1px; margin: -1px 0 2px 0; border: none; border-image: none; background-image: none;
 +  background-color: #d4d0c8; box-shadow: inset 0 -2px #808080, inset -2px 0 #808080, inset 0 -1px #ffffff, inset -1px 0 #ffffff; }
-+.ment2k-dlgpage treeview.w2k-flathead header button:last-child { box-shadow: inset 0 -2px #808080, inset 0 -1px #ffffff; }
++.paneless-dlgpage treeview.w2k-flathead header button:last-child { box-shadow: inset 0 -2px #808080, inset 0 -1px #ffffff; }
 +/* a drop-down list with the focus: blue field, white text, 1 px inside the frame */
-+.ment2k-dlgpage combobox entry.combo.w2k-droplist.w2k-lit { background-color: #0a246a; color: #ffffff;
++.paneless-dlgpage combobox entry.combo.w2k-droplist.w2k-lit { background-color: #0a246a; color: #ffffff;
 +  box-shadow: inset 3px 3px #ffffff, inset -1px -3px #ffffff, inset 2px 2px #404040, inset 0 -2px #d4d0c8, inset 1px 1px #808080, inset 0 -1px #ffffff; }
-+""" + b''.join(b'.ment2k-dlgpage entry.w2k-high%d { padding: 0 3px %dpx 1px; min-height: 0; }\n' % (n, n) for n in range(2, 13)) + b"""
-+.ment2k-dlgpage entry.w2k-buddy { padding-right: 17px; }
-+.ment2k-dlgpage checkbutton > check:disabled, .ment2k-dlgpage radiobutton > radio:disabled { -gtk-icon-shadow: none; }
++""" + b''.join(b'.paneless-dlgpage entry.w2k-high%d { padding: 0 3px %dpx 1px; min-height: 0; }\n' % (n, n) for n in range(2, 13)) + b"""
++.paneless-dlgpage entry.w2k-buddy { padding-right: 17px; }
++.paneless-dlgpage checkbutton > check:disabled, .paneless-dlgpage radiobutton > radio:disabled { -gtk-icon-shadow: none; }
 +/* the theme leaves 1 px below every button; in a template the button fills its rectangle (75 x 23), the text stays where it was */
-+.ment2k-dlgpage button.ment2k-button { margin-bottom: 0; padding-bottom: 1px; }
++.paneless-dlgpage button.paneless-button { margin-bottom: 0; padding-bottom: 1px; }
 +"""
 +
 +
@@ -666,7 +666,7 @@
 +        for state, name in ((':checked', on), (':not(:checked)', off), (':indeterminate', 'mixed')):
 +            for dis in ('', '-insensitive'):
 +                pic = '%s/img/dlg-%s-%s%s' % (SHARE, node, name, dis)
-+                out.append('.ment2k-dlgpage %sbutton > %s%s%s { -gtk-icon-source: -gtk-scaled(url("%s.png"), url("%s@2.png")); }' % (
++                out.append('.paneless-dlgpage %sbutton > %s%s%s { -gtk-icon-source: -gtk-scaled(url("%s.png"), url("%s@2.png")); }' % (
 +                    node, node, state, ':disabled' if dis else '', pic, pic))
 +    return '\n'.join(out).encode()
 +
@@ -802,7 +802,7 @@
 +        self.get_style_context().add_class(self.font_class)
          self.module = module
          self.dlg_id = dlg_id             # Win2K template ID: What's This? texts by control ID (whatsthis/)
-         self.get_style_context().add_class('ment2k-dlgpage')
+         self.get_style_context().add_class('paneless-dlgpage')
 @@ -472,6 +526,7 @@
                  h = COMBO_H
              if getattr(outer, '_fixed_h', None):
@@ -828,7 +828,7 @@
                      self.move_ctrl(c.id, bx, by, uw, bh)
                      self.move_ctrl(prev.id, x=bx + uw, w=bw - uw)
 @@ -557,11 +615,11 @@
-                 b.get_style_context().add_class('ment2k-button')
+                 b.get_style_context().add_class('paneless-button')
                  return b, b
              if k in (2, 3, 5, 6):                                    # check boxes
 -                b = Gtk.CheckButton.new_with_mnemonic(mnemonic(c.text.strip()))

@@ -1,6 +1,6 @@
 #!/bin/bash
 # fs_try.sh WORKDIR: offlinefs alone, two plain folders as server and cache
-F=$(cd "$(dirname "$0")/../rootfs/offline/rootfs/usr/lib/ment2k/offline" && pwd)/offlinefs; [ -x "$F" ] || F=/usr/lib/ment2k/offline/offlinefs
+F=$(cd "$(dirname "$0")/../rootfs/offline/rootfs/usr/lib/paneless/offline" && pwd)/offlinefs; [ -x "$F" ] || F=/usr/lib/paneless/offline/offlinefs
 W=$(mktemp -d -p "$1"); cd "$W"; mkdir net live cache tmp; echo hello >live/a.txt; echo hello >cache/a.txt; mkdir live/dir cache/dir
 setfattr -n user.offline.pin -v 1 cache; setfattr -n user.offline.pin -v 1 cache/dir
 setfattr -n user.offline.base -v "$(stat -c '%s %Y' live/a.txt)" cache/a.txt

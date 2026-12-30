@@ -78,8 +78,8 @@
 +# Pin the top row to F1-F10 for keyd. systemd >= v263 ships an Eve entry in 60-keyboard.hwdb
 +# that turns the top row into back/refresh/zoom/... at the kernel level; keyd's layout (and
 +# Search+top row = F1-F10, Alt+F4) would then never see F-keys. 62-* sorts after 60-/61-.
-+[ -f "$KIT/ment2k/62-ment2k-eve-keyboard.hwdb" ] && \
-+  install -Dm644 "$KIT/ment2k/62-ment2k-eve-keyboard.hwdb" /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb
++[ -f "$KIT/paneless/62-paneless-eve-keyboard.hwdb" ] && \
++  install -Dm644 "$KIT/paneless/62-paneless-eve-keyboard.hwdb" /etc/udev/hwdb.d/62-paneless-eve-keyboard.hwdb
  mkdir -p /etc/libinput
  if ! grep -qs "keyd virtual keyboard" /etc/libinput/local-overrides.quirks; then
    cat "$KIT/keyboard/local-overrides.quirks" >> /etc/libinput/local-overrides.quirks
@@ -107,9 +107,9 @@
  fi
  
 --- /dev/null
-+++ b/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/62-ment2k-eve-keyboard.hwdb
++++ b/pixelbook/rootfs/usr/share/pixelbook-kit/paneless/62-paneless-eve-keyboard.hwdb
 @@ -0,0 +1,21 @@
-+# MENT2K: Pixelbook (EVE) keyboard. Installed by pixelbook-setup into /etc/udev/hwdb.d/ ONLY on EVE.
++# PANELESS: Pixelbook (EVE) keyboard. Installed by pixelbook-setup into /etc/udev/hwdb.d/ ONLY on EVE.
 +#
 +# keyd (/etc/keyd/cros.conf) expects the top row to arrive as F1-F10 and maps it to
 +# Back/Refresh/.../Volume up, with Search + top row giving real F1-F10 (Alt+F4 etc.).

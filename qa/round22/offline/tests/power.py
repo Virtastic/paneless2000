@@ -1,7 +1,7 @@
 """power.py make|run|check BRIEFCASE_PARENT ORIGINALS_PARENT: the machine loses its power in the middle of an update; afterwards every file must be whole, old or new,
 and an update must bring everything up to date."""
 import hashlib, os, sys
-sys.path[:0] = [p for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), '../rootfs/offline/rootfs/usr/lib/ment2k-explorer'), '/usr/lib/ment2k-explorer') if os.path.isdir(p)]
+sys.path[:0] = [p for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), '../rootfs/offline/rootfs/usr/lib/paneless-explorer'), '/usr/lib/paneless-explorer') if os.path.isdir(p)]
 import briefcase as B
 what, A, H = sys.argv[1:4]
 N = 1500

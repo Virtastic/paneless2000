@@ -1,4 +1,4 @@
-# MENT2K branding override of /usr/share/applications/software-properties-drivers.desktop (owner: admintools). Presentation only.
+# PANELESS branding override of /usr/share/applications/software-properties-drivers.desktop (owner: admintools). Presentation only.
 [Desktop Entry]
 Exec=/usr/bin/software-properties-gtk --open-tab=4
 Icon=jockey

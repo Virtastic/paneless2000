@@ -9,5 +9,5 @@ def ld(p, box):
 A, B = ld(a, ab), ld(b, bb)
 W = Image.new('RGB', (A.width + B.width + 30, max(A.height, B.height) + 20), (255, 0, 255))
 W.paste(A, (10, 15)); W.paste(B, (A.width + 20, 15))
-d = ImageDraw.Draw(W); d.text((10, 2), 'MENT2K (ours)', fill='black'); d.text((A.width + 20, 2), 'Windows 2000 (ref)', fill='black')
+d = ImageDraw.Draw(W); d.text((10, 2), 'PANELESS (ours)', fill='black'); d.text((A.width + 20, 2), 'Windows 2000 (ref)', fill='black')
 W.save(out); print(out, W.size)

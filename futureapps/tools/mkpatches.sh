@@ -2,8 +2,8 @@
 # patches/NN-name.patch from private copies of the current tree (never edits the tree). WORK = scratch folder.
 set -e
 cd "$(dirname "$0")/.."; P=$PWD; W=${WORK:?}; rm -rf "$W/a" "$W/b" "$W/seq"; mkdir -p "$W/a" patches
-F=(startmenu/rootfs/usr/local/bin/ment2k-startmenu fonts/rootfs/usr/local/bin/ment2k-hidpi
-   filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k-filedlg gtk4/theme/gtk-4.0/gtk-ment2k.css chroot-setup.sh build.sh)
+F=(startmenu/rootfs/usr/local/bin/paneless-startmenu fonts/rootfs/usr/local/bin/paneless-hidpi
+   filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless-filedlg gtk4/theme/gtk-4.0/gtk-paneless.css chroot-setup.sh build.sh)
 N=(01-startmenu-added-programs 02-qt6-font-smoothing 03-filedlg-stock-labels 04-gtk4-caption-text 05-chroot-setup 06-build)
 (cd .. && cp -a --parents "${F[@]}" "$W/a/"); cp -a "$W/a" "$W/b"; cp -a "$W/a" "$W/seq"
 python3 "$P/tools/edits.py" "$W/b"

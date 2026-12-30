@@ -6,7 +6,7 @@ Drawn natively at 1x (74x72) and 2x (148x144) - no upscaling. The flag is the
 Windows_Logo_(1992-2001).svg the plymouth workstream already uses, rasterised with
 plymouth/render_hires.py's svg() helper.
 
-usage: python -I render_system_logo.py <ment2k-pixelbook dir> <out dir>   (needs Pillow, rsvg-convert)
+usage: python -I render_system_logo.py <paneless-pixelbook dir> <out dir>   (needs Pillow, rsvg-convert)
 """
 import os, sys
 P, OUT = sys.argv[1], sys.argv[2]

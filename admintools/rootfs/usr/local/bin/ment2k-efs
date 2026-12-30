@@ -1,3 +1,0 @@
-#!/bin/sh
-# Encrypting File System: ment2k-efs setup | unlock | logon | new-key | recover [--parent XID]
-exec /usr/bin/python3 /usr/local/lib/ment2k/admintools/efssetup.py "$@"

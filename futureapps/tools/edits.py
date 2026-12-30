@@ -9,12 +9,12 @@ def edit(path, *subs):
         s = s.replace(a, b)
     open(p, "w").write(s)
 
-edit("startmenu/rootfs/usr/local/bin/ment2k-startmenu",
+edit("startmenu/rootfs/usr/local/bin/paneless-startmenu",
  ('''def explicit_ids():
 ''', '''# futureapps/: the .desktop ids of the image itself (written at build time; "name_*" = a seeded snap).
 # Everything else was installed by the owner: it is always listed, under its own name and icon.
-STOCK_LIST = "/usr/share/ment2k/futureapps/stock-apps.list"
-# helpers that MENT2K's own installers (games, Wine) pull in later: never in the menu
+STOCK_LIST = "/usr/share/paneless/futureapps/stock-apps.list"
+# helpers that PANELESS's own installers (games, Wine) pull in later: never in the menu
 HELPER_IDS = {"yad-icon-browser.desktop", "display-im7.q16.desktop", "display-im6.q16.desktop",
               "winetricks.desktop"}
 _STOCK = [None]
@@ -29,7 +29,7 @@ def added_later(aid):
         except OSError:
             _STOCK[0] = set()
     s = _STOCK[0]
-    return bool(s) and not (aid in s or aid in HELPER_IDS or aid.startswith("ment2k-") or
+    return bool(s) and not (aid in s or aid in HELPER_IDS or aid.startswith("paneless-") or
                             "_" in aid and aid.split("_")[0] + "_*" in s)
 
 
@@ -81,20 +81,20 @@ def explicit_ids():
                 img = Gtk.Image.new_from_icon_name("application-x-executable", Gtk.IconSize.MENU)
         if img is None and e.icons and e.icons != [None]:
 '''),
- ('''APP_ID = "org.ment2k.StartMenu"
+ ('''APP_ID = "org.paneless.StartMenu"
 ''', '''try:
-    import ment2k_appicon as appicon      # futureapps/: a program's own icon, crisp at 16 and 32 px
+    import paneless_appicon as appicon      # futureapps/: a program's own icon, crisp at 16 and 32 px
 except ImportError:
     appicon = None
 
-APP_ID = "org.ment2k.StartMenu"
+APP_ID = "org.paneless.StartMenu"
 '''))
 
 # Qt 6 reads Xft.antialias itself and 1 overrides the per-size fontconfig rules: smooth Tahoma at 1x
-edit("fonts/rootfs/usr/local/bin/ment2k-hidpi", ("\nXft.antialias: 1\n", "\nXft.antialias: -1\n"))
+edit("fonts/rootfs/usr/local/bin/paneless-hidpi", ("\nXft.antialias: 1\n", "\nXft.antialias: -1\n"))
 
 # programs that still use GTK stock buttons (Chromium: "gtk-open")
-edit("filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k-filedlg",
+edit("filedlg/rootfs/usr/local/lib/paneless/filedlg/paneless-filedlg",
  ("""        r.accept_label = a.accept_label
 """, """        # Chrome and Electron still hand over GTK's old stock names ("gtk-open") as the button text
         stock = {'gtk-open': '_Open', 'gtk-save': '_Save', 'gtk-save-as': '_Save', 'gtk-ok': 'OK', 'gtk-apply': '_Apply',
@@ -105,7 +105,7 @@ edit("filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k-filedlg",
 """))
 
 # header bars that keep GTK4's own caption (Flatpak): black text on every caption button, however deep the label sits
-edit("gtk4/theme/gtk-4.0/gtk-ment2k.css",
+edit("gtk4/theme/gtk-4.0/gtk-paneless.css",
  ("""headerbar button:disabled > label,
 headerbar button:disabled > image {
   color: @disabled_font; }
@@ -137,11 +137,11 @@ apt-get "${APT[@]}" autoremove -y -qq >/dev/null
 apt-get "${APT[@]}" install -y -qq --no-install-recommends qt5ct qt6ct qt5-xdgdesktopportal-platformtheme \\
   qt6-xdgdesktopportal-platformtheme >/dev/null || echo "  !! futureapps: Qt platform theme packages missing"
 cp -a "$S/futureapps/rootfs/." /
-FA=/usr/local/lib/ment2k/futureapps
+FA=/usr/local/lib/paneless/futureapps
 chmod 755 $FA/flatpak-share $FA/prune-icons $FA/stock-list
 if command -v gcc >/dev/null; then
-  gcc -shared -fPIC -O2 -Wall -o $FA/libment2k-apps3.so $FA/ment2k-apps3.c -ldl || true   # prebuilt .so shipped
-  gcc -shared -fPIC -O2 -Wall -o $FA/gio/libment2kapps4.so $FA/ment2k-apps4.c -ldl || true
+  gcc -shared -fPIC -O2 -Wall -o $FA/libpaneless-apps3.so $FA/paneless-apps3.c -ldl || true   # prebuilt .so shipped
+  gcc -shared -fPIC -O2 -Wall -o $FA/gio/libpanelessapps4.so $FA/paneless-apps4.c -ldl || true
 fi
 glib-compile-schemas /usr/share/glib-2.0/schemas
 $FA/prune-icons || echo "  !! futureapps: prune-icons failed"   # Chrome, VLC, Spotify... keep their own icons
@@ -151,7 +151,7 @@ $FA/flatpak-share || echo "  !! futureapps: flatpak-share failed"   # theme + fo
 log "cleanup"
 apt-get "${APT[@]}" autoremove -y -qq >/dev/null
 # the Start menu treats every launcher that is not in this list as installed by the owner
-/usr/local/lib/ment2k/futureapps/stock-list > /tmp/stock-apps.list && [ "$(grep -c desktop /tmp/stock-apps.list)" -gt 20 ] \\
-  && install -m644 /tmp/stock-apps.list /usr/share/ment2k/futureapps/stock-apps.list
+/usr/local/lib/paneless/futureapps/stock-list > /tmp/stock-apps.list && [ "$(grep -c desktop /tmp/stock-apps.list)" -gt 20 ] \\
+  && install -m644 /tmp/stock-apps.list /usr/share/paneless/futureapps/stock-apps.list
 rm -f /tmp/stock-apps.list
 '''))

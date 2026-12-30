@@ -1,0 +1,5 @@
+#!/bin/sh
+# Start > Programs > Accessories > Command Prompt (Win2K shortcut title "Command Prompt",
+# starting in %HOMEDRIVE%%HOMEPATH%).
+cd "$HOME" 2>/dev/null
+exec /usr/local/bin/paneless-console --title "Command Prompt" --working-directory "$HOME" "$@"

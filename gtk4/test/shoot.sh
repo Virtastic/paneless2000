@@ -1,7 +1,7 @@
 #!/bin/bash
 # usage: shoot.sh THEME OUT.png [crop WxH] -- command args...
 # Runs one app on the Xvfb display :91 with an isolated XDG config, screenshots it, kills it.
-SP=/tmp/ment2k-scratch
+SP=/tmp/paneless-scratch
 THEME=$1; OUT=$2; shift 2
 [ "$1" = "--" ] && shift
 export DISPLAY=:91 XDG_DATA_DIRS=$SP/share:/usr/share XDG_CONFIG_HOME=$SP/xdgconf GTK_THEME=$THEME \

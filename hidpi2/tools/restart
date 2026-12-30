@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /var/tmp/ment2k-hidpi2
+cd /var/tmp/paneless-hidpi2
 bin/killall; sleep 1; SIG=-KILL bin/killall
 for p in $(pgrep -x Xvfb); do tr '\0' ' ' </proc/$p/cmdline | grep -q "^Xvfb :61 " && kill $p; done
 sleep 1

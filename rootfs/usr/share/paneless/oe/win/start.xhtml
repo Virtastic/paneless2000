@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Outlook Express start page: the layout of msoeres.dll FRNTPAGE.HTM. As there, the part under the grey band is as high as the window,
+     so the page always scrolls a little and the sections spread out in a tall window. -->
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src chrome:; style-src 'unsafe-inline'; script-src chrome:"/>
+<title>Outlook Express</title>
+<style>
+html { height: 100%; overflow: hidden scroll; background: #fff; scrollbar-gutter: stable; } body { margin: 0; font: 11px Verdana, Tahoma, sans-serif; color: #000; user-select: none; cursor: default; min-width: 330px; position: relative; }
+a { color: #000; text-decoration: underline; cursor: pointer; } a:hover { color: #09f; }
+#logo { display: grid; grid-template-columns: 141px 1fr; } #logo > img { display: block; }
+#goto { display: flex; align-items: center; justify-content: flex-end; font-weight: bold; height: 25px; } #goto img { margin: 0 4px; }
+#user { background: #000; }
+#band { background: #777; height: 23px; box-sizing: border-box; padding: 0 9px 4px 5px; display: flex; justify-content: flex-end; align-items: flex-end; font-weight: bold; white-space: nowrap; line-height: 14px; }
+#band a { color: #ccc; } #band a:hover { color: #fff; } #band .y { color: #fc0; margin-left: 14px; cursor: pointer; } #band .y:hover { color: #fff; } #band .y img { margin: 0 4px; vertical-align: -1px; } :root[tips] #tipopen { display: none; }
+#main { display: flex; height: 100vh; }
+#left { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; padding-top: 4px; background: url(start/bodybg.jpg) no-repeat right 0; }
+#left > section { display: flex; flex-direction: column; margin-bottom: 4vh; } #left > section:first-of-type { margin-top: 0; }
+.head { width: 246px; flex: none; } .head > div { background: #ccc; width: 140px; height: 18px; line-height: 18px; font-weight: bold; padding-left: 3px; box-sizing: border-box; } .head > hr { border: 0; background: #ccc; height: 1px; margin: 0; }
+.rows { flex: 1; margin-left: 15%; display: flex; flex-direction: column; } .rows > div { flex: 1 0 auto; display: flex; align-items: center; line-height: 13px; padding: 4px 0; } .rows > div:not(:has(span > *)) { flex: 0 0 2px; padding: 0; } .rows img { vertical-align: -2px; margin-right: 1px; }
+#s1 { flex: 53 0 auto; } #s2 { flex: 30 0 auto; } #s3 { flex: 17 0 auto; } #s3 .rows > div { padding: 3px 0; }
+#go { flex: none; height: 24px; display: flex; align-items: center; } #go input { appearance: none; margin: 3px 4px 3px 4px; width: 13px; height: 13px; background: #fff url("chrome://paneless-oe/content/skin/ctl/blank.svg"); box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #404040, inset -2px -2px #d4d0c8; position: relative; flex: none; }
+#go input:checked::after { content: ""; position: absolute; left: 3px; top: 3px; width: 7px; height: 7px; background: linear-gradient(#000,#000) 0 2px/1px 3px, linear-gradient(#000,#000) 1px 3px/1px 3px, linear-gradient(#000,#000) 2px 4px/1px 3px, linear-gradient(#000,#000) 3px 3px/1px 3px, linear-gradient(#000,#000) 4px 2px/1px 3px, linear-gradient(#000,#000) 5px 1px/1px 3px, linear-gradient(#000,#000) 6px 0/1px 3px; background-repeat: no-repeat; }
+#tips { flex: 0 0 25%; background: #ccc; display: flex; flex-direction: column; min-width: 116px; } :root:not([tips]) #tips { display: none; }
+#tips .t { display: flex; justify-content: space-between; align-items: center; font-weight: bold; padding: 4px 0 0 6px; white-space: nowrap; margin-bottom: 12px; } #tipclose { cursor: pointer; }
+#tiptext { flex: 1; padding: 0 6px; line-height: 13px; overflow: hidden; user-select: text; }
+#nav { height: 25px; background: #000; display: flex; justify-content: space-between; align-items: center; white-space: nowrap; } #nav a { color: #fc0; text-decoration: none; } #nav a:hover { color: #fff; } #nav img { margin: 0 4px; vertical-align: -1px; }
+#idmenu { position: absolute; top: 72px; right: 0; width: 160px; background: #777; border: 1px solid #000; z-index: 5; } #idmenu[hidden] { display: none; } #idmenu a { display: block; padding: 6px 40px 6px 18px; color: #fc0; text-decoration: none; white-space: nowrap; } #idmenu a:hover { color: #fff; } #idmenu a.off { color: #999; cursor: default; } #idmenu a:first-child, #idmenu a:nth-child(2) { border-bottom: 1px solid #000; }
+</style>
+</head>
+<body>
+<div id="logo"><img src="start/oelogo1.gif" width="141" height="25" alt=""/><div id="goto">Go to<img src="start/gomsn.gif" width="45" height="25" alt=""/></div><img src="start/oelogo2.gif" width="141" height="25" alt=""/><div id="user"></div></div>
+<div id="band"><a data-cmd="find">Find a Message...</a><span id="ident" class="y">Identities<img src="start/tips_y.gif" width="9" height="5" alt=""/></span><span id="tipopen" class="y">Tips<img src="start/tips_y.gif" width="9" height="5" alt=""/></span></div>
+<div id="main">
+  <div id="left">
+    <section id="s1"><div class="head"><div>E-mail</div><hr/></div><div class="rows"><div><span id="mail1"></span></div><div><span id="mail2"></span></div><div><span id="mail3"></span></div></div></section>
+    <section id="s2"><div class="head"><div>Newsgroups</div><hr/></div><div class="rows"><div><span id="news1"></span></div><div><span id="news2"></span></div><div><span id="news3"></span></div></div></section>
+    <section id="s3"><div class="head"><div>Contacts</div><hr/></div><div class="rows"><div><span><img src="start/wab.gif" alt=""/> <a data-cmd="addressbook">Open the Address Book...</a></span></div><div><span><img src="start/wabfind.gif" alt=""/> <a data-cmd="findpeople">Find People...</a></span></div></div></section>
+    <label id="go"><input id="direct" type="checkbox" accesskey="i"/><span>When Outlook Express starts, go directly to my <u>I</u>nbox.</span></label>
+  </div>
+  <div id="tips"><div class="t"><span>Tip of the day</span><img id="tipclose" src="start/close.gif" width="20" height="17" alt=""/></div><div id="tiptext"></div>
+    <div id="nav"><a id="prev"><img src="start/prev.gif" alt=""/>Previous</a><a id="next">Next<img src="start/next.gif" alt=""/></a></div></div>
+</div>
+<div id="idmenu" hidden="hidden"><a data-id="identity.switch">Switch Identities...</a><a data-id="identity.new">Add New Identity...</a><a data-id="identity.manage">Manage Identities...</a></div>
+<script src="chrome://paneless-oe/content/win/start.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """The tray's free-space check with a pretended amount of free space on C: (MB). usage: disktest.py MB"""
-import os, sys; sys.path.insert(0, '/usr/local/lib/ment2k/popups')
+import os, sys; sys.path.insert(0, '/usr/local/lib/paneless/popups')
 import types, traywatch
 from gi.repository import Gtk
 mb = int(sys.argv[1]); real = os.statvfs

@@ -1,5 +1,5 @@
---- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
-+++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+--- a/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/PANELESS/gtk-3.0/paneless-fixes.css
 @@ -2,6 +2,9 @@
     theme-fixes/apply.sh. Win2K "Windows Standard" scheme: ButtonFace/ButtonLight #d4d0c8,
     ButtonHilight #ffffff, ButtonShadow #808080, ButtonDkShadow #404040, Hilight #0a246a. */

@@ -1,9 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Regional Options
-Comment=Customizes settings for display of languages, numbers, times, and dates
-Icon=preferences-desktop-locale
-Exec=ment2k-cpl2 intl
-Terminal=false
-StartupNotify=true

@@ -1,4 +1,4 @@
-#!/tmp/ment2k-scratch/venv/bin/python
+#!/tmp/paneless-scratch/venv/bin/python
 import sys
 from PIL import Image
 im = Image.open(sys.argv[1]).convert('RGB')

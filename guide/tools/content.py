@@ -510,7 +510,7 @@ section("5", "first-boot", "First boot", "First boot on the Pixelbook", [
         P("**Keyboard layout.** The top row then sends plain F1 to F10."),
         CMD("sudo systemctl disable --now keyd\nsudo rm /etc/keyd/cros.conf"),
         P("**Keyboard key table:**"),
-        CMD("sudo rm /etc/udev/hwdb.d/61-pixel*-keyboard.hwdb /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb\nsudo systemd-hwdb update\n"
+        CMD("sudo rm /etc/udev/hwdb.d/61-pixel*-keyboard.hwdb /etc/udev/hwdb.d/62-paneless-eve-keyboard.hwdb\nsudo systemd-hwdb update\n"
             "sudo udevadm trigger -s input"),
         P("**Built-in sound driver.** Afterwards only a monitor connected by USB-C can play sound; the speakers stay silent. Restart after it."),
         CMD("sudo rm /etc/modprobe.d/snd-avs.conf"),
@@ -524,7 +524,7 @@ section("5", "first-boot", "First boot", "First boot on the Pixelbook", [
         CMD("sudo rm /etc/X11/xorg.conf.d/40-pixelbook-touchpad.conf"),
         P("**Tablet settings.** Make your own copy of the settings file and open it. Set `auto_rotate` or `disable_touchpad` to `false`, "
           "or `osk` to `true` if the on-screen keyboard should open by itself when you fold the screen. Save, then log off and on."),
-        CMD("mkdir -p ~/.config\ncp /usr/share/pixelbook-kit/ment2k/pixelbook-tablet.conf.example ~/.config/pixelbook-tablet.conf\n"
+        CMD("mkdir -p ~/.config\ncp /usr/share/pixelbook-kit/paneless/pixelbook-tablet.conf.example ~/.config/pixelbook-tablet.conf\n"
             "notepad ~/.config/pixelbook-tablet.conf"),
         P("**Small memory and disk tuning:**"),
         CMD("sudo systemctl disable pixelbook-tune"),
@@ -614,8 +614,8 @@ section("6", "games", "Games", "Add the games", [
         "Pinball needs a Windows 2000 or XP CD (the `I386` folder). It is in Start > Programs > Accessories > Games.",
     ]),
     P("Useful commands. The game names are the ones from `--list` above."),
-    CMD("ment2k-game --list\nment2k-game doom --import", "Shows which games are ready; imports one again."),
-    P("Logs are in `~/.local/share/ment2k-games/logs/`."),
+    CMD("paneless-game --list\npaneless-game doom --import", "Shows which games are ready; imports one again."),
+    P("Logs are in `~/.local/share/paneless-games/logs/`."),
 
     H3("What each game needs", "game-list"),
     MORE("Real-time strategy", [ROWS(RTS)]),
@@ -629,7 +629,7 @@ section("6", "games", "Games", "Add the games", [
           "games to need a second try."),
         P("If a Wine game shows a black or odd picture, start it from the Command Prompt with this in front, to turn off the "
           "full-screen scaler:"),
-        CMD("MENT2K_GAMESCOPE=0 ment2k-game aoe2"),
+        CMD("PANELESS_GAMESCOPE=0 paneless-game aoe2"),
     ]),
 ])
 
@@ -779,7 +779,7 @@ section("9", "extras", "Extras", "Windows 2000 features that are off at first", 
         "**Disk space for each user:** My Computer, right-click C:, Properties > Quota.",
     ]),
     P("Locked out? Wait until the time has passed, or restart. As a last way in, press F8 at the start, choose **Safe Mode with Command Prompt**, log on there with your name and password (the lock does not count there), and type this:"),
-    CMD("python3 -I /usr/local/lib/ment2k/security/acctpolicy.py off"),
+    CMD("python3 -I /usr/local/lib/paneless/security/acctpolicy.py off"),
     H3("Fax, telephone and dial-up", "fax"),
     P("These need a USB fax modem and a telephone line. Tried with simulated modems only."),
     STEPS("fax", [

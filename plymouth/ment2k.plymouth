@@ -1,8 +1,0 @@
-[Plymouth Theme]
-Name=Paneless 2000
-Description=Windows 2000-style startup splash and shutdown/restart screens
-ModuleName=script
-
-[script]
-ImageDir=/usr/share/plymouth/themes/ment2k
-ScriptFile=/usr/share/plymouth/themes/ment2k/ment2k.script

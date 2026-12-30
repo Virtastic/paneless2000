@@ -9,5 +9,5 @@ def cut(f, g):
 o, a, ga, b, gb = sys.argv[1:6]; label = sys.argv[6] if len(sys.argv) > 6 else ""
 A, B = cut(a, ga), cut(b, gb); H = max(A.height, B.height)
 s = Image.new("RGB", (A.width + B.width + 24, H + 22), "white"); d = ImageDraw.Draw(s)
-d.text((4, 4), "MENT2K " + label, fill="black"); d.text((A.width + 24, 4), "real (" + b.split("/")[-1] + ")", fill="black")
+d.text((4, 4), "PANELESS " + label, fill="black"); d.text((A.width + 24, 4), "real (" + b.split("/")[-1] + ")", fill="black")
 s.paste(A, (0, 20)); s.paste(B, (A.width + 24, 20)); s.save(o); print(o, A.size, B.size)

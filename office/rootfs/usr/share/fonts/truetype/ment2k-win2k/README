@@ -1,5 +1,0 @@
-Arial, Times New Roman and Courier New (regular/bold/italic/bold italic) as shipped on the
-owner's Windows 2000 Professional SP4 CD (I386/*.TT_, extracted with cabextract by office/).
-Personal build only: do not redistribute. They replace the Liberation metric clones for
-Office 2000 documents (Word's Times New Roman 12, Excel's Arial 10) and render with Win2K
-hinting under fonts/ 54-ment2k-win2k-rendering.conf.

@@ -1,6 +1,6 @@
 import sys,glob
 from PIL import Image
-S="/tmp/ment2k-scratch/t3/"; P=sys.argv[1]; K=int(sys.argv[3]) if len(sys.argv)>3 else 1
+S="/tmp/paneless-scratch/t3/"; P=sys.argv[1]; K=int(sys.argv[3]) if len(sys.argv)>3 else 1
 fs=sorted(glob.glob(S+sys.argv[2]+"/*.ppm"))
 B=(0,574,60,600)
 def bx(im): h=im.height; return im.convert("RGB").crop((0,h-26*K,60*K,h))

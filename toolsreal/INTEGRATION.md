@@ -9,8 +9,8 @@ What it is: the admin tools, Task Manager, Backup, Disk Cleanup and Defragmenter
 3. `chroot-setup.sh`, after the `shell3/` block and before `perf/` (nothing later overwrites these files):
    ```
    cp -a "$S/toolsreal/rootfs/." /
-   chmod 755 /usr/local/bin/perfmon /usr/local/libexec/ment2k-lusrmgr-helper
-   chown root:root /usr/local/bin/perfmon /usr/local/libexec/ment2k-lusrmgr-helper /usr/share/polkit-1/actions/org.ment2k.lusrmgr.policy
+   chmod 755 /usr/local/bin/perfmon /usr/local/libexec/paneless-lusrmgr-helper
+   chown root:root /usr/local/bin/perfmon /usr/local/libexec/paneless-lusrmgr-helper /usr/share/polkit-1/actions/org.paneless.lusrmgr.policy
    ```
 4. No new packages. Start > Run and cmd need no new line: `perfmon` and `perfmon.msc` are already in `programs.txt`.
 
@@ -37,7 +37,7 @@ Patches 01, 02, 04, 07, 09 and 14 need the files in `rootfs/`: do not merge them
 | 16 | Task Manager > New Task knows the same program names as Start > Run |
 
 ## Safety
-- Root work goes through polkit with the password prompt (`auth_admin`, nothing remembered): new action `org.ment2k.lusrmgr`, the existing admin
+- Root work goes through polkit with the password prompt (`auth_admin`, nothing remembered): new action `org.paneless.lusrmgr`, the existing admin
   tools helper, UDisks and systemd. There is no new rule without a prompt. Passwords go through a pipe, never on a command line.
 - Disk Management refuses the system disk, the live medium, swap, CDs and write-protected disks, and a disk whose size changed since it was shown.
   Every destructive box has the safe button as default.

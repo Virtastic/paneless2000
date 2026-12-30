@@ -10,7 +10,7 @@
    `python3 make-popups.py OUT images_office2000.zip stock` / `python3 make-spellmenus.py stock/swriter-spellmenu.ui stock/editeng-spellmenu.ui OUT`
 
 ## chroot-setup.sh
-Nothing must be added: the three `cp -a` lines take the files along and `ment2k-reapply --build` diverts replaced package files (`FILE.distrib`), as with Excel's and PowerPoint's menu bars.
+Nothing must be added: the three `cp -a` lines take the files along and `paneless-reapply --build` diverts replaced package files (`FILE.distrib`), as with Excel's and PowerPoint's menu bars.
 That was read in the scripts, not run: after the build check `dpkg-divert --list | grep -c popupmenu` (expected 59) and `grep spellmenu` (2).
 Do not name these files in Word's own divert loop as well: one file must have one diversion. Installed machines: the ordinary `update/make-update` package.
 

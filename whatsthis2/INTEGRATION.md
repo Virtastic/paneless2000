@@ -85,14 +85,14 @@ The task brief called the Microsoft capture white. It is not evidence of white:
   `screenshots/compare-paragraph-spacing.png`.
 
 ## What ships
-- **`rootfs/usr/share/ment2k/whatsthis/regitems.json`** (8 KB): only extracted text and IDs.
-- **`patches/whatsthis-whatsthis2.patch`** changes `whatsthis/rootfs/.../ment2k_whatsthis.py`:
+- **`rootfs/usr/share/paneless/whatsthis/regitems.json`** (8 KB): only extracted text and IDs.
+- **`patches/whatsthis-whatsthis2.patch`** changes `whatsthis/rootfs/.../paneless_whatsthis.py`:
   - `lookup(widget, pos=None)`: a new step 0 hit-tests trees and lists against `regitems.json`, scoped by window
     title and tab;
   - merges the `assoc`/`first_entry` fix-ups into dialogs on load;
   - the first-entry rule.
   - Without `regitems.json` it behaves exactly as before.
-- **`patches/helpbtn-whatsthis2.patch`** changes `helpbtn/rootfs/.../ment2k_helpbtn.py`:
+- **`patches/helpbtn-whatsthis2.patch`** changes `helpbtn/rootfs/.../paneless_helpbtn.py`:
   - passes the click point, in target-widget coordinates, to `lookup()`. A `TypeError` fallback covers an older
     module;
   - lays paragraphs out 5 px apart;
@@ -103,7 +103,7 @@ The task brief called the Microsoft capture white. It is not evidence of white:
 ```
 patch -p1 < whatsthis2/patches/whatsthis-whatsthis2.patch
 patch -p1 < whatsthis2/patches/helpbtn-whatsthis2.patch
-cp whatsthis2/rootfs/usr/share/ment2k/whatsthis/regitems.json whatsthis/rootfs/usr/share/ment2k/whatsthis/
+cp whatsthis2/rootfs/usr/share/paneless/whatsthis/regitems.json whatsthis/rootfs/usr/share/paneless/whatsthis/
 ```
 - Copying the file into whatsthis/rootfs means the existing `cp -a "$S/whatsthis/rootfs/." /` line in
   chroot-setup.sh ships it.
