@@ -7,6 +7,18 @@ Every update contains all earlier ones.
 Releases marked "not published" passed the same tests, but are not on the [Releases page](https://github.com/Virtastic/paneless2000/releases).
 All tests ran in virtual machines.
 
+## Release 24 (30 December 2026, not published): Windows 2000 Service Pack 8
+
+- **Internal name:** the system's own files, settings and packages are called `paneless` now. The screen says Windows 2000, as before. The update carries the settings of the computer and of every
+  account over, and back again when it is removed; attributes, backups and shortcuts made with older releases stay readable.
+- **Services** lists the services of Windows 2000 only. The others are under View > Show hidden services; one that has failed is always shown.
+- **Internet Explorer:** message boxes of web pages, sign-in boxes and permission questions (microphone, location, notifications) look like Windows 2000, and so are the controls of films and sounds.
+  What the browser allows or refuses has not changed; closing a question means no.
+- **Document Viewer, Archive Manager, Document Scanner and CD Writing** have Windows 2000's toolbars, message boxes and names.
+- **Outlook Express:** calendar files open in the Outlook Express Import wizard.
+- **Help > About** no longer ends CD Writing and some other programs. Drop-down lists of newer programs open with the first click.
+- **Try-out from the stick:** no more false warning that drive C is almost full. Document Scanner has a Help page.
+
 ## Release 23 (29 December 2026, published): Windows 2000 Service Pack 7
 
 - **Backup:** the report of a backup could overwrite one of your own files that had been skipped (releases 6 to 22). Don't use Backup in those releases.

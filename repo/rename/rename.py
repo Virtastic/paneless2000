@@ -10,6 +10,7 @@ KEEP_LINE = re.compile(rb'original MENT2K|upstream MENT2K|MENT2K gtk-3\.0 assets
 def case(s): return NEW.upper() if s.isupper() else NEW.capitalize() if s[0].isupper() else NEW
 BPAT, SPAT = re.compile(rb'ment2k', re.I), re.compile('ment2k', re.I)
 def text(b):
+    b = b.replace(b'[m]' + OLD[1:].encode(), b'[p]' + NEW[1:].encode())      # how scripts write it so that grep and pkill do not find themselves
     out = []
     for line in b.split(b'\n'):
         if BPAT.search(line) and not KEEP_LINE.search(line):
@@ -33,7 +34,7 @@ def main():
                     if not dry: os.unlink(p); os.symlink(u, p)
             elif os.path.isfile(p):
                 b = open(p, 'rb').read()
-                if BPAT.search(b) or 'ment2k'.encode('utf-16le') in b.lower():
+                if BPAT.search(b) or b'[m]' + OLD[1:].encode() in b or 'ment2k'.encode('utf-16le') in b.lower():
                     if b'\0' in b: binary.append(os.path.relpath(p, top))
                     else:
                         c = text(b)
