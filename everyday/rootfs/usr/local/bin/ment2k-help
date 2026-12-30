@@ -890,7 +890,7 @@ def main(argv):
         m = re.match(r"(?:g?help|gnome-help|info|man):/*([\w.-]*)", a)     # Help menu of a program that brings its own GNOME help
         if m:
             start = {"engrampa": "explorer.htm", "ristretto": "mspaint.htm", "mate-calc": "calc.htm", "parole": "mplayer2.htm",
-                     "simple-scan": "office.htm"}.get(m.group(1), m.group(1) + ".htm")
+                     "simple-scan": "scanner.htm"}.get(m.group(1), m.group(1) + ".htm")
             if not os.path.isfile(os.path.join(TOPICS, start)):
                 start = "start.htm"
     prov = Gtk.CssProvider()

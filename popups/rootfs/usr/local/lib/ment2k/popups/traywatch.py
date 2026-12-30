@@ -68,6 +68,14 @@ def spawn(argv):
         return False
 
 
+def live():
+    """Started from the installation disc or stick (casper)?"""
+    try:
+        return 'boot=casper' in open('/proc/cmdline').read().split()
+    except OSError:
+        return False
+
+
 class Drives:
     """What UDisks2 knows about drives that can be unplugged."""
 
@@ -383,7 +391,7 @@ class Watch:
         elif free < 50 * MIB:
             if once('disk-full'):
                 self.disk_box('Disk Full', 'You have run out of disk space on drive C.')
-        elif free < 1024 * MIB and once('disk-low'):
+        elif free < 1024 * MIB and not live() and once('disk-low'):      # the try-out session's drive C is memory: always small
             self.disk_box('Disk Low', 'You are running out of disk space on drive C.')
 
     def disk_box(self, title, text):
