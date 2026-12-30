@@ -16,7 +16,7 @@
 #   CHECK(key, title, do, expect, fail, undo)   one hardware check
 
 ISO = "windows-2000-pixelbook-amd64.iso"
-BUILD = "7353e7a1"           # first 8 characters of the checksum of the build described here
+BUILD = "e5d45161"           # first 8 characters of the checksum of the build described here
 UPDATED = "27 December 2026"
 
 
@@ -661,6 +661,8 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "**Internet Explorer:** plain text boxes, buttons and lists on web pages look like Windows 2000, check boxes and sliders too. Date fields still have a modern look.",
         "**Backup:** in releases 6 to 22 the report of a backup could overwrite one of your own files. Make backups with release 23 or newer.",
         "**MS-DOS programs:** small programs were tested, large old games were not.",
+        "**Going back from release 24 to 23:** a backup of encrypted files made with release 24 cannot be read by release 23. If you chose to restart later, Windows Update in release 23 "
+        "calls the update cancelled; it is still installed at the next start.",
         "**Drive C:** shows EXT4 as its file system, because that is what it is.",
         "**Second monitor:** the page for several monitors and the choice of sound output were checked in test computers only, not with a real monitor.",
         "**Company networks:** wireless networks with user names or certificates (802.1X) were checked with a test access point only. "
@@ -733,7 +735,8 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
         "Copy the file to the desktop, or open the stick it is on in My Computer. Plug in the charger and close your programs.",
         "Double-click the file. If **Windows 2000 Update Setup** opens first, click **Next**, then **Install**. Type your password when you are asked.",
         "In the wizard, for example **Windows 2000 Service Pack 8**, click **Next**, leave **Archive Files** selected and click **Next** again. It takes one to three minutes.",
-        "Click **Finish**. The computer restarts.",
+        "Click **Finish**. The computer restarts. Coming from release 23 or older, the start screen then says **Please wait while Windows updates your files...** for a few minutes, "
+        "and the computer restarts once more by itself. Leave the charger plugged in.",
     ]),
     P("If the power fails meanwhile, start the computer again: Setup finishes its work before you can log on. To remove the update, use **Control Panel > Add/Remove "
       "Programs**. The latest update can be removed if **Archive Files** was selected."),

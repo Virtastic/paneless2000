@@ -936,8 +936,17 @@ def jump():
     time.sleep(90); return True
 
 
+def keep_unit():
+    """The way back takes this program's own service file away while it runs. systemd then forgets the long time limit and the restart afterwards at its next reload, and ends us in the last second
+    (release 22 after an update file: the start stood still at 97 %). A copy in /run counts instead, until the restart."""
+    u = 'paneless-update-offline.service'
+    try: os.makedirs('/run/systemd/system', exist_ok=True); shutil.copyfile('/usr/lib/systemd/system/' + u, '/run/systemd/system/' + u)
+    except OSError as e: log('!! no copy of the service file:', repr(e))
+
+
 def boot_resume(offline=False):
     if offline and os.path.lexists(crossing.LINK): os.unlink(crossing.LINK); fsync_dir('/')          # first of all: whatever happens now, the next start is a normal one
+    if offline: keep_unit()
     if not offline and os.path.exists(PENDING) and jump(): return
     def show(**k):
         if k['type'] == 'progress':

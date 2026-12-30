@@ -33,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `7353e7a1`. Your
+   It was written for the build whose checksum starts with `e5d45161`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -1029,7 +1029,7 @@ How it differs from the real Windows 2000
   menu starts normally. `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build 7353e7a1
+Known faults in build e5d45161
 ------------------------------
 
 - Office: the New window lists LibreOffice's templates and designs: Office
@@ -1052,6 +1052,10 @@ Known faults in build 7353e7a1
 - Backup: in releases 6 to 22 the report of a backup could overwrite one of
   your own files. Make backups with release 23 or newer.
 - MS-DOS programs: small programs were tested, large old games were not.
+- Going back from release 24 to 23: a backup of encrypted files made with
+  release 24 cannot be read by release 23. If you chose to restart later,
+  Windows Update in release 23 calls the update cancelled; it is still
+  installed at the next start.
 - Drive C: shows EXT4 as its file system, because that is what it is.
 - Second monitor: the page for several monitors and the choice of sound
   output were checked in test computers only, not with a real monitor.
@@ -1168,7 +1172,7 @@ The Windows 2000 look is put back by itself after every update.
 A newer version of this Windows 2000, without installing again
 --------------------------------------------------------------
 
-Improvements come as one file, for example `Windows2000-Update-23.deb`. It
+Improvements come as one file, for example `Windows2000-Update-24.deb`. It
 works on every older version. Your documents, programs, accounts, passwords
 and settings stay, and you don't need the USB stick.
 
@@ -1181,10 +1185,13 @@ computer until you remove them in Add/Remove Programs.
         Computer. Plug in the charger and close your programs.
 [ ]  2. Double-click the file. If Windows 2000 Update Setup opens first,
         click Next, then Install. Type your password when you are asked.
-[ ]  3. In the wizard, for example Windows 2000 Service Pack 7, click Next,
+[ ]  3. In the wizard, for example Windows 2000 Service Pack 8, click Next,
         leave Archive Files selected and click Next again. It takes one to
         three minutes.
-[ ]  4. Click Finish. The computer restarts.
+[ ]  4. Click Finish. The computer restarts. Coming from release 23 or
+        older, the start screen then says Please wait while Windows updates
+        your files... for a few minutes, and the computer restarts once more
+        by itself. Leave the charger plugged in.
 
 If the power fails meanwhile, start the computer again: Setup finishes its
 work before you can log on. To remove the update, use Control Panel >

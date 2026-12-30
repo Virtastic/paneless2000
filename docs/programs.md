@@ -44,14 +44,14 @@ Your own templates: save a document as a template in your template folder (**Too
 
 ## A newer version of this Windows 2000, without installing again
 
-Improvements come as one file, for example `Windows2000-Update-23.deb`. It works on every older version. Your documents, programs, accounts, passwords and settings stay, and you don't need the USB stick.
+Improvements come as one file, for example `Windows2000-Update-24.deb`. It works on every older version. Your documents, programs, accounts, passwords and settings stay, and you don't need the USB stick.
 
 Update 8 also takes off Discord and the Snap packages that nothing here uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. The other small programs that are missing from the new image stay on your computer until you remove them in Add/Remove Programs.
 
 1. Copy the file to the desktop, or open the stick it is on in My Computer. Plug in the charger and close your programs.
 2. Double-click the file. If **Windows 2000 Update Setup** opens first, click **Next**, then **Install**. Type your password when you are asked.
-3. In the wizard, for example **Windows 2000 Service Pack 7**, click **Next**, leave **Archive Files** selected and click **Next** again. It takes one to three minutes.
-4. Click **Finish**. The computer restarts.
+3. In the wizard, for example **Windows 2000 Service Pack 8**, click **Next**, leave **Archive Files** selected and click **Next** again. It takes one to three minutes.
+4. Click **Finish**. The computer restarts. Coming from release 23 or older, the start screen then says **Please wait while Windows updates your files...** for a few minutes, and the computer restarts once more by itself. Leave the charger plugged in.
 
 If the power fails meanwhile, start the computer again: Setup finishes its work before you can log on. To remove the update, use **Control Panel > Add/Remove Programs**. The latest update can be removed if **Archive Files** was selected.
 

@@ -4,6 +4,10 @@ set -e
 was=ment""2k      # the internal name up to release 23
 { [ -d /usr/share/paneless ] && [ -x /usr/local/sbin/paneless-reapply ]; } || { [ -d /usr/share/$was ] && [ -x /usr/local/sbin/$was-reapply ]; } || { echo "This update is for Windows 2000 only."; exit 1; }
 [ ! -d /run/live ] && [ ! -d /cdrom/casper ] || { echo "Windows 2000 is running from the installation disc. Install it first."; exit 1; }
+# Release 1 has no file that says which release it is; the change of name is recognised by that file
+if [ -d /usr/share/$was ] && [ ! -e /usr/share/$was/release ] && [ ! -e /usr/share/paneless/release ] && [ "$W2K_ENGINE" != 1 ]; then
+  printf 'RELEASE=1\nNAME=Windows 2000\nBUILT=2026-12-23\n' > /usr/share/$was/release
+fi
 for e in /usr/lib/paneless/update/engine /usr/lib/$was/update/engine; do
   if [ -x $e ] && [ "$W2K_ENGINE" != 1 ]; then $e busy || { echo "Setup is still updating this computer. Restart it, then try again."; exit 1; }; fi
 done
