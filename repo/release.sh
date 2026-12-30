@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Put a tested ISO on the Releases page of the private repository. Two steps, so nobody sees half a release:
+# Put a tested ISO on the Releases page. Two steps, so nobody sees half a release:
 #   repo/release.sh draft ISO UPDATE.deb [NOTES.md]   split, upload as a draft (only people who may push see a draft)
 #   repo/release.sh publish                           compare the draft's files with the local ones, then show it to everyone with access
 #   repo/release.sh split ISO [UPDATE.deb]            only make the files, upload nothing
@@ -28,7 +28,8 @@ print(json.dumps({'release': n, 'file': os.path.basename(deb), 'size': os.path.g
 PY
 }
 
-private() { [ "$(gh repo view "$REPO" --json visibility --jq .visibility)" = PRIVATE ] || { echo "$REPO is not PRIVATE: stopped (the ISO holds Microsoft's artwork)"; exit 1; }; }
+private() { # the repository is public since 2026-12-28: every release needs the owner's yes, given as APPROVED=N for this one number
+  [ "${APPROVED:-}" = "$N" ] || [ "$(gh repo view "$REPO" --json visibility --jq .visibility)" = PRIVATE ] || { echo "$REPO is not PRIVATE: stopped (ask the owner, then APPROVED=$N)"; exit 1; }; }
 
 parts() { # ISO [UPDATE.deb]
   [ -s "$1" ] || { echo "no such ISO: $1"; exit 1; }

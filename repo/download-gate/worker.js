@@ -1,10 +1,10 @@
 // The door in front of the ISO. Cloudflare runs this; the file itself stays in a private OVHcloud bucket.
 // A visitor passes Cloudflare's Turnstile check and is sent to a signed link that stops working after LINK_SECONDS.
 const FILES = {
-  iso: { key: "release-22/windows-2000-pixelbook-amd64.iso", label: "ISO image, release 22", size: "2.9 GB",
-         sha256: "211702e8dfcd143672076045251c4a289007cb802b67a23655323ea25f342c6b" },
-  update: { key: "release-22/Windows2000-Update-22.deb", label: "Update 22, for a machine that is already installed", size: "139 MB",
-            sha256: "9d75bb7545f7d71bea9ae20c5dc15c545c5cd989713f124f3389f6e5fd981d35" },
+  iso: { key: "release-23/windows-2000-pixelbook-amd64.iso", label: "ISO image, release 23", size: "2.9 GB",
+         sha256: "7353e7a1ebc3acd14cc07dbeea327bff71f4a804971c0fa16ac1e3ca673f00d5" },
+  update: { key: "release-23/Windows2000-Update-23.deb", label: "Update 23, for a machine that is already installed", size: "160 MB",
+            sha256: "df5905c4632968e7b9e626889c99c4c938f4f195ec8d101444822d7ec0bc9bf8" },
 };
 const LINK_SECONDS = 3600;
 const ACTION = "download";

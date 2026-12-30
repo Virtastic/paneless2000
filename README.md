@@ -9,7 +9,7 @@ Xubuntu 26.04 underneath, rebuilt window by window to look and work like the cla
 
 ### [Download the ISO](https://download.virtastic.app/paneless2000)
 
-Release 22, 2.9 GB. One quick check that you are not a bot, then the download starts.
+Release 23, 2.9 GB. One quick check that you are not a bot, then the download starts.
 
 [![Made by Virtastic](https://img.shields.io/badge/made%20by-Virtastic-0a246a?style=for-the-badge)](https://virtastic.app)
 [![Download ISO](https://img.shields.io/badge/download-ISO-3a6ea5?style=for-the-badge)](https://download.virtastic.app/paneless2000)
@@ -21,7 +21,7 @@ Release 22, 2.9 GB. One quick check that you are not a bot, then the download st
 [![Architecture: x86-64](https://img.shields.io/badge/architecture-x86--64-555555)](#what-you-need)
 [![Firmware: UEFI](https://img.shields.io/badge/firmware-UEFI-555555)](#what-you-need)
 [![Tuned for: Pixelbook 2017](https://img.shields.io/badge/tuned%20for-Pixelbook%202017-555555)](#what-you-need)
-[![ISO size: 2.8 GB](https://img.shields.io/badge/ISO-2.8%20GB-555555)](#download)
+[![ISO size: 2.9 GB](https://img.shields.io/badge/ISO-2.9%20GB-555555)](#download)
 [![Desktop: Xfce 4.20](https://img.shields.io/badge/desktop-Xfce%204.20-2284f2)](https://xfce.org)
 [![Not affiliated with Microsoft](https://img.shields.io/badge/Microsoft-not%20affiliated-lightgrey)](#not-affiliated-with-microsoft)
 
@@ -145,7 +145,7 @@ tuning. These parts switch on only on that machine, so the same ISO runs on othe
 
 ## Download
 
-**The ISO is 2.8 GB.** GitHub takes files up to 2 GB only, so it comes in two parts. One line gets the newest version, joins the parts and checks
+**The ISO is 2.9 GB.** GitHub takes files up to 2 GB only, so it comes in two parts. One line gets the newest version, joins the parts and checks
 the result. You need no account, only twice the space of the ISO until the parts are joined.
 
 **Linux**
