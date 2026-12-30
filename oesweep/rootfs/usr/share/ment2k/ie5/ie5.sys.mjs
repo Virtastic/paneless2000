@@ -43,7 +43,7 @@ const dlg = (w, f, wd, h) => { const o = [...Services.wm.getEnumerator("ment2k-i
 const find = w => dlg(w, "find", 362, 91);
 const IEBAR = ChromeUtils.importESModule(BASE + "iebar.sys.mjs?" + (() => { try { return file("/usr/share/ment2k/ie5/iebar.sys.mjs").lastModifiedTime; } catch (e) { return 0; } })());
 const module = n => ChromeUtils.importESModule(BASE + n + "?" + (() => { try { return file("/usr/share/ment2k/ie5/" + n).lastModifiedTime; } catch (e) { return 0; } })());
-const MORE = module("more.sys.mjs"), ZONES = module("zones.sys.mjs");      // commands and switches; the security zones
+const MORE = module("more.sys.mjs"), ZONES = module("zones.sys.mjs"), ASK = module("questions.sys.mjs");      // commands and switches; the security zones
 export const sendPage = w => MORE.sendPage(w);
 const S = null;                                                    // separator
 // [text with & before the underlined letter, shortcut, what it does, {off, check, id}]; an array of these = submenu
@@ -337,11 +337,27 @@ function messageBox(win, doc) {
   const plain = /^(alert|confirm|confirmation|prompt|error|warning|information|firefox|mozilla firefox)?$/i;
   const fix = () => { const t = doc.title.trim(), n = plain.test(t) ? "Microsoft Internet Explorer" : t.replace(/\b(Mozilla )?Firefox\b/g, "Internet Explorer"); if (n != doc.title) doc.title = n; };
   fix(); new win.MutationObserver(fix).observe(doc.documentElement, { attributes: true, attributeFilter: ["title"] });
-  // inside a page's window Firefox measured the box before our letters and margins were there: measure again, else the buttons cover the text
-  const box = win.browsingContext.embedderElement, grid = doc.getElementById("dialogGrid"); if (!box || !grid) return;
-  const fit = () => { let h = Math.ceil(grid.scrollTop + Math.max(grid.getBoundingClientRect().top, ...[...grid.querySelectorAll(".dialogRow:not([hidden])")].map(r => r.getBoundingClientRect().bottom)) + 40 + 23 + 11); if (h < 80) return; h = Math.min(h, box.documentGlobal.innerHeight - 200);   // a very long text scrolls, the buttons always stay in sight
-    if (box.style.height == h + "px" && box.style.getPropertyPriority("height")) return; box.style.setProperty("height", h + "px", "important"); box.style.setProperty("min-height", h + "px", "important"); const b = box.closest(".dialogBox"); if (b) b.style.minHeight = ""; };
-  fit(); const ro = new win.ResizeObserver(fit); for (const r of grid.querySelectorAll(".dialogRow")) ro.observe(r); new win.MutationObserver(fit).observe(box, { attributes: true, attributeFilter: ["style"] }); win.setTimeout(fit, 0);
+  // inside a page's window Firefox measured the box before our letters and margins were there: measure again. As wide as the text, at most 5/8 of the screen (user32)
+  const box = win.browsingContext.embedderElement, grid = doc.getElementById("dialogGrid"), root = doc.documentElement; if (!box || !grid) return;
+  const outer = box.documentGlobal, frame = box.closest(".dialogBox"), set = (e, k, v) => { if (e.style.getPropertyValue(k) != v || !e.style.getPropertyPriority(k)) e.style.setProperty(k, v, "important"); };
+  // the X of the caption: Cancel, as Esc
+  if (frame && !frame.querySelector(":scope > .ment2k-x")) { const x = box.ownerDocument.createElementNS("http://www.w3.org/1999/xhtml", "button"); x.className = "ment2k-x"; x.tabIndex = -1; x.addEventListener("click", () => doc.getElementById("commonDialog").cancelDialog()); frame.append(x); win.addEventListener("unload", () => x.remove(), { once: true }); }
+  const strip = root.hasAttribute("neediconheader") ? 22 : 0;                       // the line with the name of the site, below the buttons
+  const mo = new win.MutationObserver(() => refit());                                // Firefox writes its own size into the frame now and then
+  const refit = () => { try { fit(); } finally { mo.takeRecords(); } };              // what fit() writes itself must not call it again
+  const fit = () => {
+    set(root, "--ment2k-scroll", "hidden");                                            // a scroll bar would make the lines wrap that are measured here
+    const room = Math.max(280, (box.closest(".dialogStack")?.clientWidth || outer.innerWidth) - 40), most = Math.min(Math.round(outer.screen.availWidth * 5 / 8), room);
+    set(root, "--ment2k-most", most - 22 + "px"); const buttons = [...win.document.getElementById("commonDialog").shadowRoot.querySelectorAll("button")].filter(b => !b.hidden).length;
+    const w = Math.min(most, Math.max(230, buttons * 81 + 16, Math.ceil(grid.getBoundingClientRect().width) + 22)) + "px"; for (const k of ["width", "min-width"]) set(box, k, w);
+    if (frame) { set(frame, "min-width", "0"); set(frame, "width", "max-content"); }
+    let h = Math.ceil(grid.scrollTop + Math.max(grid.getBoundingClientRect().top, ...[...grid.querySelectorAll(".dialogRow:not([hidden])")].filter(r => !strip || r.id != "titleContainer").map(r => r.getBoundingClientRect().bottom)) + 17 + 23 + 11 + strip);
+    if (h < 80) return; h = Math.min(h, outer.innerHeight - 200);                     // a very long text scrolls, the buttons always stay in sight
+    const high = () => { for (const k of ["height", "min-height"]) set(box, k, h + "px"); }; high();
+    const more = grid.scrollHeight - grid.clientHeight; if (more > 0) { h = Math.min(h + more, outer.innerHeight - 200); high(); }   // margins at the end of the last line
+    set(root, "--ment2k-scroll", grid.scrollHeight > grid.clientHeight ? "auto" : "hidden"); if (frame) frame.style.minHeight = "";
+  };
+  refit(); const ro = new win.ResizeObserver(refit); for (const r of grid.querySelectorAll(".dialogRow")) ro.observe(r); mo.observe(box, { attributes: true, attributeFilter: ["style"] }); win.setTimeout(refit, 0);
 }
 
 /** What File > Page Setup set (page.js) holds for every printer, as in IE 5. Firefox by itself takes only header and footer from the general settings
@@ -366,13 +382,13 @@ export function begin(dir, own) {
   handle = [own]; if (file("/usr/share/ment2k/oe/skin").exists()) handle[1] = Cc["@mozilla.org/addons/addon-manager-startup;1"].getService(Ci.amIAddonManagerStartup).registerChrome(Services.io.newFileURI(file(dir + "/chrome.manifest")), list);
   try { L10nRegistry.getInstance().registerSources([new L10nFileSource("ment2k-ie5", "app", ["en-US"], BASE + "l10n/{locale}/")]); } catch (e) { err("name", e); }
   // error pages run in the web processes: a user style sheet for them (plain address test inside the sheet)
-  try { const sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService), u = Services.io.newURI(BASE + "skin/errors.css"); sss.loadAndRegisterSheet(u, sss.USER_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(BASE + "skin/forms.css"), sss.USER_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(BASE + "skin/lists.css"), sss.AUTHOR_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(BASE + "skin/sliders.css"), sss.AUTHOR_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(pageSheet()), sss.USER_SHEET); } catch (e) { err("errors.css", e); }
+  try { const sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService), u = Services.io.newURI(BASE + "skin/errors.css"); sss.loadAndRegisterSheet(u, sss.USER_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(BASE + "skin/forms.css"), sss.USER_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(BASE + "skin/media.css"), sss.USER_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(BASE + "skin/lists.css"), sss.AUTHOR_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(BASE + "skin/sliders.css"), sss.AUTHOR_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(pageSheet()), sss.USER_SHEET); } catch (e) { err("errors.css", e); }
   // scroll bars of the pages (Outlook Express has the same sheet): only an agent sheet reaches their parts
   try { const sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService); for (const s of [OES, BASE + "skin/"]) sss.loadAndRegisterSheet(Services.io.newURI(s + "scrollbars.css"), sss.AGENT_SHEET); } catch (e) { err("scroll bars", e); }
   try {
     const js = file("/usr/share/ment2k/oe/live.sys.mjs"); LIVE = ChromeUtils.importESModule("chrome://ment2k-oe/content/live.sys.mjs?" + js.lastModifiedTime);
     look = LIVE.follow({ manifest: dir + "/chrome.manifest", parts: [["ie5", "ment2k-ie5", dir], ["oe", "ment2k-oe", "/usr/share/ment2k/oe"]], chrome: true, pages: ["http", "https", "file", "ftp"], sheets: uri => SHEETS.filter(([re]) => re.test(uri)).map(([, url]) => url),
-      service: [...["errors", "forms"].map(n => [BASE + "skin/" + n + ".css", "USER_SHEET"]), ...["lists", "sliders"].map(n => [BASE + "skin/" + n + ".css", "AUTHOR_SHEET"]), [OES + "scrollbars.css", "AGENT_SHEET"], [BASE + "skin/scrollbars.css", "AGENT_SHEET"]] });
+      service: [...["errors", "forms", "media"].map(n => [BASE + "skin/" + n + ".css", "USER_SHEET"]), ...["lists", "sliders"].map(n => [BASE + "skin/" + n + ".css", "AUTHOR_SHEET"]), [OES + "scrollbars.css", "AGENT_SHEET"], [BASE + "skin/scrollbars.css", "AGENT_SHEET"]] });
   } catch (e) { err("Control Panel", e); }
   // the bar above a PDF page: the actor looks at the document's principal, so only Firefox's own viewer is dressed.
   // It has no part in the main process and takes no messages, so there is nothing in it a bad page could talk to (that is what the "safe" word below declares)
@@ -398,6 +414,6 @@ export function begin(dir, own) {
     const url = "chrome://places/locale/places.properties", t = readText(url).replace(/^(\w+)=.*$/gm, (l, k) => Object.hasOwn(words, k) ? k + "=" + words[k] : l);
     handle.push(Cc["@mozilla.org/addons/addon-manager-startup;1"].getService(Ci.amIAddonManagerStartup).registerChrome(Services.io.newFileURI(file(dir + "/chrome.manifest")), [["override", url, "data:text/plain;charset=utf-8," + encodeURIComponent(t)]]));
   } catch (e) { err("folder names", e); }
-  const watch = { observe(s, topic) { try { if (topic == "browser-delayed-startup-finished") { keysAndTabs(s); menus(s); contextMenu(s); padlock(s); names(s); bars(s); letters(s); paths(s); MORE.begin(s); ZONES.follow(s); if (s.PrintUtils?.getPrintSettings) pageSetup(s); if (!watching) { watching = true; downloads(s).catch(e => err("downloads", e)); } } else ready(s); } catch (e) { err(topic, e); } } };
+  const watch = { observe(s, topic) { try { if (topic == "browser-delayed-startup-finished") { keysAndTabs(s); menus(s); contextMenu(s); padlock(s); names(s); bars(s); letters(s); paths(s); MORE.begin(s); ZONES.follow(s); ASK.follow(s); if (s.PrintUtils?.getPrintSettings) pageSetup(s); if (!watching) { watching = true; downloads(s).catch(e => err("downloads", e)); } } else ready(s); } catch (e) { err(topic, e); } } };
   Services.obs.addObserver(watch, "chrome-document-interactive"); Services.obs.addObserver(watch, "content-document-interactive"); Services.obs.addObserver(watch, "browser-delayed-startup-finished");
 }

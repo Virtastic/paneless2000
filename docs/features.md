@@ -27,11 +27,11 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
 | [Control Panel](#controlpanel) | 157 | 16 | 5 | 3 | 1 | 0 |
-| [Administrative Tools](#consoles) | 186 | 15 | 10 | 0 | 6 | 4 |
+| [Administrative Tools](#consoles) | 187 | 15 | 10 | 0 | 6 | 4 |
 | [Explorer, network and sharing](#shellnet) | 136 | 7 | 8 | 4 | 6 | 3 |
-| [Programs and accessories](#programs) | 322 | 21 | 8 | 1 | 3 | 3 |
+| [Programs and accessories](#programs) | 330 | 21 | 8 | 2 | 3 | 3 |
 | [Command Prompt](#cmdline) | 120 | 9 | 0 | 0 | 0 | 1 |
-| **All** | **963** | **71** | **32** | **10** | **16** | **11** |
+| **All** | **972** | **71** | **32** | **11** | **16** | **11** |
 
 <a id="controlpanel"></a>
 
@@ -64,7 +64,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Utility Manager: status, Start, Stop | Start > Accessibility; Windows+U | our window; starts Magnifier and Narrator | yes |
 | Magnifier | Start > Accessibility | our magnifier window | yes |
 | Narrator | Start > Accessibility | speech output | yes |
-| On-Screen Keyboard | Start > Accessibility | own program with the original's keys and menus | yes |
+| On-Screen Keyboard | Start > Accessibility | Onboard | yes |
 | Add/Remove Hardware Wizard | Control Panel | our wizard, Device Manager | yes |
 | Change or Remove Programs: list, Remove | Control Panel > Add/Remove Programs | package system | yes |
 | Support information, Sort by | Control Panel > Add/Remove Programs | package data | yes |
@@ -232,7 +232,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Administrative Tools
 
 <details>
-<summary><b>221 functions</b></summary>
+<summary><b>222 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -457,6 +457,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Scripts (Logon/Logoff) |  |  | yes |
 | Scripts (Startup/Shutdown) |  |  | yes |
 | New Task Wizard and New Taskpad View Wizard by keyboard |  |  | yes |
+| Services: only the services Windows 2000 names, each a real one |  |  | yes |
 
 </details>
 
@@ -641,7 +642,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Programs and accessories
 
 <details>
-<summary><b>358 functions</b></summary>
+<summary><b>367 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -794,7 +795,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Installing programs | Add/Remove Programs, Windows Update | apt | yes |
 | Clipboard history (Clipman) | clipbrd | own program | yes |
 | Mousepad, Ristretto, Parole, Atril's look | their Windows counterparts | replaced or hidden | yes |
-| mate-calc, gucharmap, onboard | Calculator, Character Map, On-Screen Keyboard | own programs | yes |
+| mate-calc, gucharmap, onboard | Calculator, Character Map, On-Screen Keyboard | own programs, Onboard | yes |
 | Thunar, bulk rename, Catfish, Appfinder | Explorer, Search, Run | own programs | yes |
 | Xfce settings (display, keyboard, mouse, appearance, power, session, accessibility) | Control Panel | own pages | yes |
 | Xfce Terminal, xterm | Command Prompt | ment2k-cmd | yes |
@@ -1003,6 +1004,15 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | On-Screen Keyboard: Typing Mode |  |  | yes |
 | On-Screen Keyboard: joystick selects |  |  | partly |
 | Names of drawn controls for screen readers |  |  | yes |
+| Internet Explorer: a page's permission question stays with its window |  |  | yes |
+| Internet Explorer: look of the permission question, X in its caption |  |  | yes |
+| Internet Explorer: alert, confirm, prompt, leave page, sign-in box |  |  | yes |
+| Internet Explorer: film and sound controls as in Windows Media Player |  |  | yes |
+| Document Viewer: title, icon, toolbar, tabs, message boxes |  |  | yes |
+| Archive Manager: message boxes, toolbar, password |  |  | yes |
+| Document Scanner: every page and window |  |  | yes |
+| CD Writing (xfburn) |  |  | not tested |
+| Outlook Express: a calendar file opens an import wizard |  |  | yes |
 
 </details>
 

@@ -41,7 +41,7 @@ combobox > box > button.combo:checked > box > arrow {
   box-shadow: inset 2px 2px #ffffff, inset -2px -2px #808080, inset 1px 1px #d4d0c8, inset -1px -1px #404040;
   padding: 0; background-position: 1px 1px; }
 dropdown > button:active > box > arrow, dropdown > button.toggle:active > box > arrow, combobox > box > button.combo:active > box > arrow {
-  box-shadow: inset 0 0 0 1px #808080; background-position: 2px 2px; }
+  box-shadow: inset 0 0 0 1px #808080; padding: 0; background-position: 2px 2px; }
 dropdown:disabled > button > box > arrow, combobox:disabled > box > button.combo > box > arrow {
   background-image: -gtk-scaled(url("assets/combo-arrow-disabled.png"), url("assets/combo-arrow-disabled@2.png")); }
 

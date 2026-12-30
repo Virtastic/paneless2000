@@ -43,6 +43,7 @@ extern gboolean g_spawn_async(const gchar *working_directory, gchar **argv, gcha
                               gint *child_pid, GError **error);
 extern void g_clear_error(GError **err);
 extern gpointer g_type_class_ref(GType type);
+extern void gtk_widget_realize(gpointer widget);
 
 #define GTK_RESPONSE_DELETE_EVENT (-4)
 #define G_SPAWN_SEARCH_PATH (1 << 2)
@@ -71,6 +72,8 @@ static void about_show(gpointer about)
         g_signal_chain_from_overridden_handler(about); /* fall back to the real dialog */
         return;
     }
+    /* gtk_show_about_dialog() presents the box right after showing it and ends the program (g_assert) if it has no window: it gets one, never seen */
+    gtk_widget_realize(about);
     g_idle_add(answer_dialog, g_object_ref(about));
 }
 

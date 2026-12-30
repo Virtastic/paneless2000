@@ -1,0 +1,5 @@
+# function	state	proof
+Internet Explorer: a page's permission question stays with its window	works	plain Firefox, 1x and 2x: Notepad, Ctrl+N, Alt+Tab, taskbar, minimize, Show Desktop, two windows with a question each, closing the page; the page waited until a button was pressed
+Internet Explorer: look of the permission question, X in its caption	works	microphone, location, notifications; X refuses once and stores nothing; Allow, Block and Esc tried
+Internet Explorer: alert, confirm, prompt, leave page, sign-in box	works	mouse and keys; long text, long host name, frame of another site, repeat check box; compared with security/refs/win2k-logon-message-box.png
+Internet Explorer: film and sound controls as in Windows Media Player	works	play, seek, volume, mute, captions, full screen, keys, small sizes, right to left; 1x, 2x, scheme Rainy Day; compared with accessories/refs/gbg-mediaplayer.png

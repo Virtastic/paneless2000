@@ -1,0 +1,10 @@
+function / fault	state	proof
+Document Viewer: title "file - Document Viewer", icon, toolbar of the time, Thumbnails/Index/Annotations as tabs	repaired	compare-viewer.png, after-viewer-2x.png; double-click in Explorer, gio, command and without a file
+Document Viewer: coloured error bar	repaired	message box "The document cannot be opened."; damaged PDF and a text file named .pdf
+Document Viewer: password box, Properties (bold labels, file:// address)	repaired	after-viewer-password-2x.png; wrong password asks again, right one opens; Location is C:\home\...
+Archive Manager: error box with an arrow "Details", oversized toolbar	repaired	after-archive-error-2x.png
+Archive Manager: password, wrong password, replace question, progress, delete, compress, Last Results	checked, repaired where needed	after-archive-password-1x.png, after-archive-wrong-password-1x.png
+Document Scanner: every page, menu and window	repaired	after-scanner-2x.png; scan and save with the SANE test scanner
+CD Writing (xfburn): message boxes titled "Windows", main window, Help, About ended in Program Error	repaired	after-cdwriting-2x.png; no recorder tried
+Outlook Express: a calendar file (.ics) opened Thunderbird's own import page behind the Internet Connection Wizard	repaired	compare-import-wizard.png, after-calendar-empty-1x.png; wizard alone, or in front when Outlook Express is running
+Outlook Express: reminder window of an imported appointment	open: symbol and Snooze arrow still modern	seen in the test machine

@@ -1,0 +1,15 @@
+pdf|gio open t/a.pdf|4
+zip|gio open t/a.zip|3
+iso|gio open t/i.iso|3
+jpg|gio open t/p.jpg|4
+webm|gio open t/v.webm|4
+json|gio open t/j.json|3
+md|gio open t/r.md|3
+ics|gio open t/e.ics|9
+scan|simple-scan|3
+burn|xfburn|3
+term|xterm|2
+pavu|pavucontrol|3
+synaptic|synaptic|3
+disks|gnome-disks|3
+swprops|software-properties-gtk|5

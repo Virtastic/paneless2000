@@ -63,8 +63,8 @@ MAP = {
     "onboard-settings.desktop": ("accessories", H),
     "xfce4-screenshooter.desktop": ("branding", H),
     "xfce4-dict.desktop": ("branding", H),
-    "xfburn.desktop": ("branding", H),
-    "engrampa.desktop": ("branding", H),
+    "xfburn.desktop": ("branding", {"Name": "CD Writing", "GenericName": None, "Comment": "Writes files, music and disc images to CDs", "NoDisplay": "true"}),
+    "engrampa.desktop": ("branding", {"Name": "Archive Manager", "GenericName": None, "Comment": "Opens, creates and extracts compressed files", "NoDisplay": "true"}),
     "gdebi.desktop": ("pkginstall", {"NoDisplay": "true", "MimeType": None}),  # .deb = ment2k-pkgsetup
     "info.desktop": ("branding", H),
     "vim.desktop": ("branding", H),

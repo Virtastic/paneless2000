@@ -140,7 +140,7 @@ def _services():
         with open('/usr/share/ment2k/services.tsv', encoding='utf-8') as f:
             for l in f:
                 p = l.split('\t')
-                if len(p) == 4 and not l.startswith('#'):
+                if len(p) in (4, 5) and not l.startswith('#'):
                     d[p[0].lower()] = p[1]
     except OSError:
         pass

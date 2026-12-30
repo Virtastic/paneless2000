@@ -467,55 +467,7 @@
      <object class="GtkStack" id="stack">
       <property name="vexpand">True</property>
       <child>
-       <object class="GtkStackPage">
-        <property name="name">startup</property>
-        <property name="child">
-         <object class="AdwStatusPage" id="status_page">
-          <property name="icon_name">scanner</property>
-          <child>
-           <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">12</property>
-            <child>
-             <object class="GtkLabel" id="status_secondary_label">
-              <property name="visible">False</property>
-              <property name="wrap">True</property>
-              <property name="wrap-mode">word-char</property>
-              <property name="justify">center</property>
-              <property name="use-markup">True</property>
-              <signal name="activate-link" handler="status_label_activate_link_cb" swapped="no" />
-              <style>
-               <class name="body" />
-               <class name="description" />
-              </style>
-             </object>
-            </child>
-            <child>
-             <object class="GtkBox" id="device_buttons_box">
-              <property name="visible">False</property>
-              <property name="orientation">horizontal</property>
-              <property name="halign">center</property>
-              <property name="spacing">10</property>
-              <child>
-               <object class="GtkDropDown" id="device_drop_down">
-                <property name="width_request">200</property>
-                <signal name="notify::selected" handler="device_drop_down_changed_cb" swapped="no" />
-               </object>
-              </child>
-              <child>
-               <object class="GtkButton" id="refresh_devices">
-                <property name="tooltip_text" translatable="yes" comments="Tooltip for stop button">Refresh Device List</property>
-                <property name="icon_name">view-refresh-symbolic</property>
-                <signal name="clicked" handler="redetect_button_clicked_cb" swapped="no" />
-               </object>
-              </child>
-             </object>
-            </child>
-           </object>
-          </child>
-         </object>
-        </property>
-       </object>
+       <object class="GtkStackPage"><property name="name">startup</property><property name="child"><object class="GtkBox"><property name="orientation">horizontal</property><property name="spacing">11</property><property name="margin-start">11</property><property name="margin-end">11</property><property name="margin-top">11</property><property name="margin-bottom">11</property><child><object class="AdwStatusPage" id="status_page"><property name="visible">0</property></object></child><child><object class="GtkImage"><property name="icon-name">org.gnome.SimpleScan</property><property name="pixel-size">32</property><property name="valign">start</property></object></child><child><object class="GtkBox"><property name="orientation">vertical</property><property name="spacing">11</property><child><object class="GtkLabel"><property name="xalign">0</property><property name="label" bind-source="status_page" bind-property="title" bind-flags="sync-create"/></object></child><child><object class="GtkLabel" id="status_secondary_label"><property name="visible">0</property><property name="xalign">0</property><property name="wrap">1</property><property name="max-width-chars">60</property><property name="use-markup">1</property><signal name="activate-link" handler="status_label_activate_link_cb" swapped="no"/></object></child><child><object class="GtkBox" id="device_buttons_box"><property name="orientation">horizontal</property><property name="spacing">6</property><property name="visible">0</property><child><object class="GtkLabel"><property name="label" translatable="yes">S_canner:</property><property name="use-underline">1</property><property name="xalign">0</property><property name="mnemonic-widget">device_drop_down</property></object></child><child><object class="GtkDropDown" id="device_drop_down"><property name="width-request">220</property><signal name="notify::selected" handler="device_drop_down_changed_cb" swapped="no"/></object></child><child><object class="GtkButton" id="refresh_devices"><property name="label" translatable="yes">_Refresh</property><property name="use-underline">1</property><style><class name="ment2k-push"/></style><property name="tooltip-text" translatable="yes">Refresh Device List</property><signal name="clicked" handler="redetect_button_clicked_cb" swapped="no"/></object></child></object></child></object></child></object></property></object>
       </child>
       <child>
        <object class="GtkStackPage">

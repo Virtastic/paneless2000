@@ -1,0 +1,3 @@
+# Document Viewer: room for the tabs above the side pane (Thumbnails, Bookmarks, Annotations)
+[org.mate.Atril.Default]
+sidebar-size=200

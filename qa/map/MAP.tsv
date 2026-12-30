@@ -1145,3 +1145,13 @@ vdm	vdm	standby				works	gfx went on after suspend to memory
 vdm	vdm	file names cannot run commands				works	folder and file with $( ) ` ; & % quotes	
 vdm	vdm	Properties Program, Font, Memory, Screen, Misc				partial	compare-*.png; saved and followed: memory, full screen, size, font, run maximized, close on exit; not tried: minimized, EMS/XMS numbers, suspend, exclusive, idle, fast pasting, Alt+Enter off; grey: see report	
 vdm	vdm	16-bit Windows programs (NE)				works	own WIN16.EXE opens its window in the Wine of the archive; one program only	
+consoles	consoles	Services: only the services Windows 2000 names, each a real one				works	202 lines before, 32 after (installed release 23); qa/round27/services/compare-services.png	
+programs	programs	Internet Explorer: a page's permission question stays with its window				works	plain Firefox, 1x and 2x: Notepad, Ctrl+N, Alt+Tab, taskbar, minimize, Show Desktop, two windows with a question each, closing the page; the page waited until a button was pressed	
+programs	programs	Internet Explorer: look of the permission question, X in its caption				works	microphone, location, notifications; X refuses once and stores nothing; Allow, Block and Esc tried	
+programs	programs	Internet Explorer: alert, confirm, prompt, leave page, sign-in box				works	mouse and keys; long text, long host name, frame of another site, repeat check box; compared with security/refs/win2k-logon-message-box.png	
+programs	programs	Internet Explorer: film and sound controls as in Windows Media Player				works	play, seek, volume, mute, captions, full screen, keys, small sizes, right to left; 1x, 2x, scheme Rainy Day; compared with accessories/refs/gbg-mediaplayer.png	
+programs	programs	Document Viewer: title, icon, toolbar, tabs, message boxes				works	qa/round27/apps/compare-viewer.png	
+programs	programs	Archive Manager: message boxes, toolbar, password				works	qa/round27/apps/after-archive-error-2x.png; adding files to an archive not tried	
+programs	programs	Document Scanner: every page and window				works	qa/round27/apps/after-scanner-2x.png; SANE test scanner, no real one	
+programs	programs	CD Writing (xfburn)				untested	qa/round27/apps/after-cdwriting-2x.png; windows tried, no recorder	
+programs	programs	Outlook Express: a calendar file opens an import wizard				works	qa/round27/apps/compare-import-wizard.png	

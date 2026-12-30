@@ -1,0 +1,7 @@
+function	state	proof
+Services: list as in Windows 2000	works	202 lines before, 32 after (installed release 23); compare-services.png, after-units.txt
+Services: View > Show hidden services	works	all 204 units by mouse, off again; shots/hidden-stop-start.png
+Services: a failed hidden unit is listed	works	Startup Log made to fail: listed and exported, gone after reset
+Services: service brought by a package	works	test .deb: listed after Refresh, stopped with password, started, disabled, removed; its one-shot helper is hidden
+Services: Workstation, Removable Storage, Protected Storage	works	gvfs-daemon, gvfs-udisks2-volume-monitor, gnome-keyring-daemon of the session; Workstation stopped and started by mouse, Workstation and Removable Storage by NET
+NET START	works	same names as the started ones in Services

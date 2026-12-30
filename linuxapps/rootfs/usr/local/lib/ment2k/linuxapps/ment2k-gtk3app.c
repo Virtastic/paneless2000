@@ -2,13 +2,16 @@
  * Loaded only by /usr/local/lib/ment2k/linuxapps/launch.
  *  - loads $MENT2K_APP_CSS above the program's own CSS
  *  - " - " instead of the em dash in window titles
- *  - atril: its title without a document is "Document Viewer" (it takes the name from its .desktop file)
- *  - engrampa: the box for a damaged archive has a title and shows the tool's raw output only after a click
+ *  - atril: "file.pdf - Document Viewer" with the program's icon (it shows the bare name and a picture of page 1),
+ *    tabs above the side pane instead of a header with a menu
+ *  - xfburn: "CD Writing" as title of the boxes that have none
+ *  - engrampa: the box for a damaged archive has a title, says what is wrong and shows the tool's raw output only after Details >>;
+ *    further options are always open, there is no unfolding part
  *    its list shows types, sizes, dates and folders as Explorer does (sizes through LD_PRELOAD), "name - Archive Manager"
  *  - both: 32 px pictures in error boxes, as Windows has
  *  - ristretto only (partly through LD_PRELOAD): blank start page, the Imaging icon and title, File > Acquire Image...
- *  - $MENT2K_TOOLBAR = "icons" (Win2K/Office style) or "both" (large icons with the caption below, as WinZip and
- *    Internet Explorer had), applied to every toolbar when it is shown
+ *  - $MENT2K_TOOLBAR = "icons" (small pictures, Win2K/Office style) or "both" (large pictures with the caption below),
+ *    applied to every toolbar when it is shown
  * No headers needed: builds in the image with plain gcc.
  *   gcc -shared -fPIC -O2 -Wall -o libment2k-gtk3app.so ment2k-gtk3app.c -ldl */
 #define _GNU_SOURCE
@@ -55,11 +58,11 @@ void gtk_window_set_icon_name (P win, const char *name)
   real (win, imaging () ? "kodakimg" : name);
 }
 
-void gtk_window_set_icon (P win, P pixbuf)                      /* ristretto shows a thumbnail there */
+void gtk_window_set_icon (P win, P pixbuf)                      /* ristretto and atril show a thumbnail there */
 {
   static void (*real) (P, P);
   if (!real) real = dlsym (RTLD_NEXT, "gtk_window_set_icon");
-  if (imaging ()) gtk_window_set_icon_name (win, "kodakimg"); else real (win, pixbuf);
+  if (imaging ()) gtk_window_set_icon_name (win, "kodakimg"); else if (strcmp (app, "atril")) real (win, pixbuf);
 }
 
 void gtk_window_set_title (P win, const char *t)                /* "Letter.tif - Imaging", without the [3/6] counter */
@@ -305,14 +308,30 @@ static void add_acquire (P menubar)
   gtk_widget_show (it);
 }
 
+/* "a.pdf (em dash) Title of the text" or "a.pdf (em dash) Password Required" -> "a.pdf - Document Viewer" */
+static void viewer_title (P win, const char *t)
+{
+  SYM (void, gtk_window_set_title, (P, const char *)); SYM (const char *, g_type_name_from_instance, (P));
+  static const char name[] = "Document Viewer", end[] = " - Document Viewer";
+  size_t l = strlen (t), e = sizeof end - 1;
+  if (strcmp (g_type_name_from_instance (win), "EvWindow")) { if (!*t) gtk_window_set_title (win, name); return; }
+  if (!strcmp (t, name) || (l > e && !strcmp (t + l - e, end))) return;
+  const char *d = strstr (t, " \xe2\x80\x94 ");
+  if (d) l = d - t;
+  if (!l || !strncmp (t, "Atril Document Viewer", l)) { gtk_window_set_title (win, name); return; }
+  char *n = malloc (l + e + 1); memcpy (n, t, l); strcpy (n + l, end);
+  gtk_window_set_title (win, n); free (n);
+}
+
 static void on_title (P win, P pspec, P data)
 {
   (void) pspec; (void) data;
   SYM (const char *, gtk_window_get_title, (P));
   SYM (void, gtk_window_set_title, (P, const char *));
   const char *t = gtk_window_get_title (win);
-  if (t && !strcmp (app, "atril") && !strcmp (t, "Atril Document Viewer")) { gtk_window_set_title (win, "Document Viewer"); return; }
+  if (t && !strcmp (app, "atril")) { viewer_title (win, t); return; }
   if ((!t || !*t) && !strcmp (app, "engrampa")) { gtk_window_set_title (win, "Archive Manager"); return; }
+  if ((!t || !*t || !strcmp (t, "Windows") || !strcmp (t, "Xfburn")) && !strcmp (app, "xfburn")) { gtk_window_set_title (win, "CD Writing"); return; }
   SYM (const char *, g_type_name_from_instance, (P));
   if (!strcmp (app, "engrampa") && !strcmp (g_type_name_from_instance (win), "FrWindow") && !strstr (t, "Archive Manager")) {
     size_t l = strlen (t); while (l && t[l - 1] == ' ') l--;
@@ -380,7 +399,7 @@ static void plain_label (P label, P pspec, P data)            /* Windows 2000 bo
       gtk_label_set_markup (label, s); free (s); return;
     }
   }
-  if (!l || !gtk_label_get_use_markup (label) || strstr (l, "<a ") || !(strstr (l, "<b>") || strstr (l, "bold"))) return;
+  if (!l || !gtk_label_get_use_markup (label) || strstr (l, "<a ") || !(strstr (l, "<b>") || strstr (l, "bold") || (!strcmp (app, "atril") && strstr (l, "</")))) return;
   char *s = strdup (gtk_label_get_text (label)); gtk_label_set_text (label, s); free (s);
 }
 
@@ -414,16 +433,227 @@ static P find_type (P w, const char *type, const char *start) /* first widget of
   g_list_free (all); return found;
 }
 
-static void wrong_password (P expander)                      /* the program only says so in the tool's output, which is folded away */
+/* What the archive tools say, in the words of Windows 2000; anything else keeps its raw text behind Details >> */
+static const char *const reasons[][2] = {
+  { "Wrong password", "The password is incorrect.\n\nTo enter another password, click Password on the Edit menu, and then try again." },
+  { "incorrect password", "The password is incorrect.\n\nTo enter another password, click Password on the Edit menu, and then try again." },
+  { "No space left on device", "There is not enough space on the disk." },
+  { "not enough space on the disk", "There is not enough space on the disk." },
+  { "Permission denied", "Access is denied." }, { "Access is denied", "Access is denied." },
+  { "Read-only file system", "The disk is write-protected." }, { "write-protected", "The disk is write-protected." },
+  { "End-of-central-directory", "The file is not a valid archive, or it is damaged." }, { "as archive", "The file is not a valid archive, or it is damaged." },
+  { "s not archive", "The file is not a valid archive, or it is damaged." }, { "not in gzip format", "The file is not a valid archive, or it is damaged." },
+  { "not look like a tar", "The file is not a valid archive, or it is damaged." }, { "Headers Error", "The file is not a valid archive, or it is damaged." },
+  { "Unexpected end of", "The file is not a valid archive, or it is damaged." }, { "unexpected end of file", "The file is not a valid archive, or it is damaged." },
+  { "CRC Failed", "The archive is damaged." }, { "bad CRC", "The archive is damaged." }, { "not a bzip2 file", "The file is not a valid archive, or it is damaged." },
+  { "format not recognized", "The file is not a valid archive, or it is damaged." } };
+
+static void details (P button, P expander)                   /* Details >> opens the part below the buttons' row, Details << closes it */
 {
-  SYM (P, gtk_widget_get_toplevel, (P)); SYM (P, gtk_text_view_get_buffer, (P)); SYM (void, g_object_get, (P, const char *, ...));
-  SYM (void, gtk_label_set_text, (P, const char *)); SYM (void, g_free, (P));
-  P view = find_type (expander, "GtkTextView", NULL), label = find_type (gtk_widget_get_toplevel (expander), "GtkLabel", "An error occurred");
-  char *s = NULL;
-  if (!view || !label) return;
+  SYM (int, gtk_widget_get_visible, (P)); SYM (void, gtk_widget_set_visible, (P, int)); SYM (void, gtk_button_set_label, (P, const char *));
+  SYM (void, gtk_expander_set_expanded, (P, int));
+  int on = !gtk_widget_get_visible (expander);
+  gtk_expander_set_expanded (expander, 1); gtk_widget_set_visible (expander, on); gtk_button_set_label (button, on ? "_Details <<" : "_Details >>");
+}
+
+static void stay_open (P expander, P pspec, P data)
+{
+  (void) pspec; (void) data;
+  SYM (int, gtk_expander_get_expanded, (P)); SYM (void, gtk_expander_set_expanded, (P, int));
+  if (!gtk_expander_get_expanded (expander)) gtk_expander_set_expanded (expander, 1);
+}
+
+static void unfolding (P expander)
+{
+  SYM (P, g_object_get_data, (P, const char *)); SYM (void, g_object_set_data, (P, const char *, P)); SYM (void, g_object_get, (P, const char *, ...));
+  SYM (P, gtk_widget_get_toplevel, (P)); SYM (P, gtk_text_view_get_buffer, (P)); SYM (void, gtk_label_set_text, (P, const char *)); SYM (void, g_free, (P));
+  SYM (unsigned long, g_signal_connect_data, (P, const char *, P, P, P, int)); SYM (void, gtk_expander_set_label, (P, const char *));
+  SYM (void, gtk_widget_hide, (P)); SYM (void, gtk_widget_set_size_request, (P, int, int));
+  SYM (const char *, gtk_label_get_text, (P)); SYM (void, gtk_label_set_max_width_chars, (P, int)); SYM (P, gtk_dialog_get_action_area, (P));
+  SYM (void, gtk_button_box_set_layout, (P, int)); SYM (void, gtk_expander_set_expanded, (P, int));
+  SYM (P, gtk_button_new_with_mnemonic, (const char *)); SYM (void, gtk_box_pack_end, (P, P, int, int, unsigned)); SYM (void, gtk_widget_show, (P));
+  if (g_object_get_data (expander, "ment2k-open")) return;
+  g_object_set_data (expander, "ment2k-open", expander);
+  P view = find_type (expander, "GtkTextView", NULL), top = gtk_widget_get_toplevel (expander), label = NULL;
+  if (!view) {                                                /* Other Options: a plain group, always open */
+    gtk_expander_set_expanded (expander, 1); g_signal_connect_data (expander, "notify::expanded", stay_open, NULL, NULL, 0); return;
+  }
+  label = find_type (top, "GtkLabel", NULL);
+  char *s = NULL; const char *why = NULL;
   g_object_get (gtk_text_view_get_buffer (view), "text", &s, NULL);
-  if (s && strstr (s, "Wrong password")) gtk_label_set_text (label, "The password is incorrect.\n\nTo enter another password, click Password on the Edit menu, and then try again.");
-  g_free (s);
+  for (unsigned i = 0; s && !why && i < sizeof reasons / sizeof *reasons; i++) if (strstr (s, reasons[i][0])) why = reasons[i][1];
+  int text = s && strspn (s, " \n\t\r") < strlen (s); g_free (s);
+  gtk_widget_hide (expander); gtk_expander_set_label (expander, NULL); gtk_widget_set_size_request (top, 330, -1);
+  if (label) {
+    gtk_label_set_max_width_chars (label, 60);
+    if (why && !strncmp (why, "The password", 12)) gtk_label_set_text (label, why);
+    else if (why) { char *n = NULL; if (asprintf (&n, "%s\n\n%s", gtk_label_get_text (label), why) > 0) gtk_label_set_text (label, n); free (n); }
+  }
+  P area = gtk_dialog_get_action_area (top);
+  gtk_button_box_set_layout (area, 5 /* GTK_BUTTONBOX_CENTER */);
+  if (!why && text) {
+    P b = gtk_button_new_with_mnemonic ("_Details >>");
+    gtk_box_pack_end (area, b, 0, 0, 0); gtk_widget_show (b); g_signal_connect_data (b, "clicked", details, expander, NULL, 0);
+  }
+}
+
+/* --- atril: tabs above the side pane, as HTML Help has, instead of a header with a menu --- */
+static void pane_tab (P item, P pspec, P page)
+{
+  (void) pspec;
+  SYM (int, gtk_widget_get_sensitive, (P)); SYM (void, gtk_widget_set_visible, (P, int));
+  gtk_widget_set_visible (page, gtk_widget_get_sensitive (item));       /* the program greys what this document does not have */
+}
+
+static void pane_switched (P notebook, P page, unsigned n, P sidebar)
+{
+  (void) notebook; (void) page; (void) n;
+  SYM (void, g_object_notify, (P, const char *)); g_object_notify (sidebar, "current-page");
+}
+
+static void side_pane (P sidebar)
+{
+  typedef struct List { P data; struct List *next, *prev; } List;
+  SYM (List *, gtk_container_get_children, (P)); SYM (void, g_list_free, (P)); SYM (const char *, g_type_name_from_instance, (P));
+  SYM (List *, gtk_menu_get_for_attach_widget, (P)); SYM (const char *, gtk_menu_item_get_label, (P)); SYM (void, gtk_widget_hide, (P));
+  SYM (P, gtk_notebook_get_nth_page, (P, int)); SYM (void, gtk_notebook_set_tab_label_text, (P, P, const char *)); SYM (int, gtk_notebook_get_n_pages, (P));
+  SYM (void, gtk_notebook_set_show_tabs, (P, int)); SYM (void, gtk_notebook_set_show_border, (P, int)); SYM (void, gtk_notebook_set_scrollable, (P, int));
+  SYM (P, g_object_get_data, (P, const char *)); SYM (void, g_object_set_data, (P, const char *, P)); SYM (void, gtk_widget_set_no_show_all, (P, int));
+  SYM (unsigned long, g_signal_connect_data, (P, const char *, P, P, P, int));
+  if (g_object_get_data (sidebar, "ment2k-tabs")) return;
+  List *kids = gtk_container_get_children (sidebar), *menus = gtk_menu_get_for_attach_widget (sidebar);
+  P head = kids ? kids->data : NULL, book = kids && kids->next ? kids->next->data : NULL;
+  g_list_free (kids);
+  if (!book || !menus || strcmp (g_type_name_from_instance (book), "GtkNotebook")) return;      /* a changed program: leave it */
+  List *items = gtk_container_get_children (menus->data); int n = 0, all = gtk_notebook_get_n_pages (book);
+  for (List *l = items; l; l = l->next) n++;
+  if (!n || n != all) { g_list_free (items); return; }
+  g_object_set_data (sidebar, "ment2k-tabs", sidebar); n = 0;
+  for (List *l = items; l; l = l->next, n++) {
+    P page = gtk_notebook_get_nth_page (book, n); const char *t = gtk_menu_item_get_label (l->data);
+    gtk_notebook_set_tab_label_text (book, page, t ? t : "");
+    g_signal_connect_data (l->data, "notify::sensitive", pane_tab, page, NULL, 0); pane_tab (l->data, NULL, page);
+  }
+  g_list_free (items);
+  gtk_widget_set_no_show_all (head, 1); gtk_widget_hide (head);
+  gtk_notebook_set_show_tabs (book, 1); gtk_notebook_set_show_border (book, 1); gtk_notebook_set_scrollable (book, 1);
+  g_signal_connect_data (book, "switch-page", pane_switched, sidebar, NULL, 1 /* after */);
+}
+
+/* --- xfburn (CD Writing) --- */
+static int inside (P w, const char *type)
+{
+  SYM (P, gtk_widget_get_parent, (P)); SYM (const char *, g_type_name_from_instance, (P));
+  for (; w; w = gtk_widget_get_parent (w)) if (!strcmp (g_type_name_from_instance (w), type)) return 1;
+  return 0;
+}
+
+static void cd_writing (P w, const char *type)
+{
+  SYM (void, gtk_image_get_icon_name, (P, const char **, int *)); SYM (void, gtk_image_set_from_icon_name, (P, const char *, int)); SYM (void, gtk_image_set_pixel_size, (P, int));
+  SYM (P, gtk_widget_get_parent, (P)); SYM (void, gtk_widget_hide, (P)); SYM (void, gtk_widget_set_no_show_all, (P, int)); SYM (void, gtk_widget_set_valign, (P, int));
+  SYM (const char *, gtk_label_get_text, (P)); SYM (void, gtk_label_set_xalign, (P, float)); SYM (void, gtk_label_set_width_chars, (P, int)); SYM (const char *, gtk_button_get_label, (P)); SYM (void, gtk_button_set_label, (P, const char *));
+  static const char *const art[][2] = { { "stock_xfburn-new-data-composition", "media-optical" }, { "stock_xfburn-audio-cd", "media-optical-cd-audio" },
+    { "stock_xfburn-blank-cdrw", "drive-optical" }, { "list-add", "document-open" }, { "list-remove", "edit-delete" } };
+  if (!strcmp (type, "GtkImage")) {
+    const char *name = NULL; int size = 0;
+    gtk_image_get_icon_name (w, &name, &size);
+    if (!name) return;
+    if (!strcmp (name, "window-close-symbolic") && inside (w, "XfburnNotebookTab")) {       /* no button on a tab: File > Close CD */
+      P b = gtk_widget_get_parent (w); gtk_widget_set_no_show_all (b, 1); gtk_widget_hide (b); return;
+    }
+    for (unsigned i = 0; i < sizeof art / sizeof *art; i++) if (!strcmp (name, art[i][0])) { gtk_image_set_from_icon_name (w, art[i][1], size); break; }
+    if (size == 6) gtk_image_set_pixel_size (w, 32);
+  } else if (!strcmp (type, "GtkLabel")) {
+    if (inside (w, "XfburnWelcomeTab") && inside (w, "GtkButton")) { if (*gtk_label_get_text (w)) { gtk_label_set_xalign (w, 0); gtk_label_set_width_chars (w, 26); } else gtk_widget_hide (w); }
+    plain_label (w, NULL, NULL);
+  } else if (!strcmp (type, "GtkButtonBox")) box_buttons (w);
+  else if (!strcmp (type, "GtkComboBox") || !strcmp (type, "GtkComboBoxText")) gtk_widget_set_valign (w, 3 /* centre: a field is 21 px high */);
+  else if (!strcmp (type, "GtkButton") && inside (w, "GtkMessageDialog")) {
+    const char *t = gtk_button_get_label (w); if (t && (!strcmp (t, "_Close") || !strcmp (t, "gtk-close"))) gtk_button_set_label (w, "OK");
+  }
+}
+
+/* F1 and Help > Contents of the Xfce programs asked to open a web page */
+void xfce_dialog_show_help (P parent, const char *program, const char *page, const char *offset)
+{
+  (void) parent; (void) page; (void) offset;
+  SYM (int, g_spawn_async, (const char *, const char *const *, P, int, P, P, P, P *));
+  char *u = NULL; if (asprintf (&u, "help:%s", program ? program : app) < 0) return;
+  const char *v[] = { "ment2k-help", u, NULL };
+  g_spawn_async (NULL, v, NULL, 4 /* SEARCH_PATH */, NULL, NULL, NULL, NULL); free (u);
+}
+
+/* Help > About: the box of all programs, with the name the window has. (GTK's own function presents its dialog after branding's module took
+   the dialog away: CD Writing ended with a Program Error there.) */
+void gtk_show_about_dialog (P parent, const char *first, ...)
+{
+  (void) parent; (void) first;
+  SYM (int, g_spawn_async, (const char *, const char *const *, P, int, P, P, P, P *));
+  static const char *const names[][3] = { { "atril", "Document Viewer", "atril" }, { "engrampa", "Archive Manager", "engrampa" }, { "xfburn", "CD Writing", "stock_xfburn" },
+    { "ristretto", "Imaging", "kodakimg" }, { "parole", "Windows Media Player", "org.xfce.parole" } };
+  const char *v[] = { "winver", "--gtk-about", app, "--icon", app, NULL };
+  for (unsigned i = 0; i < sizeof names / sizeof *names; i++) if (!strcmp (app, names[i][0])) { v[2] = names[i][1]; v[4] = names[i][2]; }
+  g_spawn_async (NULL, v, NULL, 4 /* SEARCH_PATH */, NULL, NULL, NULL, NULL);
+}
+
+/* --- atril: an error is a message box, not a coloured bar; Properties and the password box are plain --- */
+static void told (P box, int response, P bar)
+{
+  (void) response;
+  SYM (void, gtk_widget_destroy, (P)); SYM (void, gtk_info_bar_response, (P, int)); SYM (void, g_object_unref, (P)); SYM (P, gtk_widget_get_parent, (P));
+  gtk_widget_destroy (box);
+  if (gtk_widget_get_parent (bar)) gtk_info_bar_response (bar, -7 /* Close: the program takes its bar away */);
+  g_object_unref (bar);
+}
+
+static int tell (P bar)
+{
+  SYM (void, g_object_get, (P, const char *, ...)); SYM (P, gtk_widget_get_toplevel, (P));
+  SYM (P, gtk_message_dialog_new, (P, int, int, int, const char *, ...)); SYM (void, gtk_widget_show, (P)); SYM (void, g_free, (P));
+  SYM (int, pango_parse_markup, (const char *, int, unsigned, P *, char **, unsigned *, P *)); SYM (unsigned long, g_signal_connect_data, (P, const char *, P, P, P, int));
+  SYM (void, gtk_window_set_title, (P, const char *)); SYM (int, gtk_widget_get_mapped, (P)); SYM (void, g_object_unref, (P));
+  char *a = NULL, *b = NULL, *pa = NULL, *pb = NULL; int kind = 0;
+  if (!gtk_widget_get_mapped (bar)) { g_object_unref (bar); return 0; }
+  g_object_get (bar, "text", &a, "secondary-text", &b, "message-type", &kind, NULL);
+  if (a) pango_parse_markup (a, -1, 0, NULL, &pa, NULL, NULL);
+  if (b) pango_parse_markup (b, -1, 0, NULL, &pb, NULL, NULL);
+  P box = gtk_message_dialog_new (gtk_widget_get_toplevel (bar), 3 /* modal, closes with it */, kind, 1 /* OK */, "%s%s%s", pa ? pa : "", pb && *pb ? "\n\n" : "", pb ? pb : "");
+  gtk_window_set_title (box, "Document Viewer");
+  g_signal_connect_data (box, "response", told, bar, NULL, 0); gtk_widget_show (box);
+  g_free (a); g_free (b); g_free (pa); g_free (pb); return 0;
+}
+
+static void windows_path (P label)                           /* file:///home/user/a%20b.pdf -> C:\home\user\a b.pdf */
+{
+  SYM (const char *, gtk_label_get_text, (P)); SYM (void, gtk_label_set_text, (P, const char *)); SYM (char *, g_filename_from_uri, (const char *, char **, P *)); SYM (void, g_free, (P));
+  const char *t = gtk_label_get_text (label); char *f = t && !strncmp (t, "file:///", 8) ? g_filename_from_uri (t, NULL, NULL) : NULL, *n = NULL;
+  if (!f) return;
+  for (char *c = f; *c; c++) if (*c == '/') *c = '\\';
+  if (asprintf (&n, "C:%s", f) > 0) gtk_label_set_text (label, n);
+  free (n); g_free (f);
+}
+
+static int viewer (P w, const char *type)                    /* 1 = nothing more to do */
+{
+  if (!strcmp (type, "EvMessageArea")) {
+    SYM (void, g_object_get, (P, const char *, ...)); SYM (P, g_object_ref, (P)); SYM (unsigned, g_idle_add, (P, P)); SYM (void, gtk_widget_set_opacity, (P, double));
+    int kind = 0; g_object_get (w, "message-type", &kind, NULL);
+    if (kind == 1 || kind == 3) { gtk_widget_set_opacity (w, 0); g_idle_add (tell, g_object_ref (w)); }
+    return 1;
+  }
+  if (!strcmp (type, "GtkLabel") && (inside (w, "GtkDialog") || inside (w, "GtkMessageDialog") || inside (w, "EvPropertiesDialog") || inside (w, "EvPasswordView"))) {
+    SYM (const char *, gtk_label_get_text, (P)); SYM (void, gtk_widget_hide, (P));
+    const char *t = gtk_label_get_text (w);
+    if (t && !strncmp (t, "Password required", 17)) {         /* the heading; the message box code may have put both texts into one label */
+      SYM (void, gtk_label_set_text, (P, const char *)); const char *rest = strstr (t, "\n\n");
+      if (rest) { char *n = strdup (rest + 2); gtk_label_set_text (w, n); free (n); } else gtk_widget_hide (w);
+      return 1;
+    }
+    windows_path (w); plain_label (w, NULL, NULL); return 1;
+  }
+  if (!strcmp (type, "GtkButtonBox") && inside (w, "GtkDialog")) { box_buttons (w); return 1; }
+  return 0;
 }
 
 static int style = -1;                                        /* GtkToolbarStyle: 0 icons, 2 both */
@@ -437,9 +667,10 @@ static int on_map (P hint, unsigned n, const Value *v, P data)
   SYM (void, gtk_toolbar_set_icon_size, (P, int));
   SYM (const char *, gtk_buildable_get_name, (P));
   const char *type = g_type_name_from_instance (w);
-  if (!strcmp (app, "engrampa") && !strcmp (type, "GtkExpander")) {
-    SYM (void, gtk_expander_set_expanded, (P, int)); gtk_expander_set_expanded (w, 0); wrong_password (w); return 1;
-  }
+  if (!strcmp (app, "engrampa") && !strcmp (type, "GtkExpander")) { unfolding (w); return 1; }
+  if (!strcmp (app, "xfburn") && strcmp (type, "GtkToolbar")) { cd_writing (w, type); return 1; }
+  if (!strcmp (app, "atril") && viewer (w, type)) return 1;
+  if (!strcmp (app, "atril") && !strcmp (type, "EvSidebar")) { side_pane (w); return 1; }
   if (!strcmp (app, "engrampa") && !strcmp (type, "GtkLabel")) {
     SYM (P, g_object_get_data, (P, const char *)); SYM (void, g_object_set_data, (P, const char *, P));
     SYM (unsigned long, g_signal_connect_data, (P, const char *, P, P, P, int));
@@ -459,6 +690,7 @@ static int on_map (P hint, unsigned n, const Value *v, P data)
     const char *name = NULL; int size = 0;
     gtk_image_get_icon_name (w, &name, &size);
     if (name && size == 6 && !strncmp (name, "dialog-", 7)) gtk_image_set_pixel_size (w, 32);
+    if (name && !strcmp (name, "go-up") && !strcmp (app, "atril")) { SYM (void, gtk_image_set_from_icon_name, (P, const char *, int)); gtk_image_set_from_icon_name (w, "page-previous", size); }
     return 1;
   }
   if (strcmp (type, "GtkToolbar")) return 1;

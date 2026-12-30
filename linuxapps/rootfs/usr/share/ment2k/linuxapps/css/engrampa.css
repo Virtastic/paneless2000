@@ -1,4 +1,6 @@
-/* Archive Manager: toolbar of a Windows 2000 program, 32 px icons with captions */
+/* Archive Manager: small flat toolbar like WordPad's; further options are a plain group without an unfolding arrow */
 @import url("gtk3-common.css");
-toolbar#engrampatoolbar button { padding: 2px 6px; min-width: 40px; }
-toolbar#engrampatoolbar button:disabled image { opacity: 0.45; -gtk-icon-effect: dim; }
+expander title > arrow { min-width: 0; min-height: 0; margin: 0; padding: 0; opacity: 0; -gtk-icon-source: none; }
+expander title:focus { outline: none; }
+/* "Other Options" is a plain group that is always open: no triangle */
+expander > title > arrow, expander > title > arrow:checked { min-width: 0; min-height: 0; margin: 0; padding: 0; -gtk-icon-source: none; background: none; border: none; }

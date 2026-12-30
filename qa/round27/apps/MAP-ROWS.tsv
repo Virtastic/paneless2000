@@ -1,0 +1,6 @@
+function	state	proof
++programs: Document Viewer: title, icon, toolbar, tabs, message boxes	works	qa/round27/apps/compare-viewer.png
++programs: Archive Manager: message boxes, toolbar, password	works	qa/round27/apps/after-archive-error-2x.png; adding files to an archive not tried
++programs: Document Scanner: every page and window	works	qa/round27/apps/after-scanner-2x.png; SANE test scanner, no real one
++programs: CD Writing (xfburn)	untested	qa/round27/apps/after-cdwriting-2x.png; windows tried, no recorder
++programs: Outlook Express: a calendar file opens an import wizard	works	qa/round27/apps/compare-import-wizard.png

@@ -2,3 +2,4 @@
 @import url("gtk3-common.css");
 evview { background-color: #808080; }
 evview.document-page, evview.document-page:active { border-color: #000000; }
+evsidebar > notebook > header, notebook.side > header { padding-top: 2px; }

@@ -2,9 +2,8 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Xfburn
-GenericName=Disk Burning
-Comment=CD and DVD burning application
+Name=CD Writing
+Comment=Writes files, music and disc images to CDs
 Exec=xfburn
 TryExec=xfburn
 Icon=stock_xfburn
@@ -19,4 +18,4 @@ NoDisplay=true
 [Desktop Action BurnImage]
 Icon=stock_xfburn
 Exec=xfburn -i %f
-Name=Burn Image (xfburn)
+Name=Write Disc Image

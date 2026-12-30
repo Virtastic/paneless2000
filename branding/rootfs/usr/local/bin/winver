@@ -43,9 +43,9 @@ GTK_APPS = {
     "xfce4-terminal": ("Command Prompt", "utilities-terminal"),
     "xfce terminal": ("Command Prompt", "utilities-terminal"),
     "screenshot": ("Windows", None), "xfce4-screenshooter": ("Windows", None),
-    "xfburn": ("CD Writing Wizard", "media-optical-burn"),
-    "engrampa": ("Compressed Folders", "package-x-generic"),
-    "atril": ("Imaging", "x-office-document"),
+    "xfburn": ("CD Writing", "media-optical-burn"),
+    "engrampa": ("Archive Manager", "package-x-generic"),
+    "atril": ("Document Viewer", "x-office-document"),
     "gnome mines": ("Minesweeper", None), "mines": ("Minesweeper", None),
 }
 LINUXY = ("xfce", "xubuntu", "ubuntu", "gnome", "linux", "gtk", "thunar", "mate ")

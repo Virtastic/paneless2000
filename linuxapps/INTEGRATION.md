@@ -26,11 +26,12 @@ No packaged file is changed, so apt updates keep working. If an update renames a
 | Transmission | Restyled: colour toolbar, sunken status bar, compact list. Keeps its name |
 | simple-scan | Rebuilt window: title bar, menu bar, toolbar, status bar. Named "Document Scanner", hidden from Programs (Win2K had no such entry). Reached from Control Panel > Scanners and Cameras and Imaging > File > Acquire Image... |
 | Ristretto | Becomes Imaging: name, icon, menus (File Edit View Page Zoom Help), toolbar order, white page, status bar |
-| Engrampa | Restyled: large captioned buttons in WinZip's style. Named "Archive Manager" |
+| Engrampa | Restyled as a plain Windows 2000 program with a small toolbar (round 27). Named "Archive Manager" |
 | Parole | Only for playlists and DVDs now; the Media Player replica plays the rest. Play-sign logo removed, solid control bar |
 | Font viewer (libadwaita) | Replaced as default by the Win2K font viewer replica (`ment2k-cpl2 fontview`) |
 | pavucontrol | Start > Entertainment > Volume Control now opens the Win2K mixer replica (`ment2k-tray --mixer`). `pavucontrol` still runs by name |
-| Xfburn (blank disc), GtkTerm (HyperTerminal), Gigolo (Synchronize) | Left: they already have a menu bar, toolbar and marco title bar. GtkTerm and Gigolo still show their own names in the title |
+| Xfburn | Restyled in round 27 as "CD Writing": see `qa/round27/apps/INTEGRATION.md` |
+| GtkTerm (HyperTerminal), Gigolo (Synchronize) | Left: they already have a menu bar, toolbar and marco title bar. GtkTerm and Gigolo still show their own names in the title |
 | Onboard (On-Screen Keyboard), Utility Manager | Left: not opened in this round; Utility Manager belongs to shell3/ |
 | Orca settings (Narrator), GNOME Disks | Left: libadwaita headerbars, rarely seen. Narrator has no replica; GNOME Disks is hidden and Disk Management replaces it |
 | Sudoku, sgt-*, Mugshot, GParted, BleachBit, HardInfo, baobab, Xfburn, GNOME Disks, Catfish, Parole, Clipman, Dictionary, MenuLibre, Panel Profiles, snap-store, firmware-updater, AbiWord | Not in the Start menu: `tools/dump-startmenu.py` runs the menu's own code and lists none of them |
@@ -47,7 +48,6 @@ File types are in `/etc/xdg/xfce-mimeapps.list`. It is read before `/etc/xdg/mim
 - .mid files do not play: that needs `gstreamer1.0-plugins-bad` and a sound font (`timgm6mb-soundfont`, 5.6 MB). Not added.
 - .chm, .hlp and .mht have no program; Open With appears. .wri opens in AbiWord.
 - An audio CD opens Rhythmbox, not a CD Player replica.
-- Atril's Fit Page, Fit Width and Find buttons are behind the toolbar arrow at the default window width.
 - HexChat is GTK 2: at 2x its text and scroll bars double, but check boxes and spacing stay small.
 - Real Imaging has two rows of small toolbar buttons and an annotation toolbar; Ristretto has one row and cannot annotate.
 - GIMP 3.2 has more tools and options than any 2000 version, and its tool icons are its own.

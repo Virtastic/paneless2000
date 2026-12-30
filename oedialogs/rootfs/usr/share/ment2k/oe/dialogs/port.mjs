@@ -1,5 +1,5 @@
 // File > Import > Messages (the "Outlook Express Import" wizard) and File > Export > Messages. The work is done in mbox.sys.mjs.
-import { OE, MailServices, Wizard, el, title, msg, ask, child, dialog, ui, close, guard, winPath, focusFirst } from "chrome://ment2k-oe/content/dialogs/engine.mjs";
+import { OE, LAYOUT, MailServices, Wizard, el, title, msg, ask, child, dialog, ui, close, guard, winPath, focusFirst } from "chrome://ment2k-oe/content/dialogs/engine.mjs";
 import { folderName, folderIcon } from "chrome://ment2k-oe/content/dialogs/folders.mjs";
 import { strip } from "chrome://ment2k-oe/content/dialogs/engine.mjs";
 const B = ChromeUtils.importESModule("chrome://ment2k-oe/content/dialogs/mbox.sys.mjs");
@@ -56,11 +56,64 @@ export function out(a) {
   for (const s of MailServices.accounts.allServers) if (["none", "imap", "pop3"].includes(s.type)) walk(s.rootFolder, s); p.$(1002).list.items = rows; focusFirst(p.$(1000).input);
 }
 
+/* A calendar file (*.ics) opened from Explorer or a message: the pages of the import wizard, with Thunderbird's own calendar store behind them. Outlook
+ * Express 5 has no calendar window, and the last page says so. Nothing in a calendar is changed or replaced: what is there already is left alone. */
+LAYOUT.calitems = ["Outlook Express Import", 317, 143, [[-1, "S", "", 21, 1, 275, 16, 1342308352], [1000, "B", "&All appointments and tasks", 21, 24, 185, 10, 1342177289], [1001, "B", "&Selected appointments and tasks:", 21, 39, 199, 10, 1342177289], [1002, "SysListView32", "Folder List", 33, 51, 263, 91, 1350647817]]];
+LAYOUT.calwhere = ["Outlook Express Import", 317, 143, [[-1, "S", "&Select the calendar to add them to:", 21, 1, 205, 9, 1342308352], [1015, "L", "", 21, 11, 226, 76, 1352728835]]];
+const many = (n, what = "item") => `${n} ${what}${n == 1 ? "" : "s"}`;
+/** the date and time as Explorer writes them; a whole day has no time */
+function when(d) {
+  if (!d) return ""; const day = `${d.month + 1}/${d.day}/${d.year}`; if (d.isDate) return day;
+  const { cal } = ChromeUtils.importESModule("resource:///modules/calendar/calUtils.sys.mjs"), t = d.getInTimezone(cal.dtz.defaultTimezone);
+  return `${t.month + 1}/${t.day}/${t.year} ${t.hour % 12 || 12}:${String(t.minute).padStart(2, "0")} ${t.hour < 12 ? "AM" : "PM"}`;
+}
+/** adds the items one by one: { count, old (were there already), bad } */
+async function addItems(items, calendar, o) {
+  const r = { count: 0, old: 0, bad: 0 }; let n = 0;
+  // the calendar store waits until the main window is up; here there may be none
+  if (!Services.wm.getMostRecentWindow("mail:3pane")) ChromeUtils.importESModule("resource:///modules/MailGlue.sys.mjs").MailGlue.resolveAfterStartUp?.();
+  for (const it of items) {
+    if (o.stop()) break; o.progress(calendar.name, ++n, items.length, 0, 1);
+    try { if (await calendar.getItem(it.id)) r.old++; else { await calendar.addItem(it); r.count++; } } catch (e) { r.bad++; OE.log("calendar item: " + e); }
+    if (n % 10 == 0) await new Promise(f => setTimeout(f));
+  }
+  return r;
+}
+export function calendar(a) {
+  const { cal } = ChromeUtils.importESModule("resource:///modules/calendar/calUtils.sys.mjs"), { CalendarFileImporter } = ChromeUtils.importESModule("resource:///modules/CalendarFileImporter.sys.mjs");
+  const W = new Wizard({ title: "Outlook Express Import", cancel: () => W.done || ask("The import has not been performed yet.\n\nAre you sure you want to exit the wizard?") }); W.head.querySelector(".wza").remove();
+  window.addEventListener("close", ev => { if (!W.done) { ev.preventDefault(); ui.cancel(); } });
+  for (const i of a.items) i.id ||= Services.uuid.generateUUID().toString().slice(1, 37);
+  const own = a.name.replace(/\.ics$/i, "") || "Calendar"; let chosen = [];
+  const p1 = W.add("items", "calitems", "Select Appointments and Tasks", { lists: { 1002: { multi: true, full: true, icons: false, sort: false, cols: [{ t: "Subject", w: 180 }, { t: "Date", w: 120 }, { t: "Location", w: 80 }] } }, next: () => {
+    chosen = pick(); if (!chosen.length) { msg("Please select the appointments or tasks that you would like to import."); return false; } return "where";
+  } });
+  p1.anon[0].el.textContent = `The file '${a.name}' contains ${many(a.items.length, "appointment or task").replace("appointment or tasks", "appointments or tasks")}. Select what you would like to import into Outlook Express, and then click Next.`;
+  p1.$(1002).list.items = a.items.map(i => ({ cells: [i.title || "(No subject)", when(i.startDate || i.entryDate || i.dueDate), i.getProperty("LOCATION") || ""], data: i }));
+  const pick = choice(p1);
+  const p2 = W.add("where", "calwhere", "Select Calendar", { lists, focus: 1015, next: () => {
+    const c = L.current; if (!c) { msg("Please select a calendar."); return false; }
+    let to = c.data; const fresh = !to;
+    if (fresh) { to = cal.manager.createCalendar("storage", Services.io.newURI("moz-storage-calendar://")); to.name = own; cal.manager.registerCalendar(to); }
+    const r = child("port-run", { title: "Import Calendar", verb: "Importing", unit: "Item", job: o => addItems(chosen, to, o) }), x = r.result || { count: 0, old: 0, bad: chosen.length }, d = W.pages.done;
+    if (fresh && !x.count) cal.manager.removeCalendar(to);                                // nothing got into the calendar made a moment ago
+    const t = [x.count || !x.old ? `${many(x.count)} ${x.count == 1 ? "was" : "were"} added to the calendar '${to.name}'.` : ""];
+    if (x.old) t.push(`${many(x.old)} ${x.old == 1 ? "was" : "were"} already in the calendar '${to.name}' and ${x.old == 1 ? "was" : "were"} not changed.`);
+    if (x.bad) t.push(`${many(x.bad)} could not be imported.`); if (r.stopped) t.unshift("The import was stopped.");
+    const good = !x.bad && !r.stopped; d.ttl = !good ? "Import Not Complete" : x.count ? "Import Complete" : "Nothing Was Imported"; if (!good || !x.count) d.anon[0].el.textContent = "";
+    d.text(3500, t.filter(Boolean).join(" "), true); d.text(3501, "Outlook Express has no calendar window. While it is running, it reminds you of appointments that have a reminder.", true);
+    W.done = true; return "done";
+  } });
+  const L = p2.$(1015).list; L.el.classList.add("std"); L.items = [...new CalendarFileImporter().getTargetCalendars().map(c => ({ cells: [c.name], data: c })), { cells: [`New calendar '${own}'`], data: null }]; L.select(L.rows[0]); L.ondbl = () => guard(() => W.next());
+  W.add("done", "o232", "Import Complete", { last: true, shown: () => { W.stack = []; W.enable("back", false); W.enable("cancel", false); }, next: () => true });
+  return W.show("items");
+}
+
 /** "Importing 'Inbox'..." with the bar; Cancel stops after the message being read */
 export function run(a) {
   const p = dialog("o221", { title: a.title }), bar = p.$(1012).el, w = Math.floor((p.$(1012).w - 2) / 12); bar.className = "pbar"; p.$(2).el.hidden = false;
   let stop = false; const cancel = () => { stop = a.stopped = true; p.enable(2, false); }; ui.cancel = cancel; window.addEventListener("close", ev => { ev.preventDefault(); cancel(); }); p.text(2000, `${a.verb}...`, true);
   const blocks = n => { while (bar.children.length < Math.min(n, w)) el("i", "", bar); };
-  a.job({ stop: () => stop, progress: (name, n, of, i, all) => { p.text(2000, `${a.verb} '${name}'...`, true); p.text(1014, n ? `Message ${n}${of ? ` (of ${of})` : ""}` : "", true); blocks(Math.round((i + (of ? n / of : 0)) / all * w)); } })
+  a.job({ stop: () => stop, progress: (name, n, of, i, all) => { p.text(2000, `${a.verb} '${name}'...`, true); p.text(1014, n ? `${a.unit || "Message"} ${n}${of ? ` (of ${of})` : ""}` : "", true); blocks(Math.round((i + (of ? n / of : 0)) / all * w)); } })
     .then(r => { a.result = r; blocks(w); if (stop && r.count >= 0) a.stopped = true; }, e => { a.error = e; OE.log("port: " + e + "\n" + e.stack); }).finally(() => close());
 }

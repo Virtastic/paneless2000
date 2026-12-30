@@ -1,8 +1,7 @@
 # MENT2K branding override of /usr/share/applications/engrampa.desktop (owner: branding). Presentation only.
 [Desktop Entry]
-Name=Engrampa Archive Manager
-GenericName=Archive Manager
-Comment=Create and modify an archive
+Name=Archive Manager
+Comment=Opens, creates and extracts compressed files
 TryExec=engrampa
 Exec=engrampa %U
 StartupNotify=true

@@ -25,6 +25,20 @@
 #main-window input[readonly], #generalPanel input[readonly], .table-split-column input[readonly], input[readonly] { background: #d4d0c8 !important; }
 /* questions of a page: text at the left, as in every Windows message box */
 #commonDialog #infoRow { justify-content: flex-start !important; } #commonDialog #infoContainer { margin-inline: 0 !important; }
-#commonDialog #dialogGrid { overflow: auto !important; min-height: 0 !important; }
+#commonDialog #dialogGrid { overflow: hidden var(--ment2k-scroll, auto) !important; min-height: 0 !important; }
+/* alert, confirm, prompt inside the page's window: the picture beside the text and the box as wide as its text (messageBox() in ie5.sys.mjs) */
+:root[subdialog] { min-width: 0 !important; width: 100% !important; } :root[subdialog] #commonDialog { width: auto !important; box-sizing: border-box !important; height: 100vh !important; }
+:root[subdialog] #commonDialog #dialogGrid { width: max-content !important; max-width: var(--ment2k-most, 420px) !important; }
+:root[subdialog] #commonDialog .checkbox-label { opacity: 1 !important; color: #000 !important; }
+:root[subdialog] #commonDialog .dialogRow { margin-block: 0 !important; }
+:root[subdialog] #commonDialog #infoRow:not([hidden]) { flex-direction: row !important; } :root[subdialog] #commonDialog #iconContainer { display: block !important; }
+:root[subdialog] #commonDialog #infoContainer { max-width: calc(var(--ment2k-most, 420px) - 60px) !important; }
+:root[subdialog] #commonDialog #loginLabel[value=""] { display: none !important; } :root[subdialog] #commonDialog #loginContainer:has(#loginLabel[value=""]) { grid-template-columns: 1fr !important; } :root[subdialog] #commonDialog #loginTextbox { min-width: 250px !important; }
+/* which site speaks, as Firefox says it: a line of its own below the buttons, where the page's text cannot reach and never scrolled away */
+:root[subdialog][neediconheader] #commonDialog { padding-bottom: 33px !important; }
+:root[subdialog][neediconheader] #titleContainer { position: fixed !important; left: 1px !important; right: 1px !important; bottom: 1px !important; display: flex !important; align-items: center !important; box-sizing: border-box !important; height: 18px !important; max-width: none !important; margin: 0 !important; padding: 0 4px 0 3px !important; border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; background: #d4d0c8 !important; }
+:root[subdialog][neediconheader] #titleContainer > .titleIcon { display: none !important; } :root[subdialog][neediconheader] #titleContainer::before { content: "Site: "; white-space: pre; flex: none; }
+:root[subdialog][neediconheader] #titleCropper { translate: none !important; flex: 0 1 auto !important; min-width: 0 !important; } :root[subdialog] #titleText { font-weight: normal !important; }
+:root[subdialog]:not([neediconheader]) #titleContainer { max-width: none !important; margin: 0 0 6px !important; }
 /* Add Favorite: the button beside the folder list, with the words of Internet Explorer */
 #editBMPanel_foldersExpander::after { content: "Create in >>"; white-space: nowrap; } #editBMPanel_foldersExpander { min-width: 84px !important; padding: 0 4px !important; } #editBMPanel_foldersExpander > * { display: none !important; }

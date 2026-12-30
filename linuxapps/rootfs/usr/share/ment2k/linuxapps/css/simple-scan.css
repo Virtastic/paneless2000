@@ -1,7 +1,11 @@
 /* Document Scanner (GTK4/libadwaita) as a Windows 2000 program */
 @import url("gtk4-common.css");
 window, statuspage { background-color: #d4d0c8; }
-statuspage > scrolledwindow > viewport > box, statuspage clamp > box { border-spacing: 8px; }
-statuspage image.icon { -gtk-icon-size: 32px; }
-statuspage label.title { font-size: 11px; font-weight: bold; }
 stack > box > widget { background-color: #808080; }        /* page area: Application Workspace grey */
+.toolbar button buttoncontent box { border-spacing: 4px; }
+.toolbar menubutton.ment2k-split > button image { -gtk-icon-source: url("/usr/share/themes/MENT2K/gtk-4.0/assets/arrow-down.png"); -gtk-icon-size: 7px; }
+.ment2k-msgbox { padding: 11px; }
+.ment2k-msgbox label { margin-left: 14px; }
+.ment2k-msgbox .ment2k-answers { margin-top: 14px; }
+.ment2k-msgbox .ment2k-answers label { margin-left: 0; }
+.ment2k-push { min-width: 73px; min-height: 21px; padding: 0; }

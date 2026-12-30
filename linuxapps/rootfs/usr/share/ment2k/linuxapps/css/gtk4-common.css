@@ -15,3 +15,5 @@ menubar > item { padding: 2px 7px 3px 7px; min-height: 14px; }
 .toolbar separator { margin: 1px 3px; min-width: 2px; background: linear-gradient(to right, #808080 1px, #ffffff 1px); border: none; }
 .ment2k-statusbar { padding: 2px 0 0 0; min-height: 18px; background: #d4d0c8; }
 .ment2k-pane { padding: 2px 3px; border: 1px solid; border-color: #808080 #ffffff #ffffff #808080; }
+/* the theme's pressed arrow is 2 px higher: a dialog of fixed size grew under the pointer, was placed again, and the click that opens the list was lost */
+dropdown > button:active > box > arrow, dropdown > button.toggle:active > box > arrow { padding: 0; }

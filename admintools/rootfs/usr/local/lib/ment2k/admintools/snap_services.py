@@ -37,6 +37,10 @@ def critical(unit):
     return unit in CRITICAL or unit.startswith(('user@', 'user-runtime-dir@'))
 
 
+def can_pause(unit, p):
+    return bool(p.get('CanFreeze')) and not svcnames.in_session(unit)
+
+
 def recovery_plan(unit):
     """What the Recovery page set for the failure after the last restart (admintools helper, RECOVERY)"""
     try:
@@ -114,6 +118,7 @@ class ServicesView(mmc.ListView):
         self.store.set_sort_column_id(1, Gtk.SortType.ASCENDING)
         self.tv.get_column(0).set_sort_indicator(True)
         self.svc_state = {}
+        self.all, self.show_hidden = [], False
         self.refresh()
 
     @staticmethod
@@ -132,10 +137,14 @@ class ServicesView(mmc.ListView):
             w2kui.msgbox(self.win, 'The service list could not be read:\n%s'
                          % svcs, 'Services', 'error')
             return
+        self.all = svcs
+        self.fill()
+
+    def fill(self):
         sel = self.selected()
         unit = sel.unit if sel else None
         self.set_rows([('services', [s.display, s.description, s.status, s.startup, s.logon], s)
-                       for s in svcs])
+                       for s in self.all if self.show_hidden or systemd.shown(s)])
         if unit:
             for row in self.store:
                 if row[-2].unit == unit:
@@ -149,7 +158,7 @@ class ServicesView(mmc.ListView):
             return ('', False, False)
         try:
             p = systemd.unit_props(s.unit)
-            return (p.get('ActiveState', ''), bool(p.get('CanFreeze', False)),
+            return (p.get('ActiveState', ''), can_pause(s.unit, p),
                     p.get('FreezerState') == 'frozen')
         except GLib.Error:
             return (s.active, False, False)
@@ -157,6 +166,14 @@ class ServicesView(mmc.ListView):
     def selection_changed(self):
         self.cur = self._state(self.selected())
         super().selection_changed()
+
+    def view_menu(self):
+        # as Device Manager's "Show hidden devices": the steps of the start-up and the parts of other services
+        return [('Sho_w hidden services', self._toggle_hidden, True, 'check-on' if self.show_hidden else 'check')]
+
+    def _toggle_hidden(self, on):
+        self.show_hidden = on
+        self.fill()
 
     # verbs -------------------------------------------------------------------------
     def has_properties(self):
@@ -234,7 +251,7 @@ class ServicesView(mmc.ListView):
             others = [u for u in stops_too(s.unit) if u.endswith('.service')]
         except GLib.Error:
             return True
-        name = {row[-2].unit: row[-2].display for row in self.store}
+        name = {x.unit: x.display for x in self.all}
         return not others or self.ask_others(s, 'restart', [name.get(u) or svcnames.component(u) for u in others])
 
     def stop_others(self, s):
@@ -243,7 +260,7 @@ class ServicesView(mmc.ListView):
             others = stops_too(s.unit)
         except GLib.Error:
             return True
-        name = {row[-2].unit: row[-2].display for row in self.store}
+        name = {x.unit: x.display for x in self.all}
         if any(critical(u) or not u.endswith(('.service', '.socket', '.timer', '.path')) for u in others):
             w2kui.msgbox(self.win, 'The %s service cannot be stopped: Windows needs it to run.' % s.display, 'Services', 'error')
             return False
@@ -256,7 +273,7 @@ class ServicesView(mmc.ListView):
         if ok:
             try:
                 for u in others:                 # first what would start it again
-                    systemd.call('StopUnit', '(ss)', (u, 'replace'), interactive=True, timeout=600000)
+                    systemd.call('StopUnit', '(ss)', (u, 'replace'), interactive=True, timeout=600000, unit=u)
             except GLib.Error as e:
                 w2kui.msgbox(self.win, 'Could not stop the %s service on Local Computer.\n\n%s' % (s.display, say(e)), 'Services', 'error')
                 return False
@@ -288,7 +305,7 @@ class ServiceControl:
             # the system takes these two from an administrator only: through the helper, which asks for the password
             w2kui.bg(privileged.run, self._helped, 'service-' + what, svc.unit)
         else:
-            systemd.call_async(method, '(ss)', (svc.unit, 'replace'), self._started)
+            systemd.call_async(method, '(ss)', (svc.unit, 'replace'), self._started, unit=svc.unit)
 
     def say(self, verb):
         self.verb = verb
@@ -324,7 +341,7 @@ class ServiceControl:
             for u in systemd.unit_props(self.svc.unit).get('TriggeredBy') or []:
                 p = systemd.unit_props(u)
                 if p.get('UnitFileState') == 'enabled' and p.get('ActiveState') == 'inactive':
-                    systemd.call_async('StartUnit', '(ss)', (u, 'replace'), lambda _r: None)
+                    systemd.call_async('StartUnit', '(ss)', (u, 'replace'), lambda _r: None, unit=u)
         self._begin()
 
     def _begin(self):
@@ -528,9 +545,9 @@ class ServiceProperties(w2kui.PropertySheet):
         frozen = self.p.get('FreezerState') == 'frozen' if self.p else False
         self.btn['start'].set_sensitive(not active and self.svc.startup != 'Disabled')
         fixed = critical(self.svc.unit)
-        self.startup.set_sensitive(not fixed)
+        self.startup.set_sensitive(not fixed and not svcnames.in_session(self.svc.unit))      # the session itself decides about its services
         self.btn['stop'].set_sensitive(active and not fixed)
-        self.btn['pause'].set_sensitive(active and not fixed and bool(self.p.get('CanFreeze')) and not frozen)
+        self.btn['pause'].set_sensitive(active and not fixed and can_pause(self.svc.unit, self.p) and not frozen)
         self.btn['resume'].set_sensitive(frozen)
         self.status.set_text(systemd.status_of(self.p) if self.p else '')
 
@@ -565,7 +582,7 @@ class ServiceProperties(w2kui.PropertySheet):
             g.text(240, shlex.join(plan.get('args', [])))
             g.check(310, bool(plan.get('count')))
         self.rec_was = self.rec_now()
-        self.rec_ok = self.svc.unit.endswith('.service') and not critical(self.svc.unit) and not self.svc.unit.startswith('systemd-') and p.get('LoadState') == 'loaded'
+        self.rec_ok = self.svc.unit.endswith('.service') and not critical(self.svc.unit) and not svcnames.in_session(self.svc.unit) and not self.svc.unit.startswith('systemd-') and p.get('LoadState') == 'loaded'
 
         def state(*_):
             for a, b in ((247, 236), (236, 237)):
@@ -669,6 +686,10 @@ class ServiceProperties(w2kui.PropertySheet):
         old = self.svc.startup
         if new == old:
             return True
+        if new == 'Manual' and self.svc.file_state == 'static':
+            if old == 'Automatic':
+                w2kui.msgbox(self, 'The startup type of the %s service could not be changed.\n\nWindows starts this service itself.' % self.svc.display, 'Services', 'error')
+                return False
         unit = self.svc.unit
         steps = []
         if old == 'Disabled':

@@ -6,6 +6,7 @@ import re
 
 TABLE = os.environ.get('MENT2K_SERVICES', '/usr/share/ment2k/services.tsv')
 _t = {}
+_show = {}
 
 
 def table():
@@ -14,8 +15,10 @@ def table():
             with open(TABLE, encoding='utf-8') as f:
                 for l in f:
                     p = l.rstrip('\n').split('\t')
-                    if len(p) == 4 and not l.startswith('#'):
-                        _t[p[0].lower()] = tuple(p[1:])
+                    if len(p) in (4, 5) and not l.startswith('#'):
+                        _t[p[0].lower()] = tuple(p[1:4])
+                        if len(p) == 5:
+                            _show[p[0].lower()] = p[4]
         except OSError:
             pass
         _t.setdefault('', None)
@@ -42,13 +45,45 @@ def lookup(unit):
     return ('%s (%s)' % (r[0], inst), r[1] + '_' + inst, r[2])
 
 
+# These three run in the session of the person who is logged on: the window shows them beside the computer's own services
+SESSION = ('gnome-keyring-daemon', 'gvfs-daemon', 'gvfs-udisks2-volume-monitor')
+
+
+def in_session(unit):
+    return unit.rpartition('.')[0] in SESSION
+
+
+def eve():
+    try:
+        with open('/sys/class/dmi/id/product_name') as f:
+            return f.read().strip().lower().endswith('eve')
+    except OSError:
+        return False
+
+
+def listed(unit, kind='', state=''):
+    """Is it a service for the Services window and NET START, or a part of the system that Windows 2000 would not have listed? `kind` and
+    `state`: Type= and the unit file's state, asked only for a unit without a row: what a program brought is a service, except steps that
+    run once and that nobody can turn on (its timers' jobs) and what its package itself has shut off."""
+    u = re.sub(r'\.service$', '', unit).lower()
+    t = table()
+    key = u if u in t else u.split('@', 1)[0] + '@' if '@' in u else u
+    if key in t:
+        how = _show.get(key)
+        return how == 'list' or how == 'eve' and eve()
+    if u.startswith('systemd-'):
+        return False
+    return kind != 'oneshot' or state in ('enabled', 'enabled-runtime', 'disabled', 'linked', 'masked')
+
+
 COMPONENTS = {'basic.target': 'Basic Services', 'sysinit.target': 'System Startup', 'multi-user.target': 'Windows 2000 Services', 'graphical.target': 'Desktop',
               'network.target': 'Network', 'network-online.target': 'Network Connection', 'network-pre.target': 'Network Setup', 'local-fs.target': 'Local Disks',
               'remote-fs.target': 'Network Drives', 'swap.target': 'Virtual Memory', 'time-sync.target': 'Clock', 'sound.target': 'Sound Devices',
               'bluetooth.target': 'Bluetooth Devices', 'printer.target': 'Printers', 'sleep.target': 'Standby', 'shutdown.target': 'Shut Down',
               'timers.target': 'Schedules', 'sockets.target': 'Connections', 'paths.target': 'Watched Folders', 'nss-lookup.target': 'Name Resolution',
               'nss-user-lookup.target': 'User Names', 'rpcbind.target': 'Remote Procedure Call (RPC)', 'getty.target': 'Text Logons', '-.mount': 'Local Disk (C:)',
-              'system.slice': 'System Services', 'user.slice': 'User Programs', '-.slice': 'All Programs', 'local-fs-pre.target': 'Local Disk Setup',
+              'system.slice': 'System Services', 'user.slice': 'User Programs', 'session.slice': 'User Programs', 'app.slice': 'User Programs',
+              'graphical-session.target': 'Desktop', 'graphical-session-pre.target': 'Desktop', '-.slice': 'All Programs', 'local-fs-pre.target': 'Local Disk Setup',
               'cryptsetup.target': 'Encrypted Disks', 'suspend.target': 'Standby', 'hibernate.target': 'Hibernation', 'default.target': 'Desktop',
               'initrd.target': 'Startup Disk', 'time-set.target': 'Clock', 'veritysetup.target': 'Checked Disks', 'integritysetup.target': 'Checked Disks'}
 
@@ -72,11 +107,11 @@ def component(unit):
 # Event Viewer: who wrote an event (its syslog identifier) as Windows 2000 names the source
 SOURCES = {'ntfs-quota': 'Ntfs', 'systemd': 'Service Control Manager', 'kernel': 'Kernel', 'systemd-journald': 'EventLog', 'cupsd': 'Print', 'dbus-daemon': 'EventSystem',
            'dbus-broker': 'EventSystem', 'dbus-broker-launch': 'EventSystem', 'chronyd': 'W32Time', 'polkitd': 'seclogon', 'pkexec': 'seclogon',
-           'sudo': 'seclogon', 'su': 'seclogon', 'udisksd': 'dmserver', 'cron': 'Schedule', 'bluetoothd': 'BthServ', 'upowerd': 'Power', 'ups': 'UPS', 'genericups': 'UPS', 'apcsmart': 'UPS', 'usbhid-ups': 'UPS', 'nutdrv_qx': 'UPS', 'ment2k-hibernate': 'Power', 'lightdm': 'Winlogon',
+           'sudo': 'seclogon', 'su': 'seclogon', 'udisksd': 'dmserver', 'cron': 'Schedule', 'bluetoothd': 'Bluetooth', 'upowerd': 'Power', 'ups': 'UPS', 'genericups': 'UPS', 'apcsmart': 'UPS', 'usbhid-ups': 'UPS', 'nutdrv_qx': 'UPS', 'ment2k-hibernate': 'Power', 'lightdm': 'Winlogon',
            'lightdm-gtk-greeter': 'Winlogon', 'login': 'Winlogon', 'unix_chkpwd': 'SamSs', 'useradd': 'SAM', 'usermod': 'SAM', 'userdel': 'SAM',
            'groupadd': 'SAM', 'groupdel': 'SAM', 'gpasswd': 'SAM', 'passwd': 'SAM', 'chpasswd': 'SAM', 'chage': 'SAM', 'chfn': 'SAM',
-           'firefox': 'Internet Explorer', 'thunderbird': 'Outlook Express', 'pipewire': 'Windows Audio', 'pipewire-pulse': 'Windows Audio',
-           'wireplumber': 'Windows Audio', 'pulseaudio': 'Windows Audio', 'xfce4-panel': 'Explorer', 'xfdesktop': 'Explorer', 'xfwm4': 'Explorer',
+           'firefox': 'Internet Explorer', 'thunderbird': 'Outlook Express', 'pipewire': 'Sound', 'pipewire-pulse': 'Sound',
+           'wireplumber': 'Sound', 'pulseaudio': 'Sound', 'xfce4-panel': 'Explorer', 'xfdesktop': 'Explorer', 'xfwm4': 'Explorer',
            'xfsettingsd': 'Explorer', 'xfce4-session': 'Explorer', 'thunar': 'Explorer', 'gvfsd': 'Explorer', 'gnome-keyring-daemon': 'Protected Storage',
            'packagekitd': 'AppMgmt', 'xorg': 'Display', '/usr/lib/xorg/xorg': 'Display', 'unattended-upgrade': 'wuauserv', 'fwupd': 'FwUpdate',
            'audit': 'Security', 'systemd-coredump': 'DrWatson', 'dhclient': 'Dhcp', 'iio-sensor-proxy': 'Sensors', '(systemd)': 'Service Control Manager',

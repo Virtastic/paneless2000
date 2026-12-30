@@ -1,1 +1,6 @@
 /org/gnome/SimpleScan/ui/app-window.ui app-window.ui
+/org/gnome/SimpleScan/ui/preferences-dialog.ui preferences-dialog.ui
+/org/gnome/SimpleScan/ui/authorize-dialog.ui authorize-dialog.ui
+/org/gnome/SimpleScan/ui/drivers-dialog.ui drivers-dialog.ui
+/org/gnome/SimpleScan/ui/reorder-pages-dialog.ui reorder-pages-dialog.ui
+/org/gnome/SimpleScan/ui/reorder-pages-item.ui reorder-pages-item.ui

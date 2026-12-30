@@ -21,6 +21,10 @@ if [ -z "$MENT2K_REAL_APPS" ] && [ -d "$D" ]; then
         [ $scale = 2 ] && [ "${f##*/}" = hexchat.conf ] && sed -i 's/TerminalVector 9/TerminalVector 18/;s/^gui_win_width = .*/gui_win_width = 1280/;s/^gui_win_height = .*/gui_win_height = 880/' "$conf/$f"; }
     done
   fi
+  # Xubuntu puts a toolbar of its own into every new profile, which beats ours; one that the user changed stays
+  tb=${XDG_CONFIG_HOME:-$HOME/.config}/atril/atril_toolbar.xml
+  [ "$name" = atril ] && [ -f "$tb" ] && [ ! -L "$tb" ] && case "$(sha256sum < "$tb")" in
+    fb77dc9e44334376fab3e4dfa7319701ec3ff3a3ebef801909d016631c61fd74*) rm -f "$tb" ;; esac
   ov=
   if [ -f "$D/overlays/$name/map" ]; then      # lines: <resource path> <directory or file under overlays/<name>>
     while read -r res dir; do
@@ -37,8 +41,7 @@ if [ -z "$MENT2K_REAL_APPS" ] && [ -d "$D" ]; then
   fi
   [ -n "$ov" ] && { G_RESOURCE_OVERLAYS=$ov; export G_RESOURCE_OVERLAYS; }
   case "$name" in
-    engrampa) MENT2K_TOOLBAR=both; export MENT2K_TOOLBAR ;;
-    atril|ristretto) MENT2K_TOOLBAR=icons; export MENT2K_TOOLBAR ;;
+    atril|engrampa|ristretto|xfburn) MENT2K_TOOLBAR=icons; export MENT2K_TOOLBAR ;;
   esac
   if [ "$name" = gimp ]; then
     # GIMP only runs its own first-start setup when this folder is missing; ours is seeded above, so make its subfolders
@@ -55,7 +58,7 @@ if [ -z "$MENT2K_REAL_APPS" ] && [ -d "$D" ]; then
   case "$name" in
     simple-scan|transmission-gtk)
       [ -r "$L/libment2k-gtk4app.so" ] && { LD_PRELOAD=$L/libment2k-gtk4app.so${LD_PRELOAD:+:$LD_PRELOAD}; export LD_PRELOAD; } ;;
-    ristretto|parole|engrampa)                    # module + its LD_PRELOAD hooks
+    atril|ristretto|parole|engrampa|xfburn)                    # module + its LD_PRELOAD hooks
       [ -r "$L/libment2k-gtk3app.so" ] && { LD_PRELOAD=$L/libment2k-gtk3app.so${LD_PRELOAD:+:$LD_PRELOAD}; export LD_PRELOAD
         GTK3_MODULES=${GTK3_MODULES:+$GTK3_MODULES:}$L/libment2k-gtk3app.so; export GTK3_MODULES; } ;;
     hexchat)                                      # GTK2: theme and settings only; no window scaling, so bigger fonts at 2x

@@ -322,7 +322,7 @@ def services():
     import procnames
     import systemd
     return [(s.display, s.name, 'Running' if s.active == 'active' else 'Stopped',
-             s.startup, procnames.program(s.exec or s.path)) for s in systemd.list_services()]
+             s.startup, procnames.program(s.exec or s.path)) for s in systemd.list_services() if systemd.shown(s)]
 
 
 def netconn():

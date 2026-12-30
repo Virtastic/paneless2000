@@ -833,15 +833,19 @@ def names():
     return _names["svc"]
 
 
-def services(running=True):
+def units(what, *names):
     try:
-        d = json.loads(run(["systemctl", "list-units", "--type=service", "--all", "-o", "json", "--no-pager"], 10) or "[]")
+        return json.loads(run(["systemctl"] + ["--user"] * bool(names) + [what, "--type=service", "-o", "json", "--no-pager"] + ["--all"] * (what == "list-units") + list(names), 10) or "[]")
     except ValueError:
-        d = []
+        return []
+
+
+def services(running=True):
+    """{unit: (name, service name)}; those of the session of the person who is logged on, too"""
     res = {}
-    for u in d:
+    for u in units("list-units") + units("list-units", *(n + ".service" for n in names().SESSION)):
         n = u["unit"][:-8]
-        if u.get("load") == "loaded" and (not running or u.get("sub") == "running"):
+        if u.get("load") == "loaded" and (not running or u.get("active") in ("active", "reloading")):
             known = names().lookup(n)
             res[n] = (known[0], known[1]) if known else (u.get("description") or n, n)
     return res
@@ -853,11 +857,7 @@ def find_service(name):
         if k in (n.lower(), d.lower(), short.lower()):
             return n, d
     # one that is switched off and does not run is not in that list (Windows Time after the clock was set by hand)
-    try:
-        d = json.loads(run(["systemctl", "list-unit-files", "--type=service", "-o", "json", "--no-pager"], 10) or "[]")
-    except ValueError:
-        d = []
-    for u in d:
+    for u in units("list-unit-files") + units("list-unit-files", *(n + ".service" for n in names().SESSION)):
         n = u["unit_file"][:-8]
         known = names().lookup(n)
         if not n.endswith("@") and k in (n.lower(),) + (tuple(x.lower() for x in known[:2]) if known else ()):
@@ -865,10 +865,21 @@ def find_service(name):
     return None, None
 
 
+def listed():
+    """The names of the started services that Administrative Tools > Services shows"""
+    on, svc = services(), names()
+    new = [n for n in on if not svc.lookup(n)]                  # brought by programs: what they are says the system
+    kinds = {}
+    for part in run(["systemctl", "show", "-p", "Id,Type,UnitFileState", "--"] + [n + ".service" for n in new], 10).split("\n\n") if new else []:
+        p = dict(l.split("=", 1) for l in part.splitlines() if "=" in l)
+        kinds[p.get("Id", "")[:-8]] = p.get("Type", ""), p.get("UnitFileState", "")
+    return {d for n, (d, _s) in on.items() if svc.listed(n, *kinds.get(n, ()))}
+
+
 def net_start(a):
     if not a:
         out(msg(3520) + "\n")
-        for d in sorted({x[0] for x in services().values()}, key=str.lower):
+        for d in sorted(listed(), key=str.lower):
             out("   " + d)
         out()
         return done()
@@ -888,7 +899,7 @@ def control(name, start):
         return fail(2191)
     sys.stdout.write(msg(3522 if start else 3527, d) + ".")
     sys.stdout.flush()
-    r = subprocess.run(["systemctl", "start" if start else "stop", n + ".service"], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    r = subprocess.run(["systemctl"] + ["--user"] * (n in names().SESSION) + ["start" if start else "stop", n + ".service"], stdin=subprocess.DEVNULL, capture_output=True, text=True)
     out()
     if r.returncode:
         if re.search(r"auth|denied|dismiss|polkit", r.stderr, re.I):
