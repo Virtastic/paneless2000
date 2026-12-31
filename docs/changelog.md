@@ -7,7 +7,7 @@ Every update contains all earlier ones.
 Releases marked "not published" passed the same tests, but are not on the [Releases page](https://github.com/Virtastic/paneless2000/releases).
 All tests ran in virtual machines.
 
-## Release 24 (30 December 2026, not published): Windows 2000 Service Pack 8
+## Release 24 (30 December 2026, published): Windows 2000 Service Pack 8
 
 - **Internal name:** the system's own files, settings and packages are called `paneless` now. The screen says Windows 2000, as before. The update carries the settings of the computer and of every
   account over, and back again when it is removed; attributes, backups and shortcuts made with older releases stay readable.

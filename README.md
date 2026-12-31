@@ -9,7 +9,7 @@ Xubuntu 26.04 underneath, rebuilt window by window to look and work like the cla
 
 ### [Download the ISO](https://download.virtastic.app/paneless2000)
 
-Release 23, 2.9 GB. One quick check that you are not a bot, then the download starts.
+Release 24, 2.9 GB. One quick check that you are not a bot, then the download starts.
 
 [![Made by Virtastic](https://img.shields.io/badge/made%20by-Virtastic-0a246a?style=for-the-badge)](https://virtastic.app)
 [![Download ISO](https://img.shields.io/badge/download-ISO-3a6ea5?style=for-the-badge)](https://download.virtastic.app/paneless2000)
