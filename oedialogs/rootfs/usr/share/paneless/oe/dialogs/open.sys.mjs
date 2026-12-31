@@ -27,3 +27,5 @@ export const sourceAfter = (win, uri) => win.setTimeout(() => { const url = OE.S
 export const callAfter = (win, name, ...args) => win.setTimeout(() => win[name](...args), 0);
 /** shows a folder once the server has it (Newsgroup Subscriptions > Go to) */
 export const showAfter = (win, server, path, ms = 800) => win.setTimeout(() => { const f = server.rootFolder.descendants.find(x => decodeURIComponent(x.URI.slice(server.serverURI.length + 1)) == path || x.name == path); if (f) win.document.getElementById("tabmail").currentAbout3Pane?.displayFolder(f.URI); }, ms);
+/** a command of the main window win */
+export const runAfter = (win, id, arg) => win.setTimeout(() => OE.run(id, win, arg), 0);

@@ -1,0 +1,14 @@
+function / fault	state	proof
+Document Viewer: Find bar in a narrow window	repaired	after-findbar-2x.png; 520 and 800 px wide at 1x, 520 px at 2x. Below about 320 px the count is still cut
+PDF, PostScript icons without Adobe's logo	repaired	after-icons-2x.png; desktop and Explorer 1x, desktop 2x; type name now 'PDF Document' (no original source for that name)
+Document Scanner: title 'Save As'	repaired	after-saveas-2x.png; a file of 2 pages really saved
+Document Scanner: Reorder Pages pictures	repaired	after-reorder-2x.png; the effect of the five buttons was not checked
+Sounds and Multimedia: 'Monitor of ...'	already gone in release 24	after-recording-devices-1x.png; Volume button of an empty list is grey now (seen at 1x)
+Volume Control: 'Monitor of' in the tip of Stereo Mix	repaired	compare-volume-control.png shows the window; the tip itself was not looked at after the change
+Sound Recorder	no such names	opened at 2x; no device names in its source
+Windows programs' list of recording devices	left	Wine still offers 'Monitor of Built-in Audio ...'; needs a rebuilt winepulse.so in the Wine package
+Update: old Setup shortcut names ment2k-setup	repaired	update/tests/leftover-launcher.py: replaced, second plan empty, undo restores bytes, mode, owner; no full update package built
+Regional Options: 34 of 318 locales refused	repaired	script over all 318: 34 refused before, 0 now
+Scanners and Cameras: double-click ignored which scanner	repaired	after-scanner-list-2x.png
+Run > mshta did nothing at all	says so now	after-mshta-1x.png
+Network Connection Wizard: direct cable	stays partial	proof-direct-cable.png: Host made, connected, address and DHCP server there; no second computer, Guest not tried

@@ -107,7 +107,7 @@ class Model:
             out = []
             for ln in dev[3]:
                 if ln.monitor:
-                    out.append(Group("mon:" + ln.name, "Stereo Mix", [ln], "What the speakers play (" + ln.description + ")", select=True))
+                    out.append(Group("mon:" + ln.name, "Stereo Mix", [ln], "What the speakers play", select=True))
                 else:
                     n = ln.port or ln.description or S(217)
                     out.append(Group("src:" + ln.name, short(n), [ln], n, select=True))

@@ -34,7 +34,7 @@ D = {
                  "Failed to install drivers.": "The software could not be installed.", "Failed to install drivers (error code %d).": "The software could not be installed (error %d).",
                  "An autosaved book exists. Do you want to open it?": "The last scanned pages were not saved.\n\nDo you want to open them?",
                  "A file named “%s” already exists.  Do you want to replace it?": "%s already exists.\nDo you want to replace it?",
-                 "Failed to save file": "The file could not be saved.", "Failed to scan": "The page could not be scanned.",
+                 "Failed to save file": "The file could not be saved.", "Save As…": "Save As", "Failed to scan": "The page could not be scanned.",
                  "Unable to connect to scanner": "The scanner does not answer.", "Unable to start scan": "The scan could not be started.",
                  "Error communicating with scanner": "The connection to the scanner was lost."},
  "xfburn": {**EXIT, "Xfburn": "CD Writing", "Welcome to Xfburn!": "What do you want to do?", "Welcome": "Start",

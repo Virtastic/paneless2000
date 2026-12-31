@@ -19,7 +19,7 @@ export function main(a) {
   const W = new Wizard({ title: "Outlook Express Import", cancel: () => W.done || ask("The import has not been performed yet.\n\nAre you sure you want to exit the wizard?") }); W.head.querySelector(".wza").remove();   // the CD has no picture for this wizard
   window.addEventListener("close", ev => { if (!W.done) { ev.preventDefault(); ui.cancel(); } }); let prog = null, dir = null, pick;
   const first = W.add("program", "o225", "Select Program", { lists, focus: 1015, next: p => {
-    const c = p.$(1015).list.current?.data; if (!c) return false; if (!c[1]) { a.result = "other"; return true; }
+    const c = p.$(1015).list.current?.data; if (!c) return false; if (!c[1]) return "other";
     if (prog != c) { prog = c; dir = c[1](); } return "where";
   } });
   const P = first.$(1015).list; P.el.classList.add("std"); P.items = PROGRAMS.map(c => ({ cells: [c[0]], data: c })); P.select(P.rows[0]); P.ondbl = () => guard(() => W.next());
@@ -39,7 +39,52 @@ export function main(a) {
     W.done = true; a.result = x; return "done";
   } }));
   W.add("done", "o232", "Import Complete", { last: true, shown: () => { W.stack = []; W.enable("back", false); W.enable("cancel", false); }, next: () => true });
-  return W.show("program");
+  others(W, a);
+  return W.show(a.start || "program");
+}
+
+/* "Other programs and backups", and the menu commands for account settings: accounts, address books, appointments and messages of a Thunderbird or
+ * SeaMonkey profile on this computer, in a folder or in a backup file. The work is done by Thunderbird's own importers. They change the settings
+ * file, so the program has to start again before anything else is written to it: that is what Finish (or closing the window) does. */
+LAYOUT.othersrc = ["Outlook Express Import", 317, 143, [[-1, "S", "&Select what to import from:", 21, 1, 226, 9, 1342308352], [1015, "L", "", 21, 11, 226, 76, 1352728835]]];
+LAYOUT.otheritems = ["Outlook Express Import", 317, 143, [[-1, "S", "Select what to import from the following location:", 21, 1, 275, 8, 1342308352], [1003, "E", "", 21, 12, 226, 14, 1350633600], [1000, "B", "&Mail and news accounts, with their messages", 21, 34, 226, 10, 1342242819],
+  [1001, "B", "Mess&ages only, to Local Folders", 21, 47, 226, 10, 1342242819], [1002, "B", "A&ddress books", 21, 60, 226, 10, 1342242819], [1004, "B", "A&ppointments and tasks", 21, 73, 226, 10, 1342242819], [-1, "S", "Outlook Express closes and opens again when the import is complete.", 21, 92, 275, 16, 1342308352]]];
+const importer = n => new (ChromeUtils.importESModule(`resource:///modules/${n}.sys.mjs`)[n])();
+async function sources() {
+  const o = [];
+  for (const [n, t] of [["ThunderbirdProfileImporter", "Mozilla Thunderbird"], ["SeamonkeyProfileImporter", "SeaMonkey"]]) {
+    try { const I = importer(n); for (const s of await I.getSourceProfiles()) if (s.dir.exists() && I.validateSource(s.dir)) o.push({ name: s.name ? `${t} (${s.name})` : t, dir: s.dir, imp: I }); } catch (e) { OE.log("import, " + t + ": " + e); }
+  }
+  return [...o, { name: "Folder of Mozilla Thunderbird or SeaMonkey", pick: "dir" }, { name: "Backup file (*.zip)", pick: "zip" }];
+}
+async function pickZip() { const f = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker); f.init(window.browsingContext, "Open", Ci.nsIFilePicker.modeOpen); f.appendFilter("Backup Files (*.zip)", "*.zip"); return (await new Promise(r => f.open(r))) == Ci.nsIFilePicker.returnOK ? f.file : null; }
+function others(W, a) {
+  let src = null;
+  const p = W.add("other", "othersrc", "Select Source", { lists, focus: 1015, shown: async (p, back) => { if (back || L.rows.length) return; L.items = (await sources()).map(s => ({ cells: [s.name], data: s })); L.select(L.rows[0]); }, next: async () => {
+    const c = L.current?.data; if (!c) return false; src = c;
+    if (c.pick) {
+      const f = await (c.pick == "zip" ? pickZip() : pickDir("Browse for Folder", home())); if (!f) return false;
+      if (c.pick == "zip" && f.fileSize > 2147483647) { msg("The file is larger than 2 GB and cannot be read. Extract it to a folder first, and then import that folder."); return false; }
+      if (f.equals(Services.dirsvc.get("ProfD", Ci.nsIFile))) { msg("Outlook Express is using this folder now. Please select another folder."); return false; }
+      const I = importer("ThunderbirdProfileImporter"); W.busy(true); let ok; try { ok = I.validateSource(f); } finally { W.busy(false); }
+      if (!ok) { msg(`No accounts or messages of Mozilla Thunderbird or SeaMonkey can be found in ${c.pick == "zip" ? "this file, or the file is damaged. Please select another file" : "this folder. Please select another folder"}.`); return false; }
+      src = { dir: f, imp: I, zip: c.pick == "zip" };
+    }
+    return "otheritems";
+  } }), L = p.$(1015).list; L.el.classList.add("std"); L.ondbl = () => guard(() => W.next());
+  const q = W.add("otheritems", "otheritems", "Select What to Import", { focus: 1000, shown: (p, back) => { p.set(1003, winPath(src.dir.path)); if (!back && !q.seen) { q.seen = true; for (const i of [1000, 1002, 1004]) p.set(i, !a.accounts || i == 1000); } sync(); }, next: async () => {
+    const items = { accounts: q.get(1000), mailMessages: q.get(1000) || q.get(1001), addressBooks: q.get(1002), calendars: q.get(1004) };
+    if (!Object.values(items).some(Boolean)) { msg("Please select what you would like to import."); return false; }
+    const r = child("port-run", { title: "Import", verb: "Importing", fixed: true, job: async o => {
+      let d = src.dir, tmp = null; const from = src.zip ? 0.2 : 0; src.imp.onProgress = (n, of) => o.part(from + (1 - from) * n / of);
+      if (src.zip) tmp = d = await src.imp.extractZipFile(d, x => o.part(x * 0.2));
+      try { await src.imp.startImport(d, items); return { restart: true }; } finally { if (tmp) await IOUtils.remove(tmp.path, { recursive: true }).catch(() => {}); }
+    } }), d = W.pages.done, bad = !r.result;
+    d.ttl = bad ? "Import Not Complete" : "Import Complete"; if (bad) d.anon[0].el.textContent = "";
+    d.text(3500, bad ? `The import could not be completed.${why(r.error) ? " " + why(r.error) : ""}` : "What you selected was successfully imported. Click Finish to close Outlook Express and open it again.", true);
+    W.done = true; a.result = { restart: true }; return "done";                          // also after an error: part of the settings may have been written
+  } });
+  const sync = () => { q.enable(1001, !q.get(1000)); if (q.get(1000)) q.set(1001, false); }; q.on(1000, sync);
 }
 
 export function out(a) {
@@ -112,8 +157,8 @@ export function calendar(a) {
 /** "Importing 'Inbox'..." with the bar; Cancel stops after the message being read */
 export function run(a) {
   const p = dialog("o221", { title: a.title }), bar = p.$(1012).el, w = Math.floor((p.$(1012).w - 2) / 12); bar.className = "pbar"; p.$(2).el.hidden = false;
-  let stop = false; const cancel = () => { stop = a.stopped = true; p.enable(2, false); }; ui.cancel = cancel; window.addEventListener("close", ev => { ev.preventDefault(); cancel(); }); p.text(2000, `${a.verb}...`, true);
+  let stop = false; const cancel = () => { if (a.fixed) return; stop = a.stopped = true; p.enable(2, false); }; if (a.fixed) p.enable(2, false); ui.cancel = cancel; window.addEventListener("close", ev => { ev.preventDefault(); cancel(); }); p.text(2000, `${a.verb}...`, true);
   const blocks = n => { while (bar.children.length < Math.min(n, w)) el("i", "", bar); };
-  a.job({ stop: () => stop, progress: (name, n, of, i, all) => { p.text(2000, `${a.verb} '${name}'...`, true); p.text(1014, n ? `${a.unit || "Message"} ${n}${of ? ` (of ${of})` : ""}` : "", true); blocks(Math.round((i + (of ? n / of : 0)) / all * w)); } })
+  a.job({ stop: () => stop, part: f => blocks(Math.round(f * w)), progress: (name, n, of, i, all) => { p.text(2000, `${a.verb} '${name}'...`, true); p.text(1014, n ? `${a.unit || "Message"} ${n}${of ? ` (of ${of})` : ""}` : "", true); blocks(Math.round((i + (of ? n / of : 0)) / all * w)); } })
     .then(r => { a.result = r; blocks(w); if (stop && r.count >= 0) a.stopped = true; }, e => { a.error = e; OE.log("port: " + e + "\n" + e.stack); }).finally(() => close());
 }

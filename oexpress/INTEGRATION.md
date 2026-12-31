@@ -36,12 +36,20 @@ grip, sunken page edge, root item with dotted lines, Find not greyed.
 The skin depends on Thunderbird's internals: element ids (`mail-menubar`, `folderTree`, `threadTree`, `folderPaneSplitter`, the ids of the compose window),
 functions (`commandController`, `currentAbout3Pane`, `mailContextMenu`, `paneLayout`, `MessageSendReport`, `stateListener`) and the row layout of the message list.
 - **Self-check:** after each start every window is tested. If something is missing, all windows go back to plain Thunderbird while running; mail works on.
-  The next start tries once more. After a second failure the plain look stays until Thunderbird or the skin gets a new version.
-- **Start guard:** two starts in a row that never became healthy (crash, hang) also give the plain look.
+  The core watches too: a main window that is not declared healthy one minute after loading goes back as well (the module with the check may be the broken one).
+- **Start guard** (`paneless.cfg` section 1, `oe.sys.mjs`; preferences `paneless.oe.guard.*`). A start is *unfinished* if it neither passed the self-check nor ended in order.
+  Two unfinished starts in a row, or one failed self-check, are a *strike*. Strike 1: plain Thunderbird for one start, then ours is tried again.
+  Strike 2 and more, without a healthy start in between: plain for a day or ten starts, whichever ends first, then ours is tried again. Never for good. A healthy start clears everything.
+  The time is only believed if it lies after the strike: with the clock set back ours is tried at once; with a clock that stands still the ten starts end it.
+- **What is no fault:** the window closed before the check (the start is taken back). An unfinished start without a crash dump, if its logon is over (power cut, restart, log off; `boot_id` and
+  `XDG_SESSION_ID`) or if the next start came within 20 seconds (End Task, SIGTERM). SIGTERM ends Thunderbird without a word, so it can only be told that way: ended by SIGTERM during the start and
+  opened again later, it counts as one unfinished start. At most four such excuses in a row, so a skin that takes the whole session down is still found.
+- **Before release 25** two killed starts set `plainFor` = Thunderbird's build + `version`, and `version` had never changed: such an account stayed plain. The old preferences are deleted at the next start
+  and `version` is `oe-4`. A new `version` or a new Thunderbird also clears the guard.
 - A module or dialog that fails alone is skipped: Thunderbird's own window appears.
 - Not caught: a change that leaves everything in place but moves or recolours it. Look at the windows after a new ESR *series* (next: about one year);
   updates within 153 seldom change the interface.
-- Reason and state: prefs `paneless.oe.plainReason`, `plainFor`, `fails`.
+- Reason and state: prefs `paneless.oe.plainReason` and `paneless.oe.guard.open`, `cut`, `session`, `began`, `strikes`, `since`, `rest`, `build`. Tests: `tools/guard-tests.sh` (in a test machine).
 
 ## Tested, in the harness only
 `tools/run.sh` runs the image's own files in a sandbox without network, with Xvfb, marco, and a mock IMAP/SMTP server on 127.0.0.1 (invented mail and account).

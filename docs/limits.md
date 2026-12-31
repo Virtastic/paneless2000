@@ -17,17 +17,18 @@
 
 <a id="faults"></a>
 
-## Known faults in build e5d45161
+## Known faults in build dc219a3c
 
-- **Office:** the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. A grey setting or command is one that LibreOffice does not have. A few windows are still LibreOffice's: Compare and Merge Documents, comments, and Accept or Reject Changes in Excel. Help > What's This? is grey.
+- **Office:** the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. A grey setting or command is one that LibreOffice does not have. The menus inside a chart in Word are Excel's. After Merge Documents in Word, Undo does not go back behind the merge: save first. Help > What's This? is grey.
 - **Colour schemes:** all of Windows 2000's schemes are there and can be changed. Internet Explorer, Outlook Express, Word, Excel and PowerPoint follow after you start them again.
 - **Sharing folders:** checked between test computers only, not with a real Windows PC. Nothing is shared until you share something.
 - **Log off and shut down:** Notepad and similar programs ask before unsaved text is lost. Not every program does, so save your work first.
 - **Try-out from the stick:** the first Windows program or `.bat` file needs about 1.3 GB of memory. Install first if you want to use those.
-- **Internet Explorer:** plain text boxes, buttons and lists on web pages look like Windows 2000, check boxes and sliders too. Date fields still have a modern look.
+- **Internet Explorer:** plain text boxes, buttons and lists on web pages look like Windows 2000, check boxes, sliders and date fields too. Fields for a month or a week are plain text boxes.
 - **Backup:** in releases 6 to 22 the report of a backup could overwrite one of your own files. Make backups with release 23 or newer.
 - **MS-DOS programs:** small programs were tested, large old games were not.
 - **Going back from release 24 to 23:** a backup of encrypted files made with release 24 cannot be read by release 23. If you chose to restart later, Windows Update in release 23 calls the update cancelled; it is still installed at the next start.
+- **Recording in Windows programs:** a Windows program that lists recording devices also shows "Monitor of" your sound card. It records what the computer plays.
 - **Drive C:** shows EXT4 as its file system, because that is what it is.
 - **Second monitor:** the page for several monitors and the choice of sound output were checked in test computers only, not with a real monitor.
 - **Company networks:** wireless networks with user names or certificates (802.1X) were checked with a test access point only. The same settings for a cable were not tried.

@@ -21,7 +21,8 @@ All of these are now windows with a Close button; no second tab appears anywhere
 | Accent color, title bar, tab bar, card list, thread pictures | Settings > Appearance | modern pictures | hidden: they belong to parts Outlook Express does not have; threading and sorting stay and work | dressed |
 | Account settings (all pages, identities, encryption, receipts) | Tools > Accounts > Properties > More | modern tab | window "Advanced Account Settings" | dressed |
 | Add-ons | Settings > Add-ons | modern tab | window | dressed |
-| Import, Export | File > Import / Export | modern tab | window | dressed |
+| Import, Export | File > Import / Export, Internet Accounts > Import / Export | modern tab | our wizards over the same import functions; CSV with the pages of wab32res.dll. The modern page is only left as a fallback if a wizard fails | Win2K (round 28) |
+| Reminder of an appointment | by itself | bell, flat buttons | our window with standard controls (no picture of Outlook 2000's was found) | dressed (round 28) |
 | Export for Mobile (QR code) | Settings | modern | dress; the page names the real phone program, Thunderbird for Android; the code keeps its white margin | dressed |
 | Troubleshooting Information, `about:config`, license | Help, links | modern tab | window; the license keeps the makers' names | dressed |
 | Address Book tab | any call | modern tab | our Address Book | Win2K |

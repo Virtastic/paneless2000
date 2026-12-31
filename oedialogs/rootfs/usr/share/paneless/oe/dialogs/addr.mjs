@@ -230,22 +230,46 @@ const COLUMNS = [["First Name", "first"], ["Last Name", "last"], ["Middle Name",
 const at = (f, k) => (k == "email" ? f.emails[0]?.v || "" : k == "email2" ? f.emails[1]?.v || "" : k.split(".").reduce((o, x) => o?.[x], f) ?? "");
 export function parseCsv(t) { const sep = [",", ";", "\t"].sort((x, y) => t.split("\n")[0].split(y).length - t.split("\n")[0].split(x).length)[0], out = []; let r = [], v = "", q = false; for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c == '"') { if (t[i + 1] == '"') { v += c; i++; } else q = false; } else v += c; } else if (c == '"') q = true; else if (c == sep) { r.push(v); v = ""; } else if (c == "\n") { r.push(v); if (r.some(Boolean)) out.push(r); r = []; v = ""; } else if (c != "\r") v += c; } r.push(v); if (r.some(Boolean)) out.push(r); return out; }
 /** returns the number of contacts, or null when no column is known */
-export function addCsv(text, dir) {
-  const R = parseCsv(text.replace(/^﻿/, "")), H = (R[0] || []).map(h => CSV[h.trim().toLowerCase()]); if (!H.some(h => ["first", "last", "display", "email", "company"].includes(h))) return null; let n = 0;
+export function addCsv(text, dir, map) {      // map: the field of each column, chosen in the wizard
+  const R = parseCsv(text.replace(/^﻿/, "")), H = map || (R[0] || []).map(h => CSV[h.trim().toLowerCase()]); if (!H.some(h => ["first", "last", "display", "email", "company"].includes(h))) return null; let n = 0;
   for (const r of R.slice(1)) { const c = B.newCard(), f = B.read(c); let e1 = "", e2 = ""; H.forEach((k, i) => { const v = (r[i] || "").replace(/\r\n?/g, "\n").trim(); if (!k || !v) return; if (k == "email") e1 ||= v; else if (k == "email2") e2 ||= v; else { const [x, y] = k.split("."); if (y) f[x][y] = v; else f[x] ||= v; } }); f.emails = [e1, e2].filter(Boolean).map((v, i) => ({ v, def: i == 0 })); f.display ||= [f.first, f.middle, f.last].filter(Boolean).join(" ") || f.company || e1; if (!f.display) continue; B.save(c, f, dir); n++; }
   return n;
 }
 export const makeCsv = cards => { const q = s => (/[",\r\n]/.test(s = String(s)) ? `"${s.replace(/"/g, '""')}"` : s), l = cards.filter(c => !c.isMailList).map(c => { const f = B.read(c); return COLUMNS.map(([, k]) => q(at(f, k))).join(","); }); return [COLUMNS.map(c => c[0]).join(","), ...l].join("\r\n") + "\r\n"; };
 async function importFile(type, dir) {
+  if (type == "csv") { const r = child("addr-csv", { dir }); if (r.result == null) return false; say(r.result ? "The import process completed successfully." : "No entries were imported.", { icon: "info" }); return true; }
   const f = await chooser(type == "vcard" ? "Import Business Card (vCard)" : "Select Address Book File to Import from", false, "", [[TYPES[type][1], TYPES[type][2]]]); if (!f) return false; const before = dir.childCardCount;
-  try { if (type == "csv") { const { MailStringUtils } = ChromeUtils.importESModule("resource:///modules/MailStringUtils.sys.mjs"), n = addCsv(await MailStringUtils.readEncoded(f.path), dir); if (n === null) { say("The first line of the file has no column names that the Address Book knows. The general import window opens now; there you can match the columns yourself.", { icon: "info" }); const w = Services.wm.getMostRecentWindow("mail:3pane"); w?.toImport?.("addressBook"); return false; } }
-    else { const { AddrBookFileImporter } = ChromeUtils.importESModule("resource:///modules/AddrBookFileImporter.sys.mjs"); await new AddrBookFileImporter(type).startImport(f, dir); } } catch (e) { OE.err("import", e); say(type == "vcard" ? `File ${winPath(f.path)} does not seem to be a valid Business Card (vCard).` : "File type incorrect, Please select proper address book file."); return false; }
+  try { { const { AddrBookFileImporter } = ChromeUtils.importESModule("resource:///modules/AddrBookFileImporter.sys.mjs"); await new AddrBookFileImporter(type).startImport(f, dir); } } catch (e) { OE.err("import", e); say(type == "vcard" ? `File ${winPath(f.path)} does not seem to be a valid Business Card (vCard).` : "File type incorrect, Please select proper address book file."); return false; }
   if (type != "vcard" || dir.childCardCount == before) say(dir.childCardCount == before ? "No entries were imported." : "The import process is complete.", { icon: "info" }); return true;
 }
 async function exportFile(type, cards, name) {
   const f = await chooser(type == "vcard" ? `Export "${name}" as Business Card (vCard)` : "Select Address Book File to Export to", true, name.replace(/[/\\:*?"<>|]/g, "_") + TYPES[type][2].slice(1), [[TYPES[type][1], TYPES[type][2]]]); if (!f) return false;
   const { AddrBookUtils } = ChromeUtils.importESModule("resource:///modules/AddrBookUtils.sys.mjs"), t = type == "csv" ? makeCsv(cards) : type == "ldif" ? AddrBookUtils.exportCardsToLDIF(cards) : AddrBookUtils.exportCardsToVCard(cards);
   try { await IOUtils.writeUTF8(f.path, t); } catch (e) { OE.err("export", e); say("The file could not be saved. Check that the disk is not full or write-protected, and try again.", { icon: "error" }); return false; } if (type != "vcard") say("The export process is complete.", { icon: "info" }); return true;
+}
+/** the "CSV Import" wizard: the file, then which column goes to which field (pages, picture and words of wab32res.dll) */
+export function csv(a) {
+  const M = 11, W = X(276) + 2 * M, H = Y(140), lineY = M + H + M, by = lineY + 11; title("CSV Import"); let at = 0, file = null, text = "";
+  const P = ["w1110", "w1111"].map(k => { const p = new Page(document.body, k, { lists: { 1135: { checks: true, icons: false, full: true, sort: false, enter: true, cols: [{ t: "Text Field", w: 132 }, { t: "Address Book Field", w: 126 }] } } }), i = p.$(1134).el; p.el.classList.add("abs"); px(p.el, M, M); px(i, 0, 0, 127, 227); i.style.backgroundImage = `url("${ART}csv.png")`; i.style.backgroundSize = "127px 227px"; return p; });
+  px(el("div", "ln", document.body), 0, lineY, W, 2); size(W, by + 23 + 10); const b = ["< &Back", "&Next >", "Cancel"].map((t, i) => { const e = px(el("button", "abs", document.body, { type: "button" }), W - 10 - 75 * (3 - i) - (i < 2 ? 10 : 0), by, 75, 23); setText(el("span", "", e), t); return e; }), [back, next, cancel] = b; next.classList.add("default");
+  const on = (e, v) => { e.disabled = !v; e.toggleAttribute("disabled", !v); }, L = P[1].$(1135).list, name = k => COLUMNS.find(c => c[1] == k)?.[0] || "", ready = () => on(next, at ? L.rows.some(r => r.check) : P[0].get(1136).trim());
+  const show = n => { at = n; P.forEach((p, i) => { p.el.hidden = i != n; }); on(back, n); setText(next.firstChild, n ? "Finish" : "&Next >"); ready(); n ? L.el.focus() : P[0].focus(1136); };
+  const change = r => { if (!r) return; const x = child("addr-mapping", { column: r.cells[0], key: r.data, on: r.check || !r.data }).result; if (x) { r.data = x.key; r.check = x.on; r.cells[1] = name(x.key); } else if (!r.data) r.check = false; L.draw(); L.select(r); L.el.focus(); ready(); };
+  L.onselect = () => P[1].enable(1137, !!L.current); L.oncheck = r => { if (r.check && !r.data) setTimeout(() => change(r), 0); else ready(); }; L.ondbl = change; P[1].on(1137, () => change(L.current)); P[1].enable(1137, false);
+  P[0].on(1132, async () => { const f = await chooser("Open", false, "", [["Comma Separated Values (*.csv)", "*.csv"], ["Text Files (*.txt)", "*.txt"]]); if (f) { P[0].set(1136, winPath(f.path)); file = f; ready(); } }); P[0].on(1136, () => { file = null; ready(); });
+  back.addEventListener("click", () => show(0)); cancel.addEventListener("click", () => ui.cancel());
+  next.addEventListener("click", () => guard(async () => {
+    if (at) { a.result = addCsv(text, a.dir, L.rows.map(r => (r.check ? r.data : null))); close(); return; }
+    const t = P[0].get(1136).trim(), path = file?.path || t.replace(/^[a-z]:(?=[\\/])/i, "").replace(/\\/g, "/"); let R = [];
+    try { const { MailStringUtils } = ChromeUtils.importESModule("resource:///modules/MailStringUtils.sys.mjs"); text = await MailStringUtils.readEncoded(path); R = parseCsv(text.replace(/^\uFEFF/, "")); } catch (e) { OE.log("csv: " + e); say(`An error occurred while attempting to open the file:\n${t}`, { icon: "error" }); return; }
+    if (R.length < 2) { say("No entries were found in this file."); return; }
+    L.items = R[0].map((h, i) => { const k = CSV[h.trim().toLowerCase()] || ""; return { cells: [h.trim() || `(column ${i + 1})`, name(k)], check: !!k, data: k }; }); show(1); L.select(L.rows[0]);
+  }));
+  show(0); focusFirst(P[0].$(1136).input);
+}
+export function mapping(a) {
+  const p = dialog("w1112", { ok: () => { a.result = { key: p.get(1139), on: p.get(1140) }; } }); p.text(1138, `Select an address book field for the text field:\n${a.column}`, true); p.$(1138).el.style.width = p.w - 24 + "px"; p.$(1138).el.style.whiteSpace = "pre-wrap";
+  p.$(1139).combo.list = COLUMNS.map(([l, k]) => [k, l]); if (a.key) p.set(1139, a.key); p.set(1140, a.on);
 }
 /** Address Book Import Tool / Export Tool */
 export function tool(a) {

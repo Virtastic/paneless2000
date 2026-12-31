@@ -35,7 +35,7 @@ FIELD = re.search(r'border-image: (url\(".*?"\)) 2 stretch', open(P + "/rootfs/u
 slide = f'''/* PANELESS: sliders and progress bars of web pages as Windows 2000 draws them (made by oesweep/tools/make-boxes.py). An author sheet, as lists.css:
  * Firefox gives up its own drawing only for a page's rules, and :where() lets every rule of the page itself win. */
 @namespace url("http://www.w3.org/1999/xhtml");
-@-moz-document url-prefix("http://"), url-prefix("https://"), url-prefix("file://"), url-prefix("data:") {{
+@-moz-document url-prefix("http://"), url-prefix("https://"), url-prefix("file://"), url-prefix("data:"), url-prefix("about:srcdoc") {{
 :where(input[type="range" i]) {{ appearance: none; background: none; height: 21px; }}
 :where(input[type="range" i])::-moz-range-track {{ box-sizing: border-box; height: 4px; border: 2px inset #d4d0c8; border-image: {FIELD} 2 stretch; background: #fff; border-radius: 0; }}
 :where(input[type="range" i])::-moz-range-thumb {{ box-sizing: border-box; width: 11px; height: 21px; border: 0; border-radius: 0; background: {thumb} center / 11px 21px no-repeat; }}

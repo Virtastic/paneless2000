@@ -84,6 +84,8 @@ again. New files come first, the old ones go last.
   removes the new one first, then installs the archived old one.
 - The .deb has two old paths, taken away at the end: `usr/share/<old>/update/about` and the link `usr/lib/<old>/update/setup`. Release 23's Windows Update
   reads the one and starts the other.
+- Coming from release 24 there is no crossing, so `launch()` in `engine.py` takes these two paths and their empty folders away itself (found with release 25).
+- Comparing before and after an undo: Ubuntu's daily upgrade job may remove the older kernel meanwhile (41,000 "gone" files, `/var/lib/apt/periodic/upgrade-stamp` is new). That is not the update.
 - Not carried back: a backup of encrypted files made by release 24 and Deny entries set by it are not known to release 23 (the file's list, which is
   what refuses the access, stays).
 

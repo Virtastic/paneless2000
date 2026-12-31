@@ -26,10 +26,14 @@ Pictures: `sheet-ie-*.png`, `compare-ie-*.png` (main window against a real scree
 | Certificate warning, first and second step | bad certificate | same | same look with warning triangle; every word, both steps and the order unchanged | dressed |
 | Page Info / Properties | File > Properties, padlock | light header | grey header | dressed; still three big pictures as tabs |
 | Settings, add-ons, saved passwords, troubleshooting, about:config, downloads, licences, certificate viewer | addresses, links | modern | Win2K page dress | dressed; some buttons that only had a picture are blank (add-ons gear, passwords menu) |
-| Organize Favorites | Favorites menu | "Library" | list and buttons | partly modern: "Library", "Bookmarks", line icons |
+| Organize Favorites | Favorites menu | "Library" | list and buttons, own names (seen in round 28) | dressed |
 | View source | View > Source | tab | opens as a window | dressed (IE opens Notepad) |
 | PDF page | .pdf | modern bar | nothing | **modern** |
-| Camera/microphone, phishing/malware page, private window, crash page, date and colour pickers, tooltips, translation, "close tabs?" | - | - | nothing | not opened |
+| Date, time, date and time fields and their calendar | web page | flat field, round calendar | controls of comctl32.dll; month and week stay text fields, as Firefox has none | Win2K (round 28) |
+| Color field | web page | GTK colour window | Windows 2000 Color box | Win2K (round 28) |
+| Crashed page (about:tabcrashed) | a page's process ends | "Gah.", report ticked | look and words of the IE 5 error page; report never ticked by itself | dressed (round 28) |
+| Private window | File > New | dark page | plain page | dressed |
+| Camera/microphone, phishing/malware page, tooltips, translation, "close tabs?" | - | - | nothing | not opened |
 | Profile chooser, Troubleshoot Mode, crash reporter, "already running" | before our code runs | modern | not possible from here | **modern** |
 
 ## The two reports

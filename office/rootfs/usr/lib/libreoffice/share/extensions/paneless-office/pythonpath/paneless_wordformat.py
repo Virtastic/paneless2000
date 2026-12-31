@@ -694,34 +694,21 @@ class Style(Box, KeysBox):
         self.shown = {}
         for kind in "pc":
             f = self.family(kind)
-            plain = f.hasByName("Normal") if kind == "p" else False
             for n in f.ElementNames:
                 st = f.getByName(n)
                 name = st.DisplayName
                 if n == "Standard":
-                    if plain and not self.starts(n):
-                        continue
-                    name = "Normal" if kind == "p" and not plain else "Default Paragraph Font" if kind == "c" else name
+                    name = "Normal" if kind == "p" else "Default Paragraph Font"
                 if not st.Hidden or st.isInUse():
                     self.shown[kind, n] = name
         return self.shown
-
-    def up(self, st, kind, doc=None):
-        """the style it is based on.  Our Normal lies upon LibreOffice's Standard, which Word does not know: Normal has no parent, and what lies upon Standard is based on Normal"""
-        if kind == "p" and st.ParentStyle == "Standard" and self.family(kind, doc).hasByName("Normal") and not self.starts("Standard"):
-            return "" if st.Name == "Normal" else "Normal"
-        return st.ParentStyle
-
-    def starts(self, name):
-        vc = self.s.ctrl.getViewCursor()
-        return getattr(vc, "ParaStyleName", "") == name
 
     def values(self):
         out = []
         for (kind, n), name in sorted(self.names().items(), key=lambda x: x[1].lower()):
             st = self.family(kind).getByName(n)
-            out.append({"kind": kind, "id": n, "name": name, "used": st.isInUse(), "own": st.isUserDefined() and (kind, n) != ("p", "Normal"),          # Normal is Word's: neither renamed nor deleted
-                         "parent": self.up(st, kind), "auto": bool(kind == "p" and st.IsAutoUpdate),
+            out.append({"kind": kind, "id": n, "name": name, "used": st.isInUse(), "own": st.isUserDefined(),
+                         "parent": st.ParentStyle, "auto": bool(kind == "p" and st.IsAutoUpdate),
                         "follow": st.FollowStyle if kind == "p" else ""})
         vc = self.s.ctrl.getViewCursor()
         now = ["p", vc.ParaStyleName]
@@ -785,7 +772,7 @@ class Style(Box, KeysBox):
             st.setName(d["name"])
             name = d["name"]
             st = f.getByName(name)
-        if d["based"] != self.up(st, d["kind"], doc) and (not d["based"] or f.hasByName(d["based"])):
+        if d["based"] != st.ParentStyle and (not d["based"] or f.hasByName(d["based"])):
             st.ParentStyle = d["based"]
         if d["kind"] == "p":
             if d["follow"] and f.hasByName(d["follow"] if d["follow"] != d["id"] else name):

@@ -1,0 +1,7 @@
+function	state	proof
+Word: style box says Normal after saving and opening (.doc .docx .rtf .odt), old "Normal1" documents repaired	works	office/tests/normal.py, 55 checks; 1x, 2x
+Compare Documents, Merge (Word, Excel)	works	r28: Office's file windows on LibreOffice's compare and merge, no list of LibreOffice's afterwards; merged insertions get their mark with name and date (.doc, .docx, .odt), Reject All gives the text back; office/tests/compare.py. Left: no merging up to the first untracked change, Undo is empty after a merge in Word
+Comments	works	r28: Word: yellow mark, tip, pane at the bottom, edit, delete, printing; Excel: note with the name, Shift+F2, Edit Comment; office/tests/comments.py, notes.py; qa/round28/office/proof-word-comments-2x.png. Left: the pane lies below the status bar, no sound object
+Highlight Changes (Excel)	works	r28: Accept or Reject Changes is Excel's now (Select Changes, single changes, a cell changed several times); office/tests/xlchanges.py, compare-changes.png. Grey in Highlight Changes: When, Who, Where, list on a new sheet
+Excel: Accept or Reject Changes	works	office/tests/xlchanges.py, 16 checks; rows, columns, 2x by hand
+Menus and boxes inside an opened chart: Microsoft Graph in Word	partial	not changed: one menu file for charts in all programs, no source for the menus of Graph found

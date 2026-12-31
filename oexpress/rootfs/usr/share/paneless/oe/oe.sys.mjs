@@ -18,7 +18,7 @@ XPCOMUtils.defineLazy(S, {
 const BASE = "chrome://paneless-oe/content/";
 const earlyHooks = [], docHooks = [], loadHooks = [], sheets = [], plainHooks = [], checks = [];
 const commands = new Map();
-let log = () => {}, share = "", build = "", healthy = false;
+let log = () => {}, share = "", healthy = false, ended = false;
 let LIVE, look;        // live.sys.mjs: switches and colour schemes of Control Panel while this program runs
 let chromeHandle;      // keeps chrome://paneless-oe/ registered (see paneless.cfg)
 
@@ -112,18 +112,16 @@ export const OE = {
   /** One line of text: v = {title, text, value}; v.result is set when OK is chosen. */
   input(win, v) { win.openDialog(BASE + "win/input.xhtml", "_blank", "chrome,titlebar,dialog=yes,modal=yes,centerscreen,resizable=no", v); return v.result; },
 
-  /** Give up on the skin: undo it in open windows. The next start tries once more; after a second failure in a row the plain look stays
-   * until Thunderbird or the skin is updated ("paneless.oe.plainFor"). */
+  /** Give up on the skin: undo it in open windows. The next start tries once more; after a second failure without a healthy start in between
+   * paneless.cfg keeps the plain look for a day or ten starts, then ours is tried again (preferences "paneless.oe.guard.*", explained there). */
   goPlain(reason) {
     if (OE.plain) return;
     OE.plain = true;
     log("PLAIN LOOK: " + reason);
     Services.console.logStringMessage("paneless: Outlook Express look switched off: " + reason);
     try {
-      const n = Services.prefs.getIntPref("paneless.oe.fails", 0) + 1;
-      Services.prefs.setIntPref("paneless.oe.fails", n);
-      if (n >= 2) Services.prefs.setStringPref("paneless.oe.plainFor", build);
-      Services.prefs.clearUserPref("paneless.oe.starts");
+      Services.prefs.setIntPref(GUARD + "strikes", Services.prefs.getIntPref(GUARD + "strikes", 0) + 1); Services.prefs.setIntPref(GUARD + "since", Math.floor(Date.now() / 1000));
+      forget("open", "cut", "rest");
       Services.prefs.setStringPref("paneless.oe.plainReason", String(reason).slice(0, 300));
       Services.prefs.savePrefFile(null);
     } catch (e) {}
@@ -134,9 +132,9 @@ export const OE = {
   },
 
   start(o) {
-    ({ share, build, log, handle: chromeHandle } = o);
-    // clean exits count as healthy starts
-    Services.obs.addObserver(() => markHealthy(), "quit-application-granted");
+    ({ share, log, handle: chromeHandle } = o);
+    // closed before the self-check was done: this start says nothing, so it is taken back. Strikes stay. (SIGTERM ends Thunderbird without this notice.)
+    for (const t of ["quit-application-granted", "quit-application"]) Services.obs.addObserver(() => endedInOrder(), t);
     try {
       LIVE = ChromeUtils.importESModule(BASE + "live.sys.mjs");
       look = LIVE.follow({ manifest: share + "/chrome.manifest", parts: [["oe", "paneless-oe", share]], pages: ["imap", "mailbox", "news", "news-message", "imap-message", "mailbox-message", "file"], sheets: uri => (OE.plain ? [] : [...sheetsFor(uri)]), service: [[BASE + "skin/scrollbars.css", "AGENT_SHEET"]] });
@@ -152,16 +150,23 @@ export const OE = {
     Services.obs.addObserver(doc => { try { ready(doc); } catch (e) { OE.err("document", e); } }, "chrome-document-interactive");
   },
   /** Called by the main window module once its self-check passed. */
-  markHealthy() { markHealthy(); if (!OE.plain) Services.prefs.clearUserPref("paneless.oe.fails"); },
+  markHealthy() { markHealthy(); },
   get share() { return share; },
   /** Display > Effects or Accessibility Options: letters and focus rectangles are there all the time */
   cuesAlways() { try { return !!LIVE?.cuesAlways(); } catch (e) { return false; } },
 };
 
+const GUARD = "paneless.oe.guard.", forget = (...l) => { for (const k of l) Services.prefs.clearUserPref(GUARD + k); };
+function endedInOrder() {
+  if (healthy || ended || OE.plain) return;
+  ended = true; const n = Services.prefs.getIntPref(GUARD + "open", 0) - 1;
+  if (n > 0) Services.prefs.setIntPref(GUARD + "open", n); else forget("open");
+  Services.prefs.savePrefFile(null);
+}
 function markHealthy() {
   if (healthy || OE.plain) return;
   healthy = true;
-  Services.prefs.clearUserPref("paneless.oe.starts");
+  forget("open", "cut", "session", "began", "strikes", "since", "rest");
   Services.prefs.savePrefFile(null);
 }
 
@@ -208,6 +213,8 @@ function ready(doc) {
   const call = (h, where) => { if (!OE.plain) { try { h.fn(win, doc); } catch (e) { OE.err(where + " " + uri, e); } } };
   if (doc.documentElement.classList.contains("w2k")) keyCues(win, doc.documentElement);
   if (/^chrome:/.test(uri) && win.opener && win.browsingContext.topChromeWindow == win) win.addEventListener("load", () => LIVE?.snap(win), { once: true });
+  // the main window's check is part of a module (10-main); if that module is the broken one, nobody would ask
+  if (matches("chrome://messenger/content/messenger.xhtml", uri)) win.addEventListener("load", () => win.setTimeout(() => { if (!healthy) OE.goPlain("main window: no self-check after a minute"); }, 60000), { once: true });
   for (const h of docHooks) if (matches(h.uri, uri)) call(h, "document");
   const late = loadHooks.filter(h => matches(h.uri, uri)), chk = checks.filter(c => matches(c.uri, uri));
   if (!late.length && !chk.length) return;

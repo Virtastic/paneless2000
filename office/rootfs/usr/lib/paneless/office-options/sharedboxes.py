@@ -6,7 +6,7 @@ from autoboxes import AutoCorrect  # noqa: F401
 from docboxes import Changes, HighlightChanges, PasteSpecial, Properties, Protect, Unprotect  # noqa: F401
 from linkboxes import Hyperlink  # noqa: F401
 from macroboxes import Macros  # noqa: F401
-from objectboxes import InsertObject, Links, TrackExcel  # noqa: F401
+from objectboxes import ExcelChanges, InsertObject, Links, SelectChanges, TrackExcel  # noqa: F401
 from spellboxes import Language, Spelling  # noqa: F401  (boxes.py looks for them here)
 from wordboxes import etched, words
 

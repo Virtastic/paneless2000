@@ -1,0 +1,21 @@
+/* PANELESS Outlook Express: the reminder window of an appointment (modules/84-remind.sys.mjs). Buttons, fields and combo box: tbdialog.css. */
+@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+:root[oe-remind] :is(#alarm-richlist, #alarm-actionbar, #readonly-notification) { display: none !important; }
+#oer { flex: 1; display: flex; flex-direction: column; min-height: 0; gap: 7px; padding: 11px; box-sizing: border-box; height: 100vh; user-select: none; }
+#oer-top { display: flex; min-height: 42px; } #oer-text { flex: 1; min-width: 0; line-height: 13px; } #oer-text > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 14px; } #oer-subject { font-weight: bold; }
+#oer-icon { flex: none; width: 32px; height: 32px; margin-right: 11px; background: image-set(url("art/remind.png") 1x, url("art/remind@2.png") 2x) no-repeat 0 0 / 32px 32px; }
+#oer a { color: #0000ff; text-decoration: underline; cursor: pointer; }
+#oer-notes { flex: none; resize: none; margin: 0 !important; padding: 2px 3px !important; height: 45px; user-select: text; line-height: 13px; }
+#oer-list { flex: 1; min-height: 52px; display: flex; flex-direction: column; box-sizing: border-box; border: 1px solid; border-color: #808080 #fff #fff #808080; box-shadow: var(--sunken); background: #fff; padding: 1px; }
+#oer-head { display: flex; flex: none; height: 17px; background: var(--face); }
+#oer-head > span { box-sizing: border-box; padding: 1px 6px 0; line-height: 13px; border: 1px solid; border-color: var(--hilite) var(--dkshadow) var(--dkshadow) var(--hilite); box-shadow: inset -1px -1px 0 var(--shadow); }
+/* the first column has the same width in the heading and in the rows; a scroll bar takes its room from the second */
+:is(#oer-head, .oer-item) > span:first-child { flex: none; width: calc(100vw - 160px); } :is(#oer-head, .oer-item) > span:last-child { flex: 1; min-width: 0; } .oer-item > span:first-child { margin-left: -1px; } .oer-item > span:last-child { padding-right: 0 !important; }
+#oer-body { flex: 1; min-height: 0; overflow: auto; outline: 0; }
+.oer-item { display: flex; height: 17px; box-sizing: border-box; border: 1px solid transparent; line-height: 13px; } .oer-item > span { box-sizing: border-box; padding: 1px 5px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oer-item.sel { background: var(--face); } #oer-body:focus .oer-item.sel { background: var(--sel); color: #fff; } #oer-body:focus .oer-item.cur { border: 1px dotted #f5db95; } #oer-body:focus .oer-item.cur:not(.sel) { border-color: #000; }
+.oer-row { flex: none; display: flex; align-items: center; } .oer-gap { flex: 1; } #oer xul|button, #oer button { margin: 0 !important; } .oer-row > :first-child { margin-left: 0 !important; }
+#oer-time { flex: 1; margin: 0 7px 0 0 !important; } #oer-dismiss, #oer-snooze, #oer-all { width: 85px; margin: 0 !important; }
+/* the list of the combo box: white, black frame, as wide as the box */
+#oer-time > xul|menupopup { --panel-background-color: #fff !important; --panel-border-color: #000 !important; --panel-box-shadow: none !important; --panel-padding: 0 !important; }
+#oer-time > xul|menupopup > xul|menuitem { height: 13px !important; min-height: 13px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; } #oer-time > xul|menupopup > xul|menuitem > .menu-text { margin: 0 3px !important; padding: 0 !important; }

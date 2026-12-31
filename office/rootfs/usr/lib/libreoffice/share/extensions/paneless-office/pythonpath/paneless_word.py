@@ -1186,6 +1186,8 @@ def own_normal(s, give):
     own = s.new("com.sun.star.util.PathSubstitution").substituteVariables("$(user)/paneless/Normal.ott", True)
     old = s.new("com.sun.star.frame.Desktop").loadComponentFromURL(now, "_blank", 0, props(Hidden=True, AsTemplate=False))
     try:
+        from paneless_normal import tidy
+        tidy(old)
         give(old)
         old.storeToURL(own, props(FilterName="writer8_template", Overwrite=True))
     finally:

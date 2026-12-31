@@ -82,6 +82,7 @@ CODE = {    # texts in program code: domain -> [(context, stock text, ours)]
          "The beginning of the document has been reached. The search continued at the end."),
     ],
     "sw": [
+        ("STR_POOLCOLL_STANDARD", "Default Paragraph Style", "Normal"),             # Word's files know the default style as Normal: no second style of that name needed
         ("STR_PRINTOPTUI_PRODUCTNAME", "%PRODUCTNAME %s", "Microsoft Word"),        # tab of the Print box
         ("STR_PRINTOPTUI_PRINTALLPAGES", "~All Pages", "~All"),
         ("RES_SRCTYPES", "%PRODUCTNAME Calc", "OpenDocument Spreadsheet"),

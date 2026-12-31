@@ -7,6 +7,19 @@ Every update contains all earlier ones.
 Releases marked "not published" passed the same tests, but are not on the [Releases page](https://github.com/Virtastic/paneless2000/releases).
 All tests ran in virtual machines.
 
+## Release 25 (31 December 2026, not published): Windows 2000 Service Pack 9
+
+- **Word:** the style of a saved document is called "Normal" again when you open it, no longer "Normal1". Documents that already have the wrong name are repaired when they are opened.
+- **Word and Excel, comments:** Word marks the text yellow and shows comments in a pane at the bottom; Excel's comments begin with your name.
+- **Excel, Accept or Reject Changes** has Excel 2000's windows. **Compare and Merge Documents** open Office's own file window.
+- **Word, Merge Documents:** text inserted by the other person came in without a mark. It has one now, with name and date, so it can be rejected. The Undo list is emptied by a merge.
+- **Internet Explorer:** date and time fields have Windows 2000's drop-down calendar, colour fields the Color box. A page that crashes has a page of its own; no report is sent unless you tick the box.
+  The false message that Internet Explorer itself will be closed is gone.
+- **Outlook Express:** new reminder window; wizards for importing mail from another program or a backup, and people from a text file. A start that was cut off (a power cut, a quick log off) no longer
+  leaves plain Thunderbird behind.
+- **Regional Options** accepts every locale; 34 of 318 were refused before, Italian and Hindi among them.
+- **Scanners and Cameras** opens the scanner you double-click. **Document Scanner** and **Document Viewer:** smaller repairs; PDF files have a new icon.
+
 ## Release 24 (30 December 2026, published): Windows 2000 Service Pack 8
 
 - **Internal name:** the system's own files, settings and packages are called `paneless` now. The screen says Windows 2000, as before. The update carries the settings of the computer and of every

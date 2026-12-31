@@ -589,6 +589,8 @@ def closed():
 
 
 frame.ContainerWindow.toFront()
+frame.ContainerWindow.IsMaximized = True              # every place below is that of a maximised window
+time.sleep(1.5)
 if app == 'word':
     word_text()
 elif app == 'excel':

@@ -45,8 +45,8 @@ paneless-word.xcd (`<dependency file="main"/><dependency file="writer"/>`) conta
   property from the UI name and default filter that office/ sets on the same node.
 
 Normal.ott: US Letter, 1" top/bottom and 1.25" left/right margins, Times New Roman 12 with no spacing.
-It contains a paragraph style named **"Normal"** that the empty first paragraph uses, so the Style box
-reads "Normal" as in Word. It also has Word 2000 Heading 1/2/3 (Arial 16 bold / 14 bold italic / 13
+The empty first paragraph uses LibreOffice's own default style, which `sw.mo` (officedlg) shows as "Normal". Since
+release 25 there is no user style "Normal" any more: Word formats renamed it to "Normal1" (`qa/round28/office/INTEGRATION.md`). It also has Word 2000 Heading 1/2/3 (Arial 16 bold / 14 bold italic / 13
 bold, 12 pt before and 3 pt after), 0.5" tabs, and an empty title and author. I checked this in the
 template XML.
 

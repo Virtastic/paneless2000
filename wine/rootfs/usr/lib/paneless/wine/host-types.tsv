@@ -41,7 +41,7 @@ pps	PowerPoint.SlideShow.8	Microsoft PowerPoint Slide Show	application/vnd.ms-po
 docx	Word.Document.12	DOCX File	application/vnd.openxmlformats-officedocument.wordprocessingml.document	application-msword
 xlsx	Excel.Sheet.12	XLSX File	application/vnd.openxmlformats-officedocument.spreadsheetml.sheet	application-vnd.ms-excel
 pptx	PowerPoint.Show.12	PPTX File	application/vnd.openxmlformats-officedocument.presentationml.presentation	application-vnd.ms-powerpoint
-pdf	AcroExch.Document	Adobe Acrobat Document	application/pdf	x-office-document
+pdf	AcroExch.Document	PDF Document	application/pdf	x-office-document
 zip	WinZip	ZIP File	application/x-zip-compressed	application-zip
 eml	Microsoft Internet Mail Message	Internet E-Mail Message	message/rfc822	
 vcf	vcard_wab_auto_file	vCard File	text/x-vcard	text-vcard

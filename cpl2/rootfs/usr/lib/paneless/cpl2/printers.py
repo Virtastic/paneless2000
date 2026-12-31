@@ -233,7 +233,7 @@ class ScannersAndCameras(Sheet):
 
     def use(self, dev):
         """double-click: a camera's window with its picture, or the scanning program"""
-        dry_spawn(['paneless-camera', dev] if dev.startswith('/dev/video') else ['simple-scan'])
+        dry_spawn(['paneless-camera', dev] if dev.startswith('/dev/video') else ['simple-scan', dev] if dev else ['simple-scan'])
 
     def properties(self):
         """a camera's own Properties; Device Manager's Properties of the scanner; one in the network is no device of this computer: the scanning program"""
@@ -244,7 +244,7 @@ class ScannersAndCameras(Sheet):
         if d is not None:
             hwinfo.properties(d)
         elif it:
-            dry_spawn(['simple-scan'])
+            self.use(m[it][2])
 
     def wizard(self):
         """Scanner and Camera Installation Wizard (sti_ci): welcome page, then hand-off to simple-scan

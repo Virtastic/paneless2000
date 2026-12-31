@@ -1,0 +1,10 @@
+function	state	proof
++programs: Internet Explorer: date, time and date-and-time fields with calendar	works	mouse and keyboard, 1x and 2x, after a restart: limits, weekly step, month menu, year box, Today, Esc, up/down buttons, input and change events, disabled, read only, page's own style, srcdoc frame, another colour scheme, accessibility tree; compare-datetime.png
++programs: Internet Explorer: month and week fields	partial	text fields as before: Firefox has no picker for them
++programs: Internet Explorer: color field	works	Color box, OK gives input and change, Cancel changes nothing; 1x and 2x
++programs: Internet Explorer: page of a crashed Web page	works	page process really crashed, several times; Refresh, Refresh All, Close, F5; report box never ticked by itself, nothing sent without it; sending itself not tried; compare-crash.png
++programs: Outlook Express: reminder window	works	1x and 2x: ten reminders, Snooze to the minute, back after its time and after a restart, Dismiss, Dismiss All, Ctrl+A, X = 5 minutes, new reminder while open, link, read-only calendar grey; compare-reminder.png
++programs: Outlook Express: Import, Other programs and backups; Mail and News Account Settings	works	folder, .zip and own backup imported, account, message, contacts there after the restart; empty folder and damaged file refused; Cancel asks; compare-import.png
++programs: Outlook Express: Internet Accounts, Import and Export	works	both open; Export wrote the .zip that Import read back
++programs: Address Book: import a text file (CSV) with Change Mapping	works	file with unknown columns: two mapped, two people added; compare-csv.png
++programs: Outlook Express: start guard	works	oexpress/tools/guard-tests.sh: kill, SIGTERM, crash, window closed, real log off, broken module and core, clock set back, a day later, ten starts, stuck account

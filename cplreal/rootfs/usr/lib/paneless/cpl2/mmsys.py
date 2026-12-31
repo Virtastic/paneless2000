@@ -277,9 +277,9 @@ class SoundsProperties2(cpl.SoundsProperties):
         p = self.au = add_page(self, DlgPage('mmsys', '4866'), 'Audio')
         self.dev_combos = {'sinks': p.w[6662], 'sources': p.w[6663]}
         for kind, vol, adv in (('sinks', 6667, 6670), ('sources', 6668, 6672)):
+            p.click(vol, lambda k=kind: cpl.sndvol(k))
             self.fill_devices(kind)
             self.dev_combos[kind].connect('changed', self.changed)
-            p.click(vol, lambda k=kind: cpl.sndvol(k))
         p.click(6670, self.advanced)
         p.sensitive(6670, bool(audioadv.cards()))
         for cid in (6672, 6664, 6669, 6673):                # nothing plays MIDI here
@@ -294,6 +294,7 @@ class SoundsProperties2(cpl.SoundsProperties):
         rows = [(d['name'], d.get('description', d['name'])) for d in cpl.pactl_json(kind) if not d['name'].endswith('.monitor')]
         self.au.combo(self.au_id(kind), rows, run(['pactl', 'get-default-%s' % kind[:-1]], 3).strip())
         self.au.sensitive(self.au_id(kind), bool(rows))
+        self.au.sensitive({'sinks': 6667, 'sources': 6668}[kind], bool(rows))      # no device, no volume
 
     @staticmethod
     def au_id(kind):

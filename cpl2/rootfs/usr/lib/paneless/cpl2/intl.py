@@ -345,14 +345,20 @@ class RegionalOptions(Sheet):
     def wrong(self):
         """The first field with something Windows does not take: (page, control, message)"""
         r = self.r
+        own = dict(region.chosen(self.fmt()))                   # what the locale itself brings is right, also a long symbol in another script
+        own['cur'] = region.money(own)
         for key in ('dec', 'tho', 'neg', 'list', 'cur', 'mdec', 'mtho', 'tsep', 'am', 'pm', 'dsep'):
             page, cid, name = self.fields[key]
             v = r[key]
+            if v == own.get(key):
+                continue
             if re.search(r'\d', v) or (not v and key in ('dec', 'neg', 'list', 'cur', 'mdec', 'tsep', 'dsep')) or len(v) > (8 if key in ('am', 'pm') else 5 if key in ('neg', 'cur') else 3) \
                     or (key in ('tsep', 'dsep') and re.search(r"[a-zA-Z']", v)):
                 return page, cid, S('intl', 12) % S('intl', name) if name != 14 else S('intl', 11)      # the original has no name for the list separator
         for key, letters, need, err in (('time', 'Hhmst', 'hH', 5), ('sdate', 'dMy', 'd', 6), ('ldate', 'dMy', 'dMy', 6)):
             page, cid, name = self.fields[key]
+            if r[key] == own.get(key):
+                continue
             bare = re.sub(r"'(?:[^']|'')*'", ' ', r[key])
             if re.search('[^\\W\\d_%s]' % letters, bare):
                 return page, cid, S('intl', err)

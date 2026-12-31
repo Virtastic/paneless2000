@@ -2,6 +2,7 @@
 // Every control reads and writes Thunderbird's own account objects. What Outlook Express had and Thunderbird has not is greyed.
 import { OE, MailServices, Page, Sheet, TabBox, ListView, X, Y, el, px, icon, size, title, msg, ask, child, menu, ui, cap, close, setText, dialog, prefs, guard, focusFirst, arg, winPath } from "chrome://paneless-oe/content/dialogs/engine.mjs";
 import { OAuth2Providers } from "resource:///modules/OAuth2Providers.sys.mjs";
+const { runAfter } = ChromeUtils.importESModule("chrome://paneless-oe/content/dialogs/open.sys.mjs");
 const T = Ci.nsMsgSocketType, A = Ci.nsMsgAuthMethod, AC = MailServices.accounts, TITLE = { title: "Internet Accounts" };
 const ICON = { mail: "acct-100", news: "acct-101", dir: "acct-103" };
 export const ico = (n, s = 16) => `background-image:url("chrome://paneless-oe/content/dialogs/art/${n}-${s}.png")`;
@@ -39,8 +40,8 @@ export async function main() {
   p.on(2021, () => props(cur())); lv.ondbl = () => props(cur());
   p.on(2028, () => { AC.defaultAccount = cur().acc; AC.saveAccountInfo(); fill(id(cur())); });
   p.on(2020, () => { remove(cur()); fill(); });
-  p.on(2024, () => { const w = own(window); close(); w.toImport ? w.toImport() : OE.run("file.import.messages", w); });
-  p.on(2025, () => { const w = own(window); close(); w.toExport ? w.toExport() : w.openTab?.("contentTab", { url: "about:import#export" }); });
+  p.on(2024, () => { const w = own(window); close(); runAfter(w, "file.import.mailaccount"); });
+  p.on(2025, () => { const w = own(window); close(); runAfter(w, "backup.export"); });
   p.c[1].el.addEventListener("click", () => close());
   const props = a => {
     if (!a) return;

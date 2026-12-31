@@ -1,14 +1,17 @@
 """Object (Word 2000, Excel 2000), Insert Object (PowerPoint 2000), Links, and Excel's Highlight Changes.  Written by us after Microsoft's descriptions; the work is done
 by Office (paneless_objects.py)."""
 import os
+import re
 
 import window
-from boxes import Box, Gtk, GLib, box, btn, check, combo, edit, fill_list, lst, picked, radio, say, text
+from boxes import Box, Gtk, GLib, area, box, btn, check, combo, edit, fill_list, group, lst, picked, radio, say, text
 from docboxes import columns
-from spellboxes import yes
+from spellboxes import tell, yes
 
 TYPES = [('Microsoft Drawing', 'drawing'), ('Microsoft Equation 3.0', 'equation'), ('Microsoft Excel Chart', 'chart'), ('Microsoft Excel Worksheet', 'sheet'), ('Microsoft PowerPoint Presentation', 'show'),
          ('Microsoft Word Document', 'document')]
+DATE = re.compile(r'(0?[1-9]|1[0-2])/(0?[1-9]|[12]\d|3[01])/(\d\d|\d{4})')
+PLACE = re.compile(r"(.+!)?\$?([A-Za-z]{1,3}\$?\d+(:\$?[A-Za-z]{1,3}\$?\d+)?|[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}|\d+:\$?\d+)")
 OWNER = {'word': 'document', 'excel': 'worksheet', 'powerpoint': 'presentation'}
 
 
@@ -198,3 +201,110 @@ class TrackExcel(Box):
 
     def made(self):
         self.w['track'].set_sensitive(not self.data['locked'])
+
+
+class SelectChanges(Box):
+    """after a picture of the original window (qa/round28/office/compare-changes.png)"""
+    title, W, H = 'Select Changes to Accept or Reject', 318, 142
+
+    def content(self):
+        return [group(16, 'Which changes', 6, 306), check('when_on', 14, 40, 'Whe&n:'), combo('when', 74, 40, 232, [(t, t) for t in ('Not yet reviewed', 'Since date...')], edit=True),
+                check('who_on', 14, 65, 'Wh&o:'), combo('who', 74, 65, 232, [(t, t) for t in self.data['names']]), check('where_on', 14, 90, 'Whe&re:'), edit('where', 74, 90, 232),
+                btn('!ok', 154, 122, 75, 'OK'), btn('!cancel', 235, 122, 75, 'Cancel')]
+
+    def made(self):
+        c = self.w['when']
+        c.connect('changed', lambda *_: c.get_active() == 1 and GLib.idle_add(self.today))
+        self.w['where'].connect('changed', lambda e: self.w['where_on'].set_active(bool(e.get_text().strip())))
+        for k in ('when', 'who'):
+            self.changed([k], lambda k=k: self.ready and self.w[k + '_on'].set_active(True))
+
+    def today(self):
+        d = GLib.DateTime.new_now_local()
+        self.w['when'].get_child().set_text('%d/%d/%d' % (d.get_month(), d.get_day_of_month(), d.get_year()))
+        return False
+
+    def good(self, v):
+        t = v['when'].strip()
+        if v['when_on'] and t != 'Not yet reviewed' and not DATE.fullmatch(t):
+            return self.wrong('when', 'The date is not valid. Type it as in 12/31/2000.')
+        if v['where_on'] and not PLACE.fullmatch(v['where'].strip()):
+            return self.wrong('where', 'The reference is not valid.')
+        return True
+
+
+class ExcelChanges(Box):
+    title, W, H = 'Accept or Reject Changes', 419, 152
+
+    def content(self):
+        return [text(5, 14, '', 400, key='#head'), area('#what', 5, 24, 409, 88)] + [
+            btn(k, x, 131, 74, t) for k, x, t in (('!accept', 9, '&Accept'), ('!reject', 90, '&Reject'), ('!acceptall', 174, 'A&ccept All'), ('!rejectall', 255, 'Re&ject All'), ('!cancel', 339, 'Close'))]
+
+    def area(self, key, o):
+        self.what = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, editable=False, cursor_visible=False, can_focus=False)
+        css = Gtk.CssProvider()
+        css.load_from_data(b'textview, textview text { background-color: @theme_bg_color; color: @theme_fg_color; }')
+        self.what.get_style_context().add_provider(css, 900)
+        s = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN, overlay_scrolling=False)
+        s.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.ALWAYS)
+        s.add(self.what)
+        self.room = s
+        self.store = Gtk.ListStore(str)
+        self.values = Gtk.TreeView(model=self.store, headers_visible=False)
+        self.values.append_column(Gtk.TreeViewColumn('', Gtk.CellRendererText(), text=0))
+        self.values.connect('row-activated', lambda *a: self.ask('accept'))
+        self.values.connect('map', lambda *a: GLib.timeout_add(50, lambda: self.values.grab_focus() and False))      # when the box opens with it, the box itself chooses the first button
+        return s
+
+    def made(self):
+        self.set_default(self.w['!accept'])
+        self.told(self.data)
+
+    def told(self, m):
+        if not m['of']:
+            if m['n'] == 1:                                     # nothing there from the beginning
+                GLib.idle_add(self.none)
+            else:
+                self.destroy()
+            return
+        several = m.get('several')
+        want = self.values if several else self.what
+        if self.room.get_child() is not want:
+            self.room.remove(self.room.get_child())
+            self.room.add(want)
+            want.show()
+        if several:                                             # a cell that was changed more than once: one of its values is chosen
+            self.w['#head'].set_text('Select a value for cell %s:' % m['cell'])
+            self.store.clear()
+            for v in several:
+                self.store.append([v])
+            self.busy(False)
+            self.w['!reject'].set_sensitive(False)              # the original value is one of the list
+            self.values.set_cursor(Gtk.TreePath(len(several) - 1), None, False)
+            self.values.grab_focus()
+            return
+        self.w['#head'].set_text('Change %d of %d made to this document:' % (m['n'], m['of']))
+        self.what.get_buffer().set_text('%s, %s:\n\n%s' % (m['who'], m['when'], m['text']))
+        self.busy(False)
+        self.w['!accept'].grab_focus()
+
+    def none(self):
+        tell(self, 'No changes were found with the specified properties.', self.app)
+        self.destroy()
+
+    def busy(self, on):
+        for k in ('!accept', '!reject', '!acceptall', '!rejectall'):
+            self.w[k].set_sensitive(not on)
+
+    def ask(self, what):
+        self.busy(True)
+        m = {'ask': what}
+        if what == 'accept' and self.room.get_child() is self.values:
+            m['value'] = self.values.get_cursor()[0].get_indices()[0]
+        say(m)
+
+    def press_accept(self): self.ask('accept')
+    def press_reject(self): self.ask('reject')
+    def press_acceptall(self): self.ask('acceptall')
+    def press_rejectall(self): self.ask('rejectall')
+    def on_ok(self): pass

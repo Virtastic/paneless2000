@@ -228,6 +228,13 @@ void gtk_uri_launcher_launch (P launcher, P parent, P cancellable, P ready, P da
   real_gtk_uri_launcher_launch (launcher, parent, cancellable, ready, data);
 }
 
+/* the line and the ruler round a scanned page: Windows' dark blue instead of the program's fixed light one */
+int gdk_rgba_parse (P rgba, const char *spec)
+{
+  REAL (int, gdk_rgba_parse, (P, const char *));
+  return real_gdk_rgba_parse (rgba, spec && !strcmp (spec, "#3584e4") && !strcmp (app, "simple-scan") ? "#000080" : spec);
+}
+
 static void on_startup (P app, P data)
 {
   (void) app; (void) data;

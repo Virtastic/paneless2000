@@ -815,7 +815,7 @@ TYPE_NAMES = {
     'audio/x-wav': 'Wave Sound', 'audio/wav': 'Wave Sound', 'audio/vnd.wave': 'Wave Sound',
     'audio/mpeg': 'MP3 Format Sound', 'audio/midi': 'MIDI Sequence', 'audio/x-midi': 'MIDI Sequence',
     'video/x-msvideo': 'Video Clip', 'video/vnd.avi': 'Video Clip', 'video/mpeg': 'Movie Clip', 'video/x-ms-wmv': 'Windows Media file',
-    'application/pdf': 'Adobe Acrobat Document', 'application/rtf': 'Rich Text Format',
+    'application/pdf': 'PDF Document', 'application/rtf': 'Rich Text Format',
     'text/rtf': 'Rich Text Format', 'application/msword': 'Microsoft Word Document',
     'application/vnd.ms-excel': 'Microsoft Excel Worksheet',
     'application/x-shellscript': 'SH File', 'text/x-python': 'PY File', 'text/x-python3': 'PY File',

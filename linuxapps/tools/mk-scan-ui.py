@@ -81,6 +81,42 @@ FILE("reorder-pages-dialog.ui", T("ReorderPagesDialog", "GtkWindow", P("title", 
       item("reverse", "Reverse the order", "reverse-before", "reverse-after"),
       BUTTONS(BUTTON("Cancel", CLOSE)), v=True, sp=5, extra=MARGIN(11)))))
 
+# --- the pictures of Reorder Pages: sheets of paper pixel by pixel (64 x 64), front sides white, back sides yellow; the program's own are blue outlines ---
+D3 = {1: "010110010010111", 2: "111001111100111", 3: "111001111001111", 4: "101101111001001", 5: "111100111001111", 6: "111100111101111"}
+def SHEETS(name, order, back=(), turned=()):
+    big = len(order) < 5; w, h, dx, dy, z = (22, 27, 13, 12, 2) if big else (16, 23, 9, 7, 1); px = {}
+    def dot(x, y, c): px[x, y] = c
+    for n, page in enumerate(order):
+        x0, y0, sheet, ear = 1 + n * dx, (0 if big else 3) + n * dy, {}, 5 if big else 4
+        for y in range(h):
+            for x in range(w):
+                if x - (w - 1 - ear) > y: continue                              # the corner that is folded
+                edge = x in (0, w - 1) or y in (0, h - 1) or x - (w - 1 - ear) == y or (y == ear and x >= w - 1 - ear) or (x == w - 1 - ear and y <= ear)
+                sheet[x, y] = "#000000" if edge else "#ffffcc" if page in back else "#ffffff"
+        for i, bit in enumerate(D3[page]):
+            if bit == "1":
+                for a in range(z):
+                    for b in range(z): sheet[2 + z + i % 3 * z + a, h - 2 - 5 * z + i // 3 * z + b] = "#000080"
+        for (x, y), c in sheet.items():
+            if page in turned: x, y = w - 1 - x, h - 1 - y
+            dot(x0 + x, y0 + y, c)
+    rows = []
+    for y in range(64):
+        x = 0
+        while x < 64:
+            c = px.get((x, y)); e = x + 1
+            while e < 64 and px.get((e, y)) == c: e += 1
+            if c: rows.append(f'<path fill="{c}" d="M{x} {y}h{e - x}v1h-{e - x}z"/>')
+            x = e
+    open(OUT + name + ".svg", "w").write('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges">' + "".join(rows) + "</svg>\n")
+    PICTURES.append(name)
+PICTURES = []
+SHEETS("interleave-before", (1, 2, 3, 4, 5, 6), (4, 5, 6)); SHEETS("interleave-after", (1, 4, 2, 5, 3, 6), (4, 5, 6)); SHEETS("interleave-reverse-after", (1, 6, 2, 5, 3, 4), (4, 5, 6))
+SHEETS("flip-before", (1, 2, 3, 4)); SHEETS("flip-odd", (1, 2, 3, 4), (), (1, 3)); SHEETS("flip-even", (1, 2, 3, 4), (), (2, 4))
+SHEETS("reverse-before", (1, 2, 3, 4, 5, 6)); SHEETS("reverse-after", (6, 5, 4, 3, 2, 1))
+lines = [l for l in open(OUT + "map").read().splitlines() if ".svg" not in l]
+open(OUT + "map", "w").write("\n".join(lines + [f"/org/gnome/SimpleScan/icons/scalable/actions/{n}.svg {n}.svg" for n in PICTURES]) + "\n")
+
 # --- main window: the page without a document is a plain form, not a picture in the middle ---
 f = OUT + "app-window.ui"; s = open(f).read().replace('<object class="GtkStackPage"><property name="name">startup', '<object class="GtkStackPage">\n        <property name="name">startup')
 a = s.index('       <object class="GtkStackPage">\n        <property name="name">startup'); b = s.index('       <object class="GtkStackPage">\n        <property name="name">document')

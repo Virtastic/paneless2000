@@ -22,22 +22,19 @@ ps = fam.getByName("ParagraphStyles")
 std = ps.getByName("Standard")
 std.CharFontName = "Times New Roman"; std.CharHeight = 12.0
 std.ParaTopMargin = 0; std.ParaBottomMargin = 0
-# Word's "Normal" style, so the Style box reads "Normal" like Word 2000
-if not ps.hasByName("Normal"):
-    n = doc.createInstance("com.sun.star.style.ParagraphStyle"); ps.insertByName("Normal", n)
-n = ps.getByName("Normal"); n.ParentStyle = "Standard"; n.FollowStyle = "Normal"
+# no style "Normal" here: the default style itself is shown as Normal (sw.mo); a second one came back as "Normal1" from every .doc (releases 1 to 24)
 # Word 2000 Normal.dot headings: Arial 16 bold / 14 bold italic / 13 bold, 12pt before, 3pt after
 for name, size, italic in (("Heading 1", 16.0, False), ("Heading 2", 14.0, True), ("Heading 3", 13.0, False)):
     h = ps.getByName(name)
     h.CharFontName = "Arial"; h.CharHeight = size; h.CharWeight = 150.0
     h.CharPosture = uno.Enum("com.sun.star.awt.FontSlant", "ITALIC" if italic else "NONE")
-    h.ParaTopMargin = 423; h.ParaBottomMargin = 106; h.FollowStyle = "Normal"
+    h.ParaTopMargin = 423; h.ParaBottomMargin = 106; h.FollowStyle = "Standard"
 # default tab stops every 0.5"
 try:
     d = doc.createInstance("com.sun.star.text.Defaults"); d.TabStopDistance = 1270
 except Exception as e:
     print("tabstop:", e)
-txt = doc.Text; cur = txt.createTextCursor(); cur.ParaStyleName = "Normal"
+txt = doc.Text; cur = txt.createTextCursor(); cur.ParaStyleName = "Standard"
 doc.DocumentProperties.Title = ""; doc.DocumentProperties.Author = ""
 doc.storeToURL(uno.systemPathToFileUrl(out), (pv("FilterName", "writer8_template"),))
 doc.close(True)

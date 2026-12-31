@@ -16,6 +16,16 @@
   .button-background, .button-background *, moz-button { font: 11px/13px "PANELESS Tahoma 11", Tahoma, sans-serif !important; font-weight: normal !important; color: #000 !important; } moz-button[type="primary"] { border: 1px solid #000 !important; }
   .advanced-container, .advanced-panel, #badCertAdvancedPanel { background: none !important; border: 1px solid #c0c0c0 !important; padding: 8px 10px !important; margin: 12px 0 0 !important; box-shadow: none !important; }
 }
+/* a page whose process crashed (words: l10n/en-US/browser/aboutTabCrashed.ftl) */
+@-moz-document url-prefix("about:tabcrashed") {
+  .offers { border-bottom: 1px solid #c0c0c0 !important; padding-bottom: 3px !important; } .offers h2 { font-weight: normal !important; margin: 0 0 9px !important; }
+  #reportBox { background: none !important; border: 0 !important; border-bottom: 1px solid #c0c0c0 !important; margin: 0 !important; padding: 0 0 9px !important; } #reportBox > h2:first-child { margin-top: 12px !important; }
+  #reportBox > p ~ h2, #requestAutoSubmit { display: none !important; }      /* no "always send" here: each report is a click of its own */
+  .toggle-container-with-text { display: flex !important; align-items: flex-start !important; gap: 5px !important; margin: 0 !important; } .toggle-container-with-text > input { appearance: none !important; flex: none !important; box-sizing: border-box !important; width: 13px !important; height: 13px !important; min-width: 0 !important; margin: 1px 0 0 !important; padding: 0 !important; border: 0 !important; background: url("chrome://paneless-oe/content/skin/ctl/check-off.svg") 0 0 / 13px 13px no-repeat !important; } .toggle-container-with-text > input:checked { background-image: url("chrome://paneless-oe/content/skin/ctl/check-on.svg") !important; } .toggle-container-with-text > input:focus-visible + span { outline: 1px dotted #000 !important; }
+  #options:not([hidden]) { display: block !important; list-style: none !important; margin: 0 0 0 18px !important; padding: 0 !important; } #options > li { margin: 6px 0 0 !important; } #options[hidden] { display: none !important; }
+  #comments { display: block !important; width: 100% !important; margin: 0 !important; padding: 2px !important; border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; border-image: none !important; box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #d4d0c8 !important; background: #fff !important; resize: none !important; font: 11px "PANELESS Tahoma 11", Tahoma, sans-serif !important; } #reportSent { font-weight: normal !important; margin: 12px 0 !important; }
+  .button-container { flex-direction: row-reverse !important; justify-content: flex-end !important; } #restoreAll { order: -1 !important; } .container[multiple="true"] #restoreAll { order: 0 !important; } button#restoreTab { order: 1 !important; }
+}
 @-moz-document url-prefix("about:certerror"), url-prefix("about:httpsonlyerror"), url-prefix("about:blocked"), url-prefix("about:neterror?e=nssFailure") {
   h1, .title-text { background-image: url("warn.png") !important; }
 }

@@ -359,6 +359,11 @@ def chart_clear(ctx, doc, m):
 
 def press_delete():
     """LibreOffice's own way: the Delete key"""
+    press("Delete", 119)
+
+
+def press(name, code, ctrl=False):
+    """a key, as if it was pressed in the window in front; code: where it is on a PC's keyboard"""
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gdk, Gtk
@@ -366,11 +371,12 @@ def press_delete():
     if top is None:
         return
     keymap = Gdk.Keymap.get_for_display(Gdk.Display.get_default())
-    ok, keys = keymap.get_entries_for_keyval(Gdk.KEY_Delete)
+    ok, keys = keymap.get_entries_for_keyval(getattr(Gdk, "KEY_" + name))
     for kind in (Gdk.EventType.KEY_PRESS, Gdk.EventType.KEY_RELEASE):
         ev = Gdk.Event.new(kind)
-        ev.window, ev.send_event, ev.time, ev.keyval = top.get_window(), False, Gtk.get_current_event_time(), Gdk.KEY_Delete
-        ev.hardware_keycode = keys[0].keycode if ok and keys else 119
+        ev.window, ev.send_event, ev.time, ev.keyval = top.get_window(), False, Gtk.get_current_event_time(), getattr(Gdk, "KEY_" + name)
+        ev.hardware_keycode = keys[0].keycode if ok and keys else code
+        ev.state = Gdk.ModifierType.CONTROL_MASK if ctrl else Gdk.ModifierType(0)
         ev.set_device(Gdk.Display.get_default().get_default_seat().get_keyboard())
         Gtk.main_do_event(ev)
 

@@ -967,6 +967,14 @@ def boot_resume(offline=False):
 
 def launch(window=True):
     """Whoever gave the password (pkexec or sudo) owns the wizard; his screen is found through the program that asked."""
+    if not crossing.here():                                                 # the two old paths in this package are for releases up to 23 only
+        for f in ('/usr/lib/paneless/update/setup', '/usr/share/paneless/update/about'):
+            old = oldname.to_old(f)
+            if old == f: continue
+            drop(old)
+            for d in (os.path.dirname(old), os.path.dirname(os.path.dirname(old))):
+                try: os.rmdir(d)                                            # only while empty
+                except OSError: pass
     pid, uid, env = os.getpid(), None, {}
     for k in ('PKEXEC_UID', 'SUDO_UID'):
         if os.environ.get(k): uid = int(os.environ[k])

@@ -81,17 +81,19 @@ many = set()                                    # documents whose pages stand be
 def boxes():
     """command -> box, for each program; a name without a colon is a box LibreOffice has no command for: paneless.office:Shared?NAME"""
     from paneless_autocorrect import AutoCorrect, AutoText
+    from paneless_compare import Compare, Merge, MergeBooks
     from paneless_docs import Changes, HighlightChanges, PasteSpecial, Properties, Protect
     from paneless_link import Hyperlink
     from paneless_macros import Macros
     from paneless_objects import InsertObject, Links, TrackExcel
     from paneless_spell import Language, Spelling
+    from paneless_xlchanges import SelectChanges
     return {"all": {".uno:Zoom": Zoom, ".uno:SpellDialog": Spelling, ".uno:SpellingAndGrammarDialog": Spelling, ".uno:SpellingAndGrammarDialog?PanelessKey:bool=true": Spelling,
                     ".uno:AutoCorrectDlg": AutoCorrect, ".uno:HyperlinkDialog": Hyperlink, ".uno:EditHyperlink": Hyperlink, ".uno:InsertObject": InsertObject,
                     ".uno:SetDocumentProperties": Properties, ".uno:MacroDialog": Macros, ".uno:RunMacro": Macros},
             "word": {"Language": Language, "AutoText": AutoText, ".uno:EditGlossary": AutoText, ".uno:PasteSpecial": PasteSpecial, ".uno:LinkDialog": Links,
-                     "HighlightChanges": HighlightChanges, ".uno:AcceptTrackedChanges": Changes, ".uno:ProtectTraceChangeMode": Protect},
-            "excel": {".uno:EditLinks": Links, ".uno:TraceChangeMode": TrackExcel},
+                     "HighlightChanges": HighlightChanges, ".uno:AcceptTrackedChanges": Changes, ".uno:ProtectTraceChangeMode": Protect, ".uno:CompareDocuments": Compare, ".uno:MergeDocuments": Merge},
+            "excel": {".uno:EditLinks": Links, ".uno:TraceChangeMode": TrackExcel, ".uno:AcceptChanges": SelectChanges, ".uno:MergeDocuments": MergeBooks},
             "powerpoint": {"Language": Language, ".uno:PasteSpecial": PasteSpecial, ".uno:ManageLinks": Links}}
 
 
@@ -135,14 +137,23 @@ class Taken(unohelper.Base, XDispatch):
         self.ctx, self.frame, self.app, self.what, self.real = ctx, frame, app, what, real
 
     def dispatch(self, url, args):
-        first_thread(self.ctx, lambda: self.open(url, args))
+        def go():
+            try:
+                self.open(url, args)
+            except Exception as e:                              # an error that came back to LibreOffice would end the program
+                log("shared", url.Complete, type(e).__name__, e)
+        first_thread(self.ctx, go)
 
     def open(self, url, args):
-        if not [a for a in args if a.Name not in PLAIN]:
+        import paneless_xlchanges
+        if not paneless_xlchanges._real and not [a for a in args if a.Name not in PLAIN]:
             can = _Can()
             self.real.addStatusListener(can, url)
             self.real.removeStatusListener(can, url)
             if not can.on:
+                return
+            if hasattr(self.what, "start"):
+                self.what.start(self.ctx, self.frame, self.app)
                 return
             if show(self.ctx, self.frame, self.app, self.what):
                 return

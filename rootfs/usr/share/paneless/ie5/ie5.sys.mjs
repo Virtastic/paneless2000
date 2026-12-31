@@ -11,11 +11,12 @@ const err = (t, e) => { try { Services.console.logStringMessage("paneless-ie5: "
 const file = p => { const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile); f.initWithPath(p); return f; };
 
 /* ---- 1. which style sheet goes where. A sheet that is missing is skipped. */
-const DIALOG = /^chrome:\/\/(global|mozapps|browser|pippki)\/content\/(?!browser\.xhtml|hiddenWindow|places\/(bookmarksSidebar|historySidebar)|sidebar\/|syncedtabs|webext-panels|aboutDialog|megalist).*\.xhtml/;
-const PAGE = /^about:(preferences|settings|addons|support|config|policies|license|rights|buildconfig|certificate|profiles|downloads|processes|telemetry|networking|memory|logins|robots|sessionrestore|tabcrashed|unloads|webrtc|studies|protections|cache|compat|crashes|logging|third-party|windows-messages|serviceworkers|url-classifier|about)(?=[?#]|$)/;
+const DIALOG = /^chrome:\/\/(global|mozapps|browser|pippki)\/content\/(?!browser\.xhtml|hiddenWindow|datetimepicker|places\/(bookmarksSidebar|historySidebar)|sidebar\/|syncedtabs|webext-panels|aboutDialog|megalist).*\.xhtml/;
+const PAGE = /^about:(preferences|settings|addons|support|config|policies|license|rights|buildconfig|certificate|profiles|downloads|processes|telemetry|networking|memory|logins|robots|sessionrestore|unloads|webrtc|studies|protections|cache|compat|crashes|logging|third-party|windows-messages|serviceworkers|url-classifier|about)(?=[?#]|$)/;
 const ERRORS = /^about:(neterror|certerror|httpsonlyerror|blocked)(?=[?#]|$)/;
 const IMPORT = /^chrome:\/\/browser\/content\/migration\/migration-dialog-window\.html/;
-const SHEETS = [[/^chrome:\/\//, OES + "menus.css"], [DIALOG, OES + "tbdialog.css"], [DIALOG, BASE + "skin/dialog.css"], [/^chrome:\/\/mozapps\/content\/downloads\/unknownContentType\.xhtml/, BASE + "skin/download.css"], [PAGE, OES + "tbpage.css"], [PAGE, BASE + "skin/pages.css"], [/^chrome:\/\/browser\/content\/browser\.xhtml/, BASE + "skin/window.css"], [/^chrome:\/\/browser\/content\/browser\.xhtml/, BASE + "skin/iebar.css"],
+const CALENDAR = /^chrome:\/\/global\/content\/datetimepicker\.xhtml/;
+const SHEETS = [[/^chrome:\/\//, OES + "menus.css"], [CALENDAR, BASE + "skin/calendar.css"], [DIALOG, OES + "tbdialog.css"], [DIALOG, BASE + "skin/dialog.css"], [/^chrome:\/\/mozapps\/content\/downloads\/unknownContentType\.xhtml/, BASE + "skin/download.css"], [PAGE, OES + "tbpage.css"], [PAGE, BASE + "skin/pages.css"], [/^chrome:\/\/browser\/content\/browser\.xhtml/, BASE + "skin/window.css"], [/^chrome:\/\/browser\/content\/browser\.xhtml/, BASE + "skin/iebar.css"],
   [/^chrome:\/\/browser\/content\/places\/(bookmarksSidebar|historySidebar)\.xhtml/, BASE + "skin/bar.css"],
   ...["tbdialog.css", "tbpage.css"].map(f => [IMPORT, OES + f]), [IMPORT, BASE + "skin/pages.css"], [IMPORT, BASE + "skin/import.css"]];
 function dress(doc) {
@@ -43,7 +44,7 @@ const dlg = (w, f, wd, h) => { const o = [...Services.wm.getEnumerator("paneless
 const find = w => dlg(w, "find", 362, 91);
 const IEBAR = ChromeUtils.importESModule(BASE + "iebar.sys.mjs?" + (() => { try { return file("/usr/share/paneless/ie5/iebar.sys.mjs").lastModifiedTime; } catch (e) { return 0; } })());
 const module = n => ChromeUtils.importESModule(BASE + n + "?" + (() => { try { return file("/usr/share/paneless/ie5/" + n).lastModifiedTime; } catch (e) { return 0; } })());
-const MORE = module("more.sys.mjs"), ZONES = module("zones.sys.mjs"), ASK = module("questions.sys.mjs");      // commands and switches; the security zones
+const MORE = module("more.sys.mjs"), ZONES = module("zones.sys.mjs"), ASK = module("questions.sys.mjs"), DATES = module("dates.sys.mjs");      // commands and switches; the security zones
 export const sendPage = w => MORE.sendPage(w);
 const S = null;                                                    // separator
 // [text with & before the underlined letter, shortcut, what it does, {off, check, id}]; an array of these = submenu
@@ -266,8 +267,14 @@ function names(win) {
   const t = doc.getElementById("sidebar-title"); if (t) { new win.MutationObserver(lbl).observe(t, { attributes: true }); lbl(); }
 }
 
+/** The page of a crashed page: Firefox ticks "send a report" by itself, and Refresh would then send one. Here only the user's own click does. */
+function crashed(doc) {
+  doc.addEventListener("AboutTabCrashedReady", () => { for (const id of ["sendReport", "includeURL", "autoSubmit"]) { const c = doc.getElementById(id); if (c) c.checked = false; } const o = doc.getElementById("options"); if (o) o.hidden = true; }, { once: true });
+}
 function ready(doc) {
   dress(doc); const win = doc.defaultView; if (!win) return;
+  if (/^about:tabcrashed\b/.test(doc.documentURI)) { crashed(doc); return; }
+  if (CALENDAR.test(doc.documentURI)) { try { DATES.calendar(win); } catch (e) { err("calendar", e); } return; }
   if (/^chrome:\/\/browser\/content\/places\/(bookmarksSidebar|historySidebar)\.xhtml/.test(doc.documentURI)) win.addEventListener("load", () => MORE.folders(doc), { once: true });
   if (/^chrome:\/\/browser\/content\/browser\.xhtml/.test(doc.documentURI)) { try { if (doc.documentElement.getAttribute("windowtype") == "navigator:browser") { menus(win); contextMenu(win); } } catch (e) { err("menus", e); } return; }
   if (DIALOG.test(doc.documentURI) && win.browsingContext.topChromeWindow == win) { const r = doc.documentElement; if (!r.hasAttribute("icon")) r.setAttribute("icon", "main-window"); }
@@ -396,10 +403,14 @@ export function begin(dir, own) {
   try { ChromeUtils.registerWindowActor("PanelessScroll", { child: { esModuleURI: BASE + "scroll.sys.mjs", events: { DOMContentLoaded: {}, pageshow: {}, resize: {} } }, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("scroll bar", e); }
   try { ChromeUtils.registerWindowActor("PanelessBoxes", { child: { esModuleURI: BASE + "boxes.sys.mjs", events: { DOMContentLoaded: {}, pageshow: {}, load: { capture: true } } }, allFrames: true, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("check boxes", e); }
   try { const m = BASE + "errors.sys.mjs"; ChromeUtils.registerWindowActor("PanelessErrors", { parent: { esModuleURI: m }, child: { esModuleURI: m, events: { error: { capture: true } } }, allFrames: true, messageManagerGroups: ["browsers"], matches: ["http://*/*", "https://*/*", "file:///*"], safeForUntrustedWebProcess: true }); } catch (e) { err("script errors", e); }
+  // the up/down buttons of time fields: also without a part in the main process
+  try { ChromeUtils.registerWindowActor("PanelessDates", { child: { esModuleURI: BASE + "dates.sys.mjs?" + file(dir + "/dates.sys.mjs").lastModifiedTime, events: { mousedown: { mozSystemGroup: true }, mouseup: { mozSystemGroup: true, capture: true }, mouseout: { mozSystemGroup: true } } }, allFrames: true, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("time fields", e); }
+  try { handle.push(DATES.colors()); } catch (e) { err("Color", e); }
   try { ZONES.begin(); } catch (e) { err("zones", e); }
   try { tempFolder(); } catch (e) { err("temporary folder", e); }
   // the user may change these; they are Firefox's own switches
   const d = Services.prefs.getDefaultBranch("");
+  d.setBoolPref("dom.forms.datetime.timepicker", false);                  // a time has up/down buttons, no list; a date with a time has the calendar
   d.setBoolPref("print.prefer_system_dialog", true);                      // the Windows 2000 Print dialog instead of the print page
   // what IE 5 prints when Page Setup was never opened (strings 8403 and 8404 of shdoclc.dll): title and "Page 1 of 3" above, address and date below
   for (const [k, v] of Object.entries({ headerleft: "&T", headercenter: "", headerright: "Page &PT", footerleft: "&U", footercenter: "", footerright: "&D", margin_left: "0.75", margin_right: "0.75", margin_top: "0.75", margin_bottom: "0.75" })) d.setStringPref("print.print_" + k, v);

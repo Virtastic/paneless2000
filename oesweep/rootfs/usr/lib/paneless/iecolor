@@ -1,0 +1,22 @@
+#!/usr/bin/python3 -I
+"""iecolor #rrggbb: the "Color" box for a colour field of a web page (started by Internet Explorer, ie5/dates.sys.mjs). Prints the colour chosen, nothing on Cancel."""
+import re
+import sys
+sys.path[:0] = ['/usr/lib/paneless-accessories']
+import gi
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+gi.require_version('GdkX11', '3.0')
+from gi.repository import Gdk, GdkX11, GLib  # noqa: E402
+GLib.set_prgname('firefox')                                     # its window belongs to Internet Explorer
+from w2k.colordlg import ColorDialog  # noqa: E402
+
+m = re.fullmatch(r'#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})', sys.argv[1] if len(sys.argv) > 1 else '')
+active = Gdk.Screen.get_default().get_active_window()
+c = ColorDialog(None, tuple(int(v, 16) / 255 for v in m.groups()) if m else (0, 0, 0))
+c.d.realize()
+if isinstance(active, GdkX11.X11Window):
+    c.d.get_window().set_transient_for(active)
+v = c.run()
+if v:
+    print('#%02x%02x%02x' % tuple(int(round(x * 255)) for x in v), flush=True)

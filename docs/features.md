@@ -26,19 +26,19 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 157 | 16 | 5 | 3 | 1 | 0 |
+| [Control Panel](#controlpanel) | 163 | 9 | 5 | 3 | 1 | 0 |
 | [Administrative Tools](#consoles) | 187 | 15 | 10 | 0 | 6 | 4 |
-| [Explorer, network and sharing](#shellnet) | 136 | 7 | 8 | 4 | 6 | 3 |
-| [Programs and accessories](#programs) | 330 | 21 | 8 | 2 | 3 | 3 |
+| [Explorer, network and sharing](#shellnet) | 137 | 6 | 8 | 4 | 6 | 3 |
+| [Programs and accessories](#programs) | 344 | 15 | 8 | 2 | 4 | 3 |
 | [Command Prompt](#cmdline) | 120 | 9 | 0 | 0 | 0 | 1 |
-| **All** | **972** | **71** | **32** | **11** | **16** | **11** |
+| **All** | **993** | **57** | **32** | **11** | **17** | **11** |
 
 <a id="controlpanel"></a>
 
 ## Control Panel
 
 <details>
-<summary><b>182 functions</b></summary>
+<summary><b>181 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -125,10 +125,10 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Hibernate | Control Panel > Power Options > Hibernate | needs swap as large as memory and a resume entry | yes |
 | UPS | Control Panel > Power Options > UPS | none (package nut) | yes |
 | Printers folder, Add Printer | Control Panel > Printers | CUPS | yes |
-| Your locale | Control Panel > Regional Options > General | LC\_\* variables, taskbar clock | partly |
+| Your locale | Control Panel > Regional Options > General | LC\_\* variables, taskbar clock | yes |
 | Changing single formats (Numbers, Currency, Time, Date) | Control Panel > Regional Options > | the locale's own formats, shown only | yes |
 | Input Locales | Control Panel > Regional Options > Input Locales | X keyboard layouts | yes |
-| Scanners and Cameras: list, Add | Control Panel | SANE | partly |
+| Scanners and Cameras: list, Add | Control Panel | SANE | yes |
 | Scanner events, Properties, Troubleshoot | Control Panel |  | greyed out |
 | Scheduled Tasks folder, wizard, properties | Control Panel | systemd timers | yes |
 | Sound events, schemes, volume | Control Panel > Sounds and Multimedia > Sounds | sound theme, PipeWire | yes |
@@ -148,7 +148,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Desktop Themes | Control Panel |  | yes |
 | Letters choose in open drop-down lists, chosen line in sight | every dialog | our GTK module | yes |
 | Appearance: style, icons, fonts, font smoothing | Control Panel > Display > Appearance, Effects | xsettings | yes |
-| Appearance: window scaling (HiDPI) | Control Panel > Display > Appearance (Large) and set-up | paneless-hidpi | partly |
+| Appearance: window scaling (HiDPI) | Control Panel > Display > Appearance (Large) and set-up | paneless-hidpi | yes |
 | Display: resolution, refresh rate | Control Panel > Display > Settings, Advanced | xrandr | yes |
 | Display: second monitor, arrange, primary | Control Panel > Display > Settings | xrandr | yes |
 | Display: mirror the picture |  | xrandr, adapter.py, newmonitor.py | yes |
@@ -156,9 +156,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Desktop: wallpaper, icons shown, icon size | Control Panel > Display > Background, Effects | xfdesktop | yes |
 | Desktop: menu on right click | desktop | xfdesktop | yes |
 | Panel: rows, position, hide, lock | Taskbar and Start Menu Properties; drag | xfce4-panel | yes |
-| Panel: add plug-ins, second panel | taskbar menu > Toolbars | xfce4-panel | partly |
+| Panel: add plug-ins, second panel | taskbar menu > Toolbars | xfce4-panel | yes |
 | Window Manager: style, title font, button layout | Control Panel > Display > Appearance | marco | yes |
-| Window Manager: keyboard shortcuts |  | marco, xfce4-keyboard-shortcuts | partly |
+| Window Manager: keyboard shortcuts |  | marco, xfce4-keyboard-shortcuts | yes |
 | Keyboard: repeat, blink, layouts | Control Panel > Keyboard | X server | yes |
 | Keyboard: compose key |  | XKB option | greyed out |
 | Mouse and touchpad: speed, buttons, pointer | Control Panel > Mouse | libinput | yes |
@@ -168,10 +168,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Power: brightness slider | keys only | power manager | not tested |
 | Power: battery and device list | Control Panel > Power Options > Power Meter | UPower | yes |
 | Screen lock, lock delay, lock before sleep | Control Panel > Display > Screen Saver; Power > Advanced | light-locker, xfce4-screensaver | yes |
-| Notifications: place, time, do not disturb, log | balloon at the icon | own balloon service | partly |
 | Default applications: browser, mail | Internet Options > Programs | xfce4 helpers, xdg-mime | yes |
 | Default applications: file types | Folder Options > File Types; Open With | xdg-mime | yes |
-| Session and Startup: programs at start | Start > Programs > Startup | autostart folder | partly |
+| Session and Startup: programs at start | Start > Programs > Startup | autostart folder | yes |
 | Removable drives: mount, open | My Computer; opens by itself | thunar-volman | yes |
 | Removable drives: audio CD, camera, blank disc | CD Player, Scanners and Cameras | thunar-volman | not tested |
 | Log on screen: greeter settings | none (log on box is fixed) | own greeter | yes |
@@ -586,7 +585,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Locked account after wrong passwords | Local Security Policy > Account Lockout Policy | shown read-only | yes |
 | Limited user: other profiles closed, sharing needs an administrator | Explorer | modes, polkit | yes |
 | Roaming, mandatory profile, logon script, home folder on a server | Local Users and Groups > Profile |  | partly |
-| Require Ctrl+Alt+Del, logon without password | Users and Passwords | greeter, accounts | partly |
+| Require Ctrl+Alt+Del, logon without password | Users and Passwords | greeter, accounts | yes |
 | Run as... | menu of a program | su (runas.py) | yes |
 | Autorun of a CD | insert CD | Explorer (discs.py) | partly |
 | Create a peer-to-peer network, small network overview |  | the rows above together | yes |
@@ -642,13 +641,13 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Programs and accessories
 
 <details>
-<summary><b>367 functions</b></summary>
+<summary><b>376 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
 | Start menu: names, order and folders of a fresh Windows 2000 Professional | Start > Programs | paneless-startmenu | yes |
 | Start menu: Accessibility Wizard | Accessories > Accessibility | paneless-cpl2 accwiz | yes |
-| Start menu: Fax, NetMeeting, Phone Dialer | Accessories > Communications |  | partly |
+| Start menu: Fax, NetMeeting, Phone Dialer | Accessories > Communications |  | yes |
 | Start menu: Pinball | Accessories > Games | games installer (3D Pinball decompilation needs the owner's file) | partly |
 | Run: names of the CD's windowed programs | Start > Run | programs.txt | yes |
 | Notepad: edit, find, replace, go to, wrap, font | Notepad | GTK replica | yes |
@@ -714,7 +713,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Fax: send, receive, queue, status, cover pages | Printers > Fax; Fax folder |  | yes |
 | NetMeeting: calls, video, chat, whiteboard, sharing | conf |  | yes |
 | Internet Connection Wizard: proxy, script, automatic discovery, exceptions | Communications > Internet Connection Wizard | Firefox settings | yes |
-| Internet Connection Wizard: mail account | last pages | Outlook Express's own wizard | partly |
+| Internet Connection Wizard: mail account | last pages | Outlook Express's own wizard | yes |
 | Internet Connection Wizard: sign up, transfer an account | first page | Microsoft's referral service is closed; modem | greyed out |
 | Internet Connection Wizard: phone line | second page | Network Connection Wizard, only with a mobile modem | yes |
 | Network and Dial-up Connections and its wizard | Communications | NetworkManager | yes |
@@ -724,7 +723,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Chat | Run: winchat | NetDDE | not possible |
 | Object Packager | Run: packager | OLE | yes |
 | Scraps: drag text to the desktop | drag |  | yes |
-| My Briefcase: create, update files | New > Briefcase |  | partly |
+| My Briefcase: create, update files | New > Briefcase |  | yes |
 | Synchronize | Accessories > Synchronize | Offline Files are not there | yes |
 | Windows Update: scan, choose, install, history | Start > Windows Update | apt | yes |
 | Help: Contents, Index, Search, Favorites, Options, Print | Start > Help | own viewer, own texts | yes |
@@ -740,7 +739,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Screen savers: Beziers, Blank, Logon, Marquee, Mystify, Starfield | Display > Screen Saver | own programs | yes |
 | Screen saver: Channel | Display > Screen Saver | Active Channels are gone | not possible |
 | Windows Script Host: wscript, cscript | Run, Open With | Wine | yes |
-| HTML applications (.hta) | Run: mshta | Wine | partly |
+| HTML applications (.hta) | Run: mshta | Wine | no |
 | Registry files (.reg) | double click | registry of the Windows programs (Wine) | yes |
 | IExpress | Run: iexpress |  | yes |
 | Program Manager | Run: progman | Wine's | yes |
@@ -778,7 +777,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Fonts: otf | double click | paneless-fontview | yes |
 | Mail: eml | double click | Thunderbird | yes |
 | Business cards: vcf | double click | 62-wabstart | yes |
-| Calendars: ics | double click | Outlook Express, import page | partly |
+| Calendars: ics | double click | Outlook Express, import page | yes |
 | Certificates: cer crt p7b pfx | double click | paneless-cpl2 certificate | yes |
 | Certificate revocation lists: crl | double click | gcr-viewer | yes |
 | Help files: chm hlp | double click | Wine | yes |
@@ -913,9 +912,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Office: Highlight Changes, Accept or Reject Changes (Word) |  |  | yes |
 | Office: Highlight Changes (Excel) |  |  | yes |
 | Office: Protect Document, Unprotect (Word) |  |  | yes |
-| Office: Compare Documents, Merge (Word, Excel) |  |  | partly |
+| Office: Compare Documents, Merge (Word, Excel) |  |  | yes |
 | Office: Versions (Word) |  |  | greyed out |
-| Office: Comments |  |  | partly |
+| Office: Comments |  |  | yes |
 | Office: Menus and boxes inside an opened chart |  |  | partly |
 | Office: Status bar |  |  | yes |
 | Office: Sheet tabs (Excel) |  |  | yes |
@@ -1013,6 +1012,15 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Document Scanner: every page and window |  |  | yes |
 | CD Writing (xfburn) |  |  | not tested |
 | Outlook Express: a calendar file opens an import wizard |  |  | yes |
+| Internet Explorer: date, time and date-and-time fields with calendar |  |  | yes |
+| Internet Explorer: month and week fields |  |  | partly |
+| Internet Explorer: color field |  |  | yes |
+| Internet Explorer: page of a crashed Web page |  |  | yes |
+| Outlook Express: reminder window |  |  | yes |
+| Outlook Express: Import, Other programs and backups; Mail and News Account Settings |  |  | yes |
+| Outlook Express: Internet Accounts, Import and Export |  |  | yes |
+| Address Book: import a text file (CSV) with Change Mapping |  |  | yes |
+| Outlook Express: start guard |  |  | yes |
 
 </details>
 

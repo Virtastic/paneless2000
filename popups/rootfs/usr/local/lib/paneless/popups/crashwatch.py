@@ -34,7 +34,7 @@ def programs():
 def name(exe, args):
     """(program, Windows name), or None for one that gets no box."""
     prog = os.path.basename(exe)
-    if any(a in ('-contentproc', '-parentBuildID') or a.startswith('--type_') or a.startswith('--type=') for a in args[1:]):
+    if any(a in ('-contentproc', '-parentBuildID') or a.startswith('--type_') or a.startswith('--type=') for a in ' '.join(args).split()[1:]):    # these processes keep their whole command line in one string
         return None                                       # a web page's process: the browser shows its own page for that
     if prog.split('.')[0].rstrip('0123456789') in ('python', 'perl') or prog in HOSTS:
         script = next((a for a in args[1:] if a and not a.startswith('-') and not a.endswith('/pyrun')), '')      # pyrun starts all our Python programs

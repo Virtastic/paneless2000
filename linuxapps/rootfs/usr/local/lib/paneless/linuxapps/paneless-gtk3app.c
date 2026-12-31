@@ -143,7 +143,7 @@ static const char *const types[][2] = {
   { "tif", "TIF Image" }, { "tiff", "TIF Image" }, { "ico", "Icon" }, { "htm", "HTML Document" }, { "html", "HTML Document" },
   { "css", "Cascading Style Sheet Document" }, { "wav", "Wave Sound" }, { "mp3", "MP3 Format Sound" }, { "mid", "MIDI Sequence" },
   { "avi", "Video Clip" }, { "mpg", "Movie Clip" }, { "mpeg", "Movie Clip" }, { "wmv", "Windows Media file" },
-  { "pdf", "Adobe Acrobat Document" }, { "rtf", "Rich Text Format" }, { "ttf", "TrueType Font file" } };
+  { "pdf", "PDF Document" }, { "rtf", "Rich Text Format" }, { "ttf", "TrueType Font file" } };
 
 static int name_col = -1, type_col = -1, path_col = -1;                    /* list store columns, read from the list itself */
 
@@ -634,8 +634,84 @@ static void windows_path (P label)                           /* file:///home/use
   free (n); g_free (f);
 }
 
+/* --- atril: the Find bar has room for its result ("5 found on this page") at every window width: the field gets shorter first, then the two
+   buttons lose their words (their pictures stay, with the words as a tip) --- */
+static int find_fit (P bar)
+{
+  typedef struct List { P data; struct List *next, *prev; } List;
+  SYM (List *, gtk_container_get_children, (P)); SYM (void, g_list_free, (P)); SYM (const char *, g_type_name_from_instance, (P)); SYM (void, g_object_unref, (P));
+  SYM (int, gtk_widget_get_allocated_width, (P)); SYM (void, gtk_widget_get_preferred_width, (P, int *, int *)); SYM (void, gtk_widget_set_size_request, (P, int, int));
+  SYM (void, gtk_entry_set_width_chars, (P, int)); SYM (void, gtk_tool_item_set_is_important, (P, int)); SYM (void, gtk_tool_item_set_expand, (P, int));
+  SYM (int, gtk_widget_get_visible, (P)); SYM (int, gtk_widget_get_mapped, (P)); SYM (const char *, gtk_tool_button_get_label, (P)); SYM (void, gtk_tool_item_set_tooltip_text, (P, const char *));
+  P entry = find_type (bar, "GtkEntry", NULL), status = NULL, push[2] = { NULL, NULL };
+  List *all = gtk_container_get_children (bar); int n = 0, room = 0, width = gtk_widget_get_allocated_width (bar) - 12;
+  for (List *l = all; l; l = l->next) {
+    const char *t = g_type_name_from_instance (l->data);
+    if (!strcmp (t, "GtkToolButton") && n < 2) push[n++] = l->data;
+    if (!strcmp (t, "GtkToolItem") && find_type (l->data, "GtkLabel", NULL) && !find_type (l->data, "GtkEntry", NULL)) status = l->data;   /* the last one */
+  }
+  if (entry && status && n == 2 && width > 0 && gtk_widget_get_mapped (bar)) {
+    for (int words = 1; words >= 0; words--) {
+      int used = 0;
+      for (int i = 0; i < 2; i++) {
+        gtk_tool_item_set_is_important (push[i], words);
+        const char *t = gtk_tool_button_get_label (push[i]); char tip[64] = ""; int k = 0;
+        for (; t && *t && k < 63; t++) if (*t != '_') tip[k++] = *t;
+        tip[k] = 0; if (k) gtk_tool_item_set_tooltip_text (push[i], words ? NULL : tip);
+      }
+      for (List *l = all; l; l = l->next) {
+        int least = 0, full = 0;
+        if (!gtk_widget_get_visible (l->data) || find_type (l->data, "GtkEntry", NULL)) continue;
+        gtk_widget_get_preferred_width (l->data, &least, &full);
+        used += l->data == status ? (full > 120 ? full : 120) : least;
+      }
+      P label = NULL;
+      for (List *l = all; l; l = l->next) if (find_type (l->data, "GtkEntry", NULL) && (label = find_type (l->data, "GtkLabel", NULL))) {      /* "Find:" shares the item */
+        int least = 0, full = 0; gtk_widget_get_preferred_width (label, &least, &full); used += full + 16;
+      }
+      room = width - used;
+      if (room >= 70) break;
+    }
+    gtk_entry_set_width_chars (entry, 1); gtk_widget_set_size_request (entry, room > 200 ? 200 : room < 40 ? 40 : room, -1);
+    gtk_tool_item_set_expand (status, 1);
+  }
+  g_list_free (all); g_object_unref (bar);
+  return 0;
+}
+
+static void find_again (P bar)
+{
+  SYM (P, g_object_ref, (P)); SYM (unsigned, g_idle_add, (P, P)); g_idle_add (find_fit, g_object_ref (bar));
+}
+
+static void find_sized (P bar, P box, P data)
+{
+  (void) box; (void) data;
+  SYM (int, gtk_widget_get_allocated_width, (P)); SYM (P, g_object_get_data, (P, const char *)); SYM (void, g_object_set_data, (P, const char *, P));
+  P w = (P) (long) gtk_widget_get_allocated_width (bar);
+  if (g_object_get_data (bar, "paneless-width") != w) { g_object_set_data (bar, "paneless-width", w); find_again (bar); }
+}
+
+static void find_told (P label, P pspec, P bar) { (void) label; (void) pspec; find_again (bar); }
+
+static void find_bar (P bar)
+{
+  typedef struct List { P data; struct List *next, *prev; } List;
+  SYM (List *, gtk_container_get_children, (P)); SYM (void, g_list_free, (P));
+  SYM (P, g_object_get_data, (P, const char *)); SYM (void, g_object_set_data, (P, const char *, P)); SYM (unsigned long, g_signal_connect_data, (P, const char *, P, P, P, int));
+  if (!g_object_get_data (bar, "paneless-find")) {
+    P label = NULL, l1; List *all = gtk_container_get_children (bar);
+    for (List *l = all; l; l = l->next) if ((l1 = find_type (l->data, "GtkLabel", NULL))) label = l1;
+    g_list_free (all);
+    g_object_set_data (bar, "paneless-find", bar); g_signal_connect_data (bar, "size-allocate", find_sized, NULL, NULL, 0);
+    if (label) g_signal_connect_data (label, "notify::label", find_told, bar, NULL, 0);
+  }
+  find_again (bar);
+}
+
 static int viewer (P w, const char *type)                    /* 1 = nothing more to do */
 {
+  if (!strcmp (type, "EggFindBar")) { find_bar (w); return 1; }
   if (!strcmp (type, "EvMessageArea")) {
     SYM (void, g_object_get, (P, const char *, ...)); SYM (P, g_object_ref, (P)); SYM (unsigned, g_idle_add, (P, P)); SYM (void, gtk_widget_set_opacity, (P, double));
     int kind = 0; g_object_get (w, "message-type", &kind, NULL);

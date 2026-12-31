@@ -252,3 +252,6 @@ Compare images: `screenshots/compare-r3-word-menus.png`, `compare-r3-excel-menus
   Which toolbars are in the list: `HideFromToolbarMenu` and `UIName` in the three `.xcd` files.
 - One picture of `tools/icons/art.py` changed: `tools/icons/redraw.py ZIP NAME`, then `png2svgzip.py`; build.py needs the CD's bitmaps.
 - Left: the Customize window is LibreOffice's; inside an opened chart the menu is LibreOffice's; both "Hyperlink..." and "Hyperlink" on a link.
+
+## Release 25: comments, tracked changes, compare and merge
+`paneless_normal.py`, `paneless_comments.py`, `paneless_commentpane.py`, `paneless_notes.py`, `paneless_xlchanges.py`, `paneless_compare.py` in the extension: `qa/round28/office/INTEGRATION.md`.

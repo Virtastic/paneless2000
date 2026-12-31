@@ -1,0 +1,39 @@
+/* PANELESS: the calendar of the date fields of web pages as the month calendar of Windows 2000 (measured on its own comctl32.dll, 206 x 155 pixels
+ * with Tahoma 8). The days, the keyboard and what is read out stay Firefox's (datetimepicker.xhtml); dates.sys.mjs adds the month menu, the box
+ * for the year and the line "Today". */
+@namespace url("http://www.w3.org/1999/xhtml");
+:root { font-size: 11px !important; overflow: hidden !important; }
+body { box-sizing: border-box !important; width: 206px !important; height: 155px !important; border: 1px solid #000 !important; background: #fff !important; color: #000 !important; font: 11px "PANELESS Tahoma 11", Tahoma, sans-serif !important; overflow: hidden !important; cursor: default !important; user-select: none !important; }
+#datetime-picker { display: block !important; padding: 0 !important; } #date-picker { position: relative !important; width: 204px !important; height: 153px !important; }
+/* the blue head */
+.month-year-nav { display: block !important; position: relative !important; height: 30px !important; margin: 0 !important; background: #0a246a !important; }
+.month-year-nav > button { appearance: none !important; position: absolute !important; top: 7px !important; box-sizing: border-box !important; width: 21px !important; height: 16px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; border: 1px solid !important; border-color: #d4d0c8 #404040 #404040 #d4d0c8 !important; border-radius: 0 !important; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #808080 !important; background: #d4d0c8 url("cal-prev.svg") 6px 3px / 4px 7px no-repeat !important; }
+.month-year-nav > button.prev { left: 5px !important; } .month-year-nav > button.next { right: 5px !important; background-image: url("cal-next.svg") !important; background-position: 7px 3px !important; }
+.month-year-nav > button.active { border-color: #808080 !important; box-shadow: none !important; background-position: 7px 4px !important; } .month-year-nav > button.next.active { background-position: 8px 4px !important; }
+.month-year-nav > button:focus-visible, button.month-year:focus-visible { outline: 1px dotted #fff !important; outline-offset: 1px !important; }
+.month-year-container { position: absolute !important; left: 28px !important; right: 28px !important; top: 8px !important; height: 15px !important; text-align: center !important; }
+button.month-year { appearance: none !important; display: inline !important; height: 15px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; color: #fff !important; font: bold 11px/15px "PANELESS Tahoma 11", Tahoma, sans-serif !important; }
+.month-year-view { display: none !important; }
+/* the box for the year with its two buttons */
+#paneless-year { position: absolute; top: 6px; width: 53px; height: 18px; } #paneless-year[hidden] { display: none !important; }
+#paneless-year > input { appearance: none !important; box-sizing: border-box !important; position: absolute !important; left: 0 !important; top: 0 !important; width: 34px !important; height: 18px !important; margin: 0 !important; padding: 0 0 0 1px !important; border: 1px solid #000 !important; border-radius: 0 !important; outline: 0 !important; background: #d4d0c8 !important; color: #000 !important; font: bold 11px "PANELESS Tahoma 11", Tahoma, sans-serif !important; }
+#paneless-year > span { box-sizing: border-box; position: absolute; left: 35px; width: 18px; height: 9px; border: 1px solid #000; background: #d4d0c8 url("cal-up.svg") 5px 2px / 5px 3px no-repeat; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #808080; top: 0; }
+#paneless-year > span + span { top: 9px; background-image: url("cal-down.svg"); } #paneless-year > span[down] { box-shadow: inset 1px 1px 0 #808080; background-position: 6px 3px; }
+/* the names of the days, a line, six weeks */
+.calendar-container > table { display: block !important; position: absolute !important; left: 0 !important; top: 30px !important; }
+.week-header { display: block !important; box-sizing: border-box !important; width: 204px !important; height: 16px !important; position: relative !important; }
+.week-header::after { content: ""; position: absolute; left: 4px; width: 196px; top: 14px; height: 1px; background: #000; }
+.week-header > tr, .days-view > tr { display: flex !important; }
+.days-view { display: block !important; min-height: 0 !important; }
+.week-header > tr > th, .days-view > tr > td { display: block !important; box-sizing: border-box !important; width: 29px !important; height: 15px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; outline: 0 !important; text-align: center !important; font: 11px/15px "PANELESS Tahoma 11", Tahoma, sans-serif !important; color: #000 !important; background: none !important; opacity: 1 !important; position: relative !important; }
+.week-header > tr > th { color: #0a246a !important; line-height: 14px !important; }
+.days-view > tr > td.outside, .days-view > tr > td:is(.out-of-range, .off-step) { color: #808080 !important; }
+.days-view > tr > td.selection { color: #fff !important; background: url("cal-sel.svg") 2px 1px / 26px 12px no-repeat !important; }
+/* the red ring goes a pixel into the week above */
+.days-view > tr > td.today::after { content: ""; position: absolute; left: 0; top: -1px; width: 29px; height: 15px; background: url("cal-day.svg") 0 0 / 29px 15px no-repeat; pointer-events: none; }
+/* where the arrow keys are, before Enter or the space bar takes the date */
+.days-view > tr > td:focus-visible:not(.selection) { outline: 1px dotted #000 !important; outline-offset: -1px !important; }
+#paneless-today { appearance: none !important; position: absolute !important; left: 0 !important; top: 136px !important; width: 204px !important; height: 17px !important; box-sizing: border-box !important; margin: 0 !important; padding: 0 0 0 34px !important; border: 0 !important; border-radius: 0 !important; text-align: left !important; white-space: nowrap !important; color: #000 !important; font: bold 11px/16px "PANELESS Tahoma 11", Tahoma, sans-serif !important; background: url("cal-today.svg") 4px 2px / 27px 13px no-repeat !important; }
+#paneless-today:focus-visible { outline: 1px dotted #000 !important; outline-offset: -1px !important; }
+/* Windows' calendar has no button for it; Ctrl+Backspace in the field empties it, Delete one part of it */
+#clear-button { display: none !important; }

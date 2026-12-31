@@ -138,6 +138,7 @@
     <node oor:name="com.sun.star.sheet.SpreadsheetDocument">
      <node oor:name="F5" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:FocusCellAddress?PanelessKey:bool=true</value></prop></node>
      <node oor:name="F3" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:InsertName</value></prop></node>
+     <node oor:name="F2_SHIFT" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:InsertAnnotation?PanelessKey:bool=true</value></prop></node>
      <node oor:name="F3_SHIFT" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:FunctionDialog?PanelessKey:bool=true</value></prop></node>
      <node oor:name="F3_SHIFT_MOD1" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:CreateNames</value></prop></node>
      <node oor:name="F5_SHIFT" oor:op="replace"><prop oor:name="Command"><value xml:lang="en-US">.uno:SearchDialog?PanelessKey:bool=true</value></prop></node>

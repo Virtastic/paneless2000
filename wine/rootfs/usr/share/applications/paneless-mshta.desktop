@@ -7,4 +7,3 @@ Icon=text-html
 Terminal=false
 NoDisplay=true
 StartupNotify=true
-MimeType=application/hta;

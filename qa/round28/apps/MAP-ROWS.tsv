@@ -1,0 +1,14 @@
+function	state	proof
+Your locale	works	r28: German and English (UK) chosen on the General page, password asked, clock at once 24 hours, LC_* right after the next logon; qa/round28/apps/proof-locale-german.png. 34 of 318 locales (Italian, Hindi, Georgian ...) were refused with 'AM Symbol are invalid': repaired, all 318 pass the check (script), Italian not applied by hand
+Scanners and Cameras: list, Add	works	r28: with SANE's two test scanners: listed, Add's wizard ends in the scanning program, double-click opens it with that scanner; no real scanner; qa/round28/apps/after-scanner-list-2x.png
+Require Ctrl+Alt+Del, logon without password	works	r28: check box cleared in Users and Passwords, password asked, computer restarted: logged on without a question
+Appearance: window scaling (HiDPI)	works	r28: whole desktop doubled at 2400x1600; chosen by paneless-hidpi (here by /etc/paneless/scale, because QEMU's monitor reports no small screen)
+Session and Startup: programs at start	works	r28: an autostart entry of the user ran at the next logon
+Window Manager: keyboard shortcuts	works	r28: Ctrl+Alt+P given to a shortcut in its Properties opens Notepad; qa/round28/apps/proof-shortcut-key.png. Windows 2000's own keys are fixed
+Panel: add plug-ins, second panel	works	r28: Windows 2000's own way: taskbar > Toolbars > Desktop shows a second toolbar; qa/round28/apps/proof-second-toolbar-2x.png
+Notifications: place, time, do not disturb, log	n/a	Windows 2000 has no such settings; balloons themselves work
+Start menu: Fax, NetMeeting, Phone Dialer	works	r28: all three in Start > Programs > Accessories > Communications, NetMeeting and Phone Dialer opened; qa/round28/apps/proof-start-communications.png
+Internet Connection Wizard: mail account	works	r28: 'Yes' to a mail account opens Outlook Express' own wizard page 'Your Name'; qa/round28/apps/proof-icw-mail.png
+My Briefcase: create, update files	works	r28: made on the desktop, file copied in, original changed, Update All: both equal; Merge is missing as in Windows 2000 without a program for it; qa/round28/apps/proof-briefcase.png
+Calendars: ics	works	r28: a .ics opened from Run shows the import page with its appointment; last step not clicked in this round; qa/round28/apps/proof-ics-2x.png
+HTML applications (.hta)	missing	Wine's mshta.exe is an empty stub: nothing ever opened. Run > mshta now says that Windows cannot find it; qa/round28/apps/after-mshta-1x.png

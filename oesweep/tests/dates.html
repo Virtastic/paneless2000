@@ -1,0 +1,10 @@
+<!doctype html><title>Dates</title><style>.own{border:2px solid #06c;border-radius:9px;padding:8px;background:#eef;font:16px serif}.dark{background:#223;color:#fff;border:0;padding:6px}.big{font-size:24px}.w{width:260px}
+body{font:13px Tahoma}p{margin:9px 0}</style>
+<p>Date: <input type=date id=d value=2000-02-17> empty <input type=date id=e> limits <input type=date id=l min=2026-12-10 max=2027-01-12 value=2026-12-31> weekly <input type=date id=s min=2026-12-07 step=7 value=2026-12-14></p>
+<p>Off: <input type=date disabled value=2000-02-17> read only <input type=date readonly value=2000-02-17> <input type=time disabled value=09:05> required <input type=date required></p>
+<p>Time: <input type=time id=t value=09:05> seconds <input type=time id=ts step=1 value=17:09:05> empty <input type=time id=te> limits <input type=time id=tl min=09:00 max=17:00 value=09:00></p>
+<p>Both: <input type=datetime-local id=dt value=2000-02-17T09:05> empty <input type=datetime-local id=dte></p>
+<p>Month: <input type=month id=m value=2000-02> Week: <input type=week id=w value=2000-W07> Color: <input type=color id=c value=#0a246a> <input type=color disabled></p>
+<p>The page's own: <input type=date class=own value=2000-02-17> <input type=time class=own value=09:05> <input type=date class=dark value=2000-02-17> <input type=date class=big value=2000-02-17> <input type=date class=w value=2000-02-17></p>
+<p>Others: <input value=text size=8> <select><option>list</select> <input type=number value=5 style="width:50px"> <button id=sp>showPicker</button> Frame: <iframe height=40 width=150 srcdoc="<input type=date value=2000-02-17>"></iframe></p><p id=out></p>
+<script>const log=e=>{const t=e.target;if(t.id)out.textContent=(e.type+" "+t.id+"="+t.value+(t.validity.valid?"":" (not valid)")+" | "+out.textContent).slice(0,600)};for(const k of["input","change","blur"])document.addEventListener(k,log,true);sp.onclick=()=>{try{d.showPicker()}catch(e){out.textContent=e}}</script>

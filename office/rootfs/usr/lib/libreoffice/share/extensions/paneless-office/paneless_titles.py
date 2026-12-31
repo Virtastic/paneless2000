@@ -119,6 +119,9 @@ class Titles(unohelper.Base, XJob):
             except Exception:
                 pass
             if model is not None:
+                if env.get("EventName") in ("OnNew", "OnLoad") and (_kind(model) or ("",))[0] == "Document":
+                    from paneless_normal import tidy                    # documents of releases 1 to 24: "Normal1"
+                    tidy(model)
                 _apply(model)
                 self.catch(model)
                 if model.isReadonly() and _kind(model):
@@ -145,6 +148,10 @@ class Titles(unohelper.Base, XJob):
         if _kind(model)[0] == "Book":        # Excel's boxes (pythonpath/paneless_xl.py)
             import paneless_xl
             paneless_xl.watch(self.ctx, c.frame)
+        import paneless_comments                  # Word's comments
+        paneless_comments.watch(c.frame, c)
+        import paneless_notes                     # Excel's comments
+        paneless_notes.watch(c.frame, c)
         import paneless_clips                     # Insert ClipArt, and no sidebar in any program: after the others, it is asked first
         paneless_clips.watch(c.frame, c)
 

@@ -9,7 +9,7 @@
  "cache": ["/icon-theme\\.cache$", "/gschemas\\.compiled$", "/mimeinfo\\.cache$", "/giomodule\\.cache$", "/loaders\\.cache$", "/immodules\\.cache$", "^/usr/share/mime/(?!packages/)", "/\\.uuid$",
   "^/etc/udev/hwdb\\.bin$", "^/usr/lib/udev/hwdb\\.bin$", "/fonts\\.(dir|scale)$", "^/usr/share/paneless/All Users/"],
  "live": ["^/usr/local/lib/paneless/installer(/|$)", "^/usr/share/paneless/installer(/|$)", "^/usr/local/bin/(paneless-setup|subiquity\\.os-prober)$", "paneless-installer-", "^/etc/paneless/setup-stock$",
-  "/61-paneless-live-usb\\.rules$", "/gtk-setup\\.css$", "/ubuntu-desktop-bootstrap", "^/usr/share/applications/paneless-setup\\.desktop$"],
+  "/61-paneless-live-usb\\.rules$", "/gtk-setup\\.css$", "^(?!/usr/local/share/applications/).*/ubuntu-desktop-bootstrap", "^/usr/share/applications/paneless-setup\\.desktop$"],
  "state": ["^/usr/share/paneless/reapply/", "^/usr/share/paneless/pkginstall/base-packages\\.txt$", "^/usr/share/paneless/futureapps/stock-apps\\.list$"],
  "config": ["^/etc/"],
  "art": ["\\.(png|jpe?g|gif|bmp|ico|cur|ani|svgz?|wav|mid|rmi|ogg|ttf|otf|ttc|avi|mpg|webm|htm|html|hlp|chm)$", "^/usr/share/icons/[^/]+/cursors/"],
