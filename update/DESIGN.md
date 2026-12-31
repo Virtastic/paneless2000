@@ -87,5 +87,8 @@ again. New files come first, the old ones go last.
 - Not carried back: a backup of encrypted files made by release 24 and Deny entries set by it are not known to release 23 (the file's list, which is
   what refuses the access, stays).
 
+Taking the update off removes `paneless-update-offline.service` while it is running. systemd would then fall back to its short default time limit and stop the undo at 97 % (found with
+release 22). `keep_unit()` in `target/engine.py` puts a copy into `/run/systemd/system` first.
+
 ## Where updates come from
 See `ONLINE.md` (plan only).
